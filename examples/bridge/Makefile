@@ -55,8 +55,8 @@ CFLAGS += $(WERROR_FLAGS) -O3 -fcommon $(USER_FLAGS)
 
 CFLAGS += -I$(ONVM)/onvm_nflib
 CFLAGS += -I$(ONVM)/lib
-LDFLAGS += $(ONVM)/onvm_nflib/$(RTE_TARGET)/libonvm.a
-LDFLAGS += $(ONVM)/lib/$(RTE_TARGET)/lib/libonvmhelper.a -lm
+LDFLAGS += $(ONVM)/onvm_nflib/build/lib/libonvm.a
+LDFLAGS += $(ONVM)/lib/build/lib/libonvmhelper.a -lm
 
 # workaround for a gcc bug with noreturn attribute
 # http://gcc.gnu.org/bugzilla/show_bug.cgi?id=12603

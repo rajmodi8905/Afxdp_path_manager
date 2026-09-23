@@ -50,6 +50,19 @@
 #ifndef _ONVM_AFXDP_CONFIG_H_
 #define _ONVM_AFXDP_CONFIG_H_
 
+#ifndef AFXDP_BUILD_COMMIT
+#define AFXDP_BUILD_COMMIT "unknown"
+#endif
+#ifndef AFXDP_BUILD_TREE_STATE
+#define AFXDP_BUILD_TREE_STATE "unknown"
+#endif
+#ifndef AFXDP_BUILD_LIBXDP
+#define AFXDP_BUILD_LIBXDP "unknown"
+#endif
+#ifndef AFXDP_BUILD_LIBBPF
+#define AFXDP_BUILD_LIBBPF "unknown"
+#endif
+
 /***********************UMEM Configuration************************************/
 
 /* Number of UMEM frames available for packet storage.
@@ -112,11 +125,11 @@
  * to SIGINT/SIGTERM even when the RX thread is in a tight
  * busy-wait loop with no syscall to interrupt. Also serves
  * as a hook for future shared-core NF wakeup support. */
-#define AFXDP_NUM_WAKEUP_THREADS     1
+#define AFXDP_NUM_WAKEUP_THREADS     0
 
 /* Base CPU core to start pinning threads to. 
  * Important for NUMA optimization (e.g., set to 24 for NUMA node 3) */
-#define AFXDP_BASE_CORE              24
+#define AFXDP_BASE_CORE              16
 
 /**********************XSKMAP Configuration***********************************/
 
@@ -216,7 +229,7 @@
 
 /* In combined mode, the UMEM is split into two non-overlapping slices:
  *   Slice A: frames [0, SLICE_A_FRAMES)           — AF_XDP Port 0
- *   Slice B: frames [SLICE_A_FRAMES, NUM_FRAMES)  — DPDK Port 1
+ *   Slice B: frames [SLICE_A_FRAMES, NUM_FRAMES)  — ONVM-compatible Port 1
  * Each port's Fill Ring is populated ONLY with offsets from its slice,
  * ensuring no DMA collision between the two NIC ports. */
 #define AFXDP_SLICE_A_START          0
@@ -267,7 +280,7 @@
 #define AFXDP_UMEM_HUGEPAGE_ALIGNED (((AFXDP_BUFFER_TOTAL_BYTES) + AFXDP_HUGEPAGE_SIZE - 1) & ~(AFXDP_HUGEPAGE_SIZE - 1))
 
 /* Maximum memory (MB per NUMA socket) that the DPDK EAL is permitted to claim from the hugepage pool.*/
-#define AFXDP_DPDK_SOCKET_MEM_MB     1792
+#define AFXDP_DPDK_SOCKET_MEM_MB     128
 
 /* Returned by afxdp_get_nic_numa_node() when the NIC's NUMA node cannot be determined (single-socket machine or sysfs unavailable). */
 #define AFXDP_NUMA_NODE_UNKNOWN      (-1)

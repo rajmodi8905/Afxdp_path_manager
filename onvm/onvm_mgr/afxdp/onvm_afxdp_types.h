@@ -71,9 +71,9 @@
 #include <net/if.h>
 #include <linux/if_link.h>
 #include <linux/if_ether.h>
-#include <linux/ip.h>
-#include <linux/udp.h>
-#include <linux/tcp.h>
+#include <netinet/ip.h>
+#include <netinet/udp.h>
+#include <netinet/tcp.h>
 
 /*****************************AF_XDP / BPF Headers****************************/
 
@@ -119,7 +119,73 @@ struct afxdp_stats_record {
         uint64_t tx_bytes;            /* Total TX bytes transmitted */
         uint64_t rx_dropped;          /* Packets dropped on RX (no free UMEM frame / ring full) */
         uint64_t tx_dropped;          /* Packets dropped on TX (XSK TX ring full) */
+        uint64_t fill_submitted;       /* Frames submitted to the Fill ring */
+        uint64_t tx_completions;       /* Frames reclaimed from Completion ring */
+        uint64_t fill_exhausted;
+        uint64_t allocator_exhausted;
+        uint64_t holder_exhausted;
+        uint64_t mbuf_exhausted;
+        uint64_t invalid_frame_returns;
+        uint64_t duplicate_frame_returns;
+        uint64_t wrong_slice_returns;
+        uint64_t illegal_frame_transitions;
+        uint64_t copy_rx_packets;
+        uint64_t copy_rx_bytes;
+        uint64_t copy_rx_failures;
+        uint64_t copy_tx_packets;
+        uint64_t copy_tx_bytes;
+        uint64_t copy_tx_failures;
 };
+
+/* Datapath counters have multiple writers/readers. Relaxed atomics preserve
+ * exact totals without adding ordering to packet ownership, while snapshots
+ * prevent the reporting thread from racing ordinary C loads. */
+#define AFXDP_COUNTER_ADD(object, field, value) \
+        __atomic_fetch_add(&(object)->field, (uint64_t)(value), __ATOMIC_RELAXED)
+#define AFXDP_COUNTER_INC(object, field) AFXDP_COUNTER_ADD(object, field, 1)
+#define AFXDP_COUNTER_LOAD(object, field) \
+        __atomic_load_n(&(object)->field, __ATOMIC_RELAXED)
+
+static inline void
+afxdp_counter_update_max(uint64_t *counter, uint64_t value) {
+        uint64_t current = __atomic_load_n(counter, __ATOMIC_RELAXED);
+        while (current < value &&
+               !__atomic_compare_exchange_n(counter, &current, value, false,
+                                            __ATOMIC_RELAXED,
+                                            __ATOMIC_RELAXED)) {
+        }
+}
+
+static inline void
+afxdp_stats_snapshot(const struct afxdp_stats_record *source,
+                     struct afxdp_stats_record *snapshot) {
+#define AFXDP_SNAPSHOT_FIELD(field) \
+        snapshot->field = AFXDP_COUNTER_LOAD(source, field)
+        AFXDP_SNAPSHOT_FIELD(timestamp);
+        AFXDP_SNAPSHOT_FIELD(rx_packets);
+        AFXDP_SNAPSHOT_FIELD(rx_bytes);
+        AFXDP_SNAPSHOT_FIELD(tx_packets);
+        AFXDP_SNAPSHOT_FIELD(tx_bytes);
+        AFXDP_SNAPSHOT_FIELD(rx_dropped);
+        AFXDP_SNAPSHOT_FIELD(tx_dropped);
+        AFXDP_SNAPSHOT_FIELD(fill_submitted);
+        AFXDP_SNAPSHOT_FIELD(tx_completions);
+        AFXDP_SNAPSHOT_FIELD(fill_exhausted);
+        AFXDP_SNAPSHOT_FIELD(allocator_exhausted);
+        AFXDP_SNAPSHOT_FIELD(holder_exhausted);
+        AFXDP_SNAPSHOT_FIELD(mbuf_exhausted);
+        AFXDP_SNAPSHOT_FIELD(invalid_frame_returns);
+        AFXDP_SNAPSHOT_FIELD(duplicate_frame_returns);
+        AFXDP_SNAPSHOT_FIELD(wrong_slice_returns);
+        AFXDP_SNAPSHOT_FIELD(illegal_frame_transitions);
+        AFXDP_SNAPSHOT_FIELD(copy_rx_packets);
+        AFXDP_SNAPSHOT_FIELD(copy_rx_bytes);
+        AFXDP_SNAPSHOT_FIELD(copy_rx_failures);
+        AFXDP_SNAPSHOT_FIELD(copy_tx_packets);
+        AFXDP_SNAPSHOT_FIELD(copy_tx_bytes);
+        AFXDP_SNAPSHOT_FIELD(copy_tx_failures);
+#undef AFXDP_SNAPSHOT_FIELD
+}
 
 /**************************** XSK Socket Info *********************************/
 
@@ -168,8 +234,28 @@ struct afxdp_socket_info {
         uint32_t umem_frame_free;                    /* init-time bootstrap only */
         void *umem_frame_ring;                       /* struct rte_ring * (MPSC) */
 
+        /* Immutable ownership bounds for this socket's static UMEM slice. */
+        uint32_t slice_start;
+        uint32_t slice_frame_count;
+        uint64_t slice_byte_start;
+        uint64_t slice_byte_end;
+        const char *role_name;
+
+#ifdef AFXDP_VALIDATION
+        struct afxdp_frame_validation {
+                uint8_t state;
+                uint8_t last_free_state;
+                uint16_t reserved;
+                uint32_t last_free_tid;
+        } *frame_validation;
+#endif
+
         /* Outstanding TX descriptors not yet completed by the kernel */
         uint32_t outstanding_tx;
+        /* RX descriptors consumed but not yet replaced on the Fill ring.
+         * Only the RX thread reads or writes this value. */
+        uint32_t fill_refill_debt;
+        bool zero_copy_active;
 
         /* Live statistics (updated inline during packet processing) */
         struct afxdp_stats_record stats;
@@ -187,6 +273,26 @@ struct afxdp_socket_info {
         ((xsk)->has_own_rings ? &(xsk)->own_fq : &(xsk)->umem->fq)
 #define AFXDP_XSK_CQ(xsk) \
         ((xsk)->has_own_rings ? &(xsk)->own_cq : &(xsk)->umem->cq)
+
+static inline bool
+afxdp_frame_belongs_to_slice(const struct afxdp_socket_info *xsk,
+                             uint64_t frame) {
+        return (frame % AFXDP_FRAME_SIZE) == 0 &&
+               frame < AFXDP_UMEM_TOTAL_BYTES &&
+               frame >= xsk->slice_byte_start &&
+               frame < xsk->slice_byte_end;
+}
+
+enum afxdp_frame_state {
+        AFXDP_FRAME_FREE = 0,
+        AFXDP_FRAME_ALLOCATED,
+        AFXDP_FRAME_FILL,
+        AFXDP_FRAME_RX,
+        AFXDP_FRAME_NATIVE_NF,
+        AFXDP_FRAME_MBUF_COPY_SOURCE,
+        AFXDP_FRAME_TX,
+        AFXDP_FRAME_COMPLETION,
+};
 
 /**************************** Runtime Config **********************************/
 
@@ -223,6 +329,9 @@ struct afxdp_config {
         char dpdk_ifname[IF_NAMESIZE];        /* Port 1 interface name        */
         int  dpdk_ifindex;                    /* Port 1 interface index       */
         bool combined_mode;                   /* true when -D is provided     */
+        bool onvm_diagnostic_wait;            /* do not launch/require NFs    */
+        uint32_t onvm_readiness_timeout;       /* seconds                      */
+        uint16_t onvm_chain_length;            /* supervised Port 1 NFs        */
 };
 
 /**************************** NF Chaining Types *******************************/
@@ -232,6 +341,7 @@ struct afxdp_config {
  * The actual struct is defined in onvm_afxdp_ring.h.
  */
 struct afxdp_nf_ring;
+struct combined_onvm_control;
 
 /*
  * Ring backend selector.
@@ -278,10 +388,16 @@ struct afxdp_pkt_holder {
  */
 struct afxdp_nf_stats {
         uint64_t rx_packets;      /* Packets dequeued from NF RX ring        */
-        uint64_t tx_packets;      /* Packets enqueued to NF TX ring          */
+        uint64_t tx_packets;      /* Packets routed from this NF             */
         uint64_t rx_bytes;        /* Total bytes received by this NF         */
-        uint64_t tx_bytes;        /* Total bytes transmitted by this NF      */
+        uint64_t tx_bytes;        /* Total bytes routed from this NF         */
         uint64_t dropped;         /* Packets dropped by this NF              */
+        uint64_t rx_ring_full;    /* Failed enqueues into this NF's RX ring  */
+        uint64_t tx_ring_full;    /* Failed enqueues into this NF's TX ring  */
+        uint64_t rx_ring_high_water;
+        uint64_t tx_ring_high_water;
+        uint64_t rx_bursts;       /* Non-empty NF RX dequeues              */
+        uint64_t tx_bursts;       /* Non-empty manager NF-TX dequeues      */
 };
 
 /*
@@ -390,6 +506,7 @@ struct afxdp_chain_ctx {
 
         /* true when holder_pool is embedded in the UMEM hugepage buffer */
         bool holder_pool_embedded;
+        bool uses_mbufs;
 
         /* Selected ring backend */
         enum afxdp_ring_backend ring_backend;
@@ -418,21 +535,32 @@ struct afxdp_manager_ctx {
 
         int xsk_map_fd;                       /* fd of the XSKMAP in the kernel */
 
-        volatile bool global_exit;
+        volatile sig_atomic_t global_exit;
         bool use_hugepages;                   /* true → munmap; false → free()    */
         bool hugepage_preallocated;           /* pre-alloc'd before rte_eal_init()*/
+        int umem_numa_node;                   /* node selected by early scan      */
+        int core_base;                        /* first CPU in validated NUMA plan */
+        int port0_rx_core;
+        int port0_tx_core;
+        int manager_core;
+        int port1_rx_core;
+        int port1_tx_core;
+        int native_nf_cores[AFXDP_MAX_CHAIN_LENGTH];
+        int onvm_nf_cores[AFXDP_MAX_CHAIN_LENGTH];
 
         /* NF Chaining */
         struct afxdp_chain_ctx *chain;        /* Port 0 AF_XDP chain (NULL if disabled) */
-        struct afxdp_chain_ctx *chain_dpdk;   /* Port 1 DPDK chain   (NULL if disabled) */
 
-        /* ---- Combined Architecture (Port 1 / DPDK) ---- */
+        /* ---- Combined Architecture (Port 1 / ONVM compatibility) ---- */
         struct afxdp_socket_info *xsk_socket_dpdk;   /* AF_XDP Socket 1 (Slice B)  */
         struct xdp_program       *xdp_prog_dpdk;     /* XDP program on Port 1      */
         int                       xsk_map_fd_dpdk;   /* xsks_map fd for Port 1     */
 
 #ifdef USE_COMBINED
         struct rte_mempool       *dpdk_mempool;      /* rte_mbuf pool for NF IPC   */
+        pthread_t                 dpdk_rx_thread;
+        bool                      dpdk_rx_thread_started;
+        struct combined_onvm_control *onvm_control;
 #else
         void                     *dpdk_mempool;      /* placeholder when not combined */
 #endif

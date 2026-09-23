@@ -58,6 +58,7 @@
 #include <inttypes.h>
 
 #include <rte_ring.h>
+#include <rte_mbuf.h>
 
 _Static_assert(sizeof(struct afxdp_pkt_holder) == AFXDP_HOLDER_ELEMENT_SIZE,
                "AFXDP_HOLDER_ELEMENT_SIZE must match sizeof(struct afxdp_pkt_holder)");
@@ -67,15 +68,48 @@ _Static_assert(sizeof(struct afxdp_pkt_holder) == AFXDP_HOLDER_ELEMENT_SIZE,
 struct afxdp_pkt_holder *
 afxdp_holder_alloc(struct afxdp_chain_ctx *chain) {
         struct afxdp_pkt_holder *holder = NULL;
-        if (rte_ring_dequeue((struct rte_ring *)chain->holder_free_ring, (void **)&holder) != 0)
+        if (afxdp_holder_alloc_burst(chain, &holder, 1) != 1)
                 return NULL;
         return holder;
+}
+
+uint32_t
+afxdp_holder_alloc_burst(struct afxdp_chain_ctx *chain,
+                         struct afxdp_pkt_holder **holders,
+                         uint32_t count) {
+        if (count == 0)
+                return 0;
+        return rte_ring_dequeue_burst(
+                (struct rte_ring *)chain->holder_free_ring,
+                (void **)holders, count, NULL);
 }
 
 void
 afxdp_holder_free(struct afxdp_chain_ctx *chain,
                   struct afxdp_pkt_holder *holder) {
-        rte_ring_enqueue((struct rte_ring *)chain->holder_free_ring, holder);
+        (void)afxdp_holder_free_burst(chain, &holder, 1);
+}
+
+uint32_t
+afxdp_holder_free_burst(struct afxdp_chain_ctx *chain,
+                        struct afxdp_pkt_holder **holders,
+                        uint32_t count) {
+        uint32_t enqueued;
+
+        if (count == 0)
+                return 0;
+        enqueued = rte_ring_enqueue_burst(
+                (struct rte_ring *)chain->holder_free_ring,
+                (void **)holders, count, NULL);
+
+        if (enqueued != count) {
+                AFXDP_LOG_ERR("holder pool overflow in chain '%s': returned "
+                              "%u of %u", chain->label, enqueued, count);
+#ifdef AFXDP_VALIDATION
+                assert(enqueued == count);
+#endif
+        }
+        return enqueued;
 }
 
 /******************************* Chain Init ************************************/
@@ -106,10 +140,12 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
         chain->chain_length = num_nfs;
         chain->ring_backend = AFXDP_DEFAULT_RING_BACKEND;
         chain->xsk = xsk;
+        chain->uses_mbufs = !needs_holders;
 
         /* ---- Set up packet holder pool (only for AF_XDP chains) ---- */
         if (needs_holders) {
-                chain->holder_pool_size = AFXDP_PKT_HOLDER_POOL_SIZE;
+                chain->holder_pool_size = xsk && xsk->slice_frame_count
+                        ? xsk->slice_frame_count : AFXDP_PKT_HOLDER_POOL_SIZE;
 
                 if (ctx->packet_buffer) {
                         /* Embed the holder pool in the tail of the hugepage buffer */
@@ -155,8 +191,17 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
 
                 /* Populate free ring */
                 for (uint32_t j = 0; j < chain->holder_pool_size; j++) {
-                        rte_ring_enqueue((struct rte_ring *)chain->holder_free_ring,
-                                         &chain->holder_pool[j]);
+                        if (rte_ring_enqueue(
+                                    (struct rte_ring *)chain->holder_free_ring,
+                                    &chain->holder_pool[j]) != 0) {
+                                AFXDP_LOG_ERR("failed to seed holder pool");
+                                rte_ring_free((struct rte_ring *)
+                                              chain->holder_free_ring);
+                                if (!chain->holder_pool_embedded)
+                                        free(chain->holder_pool);
+                                free(chain);
+                                return -ENOMEM;
+                        }
                 }
 
                 AFXDP_LOG_INFO("Chain [%s]: holder pool %s (%u holders, %lu bytes each)",
@@ -182,19 +227,29 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
 
                 if (chain->ring_backend == AFXDP_RING_BE_RTE) {
 #if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-                /* Create DPDK rte_ring RX */
+                        /* A single NF is attached directly to the AF_XDP RX/TX
+                         * endpoints. Multi-NF chains use NF RX/TX rte_rings
+                         * and the manager routes holder pointers between them. */
+                        if (num_nfs == 1) {
+                                nf->rx_ring = NULL;
+                                nf->tx_ring = NULL;
+                                nf->rx_ring_custom = NULL;
+                                nf->tx_ring_custom = NULL;
+                                goto nf_ready;
+                        }
+
+                        /* These rings carry afxdp_pkt_holder pointers only. */
                         snprintf(ring_name, sizeof(ring_name),
                                  "%.32s_nf%u_rx", chain->label, i);
                         nf->rx_ring = rte_ring_create(ring_name,
                                         AFXDP_NF_RING_SIZE,
                                         rte_socket_id(),
-                                        RING_F_SC_DEQ);
+                                        RING_F_SP_ENQ | RING_F_SC_DEQ);
                         if (!nf->rx_ring) {
                                 AFXDP_LOG_ERR("Chain init: rte_ring_create RX failed for NF %u", i);
                                 goto fail_rings;
                         }
 
-                        /* Create DPDK rte_ring TX */
                         snprintf(ring_name, sizeof(ring_name),
                                  "%.32s_nf%u_tx", chain->label, i);
                         nf->tx_ring = rte_ring_create(ring_name,
@@ -207,7 +262,6 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
                                 nf->rx_ring = NULL;
                                 goto fail_rings;
                         }
-
                         nf->rx_ring_custom = NULL;
                         nf->tx_ring_custom = NULL;
 #endif
@@ -236,6 +290,7 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
                         }
                 }
 
+nf_ready:
                 /* handler is set by the caller after afxdp_chain_init()
                  * returns (e.g., afxdp_chain_init_from_spec assigns function_table
                  * and nf->handler). */
@@ -251,11 +306,18 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
         AFXDP_LOG_INFO("========================================");
         AFXDP_LOG_INFO("  NF Chain [%s] Initialized: %u NFs",
                        chain->label, num_nfs);
-        AFXDP_LOG_INFO("  Ring backend: %s",
-                       chain->ring_backend == AFXDP_RING_BE_CUSTOM
-                           ? "CUSTOM SPSC" : "DPDK rte_ring");
-        AFXDP_LOG_INFO("  Ring size: %d  Burst: %d",
-                       AFXDP_NF_RING_SIZE, AFXDP_NF_RING_BURST);
+        if (num_nfs == 1 && chain->ring_backend == AFXDP_RING_BE_RTE) {
+                AFXDP_LOG_INFO("  Topology: AF_XDP RX -> holder -> NF 0 -> AF_XDP TX");
+                AFXDP_LOG_INFO("  NF transport rings: none (no NF-to-NF boundary)");
+        } else {
+                AFXDP_LOG_INFO("  Topology: AF_XDP RX -> NF RX/TX rte_rings -> "
+                               "manager routing -> AF_XDP TX");
+                AFXDP_LOG_INFO("  Ring backend: %s",
+                               chain->ring_backend == AFXDP_RING_BE_CUSTOM
+                                   ? "CUSTOM SPSC" : "DPDK rte_ring");
+                AFXDP_LOG_INFO("  Ring size: %d  Burst: %d",
+                               AFXDP_NF_RING_SIZE, AFXDP_NF_RING_BURST);
+        }
         AFXDP_LOG_INFO("========================================");
 
         return 0;
@@ -306,8 +368,8 @@ afxdp_chain_rx_nf(struct afxdp_chain_ctx *chain, uint16_t nf_idx) {
                 struct afxdp_pkt_holder *pkt = batch[i];
 
                 /* Update NF RX stats */
-                nf->stats.rx_packets++;
-                nf->stats.rx_bytes += pkt->desc.len;
+                AFXDP_COUNTER_INC(&nf->stats, rx_packets);
+                AFXDP_COUNTER_ADD(&nf->stats, rx_bytes, pkt->desc.len);
 
                 pkt->meta.chain_index = nf->chain_position;
 
@@ -317,7 +379,7 @@ afxdp_chain_rx_nf(struct afxdp_chain_ctx *chain, uint16_t nf_idx) {
                 }
 
                 if (pkt->meta.action == AFXDP_NF_ACTION_DROP) {
-                        nf->stats.dropped++;
+                        AFXDP_COUNTER_INC(&nf->stats, dropped);
                         afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                         afxdp_holder_free(chain, pkt);
                         continue;
@@ -326,7 +388,7 @@ afxdp_chain_rx_nf(struct afxdp_chain_ctx *chain, uint16_t nf_idx) {
                 /* Enqueue to NF's own TX ring (non-DROP packets only) */
                 if (afxdp_ring_enqueue(nf->tx_ring_custom, pkt) != 0) {
                         /* TX ring full — drop due to back-pressure */
-                        nf->stats.dropped++;
+                        AFXDP_COUNTER_INC(&nf->stats, dropped);
                         afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                         afxdp_holder_free(chain, pkt);
                 }
@@ -372,21 +434,23 @@ afxdp_chain_tx_nf(struct afxdp_chain_ctx *chain,
                                 pkt->meta.chain_index = next_pos;
                                 if (afxdp_ring_enqueue(next_nf->rx_ring_custom,
                                                        pkt) != 0) {
-                                        nf->stats.dropped++;
+                                        AFXDP_COUNTER_INC(&nf->stats, dropped);
                                         afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                                         afxdp_holder_free(chain, pkt);
                                 } else {
-                                        nf->stats.tx_packets++;
-                                        nf->stats.tx_bytes += pkt->desc.len;
+                                        AFXDP_COUNTER_INC(&nf->stats, tx_packets);
+                                        AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+                                                          pkt->desc.len);
                                 }
                         } else {
                                 /* Last NF in chain — treat as OUT */
                                 if (egress_count < max_egress) {
                                         egress_holders[egress_count++] = pkt;
-                                        nf->stats.tx_packets++;
-                                        nf->stats.tx_bytes += pkt->desc.len;
+                                        AFXDP_COUNTER_INC(&nf->stats, tx_packets);
+                                        AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+                                                          pkt->desc.len);
                                 } else {
-                                        nf->stats.dropped++;
+                                        AFXDP_COUNTER_INC(&nf->stats, dropped);
                                         afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                                         afxdp_holder_free(chain, pkt);
                                 }
@@ -398,10 +462,11 @@ afxdp_chain_tx_nf(struct afxdp_chain_ctx *chain,
                         /* Send to NIC egress */
                         if (egress_count < max_egress) {
                                 egress_holders[egress_count++] = pkt;
-                                nf->stats.tx_packets++;
-                                nf->stats.tx_bytes += pkt->desc.len;
+                                AFXDP_COUNTER_INC(&nf->stats, tx_packets);
+                                AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+                                                  pkt->desc.len);
                         } else {
-                                nf->stats.dropped++;
+                                AFXDP_COUNTER_INC(&nf->stats, dropped);
                                 afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                                 afxdp_holder_free(chain, pkt);
                         }
@@ -415,15 +480,16 @@ afxdp_chain_tx_nf(struct afxdp_chain_ctx *chain,
                                 if (afxdp_ring_enqueue(
                                         chain->nfs[dest].rx_ring_custom,
                                         pkt) != 0) {
-                                        nf->stats.dropped++;
+                                        AFXDP_COUNTER_INC(&nf->stats, dropped);
                                         afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                                         afxdp_holder_free(chain, pkt);
                                 } else {
-                                        nf->stats.tx_packets++;
-                                        nf->stats.tx_bytes += pkt->desc.len;
+                                        AFXDP_COUNTER_INC(&nf->stats, tx_packets);
+                                        AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+                                                          pkt->desc.len);
                                 }
                         } else {
-                                nf->stats.dropped++;
+                                AFXDP_COUNTER_INC(&nf->stats, dropped);
                                 afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                                 afxdp_holder_free(chain, pkt);
                         }
@@ -433,7 +499,7 @@ afxdp_chain_tx_nf(struct afxdp_chain_ctx *chain,
                 case AFXDP_NF_ACTION_DROP:
                 default:
                         /* Drop packet */
-                        nf->stats.dropped++;
+                        AFXDP_COUNTER_INC(&nf->stats, dropped);
                         afxdp_free_umem_frame(chain->xsk, pkt->desc.umem_addr);
                         afxdp_holder_free(chain, pkt);
                         break;
@@ -479,20 +545,64 @@ afxdp_chain_forward(struct afxdp_chain_ctx *chain,
 void
 afxdp_chain_print_stats(const struct afxdp_chain_ctx *chain) {
         uint16_t i;
+        unsigned holder_free = chain->holder_free_ring
+                ? rte_ring_count((const struct rte_ring *)chain->holder_free_ring)
+                : 0;
 
         printf("\n--- %s NF Chain Statistics ---\n",
                chain->label[0] ? chain->label : "Default");
+        printf("  Holder pool: free %u / %u\n", holder_free,
+               chain->holder_pool_size);
+        printf("{\"native_chain\":\"%s\",\"ready\":true,"
+               "\"holder_free\":%u,\"holder_capacity\":%u}\n",
+               chain->label[0] ? chain->label : "Default",
+               holder_free, chain->holder_pool_size);
         for (i = 0; i < chain->chain_length; i++) {
                 const struct afxdp_nf *nf = &chain->nfs[i];
+                unsigned rx_depth = 0;
+                unsigned tx_depth = 0;
                 if (!nf->active)
                         continue;
+                if (chain->ring_backend == AFXDP_RING_BE_RTE) {
+                        if (nf->rx_ring)
+                                rx_depth = rte_ring_count(
+                                        (const struct rte_ring *)nf->rx_ring);
+                        if (nf->tx_ring)
+                                tx_depth = rte_ring_count(
+                                        (const struct rte_ring *)nf->tx_ring);
+                }
                 printf("  NF %u: RX %" PRIu64 " pkts (%" PRIu64 " B)  "
                        "TX %" PRIu64 " pkts (%" PRIu64 " B)  "
                        "Dropped %" PRIu64 "\n",
                        nf->nf_id,
-                       nf->stats.rx_packets, nf->stats.rx_bytes,
-                       nf->stats.tx_packets, nf->stats.tx_bytes,
-                       nf->stats.dropped);
+                       AFXDP_COUNTER_LOAD(&nf->stats, rx_packets),
+                       AFXDP_COUNTER_LOAD(&nf->stats, rx_bytes),
+                       AFXDP_COUNTER_LOAD(&nf->stats, tx_packets),
+                       AFXDP_COUNTER_LOAD(&nf->stats, tx_bytes),
+                       AFXDP_COUNTER_LOAD(&nf->stats, dropped));
+                printf("{\"native_nf\":%u,\"ready\":true,"
+                       "\"rx_packets\":%" PRIu64 ",\"rx_bytes\":%" PRIu64 ","
+                       "\"tx_packets\":%" PRIu64 ",\"tx_bytes\":%" PRIu64 ","
+                       "\"drops\":%" PRIu64 ",\"rx_ring_full\":%" PRIu64 ","
+                       "\"tx_ring_full\":%" PRIu64 ","
+                       "\"rx_ring_high_water\":%" PRIu64 ","
+                       "\"tx_ring_high_water\":%" PRIu64 ","
+                       "\"rx_bursts\":%" PRIu64 ","
+                       "\"tx_bursts\":%" PRIu64 ","
+                       "\"rx_ring_depth\":%u,\"tx_ring_depth\":%u}\n",
+                       nf->nf_id,
+                       AFXDP_COUNTER_LOAD(&nf->stats, rx_packets),
+                       AFXDP_COUNTER_LOAD(&nf->stats, rx_bytes),
+                       AFXDP_COUNTER_LOAD(&nf->stats, tx_packets),
+                       AFXDP_COUNTER_LOAD(&nf->stats, tx_bytes),
+                       AFXDP_COUNTER_LOAD(&nf->stats, dropped),
+                       AFXDP_COUNTER_LOAD(&nf->stats, rx_ring_full),
+                       AFXDP_COUNTER_LOAD(&nf->stats, tx_ring_full),
+                       AFXDP_COUNTER_LOAD(&nf->stats, rx_ring_high_water),
+                       AFXDP_COUNTER_LOAD(&nf->stats, tx_ring_high_water),
+                       AFXDP_COUNTER_LOAD(&nf->stats, rx_bursts),
+                       AFXDP_COUNTER_LOAD(&nf->stats, tx_bursts),
+                       rx_depth, tx_depth);
         }
         printf("---\n\n");
 }
@@ -515,7 +625,7 @@ afxdp_chain_teardown(struct afxdp_chain_ctx **chain_ptr) {
         /* Drain and free per-NF rings */
         for (i = 0; i < chain->chain_length; i++) {
                 struct afxdp_nf *nf = &chain->nfs[i];
-                struct afxdp_pkt_holder *holder;
+                void *item;
 
                 if (chain->ring_backend == AFXDP_RING_BE_RTE) {
 #if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
@@ -523,11 +633,17 @@ afxdp_chain_teardown(struct afxdp_chain_ctx **chain_ptr) {
                         if (nf->rx_ring) {
                                 while (rte_ring_dequeue(
                                                (struct rte_ring *)nf->rx_ring,
-                                               (void **)&holder) == 0) {
-                                        if (chain->xsk)
-                                                afxdp_free_umem_frame(chain->xsk,
-                                                                      holder->desc.umem_addr);
-                                        afxdp_holder_free(chain, holder);
+                                               &item) == 0) {
+                                        if (chain->uses_mbufs)
+                                                rte_pktmbuf_free((struct rte_mbuf *)item);
+                                        else {
+                                                struct afxdp_pkt_holder *holder = item;
+                                                if (chain->xsk)
+                                                        afxdp_free_umem_frame(
+                                                                chain->xsk,
+                                                                holder->desc.umem_addr);
+                                                afxdp_holder_free(chain, holder);
+                                        }
                                 }
                                 rte_ring_free((struct rte_ring *)nf->rx_ring);
                                 nf->rx_ring = NULL;
@@ -536,11 +652,17 @@ afxdp_chain_teardown(struct afxdp_chain_ctx **chain_ptr) {
                         if (nf->tx_ring) {
                                 while (rte_ring_dequeue(
                                                (struct rte_ring *)nf->tx_ring,
-                                               (void **)&holder) == 0) {
-                                        if (chain->xsk)
-                                                afxdp_free_umem_frame(chain->xsk,
-                                                                      holder->desc.umem_addr);
-                                        afxdp_holder_free(chain, holder);
+                                               &item) == 0) {
+                                        if (chain->uses_mbufs)
+                                                rte_pktmbuf_free((struct rte_mbuf *)item);
+                                        else {
+                                                struct afxdp_pkt_holder *holder = item;
+                                                if (chain->xsk)
+                                                        afxdp_free_umem_frame(
+                                                                chain->xsk,
+                                                                holder->desc.umem_addr);
+                                                afxdp_holder_free(chain, holder);
+                                        }
                                 }
                                 rte_ring_free((struct rte_ring *)nf->tx_ring);
                                 nf->tx_ring = NULL;
@@ -550,7 +672,8 @@ afxdp_chain_teardown(struct afxdp_chain_ctx **chain_ptr) {
                         if (nf->rx_ring_custom) {
                                 while (afxdp_ring_dequeue_burst(
                                                nf->rx_ring_custom,
-                                               (void **)&holder, 1) > 0) {
+                                               &item, 1) > 0) {
+                                        struct afxdp_pkt_holder *holder = item;
                                         if (chain->xsk)
                                                 afxdp_free_umem_frame(chain->xsk,
                                                                       holder->desc.umem_addr);
@@ -562,7 +685,8 @@ afxdp_chain_teardown(struct afxdp_chain_ctx **chain_ptr) {
                         if (nf->tx_ring_custom) {
                                 while (afxdp_ring_dequeue_burst(
                                                nf->tx_ring_custom,
-                                               (void **)&holder, 1) > 0) {
+                                               &item, 1) > 0) {
+                                        struct afxdp_pkt_holder *holder = item;
                                         if (chain->xsk)
                                                 afxdp_free_umem_frame(chain->xsk,
                                                                       holder->desc.umem_addr);

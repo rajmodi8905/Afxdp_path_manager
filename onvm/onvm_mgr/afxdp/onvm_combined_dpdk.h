@@ -59,13 +59,15 @@
 #include <rte_mempool.h>
 #include <rte_ring.h>
 #include <rte_memcpy.h>
+#include "onvm_common.h"
+#include "onvm_combined_copy.h"
 
 /*****************************************************************************
  *  Configuration
  *****************************************************************************/
 
 /* Number of rte_mbufs in the DPDK mempool (must be > ring sizes). */
-#define COMBINED_DPDK_MBUF_POOL_SIZE     16384
+#define COMBINED_DPDK_MBUF_POOL_SIZE     NUM_MBUFS
 
 /* Size of the rte_mbuf data room (must hold the largest packet). */
 #define COMBINED_DPDK_MBUF_DATA_SIZE     2048
@@ -140,16 +142,5 @@ void *combined_dpdk_rx_thread(void *arg);
  * Thread entry point. Pins to AFXDP_BASE_CORE + 5.
  */
 void *combined_dpdk_tx_thread(void *arg);
-
-/**
- * DPDK NF thread — runs a dummy NF on Port 1's NF chain.
- *
- * Dequeues rte_mbuf pointers from the NF's rx_ring, "processes" them
- * (sets ACTION_NEXT), and enqueues to tx_ring. Uses the same thread
- * arg struct as afxdp_dummy_nf_arg.
- *
- * Thread entry point. Pins to AFXDP_BASE_CORE + 6 + nf_idx.
- */
-void *combined_dpdk_nf_thread(void *arg);
 
 #endif /* _ONVM_COMBINED_DPDK_H_ */

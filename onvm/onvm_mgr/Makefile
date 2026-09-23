@@ -45,6 +45,8 @@ ENABLE_FLOW_LOOKUP=1
 #   make MODE=AFXDP          → builds with AF_XDP datapath
 # ============================================================================
 MODE ?= DPDK
+VALIDATION ?= 0
+SANITIZE ?= 0
 
 ONVM_MGR_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
@@ -65,7 +67,7 @@ endif
 # ---- AF_XDP MODE -----------------------------------------------------------
 ifeq ($(MODE),AFXDP)
 APP = onvm_mgr_afxdp
-SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_ring.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c
+SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_ring.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c
 
 CFLAGS += -O2 -Wall -Wextra -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
 LDFLAGS += -lxdp -lbpf -lelf -lz -lpthread
@@ -81,9 +83,10 @@ bpf:
 # ---- COMBINED MODE (AF_XDP + DPDK wrapper) ---------------------------------
 else ifeq ($(MODE),COMBINED)
 APP = onvm_mgr_combined
-SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_ring.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c
+SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_ring.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c
 
-CFLAGS += -O2 -Wall -Wextra -DUSE_COMBINED -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
+CFLAGS += -O2 -Wall -Wextra -Werror -DUSE_COMBINED -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
+CFLAGS += -I$(ONVM_MGR_DIR)/../onvm_nflib -I$(ONVM_MGR_DIR)/../lib
 LDFLAGS += -lxdp -lbpf -lelf -lz -lpthread
 
 all: bpf
@@ -114,8 +117,31 @@ endif
 
 endif # MODE == AFXDP
 
+# Reproducible validation build.  Sanitizers are opt-in because ASan and
+# DPDK/AF_XDP hugepage mappings are not compatible on every supported host.
+ifeq ($(VALIDATION),1)
+CFLAGS := $(filter-out -O2 -O3,$(CFLAGS))
+CFLAGS += -O1 -g3 -fno-omit-frame-pointer -UNDEBUG -DAFXDP_VALIDATION=1
+endif
+
+ifeq ($(SANITIZE),1)
+CFLAGS += -fsanitize=address,undefined
+LDFLAGS += -fsanitize=address,undefined
+endif
+
+ifeq ($(filter AFXDP COMBINED,$(MODE)),$(MODE))
+AFXDP_GIT_COMMIT := $(shell git -C $(ONVM_MGR_DIR)/../.. rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
+AFXDP_GIT_DIRTY := $(shell test -z "$$(git -C $(ONVM_MGR_DIR)/../.. status --porcelain 2>/dev/null)" && echo clean || echo dirty)
+AFXDP_LIBXDP_VERSION := $(shell pkg-config --modversion libxdp 2>/dev/null || echo unknown)
+AFXDP_LIBBPF_VERSION := $(shell pkg-config --modversion libbpf 2>/dev/null || echo unknown)
+CFLAGS += -DAFXDP_BUILD_COMMIT='"$(AFXDP_GIT_COMMIT)"'
+CFLAGS += -DAFXDP_BUILD_TREE_STATE='"$(AFXDP_GIT_DIRTY)"'
+CFLAGS += -DAFXDP_BUILD_LIBXDP='"$(AFXDP_LIBXDP_VERSION)"'
+CFLAGS += -DAFXDP_BUILD_LIBBPF='"$(AFXDP_LIBBPF_VERSION)"'
+CFLAGS += -DAFXDP_REPO_ROOT='"$(ONVM_MGR_DIR)/../.."'
+endif
+
 # for newer gcc, e.g. 4.4, no-strict-aliasing may not be necessary
 EXTRA_CFLAGS += -fno-strict-aliasing
 
 include $(RTE_SDK)/mk/rte.extapp.mk
-

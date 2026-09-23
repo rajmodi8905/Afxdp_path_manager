@@ -61,7 +61,89 @@
 #include <rte_eal.h>
 #ifdef USE_COMBINED
 #include "afxdp/onvm_combined_dpdk.h"
+#include "afxdp/onvm_combined_control.h"
 #endif
+
+struct afxdp_split_args {
+        int eal_argc;
+        char **eal_argv;
+        int app_argc;
+        char **app_argv;
+        char socket_mem[128];
+};
+
+static int
+afxdp_prepare_eal_args(struct afxdp_manager_ctx *ctx, int argc, char **argv,
+                       struct afxdp_split_args *split) {
+        int separator = -1;
+        bool have_no_pci = false;
+        bool have_socket_mem = false;
+        bool have_process_type = false;
+        int eal_count;
+
+        memset(split, 0, sizeof(*split));
+        for (int i = 1; i < argc; i++) {
+                if (strcmp(argv[i], "--") == 0) {
+                        separator = i;
+                        break;
+                }
+        }
+#ifdef USE_COMBINED
+        if (separator < 0) {
+                fprintf(stderr, "combined mode requires '--' between EAL and manager arguments\n");
+                return -EINVAL;
+        }
+#endif
+        if (separator < 0)
+                separator = argc;
+
+        for (int i = 1; i < separator; i++) {
+                if (strcmp(argv[i], "--no-pci") == 0)
+                        have_no_pci = true;
+                if (strncmp(argv[i], "--socket-mem", 12) == 0)
+                        have_socket_mem = true;
+                if (strncmp(argv[i], "--proc-type", 11) == 0)
+                        have_process_type = true;
+        }
+
+        split->eal_argv = calloc((size_t)separator + 5,
+                                 sizeof(*split->eal_argv));
+        split->app_argv = calloc((size_t)(argc - separator + 1),
+                                 sizeof(*split->app_argv));
+        if (!split->eal_argv || !split->app_argv)
+                return -ENOMEM;
+        for (int i = 0; i < separator; i++)
+                split->eal_argv[split->eal_argc++] = argv[i];
+        if (!have_no_pci)
+                split->eal_argv[split->eal_argc++] = "--no-pci";
+        if (!have_process_type)
+                split->eal_argv[split->eal_argc++] = "--proc-type=primary";
+        if (!have_socket_mem) {
+                size_t used = (size_t)snprintf(split->socket_mem,
+                                               sizeof(split->socket_mem),
+                                               "--socket-mem=");
+                for (int node = 0; node <= ctx->umem_numa_node; node++) {
+                        used += (size_t)snprintf(split->socket_mem + used,
+                                sizeof(split->socket_mem) - used,
+                                "%s%u", node ? "," : "",
+                                node == ctx->umem_numa_node
+                                    ? AFXDP_DPDK_SOCKET_MEM_MB : 0);
+                }
+                split->eal_argv[split->eal_argc++] = split->socket_mem;
+        }
+        split->app_argv[split->app_argc++] = argv[0];
+        for (int i = separator + 1; i < argc; i++)
+                split->app_argv[split->app_argc++] = argv[i];
+        eal_count = split->eal_argc;
+        (void)eal_count;
+        return 0;
+}
+
+static void
+afxdp_free_split_args(struct afxdp_split_args *split) {
+        free(split->eal_argv);
+        free(split->app_argv);
+}
 
 #else
 /* DPDK mode: full openNetVM manager headers */
@@ -385,29 +467,53 @@ main(int argc, char *argv[]) {
          *  UMEM frames and rte_mbufs for openNetVM NF interoperability.
          ******************************************************************/
         struct afxdp_manager_ctx ctx;
+        struct afxdp_split_args split;
         int ret;
 
         memset(&ctx, 0, sizeof(ctx));
+        ctx.xsk_map_fd = -1;
+        ctx.xsk_map_fd_dpdk = -1;
+        ctx.umem_numa_node = AFXDP_NUMA_NODE_UNKNOWN;
+
+        /* Claim and NUMA-bind the entire UMEM/holder mapping before EAL. */
+        ret = afxdp_early_init(&ctx, argc, argv);
+        if (ret < 0) {
+                fprintf(stderr, "early AF_XDP initialization failed (err=%d)\n", ret);
+                return -1;
+        }
 
 #if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
         /* Initialize DPDK EAL so that rte_ring_create() is available.
          * This does NOT start the full openNetVM DPDK manager. */
-        ret = rte_eal_init(argc, argv);
+        ret = afxdp_prepare_eal_args(&ctx, argc, argv, &split);
         if (ret < 0) {
-                fprintf(stderr, "rte_eal_init failed (err=%d)\n", ret);
+                afxdp_cleanup(&ctx, true);
                 return -1;
         }
-        /* Adjust argc/argv past the EAL arguments */
-        argc -= ret;
-        argv += ret;
+        ret = rte_eal_init(split.eal_argc, split.eal_argv);
+        if (ret < 0) {
+                fprintf(stderr, "rte_eal_init failed (err=%d)\n", ret);
+                afxdp_free_split_args(&split);
+                afxdp_cleanup(&ctx, true);
+                return -1;
+        }
+        argc = split.app_argc;
+        argv = split.app_argv;
 #endif
 
         /* Initialize: parse args, set up UMEM, create XSK, load XDP prog.
          * In combined mode, this also creates Socket 1 on Port 1 with
          * Slice B frames and loads XDP on Port 1. */
         ret = afxdp_init(&ctx, argc, argv);
+#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
+        afxdp_free_split_args(&split);
+#endif
         if (ret < 0) {
                 fprintf(stderr, "AF_XDP initialization failed (err=%d)\n", ret);
+                afxdp_cleanup(&ctx, true);
+#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
+                (void)rte_eal_cleanup();
+#endif
                 return -1;
         }
 
@@ -421,24 +527,33 @@ main(int argc, char *argv[]) {
                         fprintf(stderr, "Combined DPDK init failed (err=%d)\n",
                                 ret);
                         afxdp_cleanup(&ctx, true);
+#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
+                        (void)rte_eal_cleanup();
+#endif
                         return -1;
                 }
 
-                /* Launch DPDK RX thread for Port 1.
-                 * Receives packets from AF_XDP Socket 1, copies to rte_mbuf,
-                 * and enqueues into Port 1's NF chain (chain_dpdk).
-                 * NF and TX threads for Port 1 are launched in afxdp_run(). */
-                {
-                        pthread_t dpdk_rx_tid;
-                        if (pthread_create(&dpdk_rx_tid, NULL,
-                                           combined_dpdk_rx_thread, &ctx) != 0) {
-                                fprintf(stderr, "Failed to create DPDK RX thread\n");
-                                afxdp_cleanup(&ctx, true);
-                                return -1;
-                        }
-                        pthread_detach(dpdk_rx_tid);
-                        fprintf(stdout, "[COMBINED] DPDK RX thread launched\n");
+                ret = combined_onvm_control_init(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "ONVM control-plane init failed (err=%d)\n",
+                                ret);
+                        afxdp_cleanup(&ctx, true);
+#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
+                        (void)rte_eal_cleanup();
+#endif
+                        return -1;
                 }
+                ret = combined_onvm_launch_and_wait(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "ONVM NF readiness failed (err=%d)\n", ret);
+                        afxdp_cleanup(&ctx, true);
+#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
+                        (void)rte_eal_cleanup();
+#endif
+                        return -1;
+                }
+
+                /* Port 1 workers are created and joined by afxdp_run(). */
         }
 #endif /* USE_COMBINED */
 
@@ -448,6 +563,10 @@ main(int argc, char *argv[]) {
 
         /* Cleanup: detach XDP, delete socket, free UMEM (final exit) */
         afxdp_cleanup(&ctx, true);
+#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
+        if (rte_eal_cleanup() != 0)
+                fprintf(stderr, "rte_eal_cleanup reported an error\n");
+#endif
 
         return ret;
 

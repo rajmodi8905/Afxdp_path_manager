@@ -65,12 +65,24 @@
 struct afxdp_pkt_holder *
 afxdp_holder_alloc(struct afxdp_chain_ctx *chain);
 
+/** Allocate up to count packet holders with one rte_ring dequeue. */
+uint32_t
+afxdp_holder_alloc_burst(struct afxdp_chain_ctx *chain,
+                         struct afxdp_pkt_holder **holders,
+                         uint32_t count);
+
 /**
  * Return a packet holder to the pool.
  */
 void
 afxdp_holder_free(struct afxdp_chain_ctx *chain,
                   struct afxdp_pkt_holder *holder);
+
+/** Return a holder batch with one rte_ring enqueue. */
+uint32_t
+afxdp_holder_free_burst(struct afxdp_chain_ctx *chain,
+                        struct afxdp_pkt_holder **holders,
+                        uint32_t count);
 
 /**
  * Return a UMEM frame to the socket free-list.

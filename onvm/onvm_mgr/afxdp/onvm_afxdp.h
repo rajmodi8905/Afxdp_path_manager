@@ -77,8 +77,8 @@
  * /mnt/huge mount point.  The --socket-mem EAL argument then caps how
  * much DPDK may take from the remainder (see AFXDP_DPDK_SOCKET_MEM_MB).
  *
- * The function is a soft-fail: if hugepages are unavailable it falls back
- * to posix_memalign() and logs a warning rather than aborting.
+ * Hugepage failure is fatal. Regular-page fallback is deliberately disabled
+ * so a paper-profile run cannot silently change its memory semantics.
  *
  * Call this once from main() before any DPDK initialisation.  If the
  * context already has a non-NULL packet_buffer (i.e., called twice),
@@ -87,9 +87,13 @@
  * @param ctx
  *   Pointer to a zero-initialised manager context.
  * @return
- *   0 on success (or soft fallback), negative errno on hard failure.
+ *   0 on success, negative errno on failure.
  */
-int afxdp_preallocate_hugepages(struct afxdp_manager_ctx *ctx);
+int afxdp_preallocate_hugepages(struct afxdp_manager_ctx *ctx,
+                                const char *ifname);
+
+/** Parse arguments needed before EAL and reserve the UMEM mapping. */
+int afxdp_early_init(struct afxdp_manager_ctx *ctx, int argc, char **argv);
 
 /**
  * Initialize the AF_XDP manager.
@@ -165,14 +169,40 @@ void afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup);
 
 /** Allocate a free UMEM frame from the socket's frame pool. */
 uint64_t afxdp_alloc_umem_frame(struct afxdp_socket_info *xsk);
+uint32_t afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
+                                 uint64_t *frames, uint32_t count);
 
 /** Return a UMEM frame to the socket's frame pool. */
 void afxdp_free_umem_frame(struct afxdp_socket_info *xsk, uint64_t frame);
+uint32_t afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
+                                const uint64_t *frames, uint32_t count);
+#ifdef AFXDP_VALIDATION
+bool afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
+                            enum afxdp_frame_state expected,
+                            enum afxdp_frame_state next);
+#else
+/* Ownership transitions are validation-only bookkeeping.  Keep them inline
+ * in release builds so the zero-copy datapath does not pay an out-of-line
+ * function call for every RX, NF and TX transition. */
+static inline bool
+afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
+                       enum afxdp_frame_state expected,
+                       enum afxdp_frame_state next) {
+        (void)xsk;
+        (void)frame;
+        (void)expected;
+        (void)next;
+        return true;
+}
+#endif
 
 /** Complete outstanding TX operations and reclaim UMEM frames. */
 void afxdp_complete_tx(struct afxdp_socket_info *xsk);
 
 /** Pin the calling thread to a specific CPU core. */
 void afxdp_set_thread_affinity(int core_id);
+
+/** Print the machine-readable build/runtime geometry block once. */
+void afxdp_print_build_info(const struct afxdp_manager_ctx *ctx);
 
 #endif /* _ONVM_AFXDP_H_ */
