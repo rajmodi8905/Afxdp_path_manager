@@ -1,820 +1,388 @@
-# AF_XDP Manager
+# Combined AF_XDP Manager
 
-## Table of Contents
-1. [Overview](#overview)
-2. [Architecture](#architecture)
-3. [Dependencies](#dependencies)
-4. [File Structure and Workflow](#file-structure-and-workflow)
-5. [Function Reference](#function-reference)
-6. [Configuration Options](#configuration-options)
-7. [Building and Compilation](#building-and-compilation)
-8. [Usage Examples](#usage-examples)
-9. [Testing Methods](#testing-methods)
+This directory contains the native AF_XDP datapath and the AF_XDP-to-openNetVM
+compatibility boundary used by the combined manager. The implementation is a
+correctness prototype. A successful build or idle run is not a throughput,
+latency, loss, CPU-efficiency, or paper-readiness result.
 
----
+The current host profile is in `config/paper-combined.env`:
 
-## Overview
+| Role | Interface | NUMA node | Path |
+|---|---|---:|---|
+| DUT Port 0 | `enp129s0f0np0` | 3 | native AF_XDP `simple_forward` |
+| DUT Port 1 | `enp129s0f1np1` | 3 | ONVM compatibility chain |
+| Generator for Port 0 | `enp193s0f0np0` | 2 | independent physical link |
+| Generator for Port 1 | `enp193s0f1np1` | 2 | independent physical link |
 
-The AF_XDP (Address Family XDP) manager is a high-performance packet I/O implementation for the openNetVM NF Manager. It replaces the traditional DPDK datapath with a Linux kernel-native AF_XDP socket interface, providing:
+The two generator links are driven simultaneously during the traffic gate.
+There is no runtime packet handoff between the two chains.
 
-- **Direct NIC-to-userspace packet transfer** via shared UMEM, bypassing the kernel network stack
-- **XDP (eXpress Data Path)** eBPF program for packet steering at the NIC driver level
-- **Decoupled multi-threaded pipeline**: dedicated RX, TX, and per-NF threads each pinned to their own CPU core
-- **Lock-free inter-thread communication** via DPDK `rte_ring` (MPSC) queues
-- **Hugepage-backed UMEM** for maximizing memory bus efficiency
-
-### Key Concept
-The manager is designed exclusively around the **Chained NF mode**, where packets flow through a pipeline of NF handlers before being transmitted back out. An optional legacy bounce mode exists purely for debugging the base AF_XDP socket path.
-
-**End-to-End Chained NF Architecture Flow:**
-```
-        ┌─────────────────────────────────────────────────────────────────┐
-        │                     UMEM (Hugepage-backed)                      │
-        │            65536 frames × 4096 bytes = 256 MB total             │
-        └──────────────────────────────────────────────┬──────────────────┘
-                                                       │ zero-copy frame references
-  NIC                                      Kernel / Userspace Boundary
-  ───                                      ─────────────────────────────
-  [NIC RX Queue] ──→ [XDP eBPF Program] ──→ [AF_XDP RX Ring (8192)]
-                      (af_xdp_kern.o)                  │
-                                                       │ RX Thread (Core 1)
-                                                       │ afxdp_handle_receive()
-                                                       │ alloc pkt_holder
-                                                       ▼
-                                          [NF 0 RX rte_ring (8192)]
-                                                       │
-                                             NF 0 Thread (Core 3)
-                                             simple_forward → ACTION_NEXT
-                                                       │
-                                          [NF 0 TX rte_ring (8192)]
-                                                       │
-                                              TX Thread (Core 2)
-                                              routes to next NF
-                                                       │
-                                          [NF 1 RX rte_ring (8192)]
-                                                       │
-                                             NF 1 Thread (Core 4)
-                                             simple_forward → ACTION_NEXT
-                                                       │
-                                          [NF 1 TX rte_ring (8192)]
-                                                       │
-                                              TX Thread (Core 2)
-                                              afxdp_submit_egress()
-                                                       │
-                                            [AF_XDP TX Ring (8192)]
-                                                       │
-                                            [NIC TX] → back to wire
-```
-
-**Packet Holder Structure (metadata wrapper):**
-```c
-struct afxdp_pkt_holder {
-    struct afxdp_nf_desc  desc;   // umem_addr (UMEM offset) + len
-    struct afxdp_pkt_meta meta;   // action, chain_index, destination, flags
-};
-```
-
-**NF Actions:** `DROP` (0), `NEXT` (1), `TONF` (2), `OUT` (3)
-
----
+Both chains return traffic through the same physical port on which it arrived.
+At final egress the manager swaps the Ethernet source and destination exactly
+once, addressing the frame back to the generator. This prevents an unchanged
+DUT destination MAC from being hairpinned indefinitely by the mlx5 embedded
+switch. The native path still performs no payload copy; it only updates the
+existing Ethernet header in its UMEM frame.
 
 ## Architecture
 
-### Threading Model
+Both hardware-facing ports use manager-owned XDP programs and AF_XDP sockets;
+the combined datapath does not configure a DPDK Ethernet device or the DPDK
+AF_XDP PMD. The manager creates one UMEM registration. Port 0 owns Slice A and
+Port 1 creates a shared-UMEM XSK owning Slice B. Frames are checked for
+alignment, global bounds, slice ownership, and (in validation builds) legal
+state transitions.
 
-The manager runs **6 concurrent threads** (for a 2-NF chain), each pinned to a dedicated CPU core using `pthread_setaffinity_np()`:
+Port 0 keeps packet payloads in UMEM throughout its native chain. A small
+preallocated holder contains only the original frame address, length, and
+native metadata. The AF_XDP RX and TX rings are the absolute ingress/egress
+endpoints; DPDK `rte_ring` packet transport is used only for an NF-to-NF
+holder handoff. A one-NF `simple_forward` chain creates no NF transport rings
+and executes endpoint-direct on the Port 0 RX worker. The current two-NF test
+profile uses the explicit manager-routed topology `AF_XDP RX -> NF0 RX/TX
+rte_rings -> manager TX -> NF1 RX/TX rte_rings -> manager TX -> AF_XDP TX`.
+Only holder pointers cross those rings. No native packet bytes are copied;
+final reflection only swaps Ethernet MACs in place. Port 1 performs the two
+deliberate compatibility copies:
 
-| Thread | CPU Core | Role |
-|--------|----------|------|
-| **RX Thread** | Core 1 | Polls AF_XDP RX ring, allocates UMEM frames, wraps packets in `afxdp_pkt_holder`, enqueues to NF 0's RX ring |
-| **TX Thread** | Core 2 | Drains each NF's TX ring in chain order, routes by action, submits egress to AF_XDP TX ring, drains Completion ring |
-| **NF 0 Thread** | Core 3 | Dequeues from NF 0 RX ring, runs NF handler (`simple_forward`), enqueues to NF 0 TX ring |
-| **NF 1 Thread** | Core 4 | Dequeues from NF 1 RX ring, runs NF handler (`simple_forward`), enqueues to NF 1 TX ring |
-| **Manager Thread** | (floats) | Prints periodic statistics, handles TTL/pkt-limit shutdown |
-| **Wakeup Thread** | (floats) | Ensures graceful SIGINT/SIGTERM response even during busy-wait |
+1. AF_XDP RX frame to a preallocated standard `rte_mbuf`.
+2. Egress `rte_mbuf` payload to a Slice B frame before AF_XDP TX.
 
-Thread affinity is set immediately at thread startup (before the main loop), ensuring no scheduler migrations after initialization.
+The manager publishes the standard ONVM shared ABI objects and supervises the
+existing `simple_forward` service 1 and `bridge` service 2 binaries as DPDK
+secondary processes. Those NF sources are not modified for the combined mode.
 
-### UMEM Architecture
+The current two-NF node-3 test profile assigns core 24 to Port 0 RX, core 25 to
+native manager TX/routing, cores 26-27 to the two native `simple_forward` NFs,
+cores 28-29 to Port 1 RX/TX, and cores 30-31 to the two external ONVM NFs.
+Statistics/control uses core 1. Core assignments can be supplied with
+`AFXDP_MANAGER_CORE`, `AFXDP_NATIVE_NF_CORES`, and `AFXDP_ONVM_NF_CORES`; the
+launcher rejects overlaps and cores outside the enabled EAL set.
 
-The UMEM is a single contiguous hugepage-backed memory region allocated via `mmap(MAP_HUGETLB)`:
+## Two-NF threading and packet ownership model
 
-```
- UMEM Buffer Layout (264192 KB total)
- ┌──────────────────────────────────────────────────────┐
- │  UMEM Frames                                         │
- │  65536 × 4096 bytes = 262144 KB                      │
- │  (each frame holds one packet, max MTU 4096 bytes)   │
- ├──────────────────────────────────────────────────────┤
- │  Holder Pool (embedded, tail of UMEM buffer)         │
- │  65536 × 24 bytes = 1536 KB                          │
- │  (one afxdp_pkt_holder metadata struct per frame)    │
- └──────────────────────────────────────────────────────┘
-```
+The following model describes a two-NF combined run: Port 0 uses
+`simple_forward,simple_forward`, while Port 1 uses the supervised ONVM
+`simple_forward` service followed by the `bridge` service. The NIC-facing
+endpoints on both ports are AF_XDP rings. DPDK `rte_ring` objects are used only
+inside the service chains; neither physical port is configured as a DPDK
+Ethernet device.
 
-**Frame Allocator**: A thread-safe DPDK `rte_ring` (`RING_F_SC_DEQ`) free-list stores UMEM frame addresses. Only the RX thread dequeues (single-consumer); both the RX thread and TX thread enqueue freed frames back (multi-producer).
+### Port 0: native zero-copy AF_XDP chain
 
-**Holder Pool Free-list**: Also a `rte_ring` (`RING_F_SC_DEQ`) — the RX thread allocates holders; the TX thread and NF threads return them.
+The complete Port 0 path is:
 
-### Inter-NF Ring Backend
-
-The default and actively used ring backend is **DPDK `rte_ring`** (`AFXDP_DEFAULT_RING_BACKEND = AFXDP_RING_BACKEND_RTE`). Each NF has two dedicated `rte_ring` queues:
-
-- **`nf<N>_rx`** (`RING_F_SC_DEQ`): Single-consumer (the NF thread dequeues)
-- **`nf<N>_tx`** (`RING_F_SC_DEQ | RING_F_SP_ENQ`): The NF thread enqueues; the TX thread dequeues
-
-A custom lockfree SPSC ring implementation exists in `onvm_afxdp_ring.h/c` as a fallback (`AFXDP_RING_BACKEND_CUSTOM`), but is not used in the default production configuration.
-
-### AF_XDP Ring Structure (Kernel ↔ Userspace)
-
-Four rings form the kernel-userspace interface per AF_XDP socket:
-
-| Ring | Direction | Purpose |
-|------|-----------|---------|
-| **Fill Ring** | User → Kernel | Userspace provides empty UMEM frames for the kernel to fill with received packets |
-| **RX Ring** | Kernel → User | Kernel deposits received packet descriptors here |
-| **TX Ring** | User → Kernel | Userspace deposits outgoing packet descriptors here |
-| **Completion Ring** | Kernel → User | Kernel notifies userspace when TX frames have been transmitted |
-
-All four rings are sized at **8192** descriptors.
-
-### Components
-
-1. **XDP Kernel Program (`af_xdp_kern.c`)**
-   - eBPF program loaded onto the NIC's XDP hook
-   - Inspects RX queue index and redirects packets to the registered AF_XDP socket via `bpf_redirect_map()`
-   - Falls through to `XDP_PASS` if no socket is registered for a given queue
-
-2. **Userspace Manager (`onvm_afxdp.c`)**
-   - Configures UMEM (hugepage-backed shared packet buffer)
-   - Creates and manages AF_XDP sockets and all four rings
-   - Launches and coordinates all worker threads
-   - Implements the RX polling loop (`afxdp_handle_receive`) and TX egress path (`afxdp_submit_egress`)
-
-3. **Chain Manager (`onvm_afxdp_chain.h/c`)**
-   - Initializes per-NF `rte_ring` queues and the holder pool
-   - Loads NF handlers from the NF registry by name string (e.g., `"simple_forward"`)
-   - Manages chain teardown
-
-4. **NF Registry (`onvm_afxdp_nf_registry.h/c`)**
-   - Maintains a table of registered NF types by name
-   - `afxdp_chain_init_from_spec("simple_forward,simple_forward", ...)` looks up handlers here
-
-5. **Type Definitions (`onvm_afxdp_types.h`)**
-   - Data structures for UMEM, sockets, stats, configuration, NF chain, and packet holders
-
-6. **Configuration (`onvm_afxdp_config.h`)**
-   - All tunable parameters (ring sizes, UMEM frames, batch sizes, thread counts, etc.)
-
-### Key Data Structures
-
-#### UMEM
-```c
-struct afxdp_umem_info {
-    struct xsk_ring_prod fq;      // Fill ring  (user → kernel: empty frames)
-    struct xsk_ring_cons cq;      // Completion ring (kernel → user: done TX frames)
-    struct xsk_umem *umem;        // libxdp UMEM handle
-    void *buffer;                 // Raw mmap(MAP_HUGETLB) memory region
-};
+```text
+NIC queue 0
+  -> XDP redirect / XSKMAP
+  -> AF_XDP RX ring (Slice A xdp_desc)
+  -> Port 0 RX thread
+  -> NF0 RX rte_ring (afxdp_pkt_holder *)
+  -> native NF0 thread
+  -> NF0 TX rte_ring (afxdp_pkt_holder *)
+  -> Port 0 TX/routing thread
+  -> NF1 RX rte_ring (same afxdp_pkt_holder *)
+  -> native NF1 thread
+  -> NF1 TX rte_ring (same afxdp_pkt_holder *)
+  -> Port 0 TX/routing thread
+  -> AF_XDP TX ring (Slice A xdp_desc)
+  -> NIC queue 0
+  -> AF_XDP Completion ring
+  -> Slice A free-frame rte_ring
+  -> AF_XDP Fill ring
 ```
 
-#### XSK Socket
-```c
-struct afxdp_socket_info {
-    struct xsk_ring_cons rx;         // RX ring (kernel → user)
-    struct xsk_ring_prod tx;         // TX ring (user → kernel)
-    struct afxdp_umem_info *umem;    // Shared UMEM reference
-    struct xsk_socket *xsk;          // libxdp socket handle
-    struct rte_ring *umem_frame_ring;// Thread-safe UMEM frame free-list (rte_ring)
-    uint32_t outstanding_tx;         // Pending TX completions
-    struct afxdp_stats_record stats; // Live statistics (rx_pkts, tx_pkts, rx_dropped, tx_dropped)
-};
+The kernel receives a frame into a Slice A UMEM address previously published
+by userspace on the AF_XDP Fill ring. XDP redirects queue 0 to the XSKMAP, and
+the kernel publishes an `xdp_desc` containing that UMEM address and length on
+the AF_XDP RX ring. These four AF_XDP rings have fixed ownership: the Port 0 RX
+thread consumes RX and produces Fill, while the Port 0 TX/routing thread
+produces TX and consumes Completion. They are not `rte_ring` objects.
+
+The Port 0 RX thread, pinned to core 24 in the current profile, first limits
+its RX peek to the free capacity of NF0's RX ring so congestion propagates
+back toward the kernel. For every received descriptor it allocates a
+preallocated `struct afxdp_pkt_holder` and records:
+
+- `desc.umem_addr`: the original Slice A UMEM frame address;
+- `desc.len`: the packet length; and
+- `meta`: the action, chain position, destination, and flags used for routing.
+
+It then enqueues the holder pointer—not the packet bytes—onto NF0's RX
+`rte_ring`. The holder is 24 bytes; the Ethernet frame remains at the same UMEM
+address for its entire lifetime.
+
+Each native NF has one RX and one TX DPDK `rte_ring`, each with 8,192 entries
+and `RING_F_SP_ENQ | RING_F_SC_DEQ`. Therefore each ring has exactly one
+producer and one consumer in this topology:
+
+| Ring | Producer | Consumer | Ring element |
+|---|---|---|---|
+| NF0 RX | Port 0 RX thread | native NF0 thread | `struct afxdp_pkt_holder *` |
+| NF0 TX | native NF0 thread | Port 0 TX/routing thread | `struct afxdp_pkt_holder *` |
+| NF1 RX | Port 0 TX/routing thread | native NF1 thread | `struct afxdp_pkt_holder *` |
+| NF1 TX | native NF1 thread | Port 0 TX/routing thread | `struct afxdp_pkt_holder *` |
+
+The native NF0 and NF1 threads, pinned to cores 26 and 27 respectively,
+dequeue holder pointers in bursts. The `simple_forward` handler changes only
+the holder metadata to `AFXDP_NF_ACTION_NEXT`; it does not allocate an mbuf or
+copy the packet. Before dequeuing, each NF bounds the burst by the free space
+in its own TX ring, then enqueues the same holder pointers to that TX ring.
+
+The Port 0 TX/routing thread, pinned to core 25, is both the inter-NF router
+and the AF_XDP egress owner. It drains NF TX rings from downstream to upstream.
+For NF0 it dequeues holder pointers, advances `meta.chain_index`, and bulk
+enqueues the same pointers to NF1's RX ring. For NF1 it reserves AF_XDP TX
+descriptors, swaps the source and destination MAC addresses in place in the
+original UMEM frame, and writes the holder's address and length to the TX
+descriptors. It returns the small holder to the holder free pool as soon as
+the descriptor is submitted, but the UMEM frame remains TX-owned.
+
+After the NIC transmits the frame, the kernel publishes its address on the
+AF_XDP Completion ring. The same Port 0 TX/routing thread consumes Completion
+and returns the frame address to the Slice A free-frame `rte_ring`. The Port 0
+RX thread later takes free addresses from that allocator and publishes them on
+the AF_XDP Fill ring. The holder free pool is a separate DPDK `rte_ring` with
+multi-producer enqueue and single-consumer dequeue: RX allocates holders,
+while RX, NF, or TX error paths can return them. Neither support pool is an
+extra packet-data hop.
+
+Consequently, the native two-NF path performs no payload copy. The same Slice
+A bytes are referenced by the RX descriptor, both NFs, and the TX descriptor;
+only the Ethernet MAC fields are modified at final reflection.
+
+### Port 1: ONVM compatibility chain over AF_XDP
+
+The complete Port 1 path is:
+
+```text
+NIC queue 0
+  -> XDP redirect / XSKMAP
+  -> AF_XDP RX ring (Slice B xdp_desc)
+  -> Port 1 compatibility RX thread
+  -> copy Slice B frame into rte_mbuf
+  -> ONVM service 1 RX rte_ring (rte_mbuf *)
+  -> simple_forward secondary-process NF thread
+  -> ONVM service 1 TX rte_ring (same rte_mbuf *)
+  -> Port 1 TX/routing thread
+  -> ONVM service 2 RX rte_ring (same rte_mbuf *)
+  -> bridge secondary-process NF thread
+  -> ONVM service 2 TX rte_ring (same rte_mbuf *)
+  -> Port 1 TX/routing thread
+  -> copy rte_mbuf into a Slice B UMEM frame
+  -> AF_XDP TX ring (Slice B xdp_desc)
+  -> NIC queue 0
+  -> AF_XDP Completion ring
+  -> Slice B free-frame rte_ring
+  -> AF_XDP Fill ring
 ```
 
-#### Manager Context
-```c
-struct afxdp_manager_ctx {
-    struct afxdp_config cfg;              // Runtime configuration (parsed from CLI)
-    struct afxdp_umem_info *umem;         // UMEM region
-    struct afxdp_socket_info *xsk_socket; // Primary AF_XDP socket
-    struct xdp_program *xdp_prog;         // XDP program handle
-    int xsk_map_fd;                       // XSKMAP file descriptor
-    struct afxdp_chain_ctx *chain;        // NF chain context (rings, holders, NF threads)
-    volatile bool global_exit;            // Shutdown flag (set by SIGINT/SIGTERM)
-    bool hugepage_preallocated;           // Whether UMEM buffer was pre-allocated
-};
-```
+The Port 1 compatibility RX thread, pinned to core 28, owns Port 1's AF_XDP RX
+and Fill rings. It consumes each Slice B RX descriptor, allocates a standard
+`struct rte_mbuf` from the shared DPDK mempool, copies the packet once from
+UMEM into the mbuf data area, sets `m->port = 1`, and initializes the
+`struct onvm_pkt_meta` stored in the mbuf metadata area. The original Slice B
+frame is then returned to the free-frame allocator and can be placed back on
+the Fill ring. The thread enqueues the resulting `struct rte_mbuf *` onto the
+RX ring of ONVM service 1.
 
----
+The combined manager publishes the normal openNetVM shared memzones,
+mempools, message queue, service table, and per-NF rings. Each NF RX and TX
+queue is a DPDK `rte_ring` created with `RING_F_SC_DEQ`; the queue has a single
+consumer and retains DPDK's default multi-producer enqueue support. Packet
+queues carry `struct rte_mbuf *`, and the NF control/message queues carry
+`struct onvm_nf_msg *`. For the two-NF data path the ownership is:
 
-## Dependencies
+| Ring | Producer | Consumer | Ring element |
+|---|---|---|---|
+| service 1 RX | Port 1 compatibility RX thread | service 1 NF thread | `struct rte_mbuf *` |
+| service 1 TX | service 1 NF thread | Port 1 TX/routing thread | `struct rte_mbuf *` |
+| service 2 RX | Port 1 TX/routing thread | service 2 NF thread | `struct rte_mbuf *` |
+| service 2 TX | service 2 NF thread | Port 1 TX/routing thread | `struct rte_mbuf *` |
 
-### System Requirements
-- **Linux Kernel**: >= 5.3 (recommended >= 5.11 for improved AF_XDP support)
-- **CPU**: x86_64 with at least 5 available CPU cores (1 per datapath thread + OS)
-- **RAM**: >= 1 GB hugepages configured (150 × 2MB pages recommended for testing)
-- **NIC**: Any XDP-capable NIC; `virtio_net` works via XDP generic/copy mode
+Service 1 is the stock `simple_forward` binary running as a DPDK secondary
+process. Its NFLib packet thread is pinned to core 30, dequeues mbuf pointers
+from its RX queue, runs the handler, sets `ONVM_NF_ACTION_TONF` with service 2
+as the destination, and enqueues the same pointers to its TX queue. No payload
+copy occurs inside the NF or at this ring handoff.
 
-### Required Libraries
+The Port 1 TX/routing thread, pinned to core 29, drains all running ONVM NF TX
+queues. It consumes service 1's `TONF` result and enqueues the same mbuf pointer
+to service 2's RX queue. Service 2 is the stock `bridge` binary running as a
+second DPDK secondary process; its NFLib packet thread is pinned to core 31,
+sets `ONVM_NF_ACTION_OUT`, and returns the same pointer through service 2's TX
+queue.
 
-1. **DPDK** (>= 21.x)
-   - Required for `rte_ring`, `rte_eal`, and hugepage management
-   - Build DPDK and export `RTE_SDK` and `RTE_TARGET`
+When the Port 1 TX/routing thread consumes that `OUT` result, it allocates a
+free Slice B UMEM frame, performs the second and final compatibility copy from
+the mbuf data area into UMEM, swaps the Ethernet MAC addresses in the copied
+frame, frees the mbuf, and submits the address and length on the AF_XDP TX
+ring. This thread is the sole Port 1 TX and Completion owner: it kicks TX,
+consumes completed addresses, and returns them to the Slice B free-frame
+`rte_ring`. The Port 1 RX thread reuses those addresses when it refills the
+AF_XDP Fill ring.
 
-2. **libbpf** (>= 0.3.0)
-   - BPF program loading and management
-   - Install: `sudo apt-get install libbpf-dev`
+The auxiliary manager thread, pinned to core 1 in the current profile, does
+not carry packets for either chain. It processes the ONVM lifecycle message
+ring, supervises/restarts child NF processes, emits statistics, enforces the
+runtime limit, and coordinates shutdown. The parent thread performs startup
+and joins workers. Thus Port 1 has exactly two full-payload copies—UMEM to
+mbuf at ingress and mbuf to UMEM at egress—and only pointer handoffs between
+the two ONVM NFs.
 
-3. **libxdp** (>= 1.0.0)
-   - High-level AF_XDP socket API
-   - Install: `sudo apt-get install libxdp-dev`
-   - Source: https://github.com/xdp-project/xdp-tools
+## Ownership
 
-4. **Linux Kernel Headers**
-   - Required for BPF and XDP definitions
-   - Install: `sudo apt-get install linux-headers-$(uname -r)`
+Each socket has one ingress owner for RX and Fill and one egress owner for TX
+and Completion. The per-slice free-frame rings use concurrency flags matching
+their producers and consumers. A frame returns to its slice only after a drop
+before TX or a TX completion. Port 1 mbufs have one owner at each compatibility,
+NF-ring, NF, routing, or egress step.
 
-5. **clang** (>= 10.0)
-   - BPF bytecode compiler for `af_xdp_kern.c`
-   - Install: `sudo apt-get install clang llvm`
+ARP and management SSH traffic are passed to the kernel by the XDP program.
+The traffic gate therefore installs temporary static neighbors for IPv4
+traffic; ARP smoke traffic alone is not expected to increment XSK counters.
+Because the paper profile owns queue 0 only, the traffic gate temporarily
+reduces each DUT port to one combined channel and restores its previous channel
+count on exit.
 
-### Kernel Configuration
-Ensure the following kernel config options are enabled:
-```bash
-CONFIG_BPF=y
-CONFIG_BPF_SYSCALL=y
-CONFIG_XDP_SOCKETS=y
-CONFIG_BPF_JIT=y
-CONFIG_HUGETLBFS=y
-```
+## Wait modes and cores
 
-Verify with:
-```bash
-zgrep -E 'CONFIG_BPF|CONFIG_XDP|CONFIG_HUGE' /proc/config.gz
-```
+Without `-p`, datapath workers busy-poll. With `-p`, both AF_XDP ingress
+workers use `poll()` and internal manager workers use bounded idle backoff.
+Every report identifies the configured mode. The profile validates that every
+assigned core belongs to the DUT ports' NUMA node and that the chain length
+does not create an overlap.
 
----
+## Build
 
-## File Structure and Workflow
-
-### Files Overview
-
-| File | Purpose | Compiled |
-|------|---------|----------|
-| `af_xdp_kern.c` | XDP eBPF kernel program (packet steering) | Yes (BPF bytecode) |
-| `onvm_afxdp.c` | Main AF_XDP manager: UMEM, sockets, RX/TX loops, thread launch | Yes (userspace) |
-| `onvm_afxdp.h` | Public API declarations | No (header) |
-| `onvm_afxdp_types.h` | Type definitions (UMEM, sockets, chain, stats) | No (header) |
-| `onvm_afxdp_config.h` | All tunable constants (ring sizes, pool sizes, thread counts) | No (header) |
-| `onvm_afxdp_ring.h/c` | Custom lockfree SPSC ring (backup; not used by default) | Yes (userspace) |
-| `onvm_afxdp_chain.h/c` | NF chain management (ring init, packet routing, teardown) | Yes (userspace) |
-| `onvm_afxdp_nf_registry.h/c` | NF type registry (maps name string → handler struct) | Yes (userspace) |
-| `nfs/afxdp_simple_forward.h/c` | `simple_forward` NF: sets `ACTION_NEXT` on every packet | Yes (userspace) |
-| `Makefile` | Builds `af_xdp_kern.o` (eBPF bytecode) | No |
-
-### Workflow by File
-
-#### 1. `af_xdp_kern.c` - XDP Kernel Program
-
-**Workflow:**
-```
-1. Packet arrives at NIC
-2. NIC driver invokes XDP hook
-3. xdp_sock_prog(ctx) is called with packet context
-4. Extract RX queue index from ctx->rx_queue_index
-5. Lookup socket FD in xsks_map[queue_index]
-6. If socket exists:
-   → bpf_redirect_map() → AF_XDP socket (packet deposited in RX ring)
-7. Else:
-   → XDP_PASS (continue to normal kernel stack)
-```
-
-**BPF Maps:**
-```c
-// XSKMAP: RX queue index → AF_XDP socket fd
-xsks_map: BPF_MAP_TYPE_XSKMAP[64]
-
-// Statistics: RX queue index → packet count (per-CPU)
-xdp_stats_map: BPF_MAP_TYPE_PERCPU_ARRAY[64]
-```
-
----
-
-#### 2. `onvm_afxdp.c` - Userspace Manager
-
-**Initialization Workflow (`afxdp_init`):**
-```
-1.  Parse CLI arguments (interface, queue, XDP mode, NF chain spec)
-2.  Install signal handlers (SIGINT, SIGTERM → set global_exit)
-3.  Pre-allocate UMEM hugepage buffer via mmap(MAP_HUGETLB)
-4.  Initialize DPDK EAL (rte_eal_init) for rte_ring support
-5.  Load XDP kernel program from af_xdp_kern.o (libxdp)
-6.  Attach XDP program to network interface
-7.  Find and open xsks_map BPF map
-8.  Configure UMEM with Fill/Completion rings (xsk_umem__create)
-9.  Create AF_XDP socket bound to (interface, queue)
-10. Insert socket FD into xsks_map[queue]
-11. Initialize UMEM frame free-list (rte_ring)
-12. Pre-fill Fill ring with empty UMEM frames
-13. Initialize NF chain (afxdp_chain_init_from_spec):
-    - Create per-NF rte_ring queues (rx_ring, tx_ring)
-    - Embed holder pool in tail of UMEM buffer
-    - Look up NF handlers from NF registry
-14. Launch all worker threads (with CPU core affinity):
-    - RX thread → Core 1
-    - TX thread → Core 2
-    - NF 0 thread → Core 3
-    - NF N thread → Core 3+N
-    - Manager/Stats thread
-    - Wakeup thread
-```
-
-**RX Thread Runtime (`afxdp_handle_receive` — Core 1):**
-```
-Per polling iteration:
-1. Peek XSK RX ring for arrived packet descriptors (burst up to 256)
-2. Refill Fill ring with free UMEM frames (from frame free-list)
-3. For each received packet descriptor:
-   a. Allocate one afxdp_pkt_holder from holder pool
-   b. Populate holder: desc.umem_addr, desc.len, meta.action = NEXT
-   c. rte_ring_enqueue() → NF 0's rx_ring
-   d. If ring full: free holder + UMEM frame (ingress drop, stats.rx_dropped++)
-4. xsk_ring_cons__release() on RX ring
-5. Update stats.rx_packets
-```
-
-**TX Thread Runtime (`afxdp_tx_thread_main` — Core 2):**
-```
-Per polling iteration:
-1. afxdp_drain_cq(): Drain Completion ring to reclaim TX UMEM frames (no syscall)
-2. For each NF in chain order:
-   a. rte_ring_dequeue_burst() up to 256 holders from nf<N>_tx
-   b. For each holder:
-      - ACTION_NEXT: route to next NF's rx_ring
-      - ACTION_OUT: collect in egress batch
-      - ACTION_DROP: free holder + UMEM frame
-3. afxdp_submit_egress(): Write egress batch to XSK TX ring
-4. sendto() syscall to kick kernel TX processing
-5. If TX ring full: retry with afxdp_complete_tx(); drop overflow (stats.tx_dropped++)
-```
-
-**NF Thread Runtime (Core 3+N):**
-```
-Per polling iteration:
-1. rte_ring_dequeue_burst() up to 256 holders from nf<N>_rx
-2. For each holder:
-   a. stats.rx_packets++, stats.rx_bytes += len
-   b. Call nf->function_table->pkt_handler(pkt, nf)
-      [simple_forward: sets pkt->meta.action = ACTION_NEXT]
-   c. rte_ring_enqueue() → nf<N>_tx
-   d. If TX ring full: stats.dropped++, free holder + UMEM frame
-```
-
-**Cleanup Workflow:**
-```
-1. Set global_exit = true (signal threads to stop)
-2. Join all worker threads
-3. Print final NF chain statistics
-4. afxdp_chain_teardown(): destroy per-NF rte_rings
-5. Detach XDP program from interface
-6. xsk_socket__delete() + xsk_umem__delete()
-7. munmap() UMEM hugepage buffer
-```
-
----
-
-#### 3. `onvm_afxdp_chain.h/c` - NF Chain Manager
-
-**Responsibilities:**
-- `afxdp_chain_init_from_spec("nf0,nf1", ctx)`: Parses chain spec string, looks up handlers in NF registry, creates per-NF `rte_ring` queues, embeds holder pool in UMEM buffer tail
-- Routes packets between NFs: TX thread calls chain logic to determine next hop based on `pkt->meta.action`
-- `afxdp_chain_teardown()`: Frees all ring resources
-
----
-
-#### 4. `onvm_afxdp_ring.h/c` - Custom SPSC Ring (Backup)
-
-A custom lockfree Single-Producer Single-Consumer (SPSC) ring is implemented as a fallback ring backend (`AFXDP_RING_BACKEND_CUSTOM`). It is **not used** in the default production configuration, which uses DPDK `rte_ring`. It can be activated by setting `AFXDP_DEFAULT_RING_BACKEND = AFXDP_RING_BACKEND_CUSTOM` in `onvm_afxdp_config.h`.
-
----
-
-## Configuration Options
-
-### Command-Line Flags
-
-| Flag | Argument | Description | Default |
-|------|----------|-------------|---------|
-| `-d` | `<ifname>` | Network interface name **(required)** | `eth0` |
-| `-Q` | `<queue_id>` | RX queue to bind (0-63) | `0` |
-| `-S` | - | Use SKB (generic) XDP mode | Native |
-| `-N` | - | Use native (driver) XDP mode | Auto |
-| `-c` | - | Force copy mode | Try zero-copy |
-| `-z` | - | Force zero-copy mode | Try zero-copy |
-| `-p` | - | Use `poll()` instead of busy-wait | Busy-wait |
-| `-C` | `<spec>` | NF chain spec (comma-separated NF names) | Required for chain mode |
-| `-N` | - | Use real NF threads (vs. dummy) | Dummy NF threads |
-| `-f` | `<file.o>` | Custom XDP kernel object file | `afxdp/af_xdp_kern.o` |
-| `-P` | `<section>` | XDP program section name | `xdp_sock_prog` |
-| `-v` | - | Enable verbose statistics output | Disabled |
-| `-t` | `<seconds>` | Auto-shutdown after N seconds | Disabled |
-| `-l` | `<packets>` | Auto-shutdown after N packets | Disabled |
-| `-h` | - | Show help and exit | - |
-
-### Key Compile-Time Constants (`onvm_afxdp_config.h`)
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `AFXDP_NUM_FRAMES` | `65536` | UMEM frames (must be power of 2) |
-| `AFXDP_FRAME_SIZE` | `4096` | Bytes per UMEM frame (one page) |
-| `AFXDP_RX_RING_SIZE` | `8192` | XSK RX ring descriptors |
-| `AFXDP_TX_RING_SIZE` | `8192` | XSK TX ring descriptors |
-| `AFXDP_FILL_RING_SIZE` | `8192` | Fill ring descriptors |
-| `AFXDP_COMP_RING_SIZE` | `8192` | Completion ring descriptors |
-| `AFXDP_RX_BATCH_SIZE` | `256` | Max packets per RX batch |
-| `AFXDP_TX_BATCH_SIZE` | `256` | Max packets per TX batch |
-| `AFXDP_NF_RING_SIZE` | `8192` | Per-NF rte_ring capacity |
-| `AFXDP_NF_RING_BURST` | `256` | Max dequeue burst per NF |
-| `AFXDP_PKT_HOLDER_POOL_SIZE` | `65536` | Total packet holder wrappers |
-| `AFXDP_MAX_CHAIN_LENGTH` | `8` | Max NFs in a single chain |
-| `AFXDP_STATS_INTERVAL` | `2` | Seconds between stats prints |
-| `AFXDP_DEFAULT_RING_BACKEND` | `AFXDP_RING_BACKEND_RTE` | Active ring backend |
-
-### XDP Attachment Modes
-
-1. **Native Mode** (`-N`): XDP runs in NIC driver. Best performance. Requires driver support.
-2. **SKB Mode** (`-S`): XDP runs in generic kernel layer. Works on all NICs (including `virtio_net`). Copy mode only.
-3. **Auto Mode** (default): Tries native first, falls back to SKB.
-
----
-
-## Building and Compilation
-
-### Step 1: Allocate Hugepages
-
-AF_XDP UMEM requires hugepage memory. Configure and mount hugepages before running:
+Use the repository-pinned DPDK 20.05 tree and the libraries already installed
+on the server. Do not install or upgrade dependencies as part of a validation
+run.
 
 ```bash
-# Check current hugepage status
-grep HugePages /proc/meminfo
-
-# Allocate 150 × 2MB hugepages (= 300 MB, enough for testing)
-echo 150 | sudo tee /proc/sys/vm/nr_hugepages
-
-# Verify allocation
-grep HugePages_Free /proc/meminfo
-# Expected: HugePages_Free: 150
-
-# If using 1GB hugepages instead, mount the hugetlbfs
-# sudo mount -t hugetlbfs -o pagesize=1G none /mnt/huge
+cd /home/raj.modi/Afxdp_path_manager
+RUN_ID=local-final STAGE=9 scripts/validate_combined.sh build
 ```
 
-### Step 2: Install Dependencies
+The validation driver runs the forbidden-path scan, allocator/header/copy/mbuf
+tests, a clean XDP object build, a release combined build, a warning-as-error
+validation build, and the two existing ONVM NF builds. Complete stdout, stderr,
+and exit codes are saved under `logs/stage-9/<run-id>/`.
+
+For a clean release binary suitable for capacity testing, use:
 
 ```bash
-# Install libbpf, libxdp, clang, and kernel headers (Ubuntu/Debian)
-sudo apt-get update
-sudo apt-get install -y \
-    clang llvm \
-    libbpf-dev libxdp-dev \
-    linux-headers-$(uname -r) \
-    build-essential
-
-# Verify clang version (need >= 10)
-clang --version
+RUN_ID=release-build scripts/build_combined_release.sh
 ```
 
-### Step 3: Build the eBPF Kernel Object
+This wrapper also disables the unused mlx5 DPDK PMD at make-command scope. The
+pinned DPDK configuration advertises that PMD, but its static mlx5 archives are
+not present on this server and combined mode intentionally uses no DPDK
+Ethernet PMD.
+
+The direct build form is:
 
 ```bash
-cd ~/Afxdp_path_manager/onvm/onvm_mgr/afxdp
-make
-# Output: af_xdp_kern.o (BPF bytecode)
-
-# Verify:
-file af_xdp_kern.o
-# Should show: ELF 64-bit LSB relocatable, eBPF, version 1 (SYSV)
+make -C onvm/onvm_mgr/afxdp clean all
+make -C onvm/onvm_mgr clean MODE=COMBINED \
+    RTE_SDK="$PWD/dpdk" RTE_TARGET=x86_64-native-linuxapp-gcc
+make -C onvm/onvm_mgr -j2 MODE=COMBINED \
+    RTE_SDK="$PWD/dpdk" RTE_TARGET=x86_64-native-linuxapp-gcc
 ```
 
-### Step 4: Build the AF_XDP Manager Binary
+Set `VALIDATION=1` for assertions, frame-state validation, lifecycle logging,
+and warnings as errors. Release and validation objects must not be reused
+across modes without a clean.
+
+## Combined manager options
+
+Application arguments follow the EAL `--` separator.
+
+| Option | Meaning |
+|---|---|
+| `-d IFACE` | Port 0 native interface |
+| `-D IFACE` | Port 1 ONVM-compatible interface |
+| `-Q QUEUE` | AF_XDP queue on both ports |
+| `-N` | native/driver XDP attach |
+| `-S` | generic/SKB XDP attach |
+| `-z` | require verified AF_XDP zero-copy; fail if unavailable |
+| `-c` | explicitly request copy mode; incompatible with `-z` |
+| `-C CHAIN` | named native chain; paper profile uses `simple_forward` |
+| `-R SECONDS` | ONVM NF readiness timeout |
+| `-p` | poll/backoff wait mode |
+| `-v` | periodic human and JSON health output |
+| `-t SECONDS` | bounded runtime |
+
+The guarded scripts construct the canonical command, including a real private
+hugetlbfs mount and a unique EAL file prefix. Do not copy a placeholder
+`--huge-dir`: EAL requires that path to be an existing hugetlbfs mount. Use the
+server-validation commands below so setup, evidence capture, and restoration
+are performed together.
+
+## Server validation
+
+The scripts are intentionally root-only because they temporarily modify
+NUMA-local hugepage counts, mount a private hugetlbfs, attach XDP, and—for the
+traffic gate—add test addresses/neighbors, alter channel counts, and optionally
+use kernel pktgen. They record and restore the state they own and refuse to
+replace existing XDP attachments, neighbors, or pktgen devices.
+
+After authenticating sudo in a terminal:
 
 ```bash
-cd ~/Afxdp_path_manager/onvm/onvm_mgr
-
-# Full clean build (recommended after any code change)
-make MODE=AFXDP clean && make MODE=AFXDP
+cd /home/raj.modi/Afxdp_path_manager
+sudo RUN_ID=server-idle scripts/run_combined_no_traffic_gate.sh
+sudo RUN_ID=server-pktgen-l2-fix-20260919 scripts/run_combined_traffic_gate.sh
 ```
 
-**What this produces:**
-- Compiles `af_xdp_kern.o` (eBPF via clang)
-- Compiles `onvm_afxdp.c`, `onvm_afxdp_chain.c`, `onvm_afxdp_ring.c`, `onvm_afxdp_nf_registry.c`, and NF sources
-- Links against `-lxdp -lbpf -lelf -lz -lpthread` and DPDK libraries
-- Produces `onvm_mgr_afxdp` binary
+The idle gate runs busy and poll modes twice, requires both XDP attachments and
+both ONVM services, checks zero-copy, confirms zero packet/copy/drop/error
+counters, verifies stable free-frame depths, checks teardown, and proves an
+immediate restart. The traffic gate sends simultaneous low-rate IPv4 traffic,
+then bounded pktgen traffic when enabled, and requires independent positive
+Port 0 native and Port 1 ONVM/copy counters.
 
-### Step 5: Verify Build
+To skip only the higher-rate pktgen phase while retaining the simultaneous ping
+check:
 
 ```bash
-# Check the binary exists and is x86-64 ELF
-file onvm_mgr_afxdp
-# Expected: ELF 64-bit LSB executable, x86-64, dynamically linked
-
-# Check linked libraries
-ldd onvm_mgr_afxdp | grep -E 'libbpf|libxdp|librte'
+sudo AFXDP_RUN_PKTGEN=0 RUN_ID=server-ping \
+    scripts/run_combined_traffic_gate.sh
 ```
 
----
+Evidence and the generated claim reports are stored under `logs/stage-9/`.
+Each server run keeps manager stdout/stderr and exit codes, live XDP/XSKMAP and
+thread/core state, per-NF child logs, and interface counter snapshots. The idle
+gate also records a bounded outgoing packet decode from each generator link so
+ambient traffic can be distinguished from manager accounting. The reports
+explicitly mark runtime cross-chain handoff as absent and performance claims
+as not evaluated.
 
-## Usage Examples
+### Saturation/capacity test
 
-> **Important:** The manager uses DPDK EAL (Environment Abstraction Layer) for hugepage and lcore management. DPDK EAL arguments come **before** `--`, and manager arguments come **after** `--`.
->
-> The canonical form is:
-> ```bash
-> sudo ./onvm_mgr_afxdp [EAL args] -- [manager args]
-> ```
-
----
-
-### Example 1: 2-NF Chain — Busy-Wait Mode (Maximum Throughput)
-
-This is the primary production mode. Both NF threads run `simple_forward`, which sets `ACTION_NEXT` on every packet, forwarding it through the full chain before egress.
+The destructive-to-traffic capacity harness requires a release binary and an
+explicit confirmation variable. It drives both links concurrently with four
+unbounded kernel-pktgen threads per link for 10 seconds at each of 64, 128,
+512, and 1024 wire bytes. Packet drops are allowed; crashes, cleanup failures,
+frame-ownership errors, and slice-capacity violations are not.
 
 ```bash
-sudo ./onvm_mgr_afxdp -- -d enp1s0 -N -Q 1 -C simple_forward,simple_forward -v
+RUN_ID=release-capacity scripts/build_combined_release.sh
+sudo AFXDP_CAPACITY_CONFIRM=YES RUN_ID=server-capacity \
+    scripts/run_combined_capacity_test.sh
 ```
 
-- `-d enp1s0`: Bind to interface `enp1s0`
-- `-N`: Native XDP mode (use virtio driver's XDP support)
-- `-Q 1`: Bind to RX queue index 1
-- `-C simple_forward,simple_forward`: 2-NF chain with `simple_forward` at each stage
-- `-v`: Print verbose per-NF statistics every 2 seconds
-
-**Expected Initialization Output:**
-```
-[AFXDP INFO] Configuration:
-[AFXDP INFO]   Interface:   enp1s0 (index 2)
-[AFXDP INFO]   RX Queue:    1
-[AFXDP INFO]   XDP Object:  afxdp/af_xdp_kern.o
-[AFXDP INFO]   XDP Prog:    xdp_sock_prog
-[AFXDP INFO]   Poll Mode:   no
-[AFXDP INFO]   Verbose:     yes
-[AFXDP INFO]   NF Chain:    simple_forward,simple_forward
-[AFXDP INFO] XDP program attached to enp1s0
-[AFXDP INFO] UMEM frames: 65536 × 4096 bytes = 262144 KB total
-[AFXDP INFO] Chain: holder pool embedded in UMEM buffer (65536 holders, 24 bytes each)
-[AFXDP INFO] Chain: NF 0 initialized
-[AFXDP INFO] Chain: NF 1 initialized
-[AFXDP INFO] ========================================
-[AFXDP INFO]   NF Chain Initialized: 2 NFs
-[AFXDP INFO]   Ring backend: DPDK rte_ring
-[AFXDP INFO]   Ring size: 8192  Burst: 256
-[AFXDP INFO] ========================================
-[AFXDP INFO] Launching worker threads: RX=1  TX=1  Mgr=1  Wakeup=1
-[AFXDP INFO] Launching 2 real NF threads
-[AFXDP INFO] Thread pinned to core 1   (RX thread)
-[AFXDP INFO] Thread pinned to core 2   (TX thread)
-[AFXDP INFO] Thread pinned to core 3   (NF 0)
-[AFXDP INFO] Thread pinned to core 4   (NF 1)
-[AFXDP INFO] Entering main polling loop (mode: busy-wait)
-```
-
-**Expected Per-Interval Stats (with traffic):**
-```
-AF_XDP RX:   7,999,581 pkts (1,502,986 pps)   4,095,785 Kbytes (6156 Mbits/s) period:2.000124
-       TX:   2,714,326 pkts (   512,669 pps)   1,389,734 Kbytes (2100 Mbits/s) period:2.000124
-
---- NF Chain Statistics ---
-  NF 0: RX 7999645 pkts (4095818240 B)  TX 7999645 pkts (4095818240 B)  Dropped 0
-  NF 1: RX 7999645 pkts (4095818240 B)  TX 2714432 pkts (1389789184 B)  Dropped 0
----
-```
-
----
-
-### Example 2: SKB (Generic) XDP Mode
-
-Use this when the NIC does not support native XDP (e.g., older NICs, or when `-N` causes driver errors):
-
-```bash
-sudo ./onvm_mgr_afxdp -- -d enp1s0 -S -Q 1 -C simple_forward,simple_forward -v
-```
-
----
-
-### Example 3: Poll Mode (CPU-Friendly, Lower Throughput)
-
-Poll mode uses `poll()` to sleep until packets arrive, saving CPU cycles when idle. This is suitable for low-traffic environments but **significantly reduces throughput** (~10x) under heavy load compared to busy-wait:
-
-```bash
-sudo ./onvm_mgr_afxdp -- -d enp1s0 -N -p -Q 1 -C simple_forward,simple_forward -v
-```
-
-> **Note:** For maximum throughput testing, always omit `-p` and use busy-wait mode.
-
----
-
-### Example 4: Auto-Shutdown After a Fixed Duration
-
-Useful for automated benchmarking:
-
-```bash
-# Run for exactly 30 seconds then cleanly exit
-sudo ./onvm_mgr_afxdp -- -d enp1s0 -N -Q 1 -C simple_forward,simple_forward -v -t 30
-```
-
----
-
-### Example 5: Check EAL Options (DPDK Lcore Pinning)
-
-To pin DPDK's main thread to a specific core (e.g., core 0) and limit DPDK to specific cores, pass EAL arguments before `--`:
-
-```bash
-# Use cores 0-4 for DPDK, bind AF_XDP threads to cores 1-4
-sudo ./onvm_mgr_afxdp -l 0-4 -- -d enp1s0 -N -Q 1 -C simple_forward,simple_forward -v
-```
-
-To see all available DPDK EAL options:
-```bash
-sudo ./onvm_mgr_afxdp --help
-```
-
----
-
-## Testing Methods
-
-### Test Environment Setup (2-VM Configuration)
-
-All testing was performed on a **2-VM setup** running on the same QEMU/KVM host:
-
-| VM | Role | Interface | IP |
-|----|------|-----------|-----|
-| **vm1** | Traffic Generator (pktgen) | `enp1s0` | 192.168.100.1 |
-| **vm2** | AF_XDP Manager (DUT) | `enp1s0` | 192.168.100.2 |
-
-Both VMs use `virtio_net` (driver: `virtio-pci`, device `1af4:1041`).
-
-> **Note on virtio_net XDP:** When using native XDP (`-N`) with `virtio_net`, the driver may print:
-> ```
-> virtio_net virtio1 enp1s0: XDP request 13 queues but max is 4.
-> XDP_TX and XDP_REDIRECT will operate in a slower locked tx mode.
-> ```
-> This is a **harmless warning**. The AF_XDP userspace path is unaffected by locked tx mode.
-
----
-
-### Test 1: Allocate Hugepages (vm2 — DUT)
-
-```bash
-# On vm2 before running the manager
-echo 150 | sudo tee /proc/sys/vm/nr_hugepages
-
-# Verify
-grep HugePages_Free /proc/meminfo
-# Expected: HugePages_Free: 150
-
-# If using DPDK EAL: ensure hugepages are also visible to DPDK
-sudo dpdk-hugepages.py --setup 300M
-```
-
----
-
-### Test 2: Configure pktgen Traffic Generator (vm1)
-
-```bash
-# On vm1 — load kernel pktgen module
-sudo modprobe pktgen
-
-PGDEV=/proc/net/pktgen
-IFACE=enp1s0
-DST_MAC=<mac address of vm2 enp1s0>
-DST_IP=192.168.100.2
-PKT_SIZE=512   # bytes (adjust for different test conditions)
-
-# Configure pktgen thread
-echo "rem_device_all" | sudo tee $PGDEV/kpktgend_0
-echo "add_device $IFACE" | sudo tee $PGDEV/kpktgend_0
-
-# Configure device parameters
-echo "pkt_size $PKT_SIZE"   | sudo tee $PGDEV/$IFACE
-echo "dst_mac $DST_MAC"     | sudo tee $PGDEV/$IFACE
-echo "dst $DST_IP"          | sudo tee $PGDEV/$IFACE
-echo "count 0"              | sudo tee $PGDEV/$IFACE   # 0 = infinite
-echo "clone_skb 0"          | sudo tee $PGDEV/$IFACE
-
-# Start traffic (runs until Ctrl-C)
-echo "start" | sudo tee $PGDEV/pgctrl
-```
-
----
-
-### Test 3: Run the 2-NF Chain Stress Test (vm2)
-
-```bash
-# On vm2 — must run as root
-cd ~/Afxdp_path_manager/onvm/onvm_mgr
-
-sudo ./onvm_mgr_afxdp -- -d enp1s0 -N -Q 1 -C simple_forward,simple_forward -v
-```
-
-Observe the per-NF statistics printed every 2 seconds. Press `Ctrl-C` to stop.
-
-**Expected behavior:**
-- `[AFXDP INFO] Thread pinned to core N` messages confirm CPU affinity is active
-- Both `NF 0 Dropped` and `NF 1 Dropped` should be **0** (zero internal ring drops)
-- `AF_XDP TX` drops are the expected egress drops caused by virtio TX backpressure — these are graceful and do not indicate a bug
-
----
-
-### Test 4: Verify Thread CPU Affinity
-
-On vm2, while the manager is running, check thread pinning:
-
-```bash
-# In a second terminal on vm2
-ps -eLf | grep onvm_mgr_afxdp | awk '{print $4}' | while read tid; do
-    echo -n "TID $tid → core: "
-    cat /proc/$tid/status | grep Cpus_allowed_list
-done
-
-# Or use taskset
-for tid in $(ps -eLf | grep onvm_mgr | awk '{print $4}'); do
-    echo "TID $tid on core: $(taskset -cp $tid 2>/dev/null | awk '{print $NF}')"
-done
-```
-
-**Expected:** RX, TX, and NF threads each show a single dedicated core.
-
----
-
-### Benchmark Results (2-VM / virtio_net / 512B packets / 2-NF chain)
-
-These results were obtained with the full thread affinity implementation and the optimized UMEM pool size (65536 frames):
-
-| Metric | Measured Value | Notes |
-|--------|---------------|-------|
-| **Peak Ingress (Wire→Userspace)** | **~1.51 Million pps** | AF_XDP RX ring burst |
-| **Peak Ingress Bandwidth** | **~6.2 Gbps** | @ 512B packets |
-| **Internal NF Throughput** | **~1.51 Million pps** | 0 internal drops (NF 0 TX == NF 0 RX) |
-| **Peak Egress (Userspace→Wire)** | **~512,000 pps** | Limited by virtio TX locked mode |
-| **Peak Egress Bandwidth** | **~2.1 Gbps** | @ 512B packets |
-| **NF 0 Internal Drops** | **0** | All packets passed NF 0 without loss |
-| **NF 1 Internal Drops** | **0** | All packets passed NF 1 without loss |
-
-**Bottleneck Analysis:**
-The ~3x gap between ingress (1.51M pps) and egress (512k pps) is a **NIC driver limitation** of the emulated `virtio_net` adapter (locked TX mode) — not a software bottleneck. The AF_XDP userspace pipeline processed all packets correctly; the excess packets are gracefully dropped at the egress edge by the TX thread.
-
-**Sample log at peak throughput:**
-```
-AF_XDP RX:  11,030,844 pkts (1,515,506 pps)  5,647,792 Kbytes (6208 Mbits/s) period:2.000123
-       TX:   3,722,304 pkts (  503,905 pps)  1,905,819 Kbytes (2064 Mbits/s) period:2.000123
-
---- NF Chain Statistics ---
-  NF 0: RX 11030972 pkts (5647857664 B)  TX 11030908 pkts (5647824896 B)  Dropped 0
-  NF 1: RX 11030780 pkts (5647759360 B)  TX 3722304 pkts (1905819648 B)  Dropped 0
----
-```
-
----
-
-### Test 5: Functional Ring Validation (Zero-Drop Invariant)
-
-Under any traffic load, the key correctness invariant is:
-
-```
-NF 0 TX packets == NF 1 RX packets  (no drops between stages)
-NF 1 dropped == 0                   (last NF never drops to its own TX ring)
-```
-
-To verify after a test run, look at the Final Statistics block:
-
-```bash
-# Expected output on Ctrl-C:
---- NF Chain Statistics ---
-  NF 0: RX 12973899 pkts (6642636288 B)  TX 12973899 pkts (6642636288 B)  Dropped 0
-  NF 1: RX 12973899 pkts (6642636288 B)  TX 4385226 pkts (2245235712 B)  Dropped 0
----
-```
-
-If `NF 0 Dropped > 0`, the NF 1 RX ring was full — typically indicates NF 1 fell behind NF 0 due to CPU scheduling contention. Verify thread affinity is active (Test 4).
-
----
-
-### Test 6: BPF Map Inspection (Debug)
-
-While the manager is running, inspect the XSKMAP to confirm the socket is registered:
-
-```bash
-sudo bpftool map show
-# Find the xsks_map entry
-
-sudo bpftool map dump name xsks_map
-# Should show: key 0x01 (queue 1) → value <fd>
-```
-
-Confirm XDP is attached to the interface:
-
-```bash
-sudo ip link show enp1s0 | grep xdp
-# Expected: xdp/id:<prog_id>
-```
-
----
+The test preserves/restores hugepages and DUT channel counts, refuses existing
+XDP attachments or active pktgen ownership, and writes raw per-thread, NIC,
+manager, CPU, CSV, and Markdown evidence under
+`logs/stage-9/<run-id>-capacity/`.
+
+## Statistics
+
+Verbose output emits both readable lines and JSON records. Per-port records
+include RX/TX packets and bytes, userspace and kernel drops, invalid
+descriptors, Fill submissions, TX completions, free frames, outstanding TX,
+allocator/holder/mbuf exhaustion, invalid/duplicate/wrong-slice returns,
+illegal frame transitions, both copy boundaries, wait mode, and zero-copy
+status. Native and ONVM NF records include packet/drop totals and current ring
+depths; pool records expose holder and mbuf availability.
