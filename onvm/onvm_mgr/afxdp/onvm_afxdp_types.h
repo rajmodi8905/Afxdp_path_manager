@@ -336,22 +336,7 @@ struct afxdp_config {
 
 /**************************** NF Chaining Types *******************************/
 
-/*
- * Forward declarations for ring types.
- * The actual struct is defined in onvm_afxdp_ring.h.
- */
-struct afxdp_nf_ring;
 struct combined_onvm_control;
-
-/*
- * Ring backend selector.
- * Phase-1 uses CUSTOM only (no DPDK linkage).
- * When DPDK is linked, RTE backend can be selected.
- */
-enum afxdp_ring_backend {
-        AFXDP_RING_BE_RTE    = AFXDP_RING_BACKEND_RTE,
-        AFXDP_RING_BE_CUSTOM = AFXDP_RING_BACKEND_CUSTOM,
-};
 
 /*
  * Per-packet metadata carried through the NF chain.
@@ -432,25 +417,12 @@ struct afxdp_nf {
         uint16_t nf_id;                           /* Unique NF identifier    */
         uint16_t chain_position;                  /* Position in chain (0-based) */
 
-        /* Custom SPSC ring pointers (Phase-1 active) */
-        struct afxdp_nf_ring *rx_ring_custom;     /* Packets waiting for NF  */
-        struct afxdp_nf_ring *tx_ring_custom;     /* Packets produced by NF  */
-
-        /* rte_ring pointers (Phase-2 — NULL in Phase-1) */
+        /* DPDK SPSC packet-transport rings; NULL for one-NF direct mode. */
         void *rx_ring;                            /* struct rte_ring * */
         void *tx_ring;                            /* struct rte_ring * */
 
-        /* NF handler callback (used by Custom SPSC inline path) */
-        afxdp_nf_handler_fn handler;
-
-        /* Full function table (used by real NF threads) */
+        /* Registered function table used by the native NF thread. */
         struct afxdp_nf_function_table *function_table;
-
-        /* UMEM buffer base — for raw packet data access */
-        void *packet_buffer;
-
-        /* NF-private state (e.g., firewall rules) */
-        void *nf_state;
 
         /* Per-NF stats */
         struct afxdp_nf_stats stats;
@@ -459,26 +431,6 @@ struct afxdp_nf {
         bool active;
 };
 
-/*
- * Service chain entry — maps a position to an NF id.
- * Future-ready: not consumed in Phase-1 runtime path.
- */
-struct afxdp_service_chain_entry {
-        uint16_t nf_id;           /* NF to invoke at this position           */
-        uint16_t _reserved;
-};
-
-/*
- * Service chain definition.
- * Future-ready: Phase-1 uses a simple linear array in chain_ctx instead.
- */
-struct afxdp_service_chain {
-        char name[AFXDP_MAX_CHAIN_NAME_LEN];
-        struct afxdp_service_chain_entry entries[AFXDP_MAX_CHAIN_ENTRIES];
-        uint16_t length;          /* Number of active entries                */
-        uint16_t chain_id;
-        bool active;
-};
 
 /*
  * Chain context — holds all NF chaining state.
@@ -506,11 +458,6 @@ struct afxdp_chain_ctx {
 
         /* true when holder_pool is embedded in the UMEM hugepage buffer */
         bool holder_pool_embedded;
-        bool uses_mbufs;
-
-        /* Selected ring backend */
-        enum afxdp_ring_backend ring_backend;
-
         /* Back-reference to XSK socket for UMEM frame reclamation on drop */
         struct afxdp_socket_info *xsk;
 };

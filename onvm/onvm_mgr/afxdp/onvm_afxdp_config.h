@@ -175,7 +175,7 @@
  * Each NF gets its own XSK socket in the XSKMAP. */
 #define AFXDP_MAX_NFS            64
 
-/**********************NF Chaining Constants (Phase-1 Active)*****************/
+/**********************Native NF Chaining Constants*****************/
 
 /* Maximum number of NFs in a single static chain. */
 #define AFXDP_MAX_CHAIN_LENGTH       8
@@ -202,28 +202,8 @@
 #define AFXDP_NF_ACTION_TONF         2   /* Send to a specific NF (by id)  */
 #define AFXDP_NF_ACTION_OUT          3   /* Transmit out of NIC (egress)   */
 
-/* Ring backend selection constants. */
-#define AFXDP_RING_BACKEND_RTE       0   /* DPDK rte_ring (future)         */
-#define AFXDP_RING_BACKEND_CUSTOM    1   /* Custom lockfree SPSC ring      */
-
-/* Default ring backend for this build. */
-#define AFXDP_DEFAULT_RING_BACKEND   AFXDP_RING_BACKEND_RTE
-
 /* Maximum number of NF types that can be registered in the NF registry. */
 #define AFXDP_MAX_NF_TYPES           32
-
-/**********************Socket Topology (Chain Mode)**************************/
-
-/* Index of the ingress XSK socket (NIC RX, chain entry). */
-#define AFXDP_INGRESS_SOCKET_IDX     0
-
-/* Index of the egress XSK socket (NIC TX, chain exit).
- * In Phase-1 ingress and egress share the same socket. */
-#define AFXDP_EGRESS_SOCKET_IDX      0
-
-/* Number of XSK sockets used in chain mode.
- * Phase-1: 1 (shared ingress/egress). Future: 2 (separate). */
-#define AFXDP_CHAIN_NUM_SOCKETS      1
 
 /**********************Combined Architecture (Silo Partitioning)*************/
 
@@ -236,26 +216,6 @@
 #define AFXDP_SLICE_A_FRAMES         (AFXDP_NUM_FRAMES / 2)  /* 32768 */
 #define AFXDP_SLICE_B_START          (AFXDP_NUM_FRAMES / 2)
 #define AFXDP_SLICE_B_FRAMES         (AFXDP_NUM_FRAMES / 2)  /* 32768 */
-
-/**********************Phase-2/3 Future-Ready Parameters*********************/
-
-/* Maximum number of independent service chains. */
-#define AFXDP_MAX_SERVICE_CHAINS     16
-
-/* Maximum entries/rules per service chain. */
-#define AFXDP_MAX_CHAIN_ENTRIES      32
-
-/* Maximum dynamic NF registration/deregistration events queued. */
-#define AFXDP_MAX_DYNAMIC_NF_EVENTS  64
-
-/* Control-ring size for NF registration/deregistration queues. */
-#define AFXDP_CTRL_RING_SIZE         256
-
-/* Maximum number of NFs sharing a single core group. */
-#define AFXDP_MAX_CORE_GROUP         8
-
-/* Maximum length of a service chain name string. */
-#define AFXDP_MAX_CHAIN_NAME_LEN     64
 
 /**********************Logging Macros*****************************************/
 

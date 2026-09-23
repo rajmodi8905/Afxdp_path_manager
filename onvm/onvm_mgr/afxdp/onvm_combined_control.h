@@ -6,7 +6,6 @@
 
 int combined_onvm_control_init(struct afxdp_manager_ctx *ctx);
 int combined_onvm_launch_and_wait(struct afxdp_manager_ctx *ctx);
-void *combined_onvm_control_thread(void *arg);
 void combined_onvm_control_step(struct afxdp_manager_ctx *ctx);
 unsigned combined_onvm_enqueue_ingress(struct afxdp_manager_ctx *ctx,
                                        struct rte_mbuf **pkts, unsigned count);

@@ -127,9 +127,10 @@ int afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv);
  * It continuously:
  *   1. Polls / busy-waits on the AF_XDP RX ring
  *   2. Dequeues received packet descriptors
- *   3. Places each descriptor on the TX ring (bounce back to NIC)
- *   4. Refills the Fill ring with free UMEM frames
- *   5. Completes any outstanding TX operations (reclaims UMEM frames)
+ *   3. Passes holders through the configured native NF chain
+ *   4. Places egress descriptors on the AF_XDP TX ring
+ *   5. Refills the Fill ring with free UMEM frames
+ *   6. Completes outstanding TX operations (reclaims UMEM frames)
  *
  * @param ctx
  *   Pointer to an initialized manager context.

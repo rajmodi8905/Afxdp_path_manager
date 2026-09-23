@@ -277,7 +277,13 @@ combined_dpdk_tx(struct afxdp_manager_ctx *ctx,
                 }
 
                 void *dst = xsk_umem__get_data(xsk->umem->buffer, frame);
-                rte_memcpy(dst, rte_pktmbuf_mtod(m, const void *), pkt_len);
+                if (combined_copy_mbuf_to_frame(m, dst, AFXDP_FRAME_SIZE) < 0) {
+                        afxdp_free_umem_frame(xsk, frame);
+                        rte_pktmbuf_free(m);
+                        AFXDP_COUNTER_INC(&xsk->stats, tx_dropped);
+                        AFXDP_COUNTER_INC(&xsk->stats, copy_tx_failures);
+                        continue;
+                }
                 (void)afxdp_reflect_eth_frame(dst, pkt_len);
                 frames[prepared] = frame;
                 lengths[prepared] = pkt_len;

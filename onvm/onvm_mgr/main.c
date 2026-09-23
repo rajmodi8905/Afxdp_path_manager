@@ -482,9 +482,8 @@ main(int argc, char *argv[]) {
                 return -1;
         }
 
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-        /* Initialize DPDK EAL so that rte_ring_create() is available.
-         * This does NOT start the full openNetVM DPDK manager. */
+        /* The combined manager always uses DPDK rte_ring and mempool
+         * services, but it does not initialize a DPDK Ethernet device. */
         ret = afxdp_prepare_eal_args(&ctx, argc, argv, &split);
         if (ret < 0) {
                 afxdp_cleanup(&ctx, true);
@@ -499,75 +498,44 @@ main(int argc, char *argv[]) {
         }
         argc = split.app_argc;
         argv = split.app_argv;
-#endif
 
-        /* Initialize: parse args, set up UMEM, create XSK, load XDP prog.
-         * In combined mode, this also creates Socket 1 on Port 1 with
-         * Slice B frames and loads XDP on Port 1. */
         ret = afxdp_init(&ctx, argc, argv);
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
         afxdp_free_split_args(&split);
-#endif
         if (ret < 0) {
                 fprintf(stderr, "AF_XDP initialization failed (err=%d)\n", ret);
                 afxdp_cleanup(&ctx, true);
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
                 (void)rte_eal_cleanup();
-#endif
                 return -1;
         }
 
-#ifdef USE_COMBINED
-        /* ---- Combined Mode: Initialize DPDK wrapper ---- */
-        if (ctx.cfg.combined_mode) {
-
-                /* Create rte_mempool for rte_mbuf wrappers */
-                ret = combined_dpdk_init(&ctx);
-                if (ret < 0) {
-                        fprintf(stderr, "Combined DPDK init failed (err=%d)\n",
-                                ret);
-                        afxdp_cleanup(&ctx, true);
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-                        (void)rte_eal_cleanup();
-#endif
-                        return -1;
-                }
-
-                ret = combined_onvm_control_init(&ctx);
-                if (ret < 0) {
-                        fprintf(stderr, "ONVM control-plane init failed (err=%d)\n",
-                                ret);
-                        afxdp_cleanup(&ctx, true);
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-                        (void)rte_eal_cleanup();
-#endif
-                        return -1;
-                }
-                ret = combined_onvm_launch_and_wait(&ctx);
-                if (ret < 0) {
-                        fprintf(stderr, "ONVM NF readiness failed (err=%d)\n", ret);
-                        afxdp_cleanup(&ctx, true);
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-                        (void)rte_eal_cleanup();
-#endif
-                        return -1;
-                }
-
-                /* Port 1 workers are created and joined by afxdp_run(). */
+        ret = combined_dpdk_init(&ctx);
+        if (ret < 0) {
+                fprintf(stderr, "Combined DPDK init failed (err=%d)\n", ret);
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
+                return -1;
         }
-#endif /* USE_COMBINED */
 
-        /* Enter the main polling loop (blocks until shutdown signal).
-         * This handles Port 0's AF_XDP RX/TX and NF chain processing. */
+        ret = combined_onvm_control_init(&ctx);
+        if (ret < 0) {
+                fprintf(stderr, "ONVM control-plane init failed (err=%d)\n",
+                        ret);
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
+                return -1;
+        }
+        ret = combined_onvm_launch_and_wait(&ctx);
+        if (ret < 0) {
+                fprintf(stderr, "ONVM NF readiness failed (err=%d)\n", ret);
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
+                return -1;
+        }
+
         ret = afxdp_run(&ctx);
-
-        /* Cleanup: detach XDP, delete socket, free UMEM (final exit) */
         afxdp_cleanup(&ctx, true);
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
         if (rte_eal_cleanup() != 0)
                 fprintf(stderr, "rte_eal_cleanup reported an error\n");
-#endif
-
         return ret;
 
 #else /* DPDK MODE */

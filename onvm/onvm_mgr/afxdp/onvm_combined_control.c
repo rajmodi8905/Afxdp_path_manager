@@ -469,17 +469,6 @@ combined_onvm_launch_and_wait(struct afxdp_manager_ctx *ctx) {
         return -ETIMEDOUT;
 }
 
-void *
-combined_onvm_control_thread(void *arg) {
-        struct afxdp_manager_ctx *ctx = arg;
-        while (!ctx->global_exit) {
-                process_messages(ctx->onvm_control);
-                usleep(ctx->cfg.xsk_poll_mode ? 1000 : 100);
-        }
-        process_messages(ctx->onvm_control);
-        return NULL;
-}
-
 void
 combined_onvm_control_step(struct afxdp_manager_ctx *ctx) {
         struct combined_onvm_control *ctl = ctx->onvm_control;

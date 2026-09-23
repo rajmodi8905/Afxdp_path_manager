@@ -39,10 +39,10 @@
 ENABLE_FLOW_LOOKUP=1
 
 # ============================================================================
-# MODE selection: DPDK (default) or AFXDP
+# MODE selection: DPDK (default) or COMBINED
 #
-#   make                     → builds with DPDK (original openNetVM)
-#   make MODE=AFXDP          → builds with AF_XDP datapath
+#   make                     → builds the original openNetVM manager
+#   make MODE=COMBINED       → builds the current dual-port combined manager
 # ============================================================================
 MODE ?= DPDK
 VALIDATION ?= 0
@@ -64,26 +64,10 @@ $(error This application can only operate in a linuxapp environment, \
 please change the definition of the RTE_TARGET environment variable)
 endif
 
-# ---- AF_XDP MODE -----------------------------------------------------------
-ifeq ($(MODE),AFXDP)
-APP = onvm_mgr_afxdp
-SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_ring.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c
-
-CFLAGS += -O2 -Wall -Wextra -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
-LDFLAGS += -lxdp -lbpf -lelf -lz -lpthread
-
-# Build the eBPF kernel object before building the app. Use an absolute path
-# since DPDK's extapp flow may execute recipes from a different working dir.
-all: bpf
-
-.PHONY: bpf	
-bpf:
-	$(MAKE) -C $(ONVM_MGR_DIR)/afxdp
-
-# ---- COMBINED MODE (AF_XDP + DPDK wrapper) ---------------------------------
-else ifeq ($(MODE),COMBINED)
+# ---- COMBINED MODE (AF_XDP + ONVM compatibility) ---------------------------
+ifeq ($(MODE),COMBINED)
 APP = onvm_mgr_combined
-SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_ring.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c
+SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c
 
 CFLAGS += -O2 -Wall -Wextra -Werror -DUSE_COMBINED -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
 CFLAGS += -I$(ONVM_MGR_DIR)/../onvm_nflib -I$(ONVM_MGR_DIR)/../lib
@@ -96,7 +80,7 @@ bpf:
 	$(MAKE) -C $(ONVM_MGR_DIR)/afxdp
 
 # ---- DPDK MODE (original) --------------------------------------------------
-else
+else ifeq ($(MODE),DPDK)
 
 # binary name
 APP = onvm_mgr
@@ -115,7 +99,9 @@ ifeq ($(ENABLE_FLOW_LOOKUP), 1)
 CFLAGS +=-D FLOW_LOOKUP
 endif
 
-endif # MODE == AFXDP
+else
+$(error "MODE must be DPDK or COMBINED")
+endif
 
 # Reproducible validation build.  Sanitizers are opt-in because ASan and
 # DPDK/AF_XDP hugepage mappings are not compatible on every supported host.
@@ -129,7 +115,7 @@ CFLAGS += -fsanitize=address,undefined
 LDFLAGS += -fsanitize=address,undefined
 endif
 
-ifeq ($(filter AFXDP COMBINED,$(MODE)),$(MODE))
+ifeq ($(MODE),COMBINED)
 AFXDP_GIT_COMMIT := $(shell git -C $(ONVM_MGR_DIR)/../.. rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 AFXDP_GIT_DIRTY := $(shell test -z "$$(git -C $(ONVM_MGR_DIR)/../.. status --porcelain 2>/dev/null)" && echo clean || echo dirty)
 AFXDP_LIBXDP_VERSION := $(shell pkg-config --modversion libxdp 2>/dev/null || echo unknown)

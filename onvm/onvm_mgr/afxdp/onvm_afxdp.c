@@ -67,10 +67,8 @@
 #include "onvm_afxdp_pkt_helper.h"
 #include "nfs/afxdp_simple_forward.h"
 
-#ifdef USE_COMBINED
 #include "onvm_combined_dpdk.h"
 #include "onvm_combined_control.h"
-#endif
 
 #include <rte_ring.h>
 #include <rte_mempool.h>
@@ -81,10 +79,6 @@
 #include <sys/utsname.h> /* uname                                      */
 #include <dirent.h>      /* opendir, readdir, closedir                  */
 #include <stdarg.h>
-
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-#include <rte_ring.h>
-#endif
 
 /* MAP_HUGE_2MB: request 2 MiB pages when combined with MAP_HUGETLB.
  * Defined in <linux/mman.h> on modern kernels; provide fallback. */
@@ -108,8 +102,7 @@ static void afxdp_rx_and_process(struct afxdp_manager_ctx *ctx);
 /* Worker threads */
 static void *afxdp_rx_thread_main(void *arg);
 static void *afxdp_tx_thread_main(void *arg);
-static void *afxdp_dummy_nf_thread(void *arg);
-static void *afxdp_real_nf_thread(void *arg);
+static void *afxdp_native_nf_thread(void *arg);
 static void *afxdp_mgr_thread_main(void *arg);
 static void *afxdp_wakeup_thread_main(void *arg);
 
@@ -150,10 +143,6 @@ afxdp_libbpf_print(enum libbpf_print_level level, const char *format,
         }
         return vfprintf(stderr, format, args);
 }
-
-/* Packet processing callback (called for each received packet) */
-static bool afxdp_process_packet(struct afxdp_socket_info *xsk,
-                                 uint64_t addr, uint32_t len);
 
 /* Timing utility */
 static uint64_t afxdp_gettime(void);
@@ -243,7 +232,7 @@ afxdp_print_usage(const char *prog) {
                 "  -p              Use poll() instead of busy-wait\n"
                 "  -f <file.o>     Custom XDP kernel object file\n"
                 "  -P <progname>   XDP program section name\n"
-                "  -C <chain>      NF chain spec (comma-separated, e.g. \"simple_forward,firewall\")\n"
+                "  -C <chain>      NF chain spec (comma-separated, e.g. \"simple_forward,simple_forward\")\n"
                 "  -L <count>      Number of supervised ONVM NFs (2..4, default: 2)\n"
                 "  -W              Diagnostic mode: wait without launching ONVM NFs\n"
                 "  -R <seconds>    ONVM NF readiness timeout (default: 10)\n"
@@ -1546,40 +1535,6 @@ afxdp_drain_cq(struct afxdp_socket_info *xsk) {
  ****************************************************************************/
 
 /*
- * Legacy direct bounce — used only when chaining is disabled.
- */
-static bool
-afxdp_process_packet(struct afxdp_socket_info *xsk,
-                     uint64_t addr, uint32_t len) {
-        uint32_t tx_idx = 0;
-        int ret;
-
-        if (!afxdp_frame_transition(xsk, addr, AFXDP_FRAME_RX,
-                                    AFXDP_FRAME_TX))
-                return false;
-        ret = xsk_ring_prod__reserve(&xsk->tx, 1, &tx_idx);
-        if (ret != 1) {
-                (void)afxdp_frame_transition(xsk, addr, AFXDP_FRAME_TX,
-                                             AFXDP_FRAME_RX);
-                return false;
-        }
-
-        (void)afxdp_reflect_eth_frame(
-                xsk_umem__get_data(xsk->umem->buffer, addr), len);
-
-        xsk_ring_prod__tx_desc(&xsk->tx, tx_idx)->addr = addr;
-        xsk_ring_prod__tx_desc(&xsk->tx, tx_idx)->len  = len;
-
-        xsk_ring_prod__submit(&xsk->tx, 1);
-        __atomic_fetch_add(&xsk->outstanding_tx, 1, __ATOMIC_RELAXED);
-
-        AFXDP_COUNTER_ADD(&xsk->stats, tx_bytes, len);
-        AFXDP_COUNTER_INC(&xsk->stats, tx_packets);
-
-        return true;
-}
-
-/*
  * Submit egress holders to the XSK TX ring.
  * Uses a retry loop: if the TX ring is full, kick the kernel (sendto)
  * and drain the Completion Queue to reclaim ring slots, then retry.
@@ -1702,8 +1657,6 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
                 pkt->meta.chain_index = 0;
                 if (nf->function_table && nf->function_table->pkt_handler)
                         (void)nf->function_table->pkt_handler(pkt, nf);
-                else if (nf->handler)
-                        (void)nf->handler(pkt, nf);
                 else
                         pkt->meta.action = AFXDP_NF_ACTION_NEXT;
 
@@ -1816,179 +1769,108 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
 static void
 afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
         struct afxdp_socket_info *xsk = ctx->xsk_socket;
-        unsigned int rcvd, i;
+        struct afxdp_chain_ctx *chain = ctx->chain;
+        struct afxdp_pkt_holder *holder_batch[AFXDP_RX_BATCH_SIZE];
+        uint64_t drop_frames[AFXDP_RX_BATCH_SIZE];
         unsigned int receive_budget = AFXDP_RX_BATCH_SIZE;
+        unsigned int rcvd;
         uint32_t idx_rx = 0;
+        uint32_t drop_count = 0;
+        uint32_t valid_count = 0;
+        uint32_t holder_count;
+        uint64_t received_bytes = 0;
 
-        /* This must run even when there are no RX descriptors.  In chained
-         * mode, frames may have arrived in the allocator via TX completion
-         * since the previous receive call. */
+        if (unlikely(!chain)) {
+                AFXDP_LOG_ERR("native chain is unavailable");
+                ctx->global_exit = true;
+                return;
+        }
+
         afxdp_refill_fill_ring(xsk, AFXDP_RX_BATCH_SIZE);
-
-        /* Do not consume more AF_XDP descriptors than NF 0 can accept. This
-         * propagates backpressure to the kernel/NIC instead of allocating
-         * holders only to drop them at a full ingress rte_ring. */
-        if (ctx->chain && ctx->chain->chain_length > 1 &&
-            ctx->chain->ring_backend == AFXDP_RING_BE_RTE) {
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
+        if (chain->chain_length > 1) {
                 struct afxdp_nf *first =
-                        &ctx->chain->nfs[ctx->chain->chain_order[0]];
+                        &chain->nfs[chain->chain_order[0]];
                 unsigned free_slots = rte_ring_free_count(
                         (struct rte_ring *)first->rx_ring);
                 if (free_slots < receive_budget)
                         receive_budget = free_slots;
-#endif
         }
         if (receive_budget == 0)
                 return;
+
         rcvd = xsk_ring_cons__peek(&xsk->rx, receive_budget, &idx_rx);
-        if (!rcvd)
+        if (rcvd == 0)
                 return;
 
-        /* Step 3: Process each received packet */
-        if (ctx->chain) {
-                struct afxdp_chain_ctx *chain = ctx->chain;
+        holder_count = afxdp_holder_alloc_burst(
+                chain, holder_batch, rcvd);
+        for (unsigned int i = 0; i < rcvd; i++) {
+                uint64_t addr =
+                        xsk_ring_cons__rx_desc(&xsk->rx, idx_rx + i)->addr;
+                uint32_t len =
+                        xsk_ring_cons__rx_desc(&xsk->rx, idx_rx + i)->len;
 
-                struct afxdp_pkt_holder *holder_batch[AFXDP_RX_BATCH_SIZE];
-                uint64_t drop_frames[AFXDP_RX_BATCH_SIZE];
-                uint32_t drop_count = 0;
-                uint32_t valid_count = 0;
-                uint32_t holder_count = afxdp_holder_alloc_burst(
-                        chain, holder_batch, rcvd);
-                uint64_t received_bytes = 0;
-
-                for (i = 0; i < rcvd; i++) {
-                        uint64_t addr = xsk_ring_cons__rx_desc(&xsk->rx, idx_rx)->addr;
-                        uint32_t len  = xsk_ring_cons__rx_desc(&xsk->rx, idx_rx++)->len;
-
-                        (void)afxdp_frame_transition(xsk, addr,
-                                                     AFXDP_FRAME_FILL,
-                                                     AFXDP_FRAME_RX);
-                        received_bytes += len;
-
-                        if (i >= holder_count) {
-                                drop_frames[drop_count++] = addr;
-                                continue;
-                        }
-                        struct afxdp_pkt_holder *holder = holder_batch[i];
-
-                        holder->desc.umem_addr = addr;
-                        holder->desc.len = len;
-                        holder->meta.action = AFXDP_NF_ACTION_NEXT;
-                        holder->meta.chain_index = 0;
-                        holder->meta.destination = 0;
-                        holder->meta.flags = 0;
-
-                        (void)afxdp_frame_transition(xsk, addr,
-                                                     AFXDP_FRAME_RX,
-                                                     AFXDP_FRAME_NATIVE_NF);
-
-                        holder_batch[valid_count++] = holder;
+                (void)afxdp_frame_transition(
+                        xsk, addr, AFXDP_FRAME_FILL, AFXDP_FRAME_RX);
+                received_bytes += len;
+                if (i >= holder_count) {
+                        drop_frames[drop_count++] = addr;
+                        continue;
                 }
 
-                AFXDP_COUNTER_ADD(&xsk->stats, rx_bytes, received_bytes);
-                AFXDP_COUNTER_ADD(&xsk->stats, rx_dropped,
-                                  rcvd - holder_count);
-                AFXDP_COUNTER_ADD(&xsk->stats, holder_exhausted,
-                                  rcvd - holder_count);
-
-                if (chain->chain_length == 1) {
-                        afxdp_process_endpoint_nf(ctx, holder_batch,
-                                                  valid_count, drop_frames,
-                                                  &drop_count);
-                } else if (valid_count > 0) {
-                        struct afxdp_nf *first_nf =
-                                &chain->nfs[chain->chain_order[0]];
-                        unsigned enqueued = 0;
-                        if (chain->ring_backend == AFXDP_RING_BE_RTE) {
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-                                enqueued = rte_ring_enqueue_burst(
-                                        (struct rte_ring *)first_nf->rx_ring,
-                                        (void **)holder_batch, valid_count,
-                                        NULL);
-                                afxdp_counter_update_max(
-                                        &first_nf->stats.rx_ring_high_water,
-                                        rte_ring_count((struct rte_ring *)
-                                                       first_nf->rx_ring));
-                                AFXDP_COUNTER_ADD(&first_nf->stats,
-                                                  rx_ring_full,
-                                                  valid_count - enqueued);
-#endif
-                        } else {
-                                /* Custom SPSC: enqueue one at a time (fallback) */
-                                for (unsigned k = 0; k < valid_count; k++) {
-                                        if (afxdp_ring_enqueue(first_nf->rx_ring_custom,
-                                                               holder_batch[k]) != 0)
-                                                break;
-                                        enqueued++;
-                                }
-                        }
-                        for (unsigned k = enqueued; k < valid_count; k++)
-                                drop_frames[drop_count++] =
-                                        holder_batch[k]->desc.umem_addr;
-                        (void)afxdp_holder_free_burst(
-                                chain, &holder_batch[enqueued],
-                                valid_count - enqueued);
-                        AFXDP_COUNTER_ADD(&xsk->stats, rx_dropped,
-                                          valid_count - enqueued);
-                }
-
-                (void)afxdp_free_umem_frames(xsk, drop_frames, drop_count);
-
-                /* In custom SPSC mode, run chain inline and submit egress.
-                 * In RTE mode, the TX thread handles egress asynchronously. */
-                if (chain->chain_length > 1 &&
-                    chain->ring_backend != AFXDP_RING_BE_RTE) {
-                        struct afxdp_pkt_holder *egress[AFXDP_RX_BATCH_SIZE];
-                        uint32_t egress_count = afxdp_chain_forward(
-                                chain, egress, AFXDP_RX_BATCH_SIZE);
-                        afxdp_submit_egress(ctx, egress, egress_count);
-                }
-
-        } else {
-                /*
-                 * ---- Legacy bounce mode (no chain) ----
-                 */
-                uint64_t received_bytes = 0;
-                for (i = 0; i < rcvd; i++) {
-                        uint64_t addr = xsk_ring_cons__rx_desc(&xsk->rx, idx_rx)->addr;
-                        uint32_t len  = xsk_ring_cons__rx_desc(&xsk->rx, idx_rx++)->len;
-
-                        (void)afxdp_frame_transition(xsk, addr,
-                                                     AFXDP_FRAME_FILL,
-                                                     AFXDP_FRAME_RX);
-
-                        if (!afxdp_process_packet(xsk, addr, len)) {
-                                afxdp_free_umem_frame(xsk, addr);
-                        }
-
-                        received_bytes += len;
-                }
-                AFXDP_COUNTER_ADD(&xsk->stats, rx_bytes, received_bytes);
+                struct afxdp_pkt_holder *holder = holder_batch[i];
+                holder->desc.umem_addr = addr;
+                holder->desc.len = len;
+                holder->meta.action = AFXDP_NF_ACTION_NEXT;
+                holder->meta.chain_index = 0;
+                holder->meta.destination = 0;
+                holder->meta.flags = 0;
+                (void)afxdp_frame_transition(
+                        xsk, addr, AFXDP_FRAME_RX,
+                        AFXDP_FRAME_NATIVE_NF);
+                holder_batch[valid_count++] = holder;
         }
 
-        /* Step 5: Release consumed RX entries back to the kernel */
+        AFXDP_COUNTER_ADD(&xsk->stats, rx_bytes, received_bytes);
+        AFXDP_COUNTER_ADD(&xsk->stats, rx_dropped,
+                          rcvd - holder_count);
+        AFXDP_COUNTER_ADD(&xsk->stats, holder_exhausted,
+                          rcvd - holder_count);
+
+        if (chain->chain_length == 1) {
+                afxdp_process_endpoint_nf(
+                        ctx, holder_batch, valid_count,
+                        drop_frames, &drop_count);
+        } else if (valid_count > 0) {
+                struct afxdp_nf *first =
+                        &chain->nfs[chain->chain_order[0]];
+                unsigned enqueued = rte_ring_enqueue_burst(
+                        (struct rte_ring *)first->rx_ring,
+                        (void **)holder_batch, valid_count, NULL);
+
+                afxdp_counter_update_max(
+                        &first->stats.rx_ring_high_water,
+                        rte_ring_count((struct rte_ring *)first->rx_ring));
+                AFXDP_COUNTER_ADD(&first->stats, rx_ring_full,
+                                  valid_count - enqueued);
+                for (unsigned int i = enqueued; i < valid_count; i++)
+                        drop_frames[drop_count++] =
+                                holder_batch[i]->desc.umem_addr;
+                (void)afxdp_holder_free_burst(
+                        chain, &holder_batch[enqueued],
+                        valid_count - enqueued);
+                AFXDP_COUNTER_ADD(&xsk->stats, rx_dropped,
+                                  valid_count - enqueued);
+        }
+
+        (void)afxdp_free_umem_frames(xsk, drop_frames, drop_count);
         xsk_ring_cons__release(&xsk->rx, rcvd);
         AFXDP_COUNTER_ADD(&xsk->stats, rx_packets, rcvd);
         xsk->fill_refill_debt += rcvd;
-
-        /* Promptly replace this burst; the top-of-loop call retries any debt
-         * that could not be paid until asynchronous TX completion. */
         afxdp_refill_fill_ring(xsk, AFXDP_RX_BATCH_SIZE);
 
-        /*
-         * Step 5: Complete any outstanding TX operations.
-         * IMPORTANT: In RTE chain mode, the TX thread is the sole owner
-         * of the XSK TX ring and Completion Ring.  Calling complete_tx
-         * from BOTH the RX thread and the TX thread would race on the
-         * CQ consumer index and corrupt UMEM frame reclamation.
-         * We only call it here for legacy bounce mode or SPSC chain mode,
-         * where the RX thread is the only thread touching the XSK TX path.
-         */
-        if (!ctx->chain || ctx->chain->chain_length == 1 ||
-            ctx->chain->ring_backend != AFXDP_RING_BE_RTE) {
+        if (chain->chain_length == 1)
                 afxdp_complete_tx(xsk);
-        }
 }
 
 /****************************************************************************
@@ -2227,7 +2109,6 @@ afxdp_tx_thread_main(void *arg) {
         AFXDP_LOG_INFO("TX thread started (NFs=%u)", chain->chain_length);
 
         while (!ctx->global_exit) {
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
                 int n;
 
                 /*
@@ -2466,116 +2347,39 @@ afxdp_tx_thread_main(void *arg) {
                  * descriptors remain outstanding, even when this pass did not
                  * publish a new burst. complete_tx() is a no-op at zero. */
                 afxdp_complete_tx(ctx->xsk_socket);
-#endif
         }
 
         AFXDP_LOG_INFO("TX thread exited");
         return NULL;
 }
 
-/****************************************************************************
- *
- *                        DUMMY NF THREAD
- *
- *   Simulates an asynchronous external NF. Pulls packets from its
- *   rx_ring, sets ACTION_NEXT, and pushes them to its tx_ring.
- *   This validates the decoupled RX/TX ring pipeline.
- *
- ****************************************************************************/
-
-struct afxdp_dummy_nf_arg {
+struct afxdp_native_nf_arg {
         struct afxdp_manager_ctx *ctx;
         uint16_t nf_idx;
 };
 
-static void *
-afxdp_dummy_nf_thread(void *arg) {
-        struct afxdp_dummy_nf_arg *nf_arg = (struct afxdp_dummy_nf_arg *)arg;
-        struct afxdp_manager_ctx *ctx = nf_arg->ctx;
-        struct afxdp_chain_ctx *chain = ctx->chain;
-        struct afxdp_nf *nf = &chain->nfs[nf_arg->nf_idx];
-
-        AFXDP_LOG_INFO("Dummy NF %u thread started", nf->nf_id);
-
-        afxdp_set_thread_affinity(ctx->native_nf_cores[nf_arg->nf_idx]);
-
-        while (!ctx->global_exit) {
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-                struct afxdp_pkt_holder *batch[AFXDP_NF_RING_BURST];
-                uint64_t drop_frames[AFXDP_NF_RING_BURST];
-                unsigned dequeued, j;
-                uint64_t rx_bytes = 0;
-
-                dequeued = rte_ring_dequeue_burst(
-                        (struct rte_ring *)nf->rx_ring,
-                        (void **)batch,
-                        RTE_MIN((unsigned)AFXDP_NF_RING_BURST,
-                                rte_ring_free_count(
-                                        (struct rte_ring *)nf->tx_ring)),
-                        NULL);
-
-                for (j = 0; j < dequeued; j++) {
-                        struct afxdp_pkt_holder *pkt = batch[j];
-                        rx_bytes += pkt->desc.len;
-                        pkt->meta.action = AFXDP_NF_ACTION_NEXT;
-                }
-
-                AFXDP_COUNTER_ADD(&nf->stats, rx_packets, dequeued);
-                AFXDP_COUNTER_ADD(&nf->stats, rx_bytes, rx_bytes);
-                if (dequeued > 0)
-                        AFXDP_COUNTER_INC(&nf->stats, rx_bursts);
-
-                if (dequeued > 0) {
-                        unsigned enqueued = rte_ring_enqueue_burst(
-                                (struct rte_ring *)nf->tx_ring,
-                                (void **)batch, dequeued, NULL);
-                        afxdp_counter_update_max(
-                                &nf->stats.tx_ring_high_water,
-                                rte_ring_count((struct rte_ring *)nf->tx_ring));
-                        AFXDP_COUNTER_ADD(&nf->stats, tx_ring_full,
-                                          dequeued - enqueued);
-                        for (j = enqueued; j < dequeued; j++)
-                                drop_frames[j - enqueued] =
-                                        batch[j]->desc.umem_addr;
-                        (void)afxdp_free_umem_frames(
-                                chain->xsk, drop_frames,
-                                dequeued - enqueued);
-                        (void)afxdp_holder_free_burst(
-                                chain, &batch[enqueued], dequeued - enqueued);
-                        AFXDP_COUNTER_ADD(&nf->stats, dropped,
-                                          dequeued - enqueued);
-                }
-#endif
-        }
-
-        AFXDP_LOG_INFO("Dummy NF %u thread exited", nf->nf_id);
-        free(nf_arg);
-        return NULL;
-}
-
 /****************************************************************************
  *
- *                        REAL NF THREAD
+ *                       NATIVE NF THREAD
  *
- *   Runs a registered NF handler for each packet. Unlike the dummy
- *   thread, it calls nf->function_table->pkt_handler which is
- *   resolved from the NF registry at chain init time.
+ *   Runs the function-table handler resolved from the native NF registry.
  *
  ****************************************************************************/
 
 static void *
-afxdp_real_nf_thread(void *arg) {
-        struct afxdp_dummy_nf_arg *nf_arg = (struct afxdp_dummy_nf_arg *)arg;
+afxdp_native_nf_thread(void *arg) {
+        struct afxdp_native_nf_arg *nf_arg =
+                (struct afxdp_native_nf_arg *)arg;
         struct afxdp_manager_ctx *ctx = nf_arg->ctx;
         struct afxdp_chain_ctx *chain = ctx->chain;
         struct afxdp_nf *nf = &chain->nfs[nf_arg->nf_idx];
 
-        AFXDP_LOG_INFO("Real NF %u thread started", nf->nf_id);
+        AFXDP_LOG_INFO("Native NF %u thread started", nf->nf_id);
 
         afxdp_set_thread_affinity(ctx->native_nf_cores[nf_arg->nf_idx]);
 
         if (!nf->function_table || !nf->function_table->pkt_handler) {
-                AFXDP_LOG_ERR("Real NF %u has no function_table — chain was not "
+                AFXDP_LOG_ERR("Native NF %u has no function_table — chain was not "
                               "initialised via afxdp_chain_init_from_spec(). "
                               "Exiting NF thread to avoid silent pass-through.",
                               nf->nf_id);
@@ -2588,7 +2392,6 @@ afxdp_real_nf_thread(void *arg) {
                 nf->function_table->setup(nf);
 
         while (!ctx->global_exit) {
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
                 struct afxdp_pkt_holder *batch[AFXDP_NF_RING_BURST];
                 uint64_t drop_frames[AFXDP_NF_RING_BURST];
                 unsigned dequeued, j;
@@ -2644,14 +2447,13 @@ afxdp_real_nf_thread(void *arg) {
                         AFXDP_COUNTER_ADD(&nf->stats, dropped,
                                           dequeued - enqueued);
                 }
-#endif
         }
 
         /* Call NF teardown if provided */
         if (nf->function_table->teardown)
                 nf->function_table->teardown(nf);
 
-        AFXDP_LOG_INFO("Real NF %u thread exited", nf->nf_id);
+        AFXDP_LOG_INFO("Native NF %u thread exited", nf->nf_id);
         free(nf_arg);
         return NULL;
 }
@@ -3008,32 +2810,22 @@ afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
                 AFXDP_LOG_INFO("--- Port 1 Initialization Complete ---");
         }
 
-        /* ---- Step 10: Initialize Port 0 NF chain ---- */
+        /* Initialize the native simple_forward chain used by experiments. */
+        if (afxdp_simple_forward_register() != 0) {
+                AFXDP_LOG_ERR("failed to register native simple_forward");
+                return -EINVAL;
+        }
         {
-                int chain_err;
-                if (afxdp_simple_forward_register() != 0) {
-                        AFXDP_LOG_ERR("failed to register built-in native NFs");
-                        return -EINVAL;
-                }
-                if (ctx->cfg.use_real_nfs || ctx->cfg.combined_mode) {
-                        const char *spec = ctx->cfg.use_real_nfs
-                                ? ctx->cfg.nf_chain_spec : "simple_forward";
-                        chain_err = afxdp_chain_init_from_spec(
-                                ctx, spec,
-                                &ctx->chain, ctx->xsk_socket,
-                                "Port 0 (AF_XDP)", true);
-                } else {
-                        chain_err = afxdp_chain_init(
-                                ctx, 1,
-                                &ctx->chain, ctx->xsk_socket,
-                                "Port 0 (AF_XDP)", true);
-                }
+                const char *spec = ctx->cfg.use_real_nfs
+                        ? ctx->cfg.nf_chain_spec : "simple_forward";
+                int chain_err = afxdp_chain_init_from_spec(
+                        ctx, spec, &ctx->chain, ctx->xsk_socket,
+                        "Port 0 (AF_XDP)");
                 if (chain_err) {
-                        AFXDP_LOG_ERR("NF chain initialization failed (err=%d)",
-                                      chain_err);
-                        if (ctx->cfg.use_real_nfs || ctx->cfg.combined_mode)
-                                return chain_err;
-                        AFXDP_LOG_WARN("diagnostic standalone bounce mode enabled");
+                        AFXDP_LOG_ERR(
+                                "NF chain initialization failed (err=%d)",
+                                chain_err);
+                        return chain_err;
                 }
         }
 
@@ -3072,7 +2864,7 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
         bool endpoint_direct = ctx->chain &&
                                ctx->chain->chain_length == 1;
 
-        /* Dummy NF threads (one per NF in the chain, RTE mode only) */
+        /* One native worker thread per NF in a multi-NF chain. */
         uint16_t num_nf_threads = 0;
         pthread_t nf_threads[AFXDP_MAX_NFS];
 
@@ -3117,61 +2909,36 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                 tx_started++;
         }
 
-        /* ---- NF threads (one per NF, RTE backend) ---- */
-        if (!endpoint_direct && ctx->chain &&
-            ctx->chain->ring_backend == AFXDP_RING_BE_RTE) {
+        /* Multi-NF native chains dedicate one worker to each NF. */
+        if (!endpoint_direct && ctx->chain) {
                 num_nf_threads = ctx->chain->chain_length;
-
-                if (ctx->cfg.use_real_nfs) {
-                        AFXDP_LOG_INFO("Launching %u real NF threads",
-                                       num_nf_threads);
-                        for (i = 0; !ctx->global_exit && i < num_nf_threads; i++) {
-                                struct afxdp_dummy_nf_arg *arg = malloc(sizeof(*arg));
-                                if (!arg) {
-                                        AFXDP_LOG_ERR("Failed to allocate native NF thread argument");
-                                        ctx->global_exit = true;
-                                        run_error = -ENOMEM;
-                                        break;
-                                }
-                                arg->ctx = ctx;
-                                arg->nf_idx = i;
-                                err = pthread_create(&nf_threads[i], NULL,
-                                                      afxdp_real_nf_thread, arg);
-                                if (err) {
-                                        AFXDP_LOG_ERR("Failed to create real NF thread %d: %s",
-                                                      i, strerror(err));
-                                        free(arg);
-                                        ctx->global_exit = true;
-                                        run_error = -err;
-                                        break;
-                                }
-                                nf_started++;
+                AFXDP_LOG_INFO("Launching %u native NF threads",
+                               num_nf_threads);
+                for (i = 0; !ctx->global_exit && i < num_nf_threads; i++) {
+                        struct afxdp_native_nf_arg *arg =
+                                malloc(sizeof(*arg));
+                        if (!arg) {
+                                AFXDP_LOG_ERR(
+                                        "Failed to allocate native NF thread argument");
+                                ctx->global_exit = true;
+                                run_error = -ENOMEM;
+                                break;
                         }
-                } else {
-                        AFXDP_LOG_INFO("Launching %u dummy NF threads",
-                                       num_nf_threads);
-                        for (i = 0; !ctx->global_exit && i < num_nf_threads; i++) {
-                                struct afxdp_dummy_nf_arg *arg = malloc(sizeof(*arg));
-                                if (!arg) {
-                                        AFXDP_LOG_ERR("Failed to allocate diagnostic NF thread argument");
-                                        ctx->global_exit = true;
-                                        run_error = -ENOMEM;
-                                        break;
-                                }
-                                arg->ctx = ctx;
-                                arg->nf_idx = i;
-                                err = pthread_create(&nf_threads[i], NULL,
-                                                      afxdp_dummy_nf_thread, arg);
-                                if (err) {
-                                        AFXDP_LOG_ERR("Failed to create NF thread %d: %s",
-                                                      i, strerror(err));
-                                        free(arg);
-                                        ctx->global_exit = true;
-                                        run_error = -err;
-                                        break;
-                                }
-                                nf_started++;
+                        arg->ctx = ctx;
+                        arg->nf_idx = i;
+                        err = pthread_create(
+                                &nf_threads[i], NULL,
+                                afxdp_native_nf_thread, arg);
+                        if (err) {
+                                AFXDP_LOG_ERR(
+                                        "Failed to create native NF thread %d: %s",
+                                        i, strerror(err));
+                                free(arg);
+                                ctx->global_exit = true;
+                                run_error = -err;
+                                break;
                         }
+                        nf_started++;
                 }
         }
 
