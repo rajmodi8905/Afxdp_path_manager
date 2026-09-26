@@ -64,6 +64,8 @@ run_capture forbidden-paths "$repo_dir/scripts/check_combined_forbidden_paths.sh
 run_capture helper-units "$repo_dir/scripts/test_afxdp_units.sh"
 run_capture combined-mbuf-units env MAKEFLAGS=-e CONFIG_RTE_LIBRTE_MLX5_PMD=n \
     "$repo_dir/scripts/test_combined_mbuf.sh"
+run_capture crosschain-ipc-units env MAKEFLAGS=-e CONFIG_RTE_LIBRTE_MLX5_PMD=n \
+    AFXDP_CROSSCHAIN_MODE=off "$repo_dir/scripts/test_crosschain_ipc.sh"
 
 if [[ $action == inspect ]]; then
     echo "inspection complete: $log_dir"
@@ -107,6 +109,7 @@ for required_step in \
     forbidden-paths \
     helper-units \
     combined-mbuf-units \
+    crosschain-ipc-units \
     bpf-clean \
     bpf-build \
     combined-release-build \
