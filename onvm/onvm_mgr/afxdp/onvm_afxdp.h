@@ -177,6 +177,13 @@ uint32_t afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
 void afxdp_free_umem_frame(struct afxdp_socket_info *xsk, uint64_t frame);
 uint32_t afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
                                 const uint64_t *frames, uint32_t count);
+
+/** Canonicalize an AF_XDP data address to the owning aligned frame base. */
+bool afxdp_umem_addr_to_frame(uint64_t data_addr, uint64_t *frame_base);
+
+/** Return true when a data address canonicalizes into this socket's slice. */
+bool afxdp_addr_belongs_to_socket(const struct afxdp_socket_info *xsk,
+                                  uint64_t data_addr);
 #ifdef AFXDP_VALIDATION
 bool afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
                             enum afxdp_frame_state expected,

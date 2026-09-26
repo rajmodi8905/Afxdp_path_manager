@@ -289,9 +289,18 @@ enum afxdp_frame_state {
         AFXDP_FRAME_FILL,
         AFXDP_FRAME_RX,
         AFXDP_FRAME_NATIVE_NF,
+        AFXDP_FRAME_IPC_A2O,
+        AFXDP_FRAME_IPC_O2A,
         AFXDP_FRAME_MBUF_COPY_SOURCE,
         AFXDP_FRAME_TX,
         AFXDP_FRAME_COMPLETION,
+};
+
+enum crosschain_mode {
+        CROSSCHAIN_MODE_OFF = 0,
+        CROSSCHAIN_MODE_A2O,
+        CROSSCHAIN_MODE_O2A,
+        CROSSCHAIN_MODE_BIDIR,
 };
 
 /**************************** Runtime Config **********************************/
@@ -332,11 +341,19 @@ struct afxdp_config {
         bool onvm_diagnostic_wait;            /* do not launch/require NFs    */
         uint32_t onvm_readiness_timeout;       /* seconds                      */
         uint16_t onvm_chain_length;            /* supervised Port 1 NFs        */
+
+        /* Environment-configured manager-side cross-chain handoff rules. */
+        enum crosschain_mode crosschain_mode;
+        uint16_t a2o_after_native;
+        uint16_t a2o_target_service;
+        uint16_t o2a_after_service;
+        uint16_t o2a_target_native;
 };
 
 /**************************** NF Chaining Types *******************************/
 
 struct combined_onvm_control;
+struct crosschain_ipc_ctx;
 
 /*
  * Per-packet metadata carried through the NF chain.
@@ -508,6 +525,7 @@ struct afxdp_manager_ctx {
         pthread_t                 dpdk_rx_thread;
         bool                      dpdk_rx_thread_started;
         struct combined_onvm_control *onvm_control;
+        struct crosschain_ipc_ctx    *crosschain;
 #else
         void                     *dpdk_mempool;      /* placeholder when not combined */
 #endif
