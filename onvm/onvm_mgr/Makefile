@@ -67,7 +67,7 @@ endif
 # ---- COMBINED MODE (AF_XDP + ONVM compatibility) ---------------------------
 ifeq ($(MODE),COMBINED)
 APP = onvm_mgr_combined
-SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c
+SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c afxdp/onvm_crosschain_ipc.c
 
 CFLAGS += -O2 -Wall -Wextra -Werror -DUSE_COMBINED -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
 CFLAGS += -I$(ONVM_MGR_DIR)/../onvm_nflib -I$(ONVM_MGR_DIR)/../lib

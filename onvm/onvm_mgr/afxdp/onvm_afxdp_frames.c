@@ -15,8 +15,8 @@ afxdp_log_sparse(uint64_t occurrence) {
  * not adjust the packet head), the kernel advances an aligned fill address by
  * XDP_PACKET_HEADROOM.  Keep descriptor addresses unchanged for packet access
  * and TX, but canonicalize them before frame ownership/state accounting. */
-static bool
-afxdp_frame_base(uint64_t addr, uint64_t *frame) {
+bool
+afxdp_umem_addr_to_frame(uint64_t addr, uint64_t *frame) {
         uint64_t extracted = xsk_umem__extract_addr(addr);
         uint64_t encoded_offset = xsk_umem__extract_offset(addr);
         uint64_t data_addr;
@@ -32,8 +32,19 @@ afxdp_frame_base(uint64_t addr, uint64_t *frame) {
         if (frame_offset != 0 && frame_offset != XDP_PACKET_HEADROOM)
                 return false;
 
+        if (!frame)
+                return false;
         *frame = data_addr - frame_offset;
         return true;
+}
+
+bool
+afxdp_addr_belongs_to_socket(const struct afxdp_socket_info *xsk,
+                             uint64_t data_addr) {
+        uint64_t frame_base;
+
+        return xsk && afxdp_umem_addr_to_frame(data_addr, &frame_base) &&
+               afxdp_frame_belongs_to_slice(xsk, frame_base);
 }
 
 uint64_t
@@ -115,7 +126,7 @@ afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
         uint32_t index;
         uint8_t wanted = (uint8_t)expected;
 
-        if (!afxdp_frame_base(frame, &frame_base) ||
+        if (!afxdp_umem_addr_to_frame(frame, &frame_base) ||
             !afxdp_frame_belongs_to_slice(xsk, frame_base)) {
                 AFXDP_COUNTER_INC(&xsk->stats, illegal_frame_transitions);
                 uint64_t errors = AFXDP_COUNTER_LOAD(
@@ -179,7 +190,7 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
                 uint64_t frame_base;
                 uint32_t index;
 
-                if (!afxdp_frame_base(frame, &frame_base)) {
+                if (!afxdp_umem_addr_to_frame(frame, &frame_base)) {
                         AFXDP_COUNTER_INC(&xsk->stats, invalid_frame_returns);
                         uint64_t errors = AFXDP_COUNTER_LOAD(
                                 &xsk->stats, invalid_frame_returns);

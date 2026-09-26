@@ -62,6 +62,7 @@
 #ifdef USE_COMBINED
 #include "afxdp/onvm_combined_dpdk.h"
 #include "afxdp/onvm_combined_control.h"
+#include "afxdp/onvm_crosschain_ipc.h"
 #endif
 
 struct afxdp_split_args {
@@ -527,6 +528,14 @@ main(int argc, char *argv[]) {
         ret = combined_onvm_launch_and_wait(&ctx);
         if (ret < 0) {
                 fprintf(stderr, "ONVM NF readiness failed (err=%d)\n", ret);
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
+                return -1;
+        }
+
+        ret = crosschain_ipc_init(&ctx);
+        if (ret < 0) {
+                fprintf(stderr, "Cross-chain IPC init failed (err=%d)\n", ret);
                 afxdp_cleanup(&ctx, true);
                 (void)rte_eal_cleanup();
                 return -1;

@@ -1,5 +1,6 @@
 #include "onvm_combined_control.h"
 #include "onvm_combined_dpdk.h"
+#include "onvm_crosschain_ipc.h"
 
 #include <rte_eal.h>
 #include <rte_lcore.h>
@@ -495,22 +496,49 @@ combined_onvm_control_step(struct afxdp_manager_ctx *ctx) {
         }
 }
 
+bool
+combined_onvm_service_ready(struct afxdp_manager_ctx *ctx,
+                            uint16_t service_id) {
+        return ctx && ctx->onvm_control &&
+               service_nf(ctx->onvm_control, service_id) != NULL;
+}
+
 unsigned
-combined_onvm_enqueue_ingress(struct afxdp_manager_ctx *ctx,
+combined_onvm_service_capacity(struct afxdp_manager_ctx *ctx,
+                               uint16_t service_id) {
+        struct onvm_nf *nf;
+
+        if (!ctx || !ctx->onvm_control)
+                return 0;
+        nf = service_nf(ctx->onvm_control, service_id);
+        return nf && nf->rx_q ? rte_ring_free_count(nf->rx_q) : 0;
+}
+
+unsigned
+combined_onvm_enqueue_service(struct afxdp_manager_ctx *ctx,
+                              uint16_t service_id,
                               struct rte_mbuf **pkts, unsigned count) {
-        struct combined_onvm_control *ctl = ctx->onvm_control;
-        struct onvm_nf *first = service_nf(ctl, 1);
+        struct onvm_nf *target = NULL;
         unsigned sent = 0;
-        if (first)
-                sent = rte_ring_enqueue_burst(first->rx_q, (void **)pkts,
+
+        if (ctx && ctx->onvm_control)
+                target = service_nf(ctx->onvm_control, service_id);
+        if (target && target->rx_q)
+                sent = rte_ring_enqueue_burst(target->rx_q, (void **)pkts,
                                               count, NULL);
         for (unsigned i = sent; i < count; i++)
                 rte_pktmbuf_free(pkts[i]);
-        if (first) {
-                ONVM_STAT_ADD(first, rx, sent);
-                ONVM_STAT_ADD(first, rx_drop, count - sent);
+        if (target) {
+                ONVM_STAT_ADD(target, rx, sent);
+                ONVM_STAT_ADD(target, rx_drop, count - sent);
         }
         return sent;
+}
+
+unsigned
+combined_onvm_enqueue_ingress(struct afxdp_manager_ctx *ctx,
+                              struct rte_mbuf **pkts, unsigned count) {
+        return combined_onvm_enqueue_service(ctx, 1, pkts, count);
 }
 
 unsigned
@@ -521,6 +549,8 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
         for (uint16_t id = 1; id < MAX_NFS && out < max_count; id++) {
                 struct onvm_nf *nf = &ctl->nfs[id];
                 struct rte_mbuf *batch[COMBINED_DPDK_BATCH_SIZE];
+                struct rte_mbuf *o2a[COMBINED_DPDK_BATCH_SIZE];
+                unsigned o2a_count = 0;
                 unsigned n;
                 if (nf->status != NF_RUNNING || !nf->tx_q)
                         continue;
@@ -530,6 +560,14 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                         struct rte_mbuf *m = batch[i];
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(m);
                         struct onvm_nf *target = NULL;
+
+                        /* The configured manager-side crossing decision
+                         * precedes ordinary TONF/NEXT/OUT routing. DROP and
+                         * already-crossed packets retain their normal meaning. */
+                        if (crosschain_should_o2a(ctx, nf->service_id, m)) {
+                                o2a[o2a_count++] = m;
+                                continue;
+                        }
                         if (meta->action == ONVM_NF_ACTION_TONF)
                                 target = service_nf(ctl, meta->destination);
                         else if (meta->action == ONVM_NF_ACTION_NEXT) {
@@ -556,6 +594,9 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                                 rte_pktmbuf_free(m);
                         }
                 }
+                if (o2a_count > 0)
+                        (void)crosschain_export_o2a(ctx, nf->service_id,
+                                                    o2a, o2a_count);
         }
         return out;
 }

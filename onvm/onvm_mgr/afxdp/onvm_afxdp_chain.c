@@ -189,8 +189,9 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
                 nf->chain_position = i;
                 nf->active = true;
 
-                /* One NF executes endpoint-direct. Multi-NF chains use
-                 * SPSC rte_rings carrying afxdp_pkt_holder pointers. */
+                /* One NF executes endpoint-direct. Multi-NF RX rings are
+                 * MP/SC because both the preceding native stage and the O2A
+                 * importer may inject holders. TX remains SP/SC. */
                 if (num_nfs == 1) {
                         nf->rx_ring = NULL;
                         nf->tx_ring = NULL;
@@ -201,7 +202,7 @@ afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs,
                          "%.32s_nf%u_rx", chain->label, i);
                 nf->rx_ring = rte_ring_create(
                         ring_name, AFXDP_NF_RING_SIZE, rte_socket_id(),
-                        RING_F_SP_ENQ | RING_F_SC_DEQ);
+                        RING_F_SC_DEQ);
                 if (!nf->rx_ring) {
                         AFXDP_LOG_ERR(
                                 "Chain init: rte_ring_create RX failed for NF %u",

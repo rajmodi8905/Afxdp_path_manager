@@ -184,6 +184,11 @@ bool afxdp_umem_addr_to_frame(uint64_t data_addr, uint64_t *frame_base);
 /** Return true when a data address canonicalizes into this socket's slice. */
 bool afxdp_addr_belongs_to_socket(const struct afxdp_socket_info *xsk,
                                   uint64_t data_addr);
+
+/* Consumes every holder, injecting or safely reclaiming each one. */
+unsigned afxdp_native_inject_holders(struct afxdp_manager_ctx *ctx,
+                                     struct afxdp_pkt_holder **holders,
+                                     unsigned count, uint16_t target_position);
 #ifdef AFXDP_VALIDATION
 bool afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
                             enum afxdp_frame_state expected,

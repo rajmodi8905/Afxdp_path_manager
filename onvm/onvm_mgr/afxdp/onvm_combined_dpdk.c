@@ -67,6 +67,7 @@
 #include "onvm_afxdp_chain.h"
 #include "onvm_afxdp_pkt_helper.h"
 #include "onvm_combined_control.h"
+#include "onvm_crosschain_ipc.h"
 
 #include <rte_eal.h>
 #include <rte_lcore.h>
@@ -337,18 +338,30 @@ void *
 combined_dpdk_rx_thread(void *arg) {
         struct afxdp_manager_ctx *ctx = (struct afxdp_manager_ctx *)arg;
         struct rte_mbuf *bufs[COMBINED_DPDK_BATCH_SIZE];
-        struct pollfd pfd = {
-                .fd = xsk_socket__fd(ctx->xsk_socket_dpdk->xsk),
-                .events = POLLIN,
-        };
+        struct pollfd fds[2];
+        nfds_t fd_count = 1;
+        bool ipc_first = true;
+
+        memset(fds, 0, sizeof(fds));
+        fds[0].fd = xsk_socket__fd(ctx->xsk_socket_dpdk->xsk);
+        fds[0].events = POLLIN;
+        if (ctx->crosschain && ctx->crosschain->a2o_rule.enabled) {
+                fds[1].fd = ctx->crosschain->a2o_eventfd;
+                fds[1].events = POLLIN;
+                fd_count = 2;
+        }
 
         afxdp_set_thread_affinity(ctx->port1_rx_core);
         AFXDP_LOG_INFO("ONVM compatibility RX thread started on core %d",
                        ctx->port1_rx_core);
 
         while (!ctx->global_exit) {
-                if (ctx->cfg.xsk_poll_mode) {
-                        int poll_ret = poll(&pfd, 1, 100);
+                bool ipc_pending = ctx->crosschain &&
+                        ctx->crosschain->a2o_rule.enabled &&
+                        rte_ring_count(ctx->crosschain->afxdp_to_onvm) > 0;
+
+                if (ctx->cfg.xsk_poll_mode && !ipc_pending) {
+                        int poll_ret = poll(fds, fd_count, 100);
                         if (poll_ret < 0 && errno != EINTR) {
                                 AFXDP_LOG_ERR("Port 1 poll failed: %s",
                                               strerror(errno));
@@ -357,16 +370,23 @@ combined_dpdk_rx_thread(void *arg) {
                         }
                         if (poll_ret <= 0)
                                 continue;
-                }
-                uint16_t nb_rx = combined_dpdk_rx(ctx, bufs,
-                                                  COMBINED_DPDK_BATCH_SIZE);
-                if (nb_rx == 0) {
-                        if (ctx->cfg.xsk_poll_mode)
-                                usleep(50);
-                        continue;
+                        if (fd_count == 2 && (fds[1].revents & POLLIN))
+                                crosschain_drain_eventfd(fds[1].fd);
                 }
 
-                (void)combined_onvm_enqueue_ingress(ctx, bufs, nb_rx);
+                if (ipc_first) {
+                        (void)crosschain_import_a2o(ctx, AFXDP_IPC_BURST);
+                }
+                {
+                        uint16_t nb_rx = combined_dpdk_rx(
+                                ctx, bufs, COMBINED_DPDK_BATCH_SIZE);
+                        if (nb_rx > 0)
+                                (void)combined_onvm_enqueue_ingress(
+                                        ctx, bufs, nb_rx);
+                }
+                if (!ipc_first)
+                        (void)crosschain_import_a2o(ctx, AFXDP_IPC_BURST);
+                ipc_first = !ipc_first;
         }
 
         AFXDP_LOG_INFO("ONVM compatibility RX thread exiting");

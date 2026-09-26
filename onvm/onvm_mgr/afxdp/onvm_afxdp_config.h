@@ -205,6 +205,19 @@
 /* Maximum number of NF types that can be registered in the NF registry. */
 #define AFXDP_MAX_NF_TYPES           32
 
+/**********************Cross-Chain IPC Configuration*************************/
+
+/* Directional IPC rings carry crosschain_desc pointers, never packet bytes. */
+#define AFXDP_IPC_RING_SIZE              8192
+#define AFXDP_IPC_BURST                  256
+#define AFXDP_IPC_DESC_POOL_SIZE         32767
+
+/* O2A may only borrow Slice-A frames above the hardware RX reserve. */
+#define AFXDP_IPC_SLICE_A_FREE_RESERVE   AFXDP_FILL_RING_SIZE
+
+/* Manager-owned native metadata bit. Version 1 permits one crossing only. */
+#define AFXDP_PKT_FLAG_CROSSCHAIN_DONE   (1u << 31)
+
 /**********************Combined Architecture (Silo Partitioning)*************/
 
 /* In combined mode, the UMEM is split into two non-overlapping slices:

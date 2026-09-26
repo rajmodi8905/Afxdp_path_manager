@@ -69,6 +69,7 @@
 
 #include "onvm_combined_dpdk.h"
 #include "onvm_combined_control.h"
+#include "onvm_crosschain_ipc.h"
 
 #include <rte_ring.h>
 #include <rte_mempool.h>
@@ -1645,9 +1646,11 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
         struct afxdp_nf *nf = &chain->nfs[chain->chain_order[0]];
         struct afxdp_pkt_holder *egress[AFXDP_RX_BATCH_SIZE];
         struct afxdp_pkt_holder *recycle[AFXDP_RX_BATCH_SIZE];
+        struct afxdp_pkt_holder *a2o[AFXDP_RX_BATCH_SIZE];
         uint32_t egress_lens[AFXDP_RX_BATCH_SIZE];
         uint32_t egress_count = 0;
         uint32_t recycle_count = 0;
+        uint32_t a2o_count = 0;
         uint64_t rx_bytes = 0;
 
         for (uint32_t i = 0; i < count; i++) {
@@ -1660,8 +1663,10 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
                 else
                         pkt->meta.action = AFXDP_NF_ACTION_NEXT;
 
-                if (pkt->meta.action == AFXDP_NF_ACTION_NEXT ||
-                    pkt->meta.action == AFXDP_NF_ACTION_OUT) {
+                if (crosschain_should_a2o(ctx, 0, pkt)) {
+                        a2o[a2o_count++] = pkt;
+                } else if (pkt->meta.action == AFXDP_NF_ACTION_NEXT ||
+                           pkt->meta.action == AFXDP_NF_ACTION_OUT) {
                         egress_lens[egress_count] = pkt->desc.len;
                         egress[egress_count++] = pkt;
                 } else {
@@ -1677,6 +1682,18 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
         if (recycle_count > 0)
                 (void)afxdp_holder_free_burst(chain, recycle,
                                                recycle_count);
+
+        if (a2o_count > 0) {
+                uint64_t bytes_before = AFXDP_COUNTER_LOAD(
+                        &ctx->crosschain->stats, a2o_bytes);
+                unsigned sent = crosschain_export_a2o(ctx, 0, a2o,
+                                                       a2o_count);
+                uint64_t sent_bytes = AFXDP_COUNTER_LOAD(
+                        &ctx->crosschain->stats, a2o_bytes) - bytes_before;
+                AFXDP_COUNTER_ADD(&nf->stats, tx_packets, sent);
+                AFXDP_COUNTER_ADD(&nf->stats, tx_bytes, sent_bytes);
+                AFXDP_COUNTER_ADD(&nf->stats, dropped, a2o_count - sent);
+        }
 
         if (egress_count > 0) {
                 uint32_t sent = afxdp_submit_egress(ctx, egress,
@@ -1703,6 +1720,58 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
  * prefetched slots as refill demand would hand the same finite UMEM slice to
  * RX faster than descriptors have actually been consumed.
  */
+unsigned
+afxdp_native_inject_holders(struct afxdp_manager_ctx *ctx,
+                            struct afxdp_pkt_holder **holders,
+                            unsigned count, uint16_t target_position) {
+        struct afxdp_chain_ctx *chain;
+        struct afxdp_nf *target;
+        unsigned injected = 0;
+
+        if (!ctx || !ctx->chain || !holders || count == 0)
+                return 0;
+        chain = ctx->chain;
+        if (target_position >= chain->chain_length) {
+                uint64_t frames[AFXDP_IPC_BURST];
+                unsigned bounded = count > AFXDP_IPC_BURST
+                        ? AFXDP_IPC_BURST : count;
+                for (unsigned i = 0; i < bounded; i++)
+                        frames[i] = holders[i]->desc.umem_addr;
+                (void)afxdp_free_umem_frames(ctx->xsk_socket, frames, bounded);
+                (void)afxdp_holder_free_burst(chain, holders, bounded);
+                return 0;
+        }
+
+        for (unsigned i = 0; i < count; i++)
+                holders[i]->meta.chain_index = (uint8_t)target_position;
+        if (chain->chain_length == 1) {
+                uint64_t drop_frames[AFXDP_IPC_BURST];
+                uint32_t drop_count = 0;
+                afxdp_process_endpoint_nf(ctx, holders, count, drop_frames,
+                                          &drop_count);
+                (void)afxdp_free_umem_frames(ctx->xsk_socket, drop_frames,
+                                              drop_count);
+                return count - drop_count;
+        }
+
+        target = &chain->nfs[chain->chain_order[target_position]];
+        injected = rte_ring_enqueue_burst((struct rte_ring *)target->rx_ring,
+                                           (void **)holders, count, NULL);
+        afxdp_counter_update_max(&target->stats.rx_ring_high_water,
+                rte_ring_count((struct rte_ring *)target->rx_ring));
+        AFXDP_COUNTER_ADD(&target->stats, rx_ring_full, count - injected);
+        if (injected < count) {
+                uint64_t frames[AFXDP_IPC_BURST];
+                for (unsigned i = injected; i < count; i++)
+                        frames[i - injected] = holders[i]->desc.umem_addr;
+                (void)afxdp_free_umem_frames(ctx->xsk_socket, frames,
+                                              count - injected);
+                (void)afxdp_holder_free_burst(chain, &holders[injected],
+                                               count - injected);
+        }
+        return injected;
+}
+
 static void
 afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         struct xsk_ring_prod *fq = AFXDP_XSK_FQ(xsk);
@@ -1886,13 +1955,19 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
 
 static void
 afxdp_rx_and_process(struct afxdp_manager_ctx *ctx) {
-        struct pollfd fds[1];
+        struct pollfd fds[2];
         struct afxdp_nf *endpoint_nf = NULL;
-        int ret;
+        nfds_t fd_count = 1;
+        bool ipc_first = true;
 
         memset(fds, 0, sizeof(fds));
         fds[0].fd = xsk_socket__fd(ctx->xsk_socket->xsk);
         fds[0].events = POLLIN;
+        if (ctx->crosschain && ctx->crosschain->o2a_rule.enabled) {
+                fds[1].fd = ctx->crosschain->o2a_eventfd;
+                fds[1].events = POLLIN;
+                fd_count = 2;
+        }
 
         AFXDP_LOG_INFO("Entering main polling loop (mode: %s)",
                        ctx->cfg.xsk_poll_mode ? "poll()" : "busy-wait");
@@ -1905,12 +1980,35 @@ afxdp_rx_and_process(struct afxdp_manager_ctx *ctx) {
         }
 
         while (!ctx->global_exit) {
-                if (ctx->cfg.xsk_poll_mode) {
-                        ret = poll(fds, 1, 1000);
+                bool ipc_pending = ctx->crosschain &&
+                        ctx->crosschain->o2a_rule.enabled &&
+                        rte_ring_count(ctx->crosschain->onvm_to_afxdp) > 0;
+
+                if (ctx->cfg.xsk_poll_mode && !ipc_pending) {
+                        int ret = poll(fds, fd_count, 1000);
+                        if (ret < 0 && errno != EINTR) {
+                                AFXDP_LOG_ERR("Port 0 poll failed: %s",
+                                              strerror(errno));
+                                ctx->global_exit = true;
+                                break;
+                        }
                         if (ret <= 0)
                                 continue;
+                        if (fd_count == 2 && (fds[1].revents & POLLIN))
+                                crosschain_drain_eventfd(fds[1].fd);
                 }
-                afxdp_handle_receive(ctx);
+
+                /* Each loop performs at most one bounded burst per source and
+                 * alternates priority, preventing either sustained source from
+                 * starving the other. The ring, not eventfd, is authoritative. */
+                if (ipc_first) {
+                        (void)crosschain_import_o2a(ctx, AFXDP_IPC_BURST);
+                        afxdp_handle_receive(ctx);
+                } else {
+                        afxdp_handle_receive(ctx);
+                        (void)crosschain_import_o2a(ctx, AFXDP_IPC_BURST);
+                }
+                ipc_first = !ipc_first;
         }
 
         if (endpoint_nf && endpoint_nf->function_table &&
@@ -2516,6 +2614,8 @@ afxdp_mgr_thread_main(void *arg) {
 #ifdef USE_COMBINED
                         combined_onvm_print_stats(ctx, false);
                         combined_onvm_print_stats(ctx, true);
+                        crosschain_print_stats(ctx, false);
+                        crosschain_print_stats(ctx, true);
 #endif
                         next_report = afxdp_gettime() +
                                       (uint64_t)interval * 1000000000ULL;
@@ -3046,6 +3146,7 @@ afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup) {
         /* Worker threads are joined in afxdp_run(). */
 
 #ifdef USE_COMBINED
+        crosschain_ipc_cleanup(ctx);
         combined_onvm_control_cleanup(ctx);
 #endif
 
