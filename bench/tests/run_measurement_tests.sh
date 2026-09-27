@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+tmp_dir=$(mktemp -d /tmp/afxdp-measurement-test.XXXXXX)
+trap 'rm -rf "$tmp_dir"' EXIT INT TERM
+
+bash -n "$repo_dir/bench/common/perf.sh" \
+    "$repo_dir/bench/common/counters.sh" "$repo_dir/bench/common/latency.sh"
+python3 -m unittest -v "$repo_dir/bench/tests/test_result_writer.py"
+printf '1\n2\n3\n4\n' >"$tmp_dir/latency-us.txt"
+"$repo_dir/bench/common/latency.sh" \
+    "$tmp_dir/latency-us.txt" "$tmp_dir/latency.json"
+python3 - "$tmp_dir/latency.json" <<'PY'
+import json
+import pathlib
+import sys
+
+result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+assert result["latency_samples"] == 4
+assert result["latency_p50_us"] == 2.5
+PY
+echo "common measurement tests: PASS"

@@ -11,7 +11,7 @@ until that gate is executed successfully and its result directory is recorded.
 | 01 | `bench: add common topology and correctness preflight` | COMPLETE | PASS | PASS | 44-check amma gate and privileged SIGINT restoration passed 2026-09-27 |
 | 02 | `bench: add isolated mlx5 pktgen build` | COMPLETE | BLOCKED | PARTIAL | Isolated mlx5 DPDK build and two-port kernel fallback passed; DPDK-Pktgen link is blocked by absent Lua development headers, and installation is forbidden. Smoke evidence: `/tmp/afxdp-stage02-kernel-pktgen` |
 | 03 | `bench: add sequence and hop validation packet format` | COMPLETE | PASS | N/A | C/Python wire-format tests pass; intentionally removing one of four NF hops makes the CLI correctness gate fail |
-| 04 | `bench: add throughput latency and perf collectors` | PENDING | PENDING | PENDING | |
+| 04 | `bench: add throughput latency and perf collectors` | COMPLETE | PASS | PASS | 10-second CPU-set perf run produced metadata, raw perf/NIC counters, and normalized CSV at `bench/results/stage04-smoke-20260928/` |
 | 05 | `bench: implement single-port XDP redirect baseline` | PENDING | PENDING | PENDING | |
 | 06 | `bench: implement single-port DPDK l2fwd baseline` | PENDING | PENDING | PENDING | |
 | 07 | `bench: add native-only manager benchmark mode` | PENDING | PENDING | PENDING | |

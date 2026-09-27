@@ -75,7 +75,6 @@ uses one generator-NUMA thread per link, verifies both DUT RX counters, and
 removes only state it created. The fallback is suitable for smoke tests, not
 high-rate or latency claims.
 
-
 ## Benchmark packet contract
 
 Benchmark traffic uses UDP destination port 48879. Its payload begins with the
@@ -94,6 +93,18 @@ missing sequence numbers. For example:
 sudo bench/common/path_validator.py --interface enp193s0f0np0 \
   --expected-path 1 --expected-hops 4 --first-sequence 0 --output validation.json
 ```
+
+## Common measurement subsystem
+
+The common collectors deliberately measure the whole dedicated DUT CPU set.
+`common/perf.sh` invokes system-wide `perf stat -a -C 24-31`;
+`common/counters.sh` captures raw sysfs and ethtool counters with PCI and NUMA
+identity; and `common/latency.sh` converts one-way sample files into consistent
+percentiles. `common/result_writer.py` combines those raw inputs into the
+column contract in `common/result_schema.json`, using successfully received
+packets for per-packet normalization. A missing or unsupported perf event makes
+normalization fail rather than silently emitting zero.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
