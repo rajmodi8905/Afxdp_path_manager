@@ -75,6 +75,25 @@ uses one generator-NUMA thread per link, verifies both DUT RX counters, and
 removes only state it created. The fallback is suitable for smoke tests, not
 high-rate or latency claims.
 
+
+## Benchmark packet contract
+
+Benchmark traffic uses UDP destination port 48879. Its payload begins with the
+packed 20-byte header in `common/bench_packet.h`: magic `0x414d4d41`, uint32
+sequence, uint16 hop count, uint16 path ID, and uint64 transmit timestamp. All
+fields are in network byte order. Every measured NF must call
+`bench_hdr_increment_hop()` exactly once; the primary heterogeneous chain is
+valid only at four hops.
+
+`common/path_validator.py` can validate live frames from an AF_PACKET
+interface or replay JSONL header fixtures. It exits unsuccessfully on an empty
+run, malformed metadata, wrong magic/path/hop, duplicates, reordering, or
+missing sequence numbers. For example:
+
+```bash
+sudo bench/common/path_validator.py --interface enp193s0f0np0 \
+  --expected-path 1 --expected-hops 4 --first-sequence 0 --output validation.json
+```
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF

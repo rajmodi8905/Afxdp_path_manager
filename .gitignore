@@ -57,3 +57,4 @@ logs/
 bench/results/*
 !bench/results/.gitkeep
 bench/.build/
+__pycache__/
