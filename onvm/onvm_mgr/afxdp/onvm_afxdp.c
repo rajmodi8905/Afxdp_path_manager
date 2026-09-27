@@ -2241,30 +2241,49 @@ afxdp_tx_thread_main(void *arg) {
                         struct afxdp_pkt_holder *egress[AFXDP_NF_RING_BURST];
                         uint32_t egress_lens[AFXDP_NF_RING_BURST];
                         struct afxdp_pkt_holder *drops[AFXDP_NF_RING_BURST];
+                        struct afxdp_pkt_holder *a2o[AFXDP_NF_RING_BURST];
                         uint32_t egress_count = 0;
                         uint32_t drop_count = 0;
+                        uint32_t a2o_count = 0;
                         unsigned dequeue_budget = AFXDP_NF_RING_BURST;
 
                         if (!nf->active || !nf->tx_ring)
                                 continue;
 
-                        /* The configured native simple-forward chain routes
-                         * NEXT sequentially. Bound dequeue by the next
-                         * endpoint's capacity so backpressure propagates
-                         * rather than becoming an internal ring-full drop. */
-                        if (nf->chain_position + 1 < chain->chain_length) {
-                                uint16_t next_id = chain->chain_order[
-                                        nf->chain_position + 1];
-                                unsigned free_slots = rte_ring_free_count(
-                                        (struct rte_ring *)chain->nfs[next_id].rx_ring);
-                                if (free_slots < dequeue_budget)
-                                        dequeue_budget = free_slots;
-                        } else {
-                                unsigned free_slots = xsk_prod_nb_free(
-                                        &ctx->xsk_socket->tx,
-                                        dequeue_budget);
-                                if (free_slots < dequeue_budget)
-                                        dequeue_budget = free_slots;
+                        /* Bound dequeue by both possible downstream owners.
+                         * At an A2O boundary, a packet may enter the IPC ring or
+                         * continue normally when it is dropped/already crossed. */
+                        {
+                                bool a2o_boundary = ctx->crosschain &&
+                                        ctx->crosschain->a2o_rule.enabled &&
+                                        ctx->crosschain->a2o_rule.source_stage ==
+                                                nf->chain_position;
+                                unsigned ordinary_capacity;
+
+                                if (nf->chain_position + 1 <
+                                    chain->chain_length) {
+                                        uint16_t next_id = chain->chain_order[
+                                                nf->chain_position + 1];
+                                        ordinary_capacity = rte_ring_free_count(
+                                                (struct rte_ring *)
+                                                chain->nfs[next_id].rx_ring);
+                                } else {
+                                        ordinary_capacity = xsk_prod_nb_free(
+                                                &ctx->xsk_socket->tx,
+                                                dequeue_budget);
+                                }
+                                if (a2o_boundary) {
+                                        unsigned a2o_capacity =
+                                                crosschain_a2o_export_capacity(ctx);
+                                        uint64_t combined =
+                                                (uint64_t)ordinary_capacity +
+                                                a2o_capacity;
+                                        if (combined < dequeue_budget)
+                                                dequeue_budget =
+                                                        (unsigned)combined;
+                                } else if (ordinary_capacity < dequeue_budget) {
+                                        dequeue_budget = ordinary_capacity;
+                                }
                         }
                         if (dequeue_budget == 0)
                                 continue;
@@ -2282,7 +2301,11 @@ afxdp_tx_thread_main(void *arg) {
                          * through the generic action router. */
                         if (dequeued > 0 && nf->function_table &&
                             nf->function_table->pkt_handler ==
-                                    afxdp_simple_forward_handler) {
+                                    afxdp_simple_forward_handler &&
+                            !(ctx->crosschain &&
+                              ctx->crosschain->a2o_rule.enabled &&
+                              ctx->crosschain->a2o_rule.source_stage ==
+                                      nf->chain_position)) {
                                 uint64_t sent_bytes = 0;
 
                                 if (nf->chain_position + 1 <
@@ -2359,6 +2382,12 @@ afxdp_tx_thread_main(void *arg) {
                                 uint32_t pkt_len = pkt->desc.len;
                                 uint16_t target = AFXDP_MAX_CHAIN_LENGTH;
 
+                                if (crosschain_should_a2o(
+                                            ctx, nf->chain_position, pkt)) {
+                                        a2o[a2o_count++] = pkt;
+                                        continue;
+                                }
+
                                 switch (pkt->meta.action) {
                                 case AFXDP_NF_ACTION_NEXT: {
                                         uint16_t next_pos = nf->chain_position + 1;
@@ -2421,6 +2450,23 @@ afxdp_tx_thread_main(void *arg) {
                                                   sent_bytes);
                                 for (unsigned k = sent; k < routed; k++)
                                         drops[drop_count++] = routes[target][k];
+                        }
+
+                        if (a2o_count > 0) {
+                                uint64_t bytes_before = AFXDP_COUNTER_LOAD(
+                                        &ctx->crosschain->stats, a2o_bytes);
+                                unsigned sent = crosschain_export_a2o(
+                                        ctx, nf->chain_position, a2o,
+                                        a2o_count);
+                                uint64_t sent_bytes = AFXDP_COUNTER_LOAD(
+                                        &ctx->crosschain->stats, a2o_bytes) -
+                                        bytes_before;
+                                AFXDP_COUNTER_ADD(&nf->stats, tx_packets,
+                                                  sent);
+                                AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+                                                  sent_bytes);
+                                AFXDP_COUNTER_ADD(&nf->stats, dropped,
+                                                  a2o_count - sent);
                         }
 
                         /* Batch-submit all egress packets for this NF */
