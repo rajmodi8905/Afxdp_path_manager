@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define BENCH_MAGIC UINT32_C(0x414d4d41)
-#define BENCH_UDP_PORT UINT16_C(48879)
+#define BENCH_ETHERTYPE UINT16_C(0x88b5)
 #define BENCH_HDR_SIZE 20u
 
 struct bench_hdr {

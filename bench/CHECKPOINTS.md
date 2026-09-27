@@ -12,7 +12,7 @@ until that gate is executed successfully and its result directory is recorded.
 | 02 | `bench: add isolated mlx5 pktgen build` | COMPLETE | BLOCKED | PARTIAL | Isolated mlx5 DPDK build and two-port kernel fallback passed; DPDK-Pktgen link is blocked by absent Lua development headers, and installation is forbidden. Smoke evidence: `/tmp/afxdp-stage02-kernel-pktgen` |
 | 03 | `bench: add sequence and hop validation packet format` | COMPLETE | PASS | N/A | C/Python wire-format tests pass; intentionally removing one of four NF hops makes the CLI correctness gate fail |
 | 04 | `bench: add throughput latency and perf collectors` | COMPLETE | PASS | PASS | 10-second CPU-set perf run produced metadata, raw perf/NIC counters, and normalized CSV at `bench/results/stage04-smoke-20260928/` |
-| 05 | `bench: implement single-port XDP redirect baseline` | PENDING | PENDING | PENDING | |
+| 05 | `bench: implement single-port XDP redirect baseline` | COMPLETE | PASS | UNSUPPORTED | Same-port mlx5 devmap redirect accepted 10,000 requests but returned zero; no fallback used. Separately named `xdp_tx` passed 1,000/1,000 strict frames at `bench/results/stage05-xdptx-accepted-20260928/` |
 | 06 | `bench: implement single-port DPDK l2fwd baseline` | PENDING | PENDING | PENDING | |
 | 07 | `bench: add native-only manager benchmark mode` | PENDING | PENDING | PENDING | |
 | 08 | `bench: integrate stock-kernel FLASH baseline` | PENDING | PENDING | PENDING | |

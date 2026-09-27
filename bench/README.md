@@ -77,8 +77,8 @@ high-rate or latency claims.
 
 ## Benchmark packet contract
 
-Benchmark traffic uses UDP destination port 48879. Its payload begins with the
-packed 20-byte header in `common/bench_packet.h`: magic `0x414d4d41`, uint32
+Benchmark traffic uses reserved EtherType `0x88b5`. Its L2 payload begins with
+the packed 20-byte header in `common/bench_packet.h`: magic `0x414d4d41`, uint32
 sequence, uint16 hop count, uint16 path ID, and uint64 transmit timestamp. All
 fields are in network byte order. Every measured NF must call
 `bench_hdr_increment_hop()` exactly once; the primary heterogeneous chain is
@@ -104,6 +104,19 @@ percentiles. `common/result_writer.py` combines those raw inputs into the
 column contract in `common/result_schema.json`, using successfully received
 packets for per-packet normalization. A missing or unsupported perf event makes
 normalization fail rather than silently emitting zero.
+
+## B1 native XDP baseline
+
+`baselines/xdp_redirect/` is the requested native-driver, same-interface
+DEVMAP baseline. It always calls `bpf_redirect_map()` for benchmark frames and
+never falls back to `XDP_TX`. On this mlx5 host the helper accepted all 10,000
+requests but no frames returned, so this variant is recorded as unsupported.
+
+`baselines/xdp_tx/` is the separately named fallback required by the plan.
+Its 10-second correctness run returned all 1,000 sequenced 64-byte frames with
+zero loss or validation error. The AF_PACKET probe is intentionally a
+correctness/closed-loop-latency smoke generator and must not be used for a
+high-rate throughput claim.
 
 ## Fairness
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the benchmark metadata carried in UDP destination port 48879."""
+"""Validate benchmark metadata carried directly after EtherType 0x88b5."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 BENCH_MAGIC = 0x414D4D41
-BENCH_UDP_PORT = 48879
+BENCH_ETHERTYPE = 0x88B5
 BENCH_STRUCT = struct.Struct("!IIHHQ")
 UINT32_MODULUS = 1 << 32
 UINT32_MASK = UINT32_MODULUS - 1
@@ -229,28 +229,7 @@ def benchmark_payload(frame: bytes) -> Optional[bytes]:
             return None
         ethertype = struct.unpack_from("!H", frame, offset + 2)[0]
         offset += 4
-    if ethertype != 0x0800 or len(frame) < offset + 20:
-        return None
-
-    version_ihl = frame[offset]
-    if version_ihl >> 4 != 4:
-        return None
-    ip_header_length = (version_ihl & 0x0F) * 4
-    if ip_header_length < 20 or len(frame) < offset + ip_header_length + 8:
-        return None
-    if frame[offset + 9] != socket.IPPROTO_UDP:
-        return None
-    fragment = struct.unpack_from("!H", frame, offset + 6)[0]
-    if fragment & 0x1FFF:
-        return None
-
-    udp_offset = offset + ip_header_length
-    destination_port = struct.unpack_from("!H", frame, udp_offset + 2)[0]
-    if destination_port != BENCH_UDP_PORT:
-        return None
-    udp_length = struct.unpack_from("!H", frame, udp_offset + 4)[0]
-    payload_end = min(len(frame), udp_offset + udp_length)
-    return frame[udp_offset + 8 : payload_end]
+    return frame[offset:] if ethertype == BENCH_ETHERTYPE else None
 
 
 def receive_live(

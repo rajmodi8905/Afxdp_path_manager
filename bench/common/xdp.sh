@@ -29,7 +29,10 @@ case $action in
         ;;
     assert-clean)
         for iface in "${interfaces[@]}"; do
-            has_xdp "$iface" && { echo "unexpected XDP attachment on $iface" >&2; exit 1; }
+            if has_xdp "$iface"; then
+                echo "unexpected XDP attachment on $iface" >&2
+                exit 1
+            fi
         done
         ;;
     mark-owned)
@@ -44,7 +47,9 @@ case $action in
             for marker in "$state_dir"/xdp-owned/*; do
                 [[ -e $marker ]] || continue
                 iface=$(basename "$marker")
-                has_xdp "$iface" && ip link set dev "$iface" xdp off
+                if has_xdp "$iface"; then
+                    ip link set dev "$iface" xdp off
+                fi
             done
         fi
         ;;

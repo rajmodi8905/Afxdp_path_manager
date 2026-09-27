@@ -52,6 +52,17 @@ def capture(interface: str) -> dict[str, Any]:
             "stdout": completed.stdout,
             "stderr": completed.stderr,
         }
+        parsed_statistics = {}
+        if completed.returncode == 0:
+            for line in completed.stdout.splitlines()[1:]:
+                name, separator, raw_value = line.strip().partition(":")
+                if not separator:
+                    continue
+                try:
+                    parsed_statistics[name] = int(raw_value.strip())
+                except ValueError:
+                    continue
+        ethtool["statistics"] = parsed_statistics
     return {
         "interface": interface,
         "pci": pci,
