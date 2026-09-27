@@ -402,10 +402,17 @@ valid_ipc_desc(struct afxdp_manager_ctx *ctx,
 }
 
 static void
-reclaim_valid_desc_frame(struct afxdp_manager_ctx *ctx,
-                         const struct crosschain_desc *desc) {
-        if (desc && desc->owner_slice == CROSSCHAIN_OWNER_SLICE_A &&
-            afxdp_addr_belongs_to_socket(ctx->xsk_socket, desc->data_addr))
+reclaim_desc_frame(struct afxdp_manager_ctx *ctx,
+                   const struct crosschain_desc *desc,
+                   enum afxdp_frame_state expected) {
+        if (!desc || desc->owner_slice != CROSSCHAIN_OWNER_SLICE_A ||
+            !afxdp_addr_belongs_to_socket(ctx->xsk_socket, desc->data_addr))
+                return;
+        /* A malformed descriptor may name a valid Slice-A address owned by a
+         * different subsystem. Reclaim only after acquiring the expected IPC
+         * state, never merely because the address is in range. */
+        if (afxdp_frame_transition(ctx->xsk_socket, desc->data_addr, expected,
+                                   AFXDP_FRAME_ALLOCATED))
                 afxdp_free_umem_frame(ctx->xsk_socket, desc->data_addr);
 }
 
@@ -437,14 +444,22 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
 
                 if (!valid_ipc_desc(ctx, desc, CROSSCHAIN_AFXDP_TO_ONVM,
                                     ipc->a2o_rule.target_stage)) {
-                        reclaim_valid_desc_frame(ctx, desc);
+                        reclaim_desc_frame(ctx, desc,
+                                           AFXDP_FRAME_IPC_A2O);
                         rte_mempool_put(ipc->desc_pool, desc);
                         CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
                         continue;
                 }
-                (void)afxdp_frame_transition(ctx->xsk_socket, desc->data_addr,
-                                             AFXDP_FRAME_IPC_A2O,
-                                             AFXDP_FRAME_MBUF_COPY_SOURCE);
+                if (!afxdp_frame_transition(ctx->xsk_socket,
+                                            desc->data_addr,
+                                            AFXDP_FRAME_IPC_A2O,
+                                            AFXDP_FRAME_MBUF_COPY_SOURCE)) {
+                        /* A failed transition means this descriptor does not
+                         * currently own the named frame; do not free it. */
+                        rte_mempool_put(ipc->desc_pool, desc);
+                        CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                        continue;
+                }
                 mbuf = rte_pktmbuf_alloc(ctx->dpdk_mempool);
                 if (!mbuf) {
                         CROSSCHAIN_STAT_INC(ipc, a2o_mbuf_exhausted);
@@ -481,8 +496,12 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
         }
         if (converted == 0)
                 return 0;
-        return combined_onvm_enqueue_service(ctx, ipc->a2o_rule.target_stage,
-                                             mbufs, converted);
+        {
+                unsigned sent = combined_onvm_enqueue_service(
+                        ctx, ipc->a2o_rule.target_stage, mbufs, converted);
+                CROSSCHAIN_STAT_ADD(ipc, a2o_import_drops, converted - sent);
+                return sent;
+        }
 }
 
 unsigned
@@ -550,9 +569,14 @@ crosschain_export_o2a(struct afxdp_manager_ctx *ctx,
                         .owner_slice = CROSSCHAIN_OWNER_SLICE_A,
                         .flags = onvm_get_pkt_meta(mbuf)->flags,
                 };
-                (void)afxdp_frame_transition(ctx->xsk_socket, frame,
-                                             AFXDP_FRAME_ALLOCATED,
-                                             AFXDP_FRAME_IPC_O2A);
+                if (!afxdp_frame_transition(ctx->xsk_socket, frame,
+                                            AFXDP_FRAME_ALLOCATED,
+                                            AFXDP_FRAME_IPC_O2A)) {
+                        afxdp_free_umem_frame(ctx->xsk_socket, frame);
+                        rte_mempool_put(ipc->desc_pool, desc);
+                        CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                        goto consume;
+                }
                 /* Ethernet reflection is intentionally deferred until final
                  * physical Port0 egress. IPC only replaces representations. */
                 if (rte_ring_enqueue(ipc->onvm_to_afxdp, desc) != 0) {
@@ -613,7 +637,8 @@ crosschain_import_o2a(struct afxdp_manager_ctx *ctx, unsigned budget) {
 
                 if (!valid_ipc_desc(ctx, desc, CROSSCHAIN_ONVM_TO_AFXDP,
                                     target)) {
-                        reclaim_valid_desc_frame(ctx, desc);
+                        reclaim_desc_frame(ctx, desc,
+                                           AFXDP_FRAME_IPC_O2A);
                         rte_mempool_put(ipc->desc_pool, desc);
                         (void)afxdp_holder_free_burst(ctx->chain, &holder, 1);
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
@@ -628,8 +653,8 @@ crosschain_import_o2a(struct afxdp_manager_ctx *ctx, unsigned budget) {
                 if (!afxdp_frame_transition(ctx->xsk_socket, desc->data_addr,
                                             AFXDP_FRAME_IPC_O2A,
                                             AFXDP_FRAME_NATIVE_NF)) {
-                        afxdp_free_umem_frame(ctx->xsk_socket,
-                                              desc->data_addr);
+                        /* A failed transition means another state owns the
+                         * frame; returning it here could cause a double use. */
                         rte_mempool_put(ipc->desc_pool, desc);
                         (void)afxdp_holder_free_burst(ctx->chain, &holder, 1);
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
@@ -642,7 +667,13 @@ crosschain_import_o2a(struct afxdp_manager_ctx *ctx, unsigned budget) {
         }
         if (valid_count == 0)
                 return 0;
-        return afxdp_native_inject_holders(ctx, valid, valid_count, target);
+        {
+                unsigned injected = afxdp_native_inject_holders(
+                        ctx, valid, valid_count, target);
+                CROSSCHAIN_STAT_ADD(ipc, o2a_import_drops,
+                                    valid_count - injected);
+                return injected;
+        }
 }
 
 void
@@ -655,36 +686,76 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                 printf("{\"crosschain_ready\":true,\"mode\":\"%s\","
                        "\"a2o_depth\":%u,\"o2a_depth\":%u,"
                        "\"a2o_enqueued\":%lu,\"a2o_dequeued\":%lu,"
+                       "\"a2o_bytes\":%lu,\"a2o_ring_full\":%lu,"
+                       "\"a2o_desc_exhausted\":%lu,"
+                       "\"a2o_mbuf_exhausted\":%lu,"
+                       "\"a2o_import_drops\":%lu,"
+                       "\"a2o_ring_high_water\":%lu,"
                        "\"o2a_enqueued\":%lu,\"o2a_dequeued\":%lu,"
+                       "\"o2a_bytes\":%lu,\"o2a_ring_full\":%lu,"
+                       "\"o2a_desc_exhausted\":%lu,"
+                       "\"o2a_frame_exhausted\":%lu,"
+                       "\"o2a_frame_reserve_blocked\":%lu,"
+                       "\"o2a_import_drops\":%lu,"
+                       "\"o2a_ring_high_water\":%lu,"
                        "\"malformed_desc\":%lu,\"wrong_owner_slice\":%lu,"
-                       "\"hop_guard_rejects\":%lu}\n",
+                       "\"hop_guard_rejects\":%lu,"
+                       "\"shutdown_desc_drained\":%lu}\n",
                        crosschain_mode_name(ipc->mode),
                        rte_ring_count(ipc->afxdp_to_onvm),
                        rte_ring_count(ipc->onvm_to_afxdp),
                        CROSSCHAIN_STAT_LOAD(ipc, a2o_enqueued),
                        CROSSCHAIN_STAT_LOAD(ipc, a2o_dequeued),
+                       CROSSCHAIN_STAT_LOAD(ipc, a2o_bytes),
+                       CROSSCHAIN_STAT_LOAD(ipc, a2o_ring_full),
+                       CROSSCHAIN_STAT_LOAD(ipc, a2o_desc_exhausted),
+                       CROSSCHAIN_STAT_LOAD(ipc, a2o_mbuf_exhausted),
+                       CROSSCHAIN_STAT_LOAD(ipc, a2o_import_drops),
+                       CROSSCHAIN_STAT_LOAD(ipc, a2o_ring_high_water),
                        CROSSCHAIN_STAT_LOAD(ipc, o2a_enqueued),
                        CROSSCHAIN_STAT_LOAD(ipc, o2a_dequeued),
+                       CROSSCHAIN_STAT_LOAD(ipc, o2a_bytes),
+                       CROSSCHAIN_STAT_LOAD(ipc, o2a_ring_full),
+                       CROSSCHAIN_STAT_LOAD(ipc, o2a_desc_exhausted),
+                       CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_exhausted),
+                       CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_reserve_blocked),
+                       CROSSCHAIN_STAT_LOAD(ipc, o2a_import_drops),
+                       CROSSCHAIN_STAT_LOAD(ipc, o2a_ring_high_water),
                        CROSSCHAIN_STAT_LOAD(ipc, malformed_desc),
                        CROSSCHAIN_STAT_LOAD(ipc, wrong_owner_slice),
-                       CROSSCHAIN_STAT_LOAD(ipc, hop_guard_rejects));
+                       CROSSCHAIN_STAT_LOAD(ipc, hop_guard_rejects),
+                       CROSSCHAIN_STAT_LOAD(ipc, shutdown_desc_drained));
                 return;
         }
-        printf("Cross-chain [%s]: A2O=%lu/%lu depth=%u high=%lu "
-               "O2A=%lu/%lu depth=%u high=%lu malformed=%lu wrong_slice=%lu "
-               "hop_reject=%lu\n",
+        printf("Cross-chain [%s]: A2O=%lu/%lu bytes=%lu depth=%u high=%lu "
+               "full=%lu desc=%lu mbuf=%lu drops=%lu; "
+               "O2A=%lu/%lu bytes=%lu depth=%u high=%lu full=%lu desc=%lu "
+               "frame=%lu reserve=%lu drops=%lu; malformed=%lu "
+               "wrong_slice=%lu hop_reject=%lu shutdown_drained=%lu\n",
                crosschain_mode_name(ipc->mode),
                CROSSCHAIN_STAT_LOAD(ipc, a2o_enqueued),
                CROSSCHAIN_STAT_LOAD(ipc, a2o_dequeued),
+               CROSSCHAIN_STAT_LOAD(ipc, a2o_bytes),
                rte_ring_count(ipc->afxdp_to_onvm),
                CROSSCHAIN_STAT_LOAD(ipc, a2o_ring_high_water),
+               CROSSCHAIN_STAT_LOAD(ipc, a2o_ring_full),
+               CROSSCHAIN_STAT_LOAD(ipc, a2o_desc_exhausted),
+               CROSSCHAIN_STAT_LOAD(ipc, a2o_mbuf_exhausted),
+               CROSSCHAIN_STAT_LOAD(ipc, a2o_import_drops),
                CROSSCHAIN_STAT_LOAD(ipc, o2a_enqueued),
                CROSSCHAIN_STAT_LOAD(ipc, o2a_dequeued),
+               CROSSCHAIN_STAT_LOAD(ipc, o2a_bytes),
                rte_ring_count(ipc->onvm_to_afxdp),
                CROSSCHAIN_STAT_LOAD(ipc, o2a_ring_high_water),
+               CROSSCHAIN_STAT_LOAD(ipc, o2a_ring_full),
+               CROSSCHAIN_STAT_LOAD(ipc, o2a_desc_exhausted),
+               CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_exhausted),
+               CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_reserve_blocked),
+               CROSSCHAIN_STAT_LOAD(ipc, o2a_import_drops),
                CROSSCHAIN_STAT_LOAD(ipc, malformed_desc),
                CROSSCHAIN_STAT_LOAD(ipc, wrong_owner_slice),
-               CROSSCHAIN_STAT_LOAD(ipc, hop_guard_rejects));
+               CROSSCHAIN_STAT_LOAD(ipc, hop_guard_rejects),
+               CROSSCHAIN_STAT_LOAD(ipc, shutdown_desc_drained));
 }
 
 static void
@@ -698,11 +769,11 @@ drain_direction(struct afxdp_manager_ctx *ctx, struct rte_ring *ring,
                     desc->owner_slice == CROSSCHAIN_OWNER_SLICE_A &&
                     afxdp_addr_belongs_to_socket(ctx->xsk_socket,
                                                  desc->data_addr)) {
-                        (void)afxdp_frame_transition(ctx->xsk_socket,
-                                                    desc->data_addr, expected,
-                                                    AFXDP_FRAME_ALLOCATED);
-                        afxdp_free_umem_frame(ctx->xsk_socket,
-                                              desc->data_addr);
+                        if (afxdp_frame_transition(ctx->xsk_socket,
+                                                   desc->data_addr, expected,
+                                                   AFXDP_FRAME_ALLOCATED))
+                                afxdp_free_umem_frame(ctx->xsk_socket,
+                                                      desc->data_addr);
                 } else {
                         CROSSCHAIN_STAT_INC(ipc, wrong_owner_slice);
                 }

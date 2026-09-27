@@ -98,10 +98,14 @@
 
 /* Maximum number of packets to process in a single RX batch.
  * Larger batch sizes amortize syscall and ring overhead but increase latency. */
+#ifndef AFXDP_RX_BATCH_SIZE
 #define AFXDP_RX_BATCH_SIZE      256
+#endif
 
 /* Maximum number of packets to process in a single TX batch. */
+#ifndef AFXDP_TX_BATCH_SIZE
 #define AFXDP_TX_BATCH_SIZE      256
+#endif
 
 /**********************Stats Configuration************************************/
 
@@ -181,10 +185,14 @@
 #define AFXDP_MAX_CHAIN_LENGTH       8
 
 /* Number of entries in each per-NF SPSC ring. Must be a power of 2. */
+#ifndef AFXDP_NF_RING_SIZE
 #define AFXDP_NF_RING_SIZE           8192
+#endif
 
 /* Maximum burst size when dequeue-ing from an NF ring. */
+#ifndef AFXDP_NF_RING_BURST
 #define AFXDP_NF_RING_BURST          256
+#endif
 
 /* Total number of packet holders available in the system.
  * Should generally match AFXDP_NUM_FRAMES. */
@@ -208,12 +216,20 @@
 /**********************Cross-Chain IPC Configuration*************************/
 
 /* Directional IPC rings carry crosschain_desc pointers, never packet bytes. */
+#ifndef AFXDP_IPC_RING_SIZE
 #define AFXDP_IPC_RING_SIZE              8192
+#endif
+#ifndef AFXDP_IPC_BURST
 #define AFXDP_IPC_BURST                  256
+#endif
+#ifndef AFXDP_IPC_DESC_POOL_SIZE
 #define AFXDP_IPC_DESC_POOL_SIZE         32767
+#endif
 
 /* O2A may only borrow Slice-A frames above the hardware RX reserve. */
+#ifndef AFXDP_IPC_SLICE_A_FREE_RESERVE
 #define AFXDP_IPC_SLICE_A_FREE_RESERVE   AFXDP_FILL_RING_SIZE
+#endif
 
 /* Manager-owned native metadata bit. Version 1 permits one crossing only. */
 #define AFXDP_PKT_FLAG_CROSSCHAIN_DONE   (1u << 31)

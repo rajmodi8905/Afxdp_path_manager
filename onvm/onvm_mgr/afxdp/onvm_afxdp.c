@@ -1732,13 +1732,20 @@ afxdp_native_inject_holders(struct afxdp_manager_ctx *ctx,
                 return 0;
         chain = ctx->chain;
         if (target_position >= chain->chain_length) {
-                uint64_t frames[AFXDP_IPC_BURST];
-                unsigned bounded = count > AFXDP_IPC_BURST
-                        ? AFXDP_IPC_BURST : count;
-                for (unsigned i = 0; i < bounded; i++)
-                        frames[i] = holders[i]->desc.umem_addr;
-                (void)afxdp_free_umem_frames(ctx->xsk_socket, frames, bounded);
-                (void)afxdp_holder_free_burst(chain, holders, bounded);
+                unsigned offset = 0;
+                while (offset < count) {
+                        uint64_t frames[AFXDP_IPC_BURST];
+                        unsigned chunk = count - offset;
+                        if (chunk > AFXDP_IPC_BURST)
+                                chunk = AFXDP_IPC_BURST;
+                        for (unsigned i = 0; i < chunk; i++)
+                                frames[i] = holders[offset + i]->desc.umem_addr;
+                        (void)afxdp_free_umem_frames(ctx->xsk_socket, frames,
+                                                      chunk);
+                        (void)afxdp_holder_free_burst(chain, &holders[offset],
+                                                       chunk);
+                        offset += chunk;
+                }
                 return 0;
         }
 
