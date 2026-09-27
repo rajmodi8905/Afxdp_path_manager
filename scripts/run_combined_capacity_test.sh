@@ -29,10 +29,17 @@ threads_per_port=${AFXDP_CAP_THREADS_PER_PORT:-4}
 packet_sizes=${AFXDP_CAP_PACKET_SIZES:-"60 124 508 1020"}
 burst=${AFXDP_CAP_BURST:-32}
 onvm_chain_length=${AFXDP_ONVM_CHAIN_LENGTH:-2}
+restart_service=${AFXDP_CAP_RESTART_SERVICE:-}
 
 [[ $onvm_chain_length =~ ^[0-9]+$ && $onvm_chain_length -ge 2 && $onvm_chain_length -le 4 ]] || {
     echo "AFXDP_ONVM_CHAIN_LENGTH must be 2..4" >&2; exit 64;
 }
+if [[ -n $restart_service ]] &&
+   ! [[ $restart_service =~ ^[0-9]+$ && $restart_service -ge 1 &&
+        $restart_service -le $onvm_chain_length ]]; then
+    echo "AFXDP_CAP_RESTART_SERVICE must name a configured ONVM service" >&2
+    exit 64
+fi
 native_chain_length=$((1 + $(tr -cd ',' <<<"$AFXDP_NATIVE_CHAIN" | wc -c)))
 [[ $native_chain_length -ge 1 && $native_chain_length -le 4 ]] || {
     echo "capacity harness supports 1..4 native NFs" >&2; exit 64;
@@ -88,6 +95,9 @@ manager_pid=
 pktgen_start_pid=
 pktgen_running=0
 pktgen_loaded_here=0
+restart_completed=0
+restart_old_pid=
+restart_new_pid=
 port0_channels_changed=0
 port1_channels_changed=0
 port0_original_channels=
@@ -272,6 +282,44 @@ cpu_report() {
          {t=0;for(i=2;i<=NF;i++)t+=$i;dt=t-old[$1];di=$5+$6-idle[$1];if(dt>0)printf "%s %.2f%%\n",$1,100*(dt-di)/dt}' \
         "$1" "$2" >"$3"
 }
+find_service_child() {
+    local parent=$1 service=$2 child cmdline
+    while read -r child; do
+        [[ -n $child && -r /proc/$child/cmdline ]] || continue
+        cmdline=$(tr '\0' ' ' <"/proc/$child/cmdline")
+        if grep -Eq -- "(^| )-r $service( |$)" <<<"$cmdline"; then
+            printf '%s\n' "$child"
+            return 0
+        fi
+    done < <(ps --ppid "$parent" -o pid=)
+    return 1
+}
+restart_onvm_service_under_load() {
+    restart_old_pid=$(find_service_child "$manager_pid" "$restart_service" || true)
+    [[ -n $restart_old_pid ]] || {
+        echo "cannot find service-$restart_service child for restart" >&2
+        exit 1
+    }
+    echo "restarting ONVM service $restart_service under active load (pid=$restart_old_pid)"
+    kill -TERM "$restart_old_pid"
+    restart_new_pid=
+    for _ in {1..200}; do
+        restart_new_pid=$(find_service_child "$manager_pid" "$restart_service" || true)
+        if [[ -n $restart_new_pid && $restart_new_pid != "$restart_old_pid" ]]; then
+            break
+        fi
+        kill -0 "$manager_pid" 2>/dev/null || break
+        sleep 0.05
+    done
+    [[ -n $restart_new_pid && $restart_new_pid != "$restart_old_pid" ]] || {
+        echo "service-$restart_service child was not restarted under load" >&2
+        exit 1
+    }
+    restart_completed=1
+    printf 'old_pid=%s\nnew_pid=%s\n' "$restart_old_pid" "$restart_new_pid" \
+        >"$run_dir/restart-service-${restart_service}.env"
+}
+
 parse_pktgen_sum() {
     local port=$1 phase=$2
     local total_packets=0 total_pps=0 total_bps=0 total_errors=0 max_usec=0
@@ -358,6 +406,10 @@ for size in $packet_sizes; do
     printf '%s\n' start >/proc/net/pktgen/pgctrl &
     pktgen_start_pid=$!
     pktgen_running=1
+    if [[ -n $restart_service && $restart_completed -eq 0 ]]; then
+        sleep 1
+        restart_onvm_service_under_load
+    fi
     for ((second=0; second<duration; second++)); do
         sleep 1
         kill -0 "$manager_pid" 2>/dev/null || { echo "manager exited under load" >&2; exit 1; }
@@ -512,6 +564,15 @@ set -e
 manager_pid=
 printf '%s\n' "$manager_rc" >"$run_dir/manager.exitcode"
 (( manager_rc == 0 )) || { echo "manager exited with $manager_rc" >&2; exit 1; }
+if [[ -n $restart_service ]]; then
+    (( restart_completed == 1 )) || { echo "configured NF restart did not run" >&2; exit 1; }
+    grep -Fq "supervised ONVM NF service $restart_service exited; restarting" \
+        "$run_dir/manager.stderr" || { echo "missing NF restart evidence" >&2; exit 1; }
+    ready_count=$(grep -Fc 'ONVM NF READY:' "$run_dir/manager.stdout")
+    (( ready_count >= onvm_chain_length + 1 )) || {
+        echo "replacement NF did not report READY" >&2; exit 1;
+    }
+fi
 
 if ip -details link show dev "$AFXDP_PORT0" | grep -Eq 'prog/xdp|xdp id' ||
    ip -details link show dev "$AFXDP_PORT1" | grep -Eq 'prog/xdp|xdp id'; then
