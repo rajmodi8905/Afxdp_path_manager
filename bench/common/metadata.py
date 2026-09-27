@@ -44,6 +44,16 @@ def read_text(path: pathlib.Path) -> str | None:
         return None
 
 
+def load_json(path: pathlib.Path | None) -> Any:
+    if path is None:
+        return None
+    try:
+        with path.open(encoding="utf-8") as stream:
+            return json.load(stream)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 def parse_env(path: pathlib.Path) -> dict[str, str]:
     values: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8").splitlines():
@@ -89,20 +99,19 @@ def cpu_metadata() -> dict[str, Any]:
 
 
 def irq_metadata(name: str) -> list[dict[str, str | None]]:
-    interrupts = read_text(pathlib.Path("/proc/interrupts")) or ""
+    device = pathlib.Path("/sys/class/net") / name / "device"
+    irq_dir = device / "msi_irqs"
+    interrupts = (read_text(pathlib.Path("/proc/interrupts")) or "").splitlines()
     rows: list[dict[str, str | None]] = []
-    for line in interrupts.splitlines():
-        if name not in line:
-            continue
-        match = re.match(r"\s*(\d+):", line)
-        if not match:
-            continue
-        irq = match.group(1)
+    for irq_path in sorted(irq_dir.glob("[0-9]*"), key=lambda p: int(p.name)):
+        irq = irq_path.name
+        line = next((entry for entry in interrupts
+                     if re.match(rf"\s*{re.escape(irq)}:", entry)), None)
         rows.append({
             "irq": irq,
             "smp_affinity_list": read_text(pathlib.Path(
                 f"/proc/irq/{irq}/smp_affinity_list")),
-            "interrupts_line": line.strip(),
+            "interrupts_line": line.strip() if line else None,
         })
     return rows
 
@@ -141,6 +150,7 @@ def interface_metadata(name: str, expected_pci: str | None) -> dict[str, Any]:
         "features": command("ethtool", "-k", name),
         "firmware": command("ethtool", "-i", name),
         "fec": command("ethtool", "--show-fec", name),
+        "statistics": command("ethtool", "-S", name),
         "irq_affinity": irq_metadata(name),
     }
 
@@ -170,11 +180,30 @@ def version_metadata() -> dict[str, Any]:
     }
 
 
+def stale_processes() -> list[dict[str, Any]]:
+    names = {
+        "onvm_mgr", "onvm_mgr_afxdp", "onvm_mgr_combined", "testpmd",
+        "l2fwd", "pktgen", "MoonGen", "moongen",
+    }
+    found: list[dict[str, Any]] = []
+    for proc_dir in pathlib.Path("/proc").glob("[0-9]*"):
+        comm = read_text(proc_dir / "comm")
+        if comm not in names:
+            continue
+        found.append({
+            "pid": int(proc_dir.name),
+            "comm": comm,
+            "cmdline": (read_text(proc_dir / "cmdline") or "").replace("\0", " "),
+        })
+    return sorted(found, key=lambda item: item["pid"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--config", type=pathlib.Path,
                         default=ROOT / "bench/config/amma.env")
+    parser.add_argument("--checks", type=pathlib.Path)
     parser.add_argument("--benchmark", default=os.environ.get("BENCHMARK", "preflight"))
     parser.add_argument("--variant", default=os.environ.get("VARIANT", "metadata-only"))
     parser.add_argument("--frame-size", type=int)
@@ -210,6 +239,8 @@ def main() -> int:
         "numa": command("numactl", "--hardware"),
         "hugepages": hugepage_metadata(),
         "interfaces": interfaces,
+        "stale_processes": stale_processes(),
+        "preflight_checks": load_json(args.checks),
         "configuration": config,
         "environment_overrides": {
             key: value for key, value in sorted(os.environ.items())

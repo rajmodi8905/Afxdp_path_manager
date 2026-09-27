@@ -45,10 +45,17 @@ Run as an ordinary user when only inventory is required:
 bench/common/preflight.sh /tmp/amma-metadata.json
 ```
 
-The command never starts traffic and does not modify host state. Missing
-optional utilities are represented in JSON instead of making metadata
-collection fail. Later stages add strict topology gates and transactional
-restoration around all host changes.
+The command never starts traffic. Its default mode is read-only and fails if
+the configured interfaces, PCI/NUMA placement, links, speed, XDP state,
+hugepages, or stale-process gate is wrong. `--report-only` records failures
+without returning failure. `--prepare` temporarily sets the configured queue
+count, hugepages, hugetlbfs mount, and (when enabled) CPU governor. An
+EXIT/INT/TERM trap restores every change.
+
+Benchmark launchers use the helpers in `common/` to register process IDs, XDP
+attachments, pktgen state, and runtime directories. Cleanup verifies process
+start times before signalling them, detaches only harness-owned XDP programs,
+and restores NIC channels, governors, hugepages, and mounts in reverse order.
 
 Generated runs live under `bench/results/<timestamp>/` and are ignored by Git.
 Raw inputs remain alongside normalized rows so every figure can be reproduced.
