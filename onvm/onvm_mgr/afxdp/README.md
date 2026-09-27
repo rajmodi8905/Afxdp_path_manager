@@ -15,14 +15,17 @@ The current host profile is in `config/paper-combined.env`:
 | Generator for Port 1 | `enp193s0f1np1` | 2 | independent physical link |
 
 The two generator links are driven simultaneously during the traffic gate.
-There is no runtime packet handoff between the two chains.
+Runtime packet handoff between the chains is available through two manager-local
+DPDK rings and is disabled by default. With cross-chain mode `off`, each chain
+returns traffic through the same physical port on which it arrived. With a
+crossing enabled, the packet continues through the configured target stage and
+leaves through that chain's physical port.
 
-Both chains return traffic through the same physical port on which it arrived.
-At final egress the manager swaps the Ethernet source and destination exactly
-once, addressing the frame back to the generator. This prevents an unchanged
-DUT destination MAC from being hairpinned indefinitely by the mlx5 embedded
-switch. The native path still performs no payload copy; it only updates the
-existing Ethernet header in its UMEM frame.
+At final physical egress the manager swaps the Ethernet source and destination
+exactly once, addressing the frame back to the generator attached to that port.
+This prevents an unchanged DUT destination MAC from being hairpinned
+indefinitely by the mlx5 embedded switch. Cross-chain conversion never performs
+this reflection; the final egress owner does it after all NF processing.
 
 ## Architecture
 
@@ -35,9 +38,10 @@ state transitions.
 
 Port 0 keeps packet payloads in UMEM throughout its native chain. A small
 preallocated holder contains only the original frame address, length, and
-native metadata. The AF_XDP RX and TX rings are the absolute ingress/egress
-endpoints; DPDK `rte_ring` packet transport is used only for an NF-to-NF
-holder handoff. A one-NF `simple_forward` chain creates no NF transport rings
+native metadata. The AF_XDP RX and TX rings are the physical ingress/egress
+endpoints; DPDK `rte_ring` packet transport is used for native NF holder
+handoffs and, when enabled, descriptor-only cross-chain handoffs. A one-NF
+`simple_forward` chain creates no native NF transport rings
 and executes endpoint-direct on the Port 0 RX worker. The current two-NF test
 profile uses the explicit manager-routed topology `AF_XDP RX -> NF0 RX/TX
 rte_rings -> manager TX -> NF1 RX/TX rte_rings -> manager TX -> AF_XDP TX`.
@@ -112,9 +116,11 @@ It then enqueues the holder pointer—not the packet bytes—onto NF0's RX
 `rte_ring`. The holder is 24 bytes; the Ethernet frame remains at the same UMEM
 address for its entire lifetime.
 
-Each native NF has one RX and one TX DPDK `rte_ring`, each with 8,192 entries
-and `RING_F_SP_ENQ | RING_F_SC_DEQ`. Therefore each ring has exactly one
-producer and one consumer in this topology:
+Each native NF has one RX and one TX DPDK `rte_ring`, each with 8,192 entries.
+RX rings use multi-producer/single-consumer mode because a configured O2A
+importer and the preceding native router can both inject at an arbitrary stage.
+TX rings remain single-producer/single-consumer. With IPC disabled, the table
+below still has one active producer per ring:
 
 | Ring | Producer | Consumer | Ring element |
 |---|---|---|---|
@@ -229,6 +235,63 @@ runtime limit, and coordinates shutdown. The parent thread performs startup
 and joins workers. Thus Port 1 has exactly two full-payload copies—UMEM to
 mbuf at ingress and mbuf to UMEM at egress—and only pointer handoffs between
 the two ONVM NFs.
+
+## Cross-chain IPC
+
+The optional cross-chain transport has two exact-size SPSC rings:
+`crosschain_a2o` carries native AF_XDP-to-ONVM descriptors, and
+`crosschain_o2a` carries ONVM-to-native descriptors. A shared mempool supplies
+fixed 32-byte descriptors. The packet payload is never stored in either ring.
+An eventfd per direction wakes the receiving worker in poll mode; busy-poll
+workers drain the same bounded bursts and alternate NIC and IPC priority to
+avoid starvation.
+
+Every queued IPC descriptor is the sole owner of one Slice A UMEM frame. Slice B
+never crosses into the native chain. Ownership follows these paths:
+
+```text
+A2O: native holder + Slice A frame
+  -> A2O descriptor + Slice A frame
+  -> copy Slice A payload into rte_mbuf
+  -> configured ONVM service
+
+O2A: ONVM rte_mbuf
+  -> copy payload into a new Slice A frame
+  -> O2A descriptor + Slice A frame
+  -> native holder injected at configured native position
+```
+
+The successful ring enqueue transfers ownership of both descriptor and frame
+to the ring. The producer must not touch either again. The consumer returns the
+descriptor to the shared pool only after conversion, and returns the Slice A
+frame only after A2O copying or a controlled drop. O2A preserves that frame for
+the native chain. Cleanup drains both rings and checks descriptor-pool and
+frame-state conservation.
+
+Crossing adds one payload copy at the ONVM compatibility boundary, not in the
+IPC ring itself. A2O copies Slice A to an mbuf; O2A copies an mbuf to Slice A.
+The native path remains zero-copy after O2A import, but this is not end-to-end
+zero-copy through ONVM.
+
+Version 1 allows at most one crossing per packet. The manager preserves a
+`CROSSCHAIN_DONE` flag in native and ONVM metadata, and a descriptor hop count
+provides a second guard against A2O/O2A ping-pong. Final Ethernet reflection is
+still performed only by the physical egress path.
+
+The environment controls are:
+
+| Variable | Meaning | Default |
+|---|---|---:|
+| `AFXDP_CROSSCHAIN_MODE` | `off`, `a2o`, `o2a`, or `bidir` | `off` |
+| `AFXDP_A2O_AFTER_NATIVE` | 0-based native source position | `0` |
+| `AFXDP_A2O_TARGET_SERVICE` | ONVM target service ID | `2` |
+| `AFXDP_O2A_AFTER_SERVICE` | ONVM source service ID | `1` |
+| `AFXDP_O2A_TARGET_NATIVE` | 0-based native target position | `1` |
+
+The manager rejects invalid modes, missing services, and native positions
+outside the configured chain. In particular, the default O2A target position
+requires a native chain with at least two NFs; it is harmless while mode is
+`off`.
 
 ## Ownership
 
@@ -352,11 +415,26 @@ sudo AFXDP_RUN_PKTGEN=0 RUN_ID=server-ping \
 
 Evidence and the generated claim reports are stored under `logs/stage-9/`.
 Each server run keeps manager stdout/stderr and exit codes, live XDP/XSKMAP and
-thread/core state, per-NF child logs, and interface counter snapshots. The idle
-gate also records a bounded outgoing packet decode from each generator link so
-ambient traffic can be distinguished from manager accounting. The reports
-explicitly mark runtime cross-chain handoff as absent and performance claims
-as not evaluated.
+thread/core state, per-NF child logs, interface counter snapshots, and a
+`crosschain-config.env` recording the selected mode and crossing points. When
+IPC is enabled, traffic and capacity runs also retain the machine-readable IPC
+counter snapshots. The idle gate records a bounded outgoing packet decode from
+each generator link so ambient traffic can be distinguished from manager
+accounting. Performance claims remain explicitly unevaluated outside the
+capacity harness.
+
+For example, an A2O smoke run after native stage 0 into service 2 is:
+
+```bash
+sudo AFXDP_CROSSCHAIN_MODE=a2o \
+    AFXDP_A2O_AFTER_NATIVE=0 AFXDP_A2O_TARGET_SERVICE=2 \
+    AFXDP_RUN_PKTGEN=0 RUN_ID=server-a2o \
+    scripts/run_combined_traffic_gate.sh
+```
+
+For O2A or bidirectional mode, configure a native chain containing the target
+position, for example `AFXDP_NATIVE_CHAIN=simple_forward,simple_forward` with
+`AFXDP_O2A_TARGET_NATIVE=1`.
 
 ### Saturation/capacity test
 
@@ -386,3 +464,9 @@ allocator/holder/mbuf exhaustion, invalid/duplicate/wrong-slice returns,
 illegal frame transitions, both copy boundaries, wait mode, and zero-copy
 status. Native and ONVM NF records include packet/drop totals and current ring
 depths; pool records expose holder and mbuf availability.
+
+When IPC is enabled, a separate cross-chain record reports mode, both ring
+depths and high-water marks, enqueue/dequeue packet and byte counts, ring/full
+and resource failures, import drops, malformed descriptors, wrong-slice owners,
+one-hop rejections, and descriptors drained during shutdown. These are not
+physical port TX counters: an IPC handoff is internal to the manager.

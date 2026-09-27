@@ -13,6 +13,10 @@ fi
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=../config/paper-combined.env
 source "$repo_dir/config/paper-combined.env"
+case $AFXDP_CROSSCHAIN_MODE in
+    off|a2o|o2a|bidir) ;;
+    *) echo "AFXDP_CROSSCHAIN_MODE must be off, a2o, o2a, or bidir" >&2; exit 64 ;;
+esac
 run_id=${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}
 run_dir="$repo_dir/logs/stage-9/$run_id-capacity"
 manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
@@ -66,6 +70,13 @@ fi
 mkdir -p "$run_dir"
 exec > >(tee -a "$run_dir/capacity-test.log") 2>&1
 echo "capacity evidence: $run_dir"
+{
+    echo "mode=$AFXDP_CROSSCHAIN_MODE"
+    echo "a2o_after_native=$AFXDP_A2O_AFTER_NATIVE"
+    echo "a2o_target_service=$AFXDP_A2O_TARGET_SERVICE"
+    echo "o2a_after_service=$AFXDP_O2A_AFTER_SERVICE"
+    echo "o2a_target_native=$AFXDP_O2A_TARGET_NATIVE"
+} >"$run_dir/crosschain-config.env"
 
 huge_dir=$(mktemp -d /tmp/afxdp-combined-capacity-huge.XXXXXX)
 hp_file="/sys/devices/system/node/node${AFXDP_NUMA_NODE}/hugepages/hugepages-2048kB/nr_hugepages"
@@ -218,6 +229,9 @@ for _ in {1..100}; do
     for ((nf=1; nf<=onvm_chain_length; nf++)); do
         grep -Fq "\"onvm_nf\":$nf" "$run_dir/manager.stdout" || complete=0
     done
+    if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
+        grep -Fq '"crosschain_ready":true' "$run_dir/manager.stdout" || complete=0
+    fi
     if (( complete == 1 )); then
         break
     fi
@@ -282,7 +296,7 @@ parse_pktgen_sum() {
 }
 
 csv="$run_dir/capacity-results.csv"
-echo 'pktgen_size,wire_size,duration_s,p0_gen_packets,p0_gen_pps,p0_gen_bps,p0_gen_errors,p0_phy_rx,p0_mgr_rx,p0_mgr_tx,p0_tx_pps,p0_tx_bps,p0_rx_drop,p0_tx_drop,p0_kernel_drop,p0_kernel_ring_full,p0_nic_xsk_alloc_err,p0_nic_out_of_buffer,p0_nf_rx,p0_nf_tx,p0_nf_drop,p1_gen_packets,p1_gen_pps,p1_gen_bps,p1_gen_errors,p1_phy_rx,p1_mgr_rx,p1_mgr_tx,p1_tx_pps,p1_tx_bps,p1_rx_drop,p1_tx_drop,p1_kernel_drop,p1_kernel_ring_full,p1_nic_xsk_alloc_err,p1_nic_out_of_buffer,p1_copy_rx_fail,p1_copy_tx_fail,p1_nf1_rx,p1_nf1_drop,p1_nf2_rx,p1_nf2_drop,native_nf_count,p0_nf_min_rx,p0_nf_max_rx,p0_nf_total_drop,onvm_nf_count,p1_nf_min_rx,p1_nf_max_rx,p1_nf_total_drop,p0_nf_rx_ring_full,p0_nf_tx_ring_full,p0_nf_rx_ring_high_water,p0_nf_tx_ring_high_water' >"$csv"
+echo 'pktgen_size,wire_size,duration_s,p0_gen_packets,p0_gen_pps,p0_gen_bps,p0_gen_errors,p0_phy_rx,p0_mgr_rx,p0_mgr_tx,p0_tx_pps,p0_tx_bps,p0_rx_drop,p0_tx_drop,p0_kernel_drop,p0_kernel_ring_full,p0_nic_xsk_alloc_err,p0_nic_out_of_buffer,p0_nf_rx,p0_nf_tx,p0_nf_drop,p1_gen_packets,p1_gen_pps,p1_gen_bps,p1_gen_errors,p1_phy_rx,p1_mgr_rx,p1_mgr_tx,p1_tx_pps,p1_tx_bps,p1_rx_drop,p1_tx_drop,p1_kernel_drop,p1_kernel_ring_full,p1_nic_xsk_alloc_err,p1_nic_out_of_buffer,p1_copy_rx_fail,p1_copy_tx_fail,p1_nf1_rx,p1_nf1_drop,p1_nf2_rx,p1_nf2_drop,native_nf_count,p0_nf_min_rx,p0_nf_max_rx,p0_nf_total_drop,onvm_nf_count,p1_nf_min_rx,p1_nf_max_rx,p1_nf_total_drop,p0_nf_rx_ring_full,p0_nf_tx_ring_full,p0_nf_rx_ring_high_water,p0_nf_tx_ring_high_water,a2o_enqueued,a2o_dequeued,a2o_ring_full,a2o_import_drops,o2a_enqueued,o2a_dequeued,o2a_ring_full,o2a_import_drops,malformed_desc,wrong_owner_slice,hop_guard_rejects' >"$csv"
 
 for size in $packet_sizes; do
     wire_size=$((size + 4))
@@ -327,7 +341,16 @@ for size in $packet_sizes; do
     before_n0=${before_native[0]}
     before_n1=${before_onvm[0]}
     before_n2=${before_onvm[1]}
-    { printf '%s\n%s\n' "$before_p0" "$before_p1"; printf '%s\n' "${before_native[@]}"; printf '%s\n' "${before_onvm[@]}"; } >"$phase/manager-before.jsonl"
+    before_crosschain='{}'
+    if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
+        before_crosschain=$(latest_json '"crosschain_ready":true')
+    fi
+    {
+        printf '%s\n%s\n' "$before_p0" "$before_p1"
+        printf '%s\n' "${before_native[@]}"
+        printf '%s\n' "${before_onvm[@]}"
+        printf '%s\n' "$before_crosschain"
+    } >"$phase/manager-before.jsonl"
     ethtool -S "$AFXDP_PORT0" >"$phase/port0-nic-before"
     ethtool -S "$AFXDP_PORT1" >"$phase/port1-nic-before"
     snapshot_cpu "$phase/cpu-before"
@@ -360,7 +383,16 @@ for size in $packet_sizes; do
     after_n0=${after_native[0]}
     after_n1=${after_onvm[0]}
     after_n2=${after_onvm[1]}
-    { printf '%s\n%s\n' "$after_p0" "$after_p1"; printf '%s\n' "${after_native[@]}"; printf '%s\n' "${after_onvm[@]}"; } >"$phase/manager-after.jsonl"
+    after_crosschain='{}'
+    if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
+        after_crosschain=$(latest_json '"crosschain_ready":true')
+    fi
+    {
+        printf '%s\n%s\n' "$after_p0" "$after_p1"
+        printf '%s\n' "${after_native[@]}"
+        printf '%s\n' "${after_onvm[@]}"
+        printf '%s\n' "$after_crosschain"
+    } >"$phase/manager-after.jsonl"
     ethtool -S "$AFXDP_PORT0" >"$phase/port0-nic-after"
     ethtool -S "$AFXDP_PORT1" >"$phase/port1-nic-after"
     snapshot_cpu "$phase/cpu-after"
@@ -402,6 +434,18 @@ for size in $packet_sizes; do
     p1_nf2_rx=$(counter_delta "$(json_key "$before_n2" rx_packets)" "$(json_key "$after_n2" rx_packets)")
     p1_nf2_drop=$(( $(counter_delta "$(json_key "$before_n2" rx_drops)" "$(json_key "$after_n2" rx_drops)") + $(counter_delta "$(json_key "$before_n2" tx_drops)" "$(json_key "$after_n2" tx_drops)") ))
 
+    a2o_enqueued=$(counter_delta "$(json_key "$before_crosschain" a2o_enqueued)" "$(json_key "$after_crosschain" a2o_enqueued)")
+    a2o_dequeued=$(counter_delta "$(json_key "$before_crosschain" a2o_dequeued)" "$(json_key "$after_crosschain" a2o_dequeued)")
+    a2o_ring_full=$(counter_delta "$(json_key "$before_crosschain" a2o_ring_full)" "$(json_key "$after_crosschain" a2o_ring_full)")
+    a2o_import_drops=$(counter_delta "$(json_key "$before_crosschain" a2o_import_drops)" "$(json_key "$after_crosschain" a2o_import_drops)")
+    o2a_enqueued=$(counter_delta "$(json_key "$before_crosschain" o2a_enqueued)" "$(json_key "$after_crosschain" o2a_enqueued)")
+    o2a_dequeued=$(counter_delta "$(json_key "$before_crosschain" o2a_dequeued)" "$(json_key "$after_crosschain" o2a_dequeued)")
+    o2a_ring_full=$(counter_delta "$(json_key "$before_crosschain" o2a_ring_full)" "$(json_key "$after_crosschain" o2a_ring_full)")
+    o2a_import_drops=$(counter_delta "$(json_key "$before_crosschain" o2a_import_drops)" "$(json_key "$after_crosschain" o2a_import_drops)")
+    malformed_desc=$(counter_delta "$(json_key "$before_crosschain" malformed_desc)" "$(json_key "$after_crosschain" malformed_desc)")
+    wrong_owner_slice=$(counter_delta "$(json_key "$before_crosschain" wrong_owner_slice)" "$(json_key "$after_crosschain" wrong_owner_slice)")
+    hop_guard_rejects=$(counter_delta "$(json_key "$before_crosschain" hop_guard_rejects)" "$(json_key "$after_crosschain" hop_guard_rejects)")
+
     p0_nf_min_rx=-1; p0_nf_max_rx=0; p0_nf_total_drop=0
     p0_nf_rx_ring_full=0; p0_nf_tx_ring_full=0
     p0_nf_rx_ring_high_water=0; p0_nf_tx_ring_high_water=0
@@ -439,6 +483,10 @@ for size in $packet_sizes; do
             exit 1
         fi
     done
+    if (( malformed_desc != 0 || wrong_owner_slice != 0 || hop_guard_rejects != 0 )); then
+        echo "cross-chain ownership error during ${wire_size}B phase: malformed=$malformed_desc wrong_slice=$wrong_owner_slice hop_guard=$hop_guard_rejects" >&2
+        exit 1
+    fi
     p0_free_frames=$(json_key "$after_p0" free_frames)
     p1_free_frames=$(json_key "$after_p1" free_frames)
     if (( p0_free_frames > 32768 || p1_free_frames > 32768 )); then
@@ -447,7 +495,7 @@ for size in $packet_sizes; do
         exit 1
     fi
 
-    echo "$size,$wire_size,$duration,$p0_gen_packets,$p0_gen_pps,$p0_gen_bps,$p0_gen_errors,$p0_phy_rx,$p0_mgr_rx,$p0_mgr_tx,$p0_tx_pps,$p0_tx_bps,$p0_rx_drop,$p0_tx_drop,$p0_kernel_drop,$p0_kernel_ring_full,$p0_nic_xsk_alloc_err,$p0_nic_out_of_buffer,$p0_nf_rx,$p0_nf_tx,$p0_nf_drop,$p1_gen_packets,$p1_gen_pps,$p1_gen_bps,$p1_gen_errors,$p1_phy_rx,$p1_mgr_rx,$p1_mgr_tx,$p1_tx_pps,$p1_tx_bps,$p1_rx_drop,$p1_tx_drop,$p1_kernel_drop,$p1_kernel_ring_full,$p1_nic_xsk_alloc_err,$p1_nic_out_of_buffer,$p1_copy_rx_fail,$p1_copy_tx_fail,$p1_nf1_rx,$p1_nf1_drop,$p1_nf2_rx,$p1_nf2_drop,$native_chain_length,$p0_nf_min_rx,$p0_nf_max_rx,$p0_nf_total_drop,$onvm_chain_length,$p1_nf_min_rx,$p1_nf_max_rx,$p1_nf_total_drop,$p0_nf_rx_ring_full,$p0_nf_tx_ring_full,$p0_nf_rx_ring_high_water,$p0_nf_tx_ring_high_water" >>"$csv"
+    echo "$size,$wire_size,$duration,$p0_gen_packets,$p0_gen_pps,$p0_gen_bps,$p0_gen_errors,$p0_phy_rx,$p0_mgr_rx,$p0_mgr_tx,$p0_tx_pps,$p0_tx_bps,$p0_rx_drop,$p0_tx_drop,$p0_kernel_drop,$p0_kernel_ring_full,$p0_nic_xsk_alloc_err,$p0_nic_out_of_buffer,$p0_nf_rx,$p0_nf_tx,$p0_nf_drop,$p1_gen_packets,$p1_gen_pps,$p1_gen_bps,$p1_gen_errors,$p1_phy_rx,$p1_mgr_rx,$p1_mgr_tx,$p1_tx_pps,$p1_tx_bps,$p1_rx_drop,$p1_tx_drop,$p1_kernel_drop,$p1_kernel_ring_full,$p1_nic_xsk_alloc_err,$p1_nic_out_of_buffer,$p1_copy_rx_fail,$p1_copy_tx_fail,$p1_nf1_rx,$p1_nf1_drop,$p1_nf2_rx,$p1_nf2_drop,$native_chain_length,$p0_nf_min_rx,$p0_nf_max_rx,$p0_nf_total_drop,$onvm_chain_length,$p1_nf_min_rx,$p1_nf_max_rx,$p1_nf_total_drop,$p0_nf_rx_ring_full,$p0_nf_tx_ring_full,$p0_nf_rx_ring_high_water,$p0_nf_tx_ring_high_water,$a2o_enqueued,$a2o_dequeued,$a2o_ring_full,$a2o_import_drops,$o2a_enqueued,$o2a_dequeued,$o2a_ring_full,$o2a_import_drops,$malformed_desc,$wrong_owner_slice,$hop_guard_rejects" >>"$csv"
     echo "wire ${wire_size}B: P0 offered=$p0_gen_pps pps RX=$((p0_mgr_rx * 1000000 / p0_usec)) pps TX=$p0_tx_pps pps pipeline_drops=$((p0_rx_drop+p0_tx_drop+p0_nf_drop)) nic_out_of_buffer=$p0_nic_out_of_buffer; P1 offered=$p1_gen_pps pps RX=$((p1_mgr_rx * 1000000 / p1_usec)) pps TX=$p1_tx_pps pps manager_tx_drops=$p1_tx_drop nic_out_of_buffer=$p1_nic_out_of_buffer"
 
     for thread in "${selected_threads[@]}"; do
@@ -478,6 +526,7 @@ summary="$run_dir/capacity-summary.md"
     echo "- Run: \`$run_id\`"
     echo "- Simultaneous generators: \`$AFXDP_GENERATOR0 -> $AFXDP_PORT0\` and \`$AFXDP_GENERATOR1 -> $AFXDP_PORT1\`"
     echo "- Generator threads: $threads_per_port per link; zero delay; burst $burst"
+    echo "- Cross-chain mode: \`$AFXDP_CROSSCHAIN_MODE\` (A2O native $AFXDP_A2O_AFTER_NATIVE -> service $AFXDP_A2O_TARGET_SERVICE; O2A service $AFXDP_O2A_AFTER_SERVICE -> native $AFXDP_O2A_TARGET_NATIVE)"
     if (( validation_mode == 1 )); then
         echo "- Duration: ${duration}s per frame size; manager: validation diagnostics, busy-wait, zero-copy"
     else

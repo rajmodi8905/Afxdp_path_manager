@@ -10,6 +10,10 @@ fi
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=../config/paper-combined.env
 source "$repo_dir/config/paper-combined.env"
+case $AFXDP_CROSSCHAIN_MODE in
+    off|a2o|o2a|bidir) ;;
+    *) echo "AFXDP_CROSSCHAIN_MODE must be off, a2o, o2a, or bidir" >&2; exit 64 ;;
+esac
 run_id=${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}
 run_dir="$repo_dir/logs/stage-9/$run_id-traffic"
 manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
@@ -79,6 +83,13 @@ trap cleanup EXIT INT TERM
 mkdir -p "$run_dir"
 exec > >(tee -a "$run_dir/traffic-gate.log") 2>&1
 echo "traffic gate evidence: $run_dir"
+{
+    echo "mode=$AFXDP_CROSSCHAIN_MODE"
+    echo "a2o_after_native=$AFXDP_A2O_AFTER_NATIVE"
+    echo "a2o_target_service=$AFXDP_A2O_TARGET_SERVICE"
+    echo "o2a_after_service=$AFXDP_O2A_AFTER_SERVICE"
+    echo "o2a_target_native=$AFXDP_O2A_TARGET_NATIVE"
+} >"$run_dir/crosschain-config.env"
 
 check_interface() {
     local iface=$1
@@ -155,6 +166,16 @@ json_value() {
     local line
     line=$(grep -F "\"port\":\"$port\"" "$run_dir/manager.stdout" | tail -n 1)
     sed -E "s/.*\"$key\":([0-9]+).*/\\1/" <<<"$line"
+}
+
+crosschain_json() {
+    grep -F '"crosschain_ready":true' "$run_dir/manager.stdout" | tail -n 1
+}
+
+crosschain_value() {
+    local line=$1
+    local key=$2
+    sed -nE "s/.*\"$key\":([0-9]+).*/\\1/p" <<<"$line"
 }
 
 nic_stat_value() {
@@ -268,10 +289,19 @@ done
 # Record the last complete pre-traffic snapshot. Final checks use deltas so
 # ambient link traffic cannot satisfy the controlled-traffic assertion merely
 # by having incremented a counter before this test phase.
-for _ in {1..50}; do
-    grep -Fq '"port":"port1"' "$run_dir/manager.stdout" && break
+for _ in {1..100}; do
+    complete=1
+    grep -Fq '"port":"port1"' "$run_dir/manager.stdout" || complete=0
+    if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
+        grep -Fq '"crosschain_ready":true' "$run_dir/manager.stdout" || complete=0
+    fi
+    (( complete == 1 )) && break
     sleep 0.1
 done
+(( complete == 1 )) || {
+    echo "manager did not publish a complete pre-traffic snapshot" >&2
+    exit 1
+}
 baseline_port0_rx=$(json_value port0 rx_packets)
 baseline_port0_tx=$(json_value port0 tx_packets)
 baseline_port1_rx=$(json_value port1 rx_packets)
@@ -294,6 +324,10 @@ done
     echo "port1_copy_rx=$baseline_port1_copy_rx"
     echo "port1_copy_tx=$baseline_port1_copy_tx"
 } >"$run_dir/pre-traffic-counters.env"
+if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
+    baseline_crosschain=$(crosschain_json)
+    printf '%s\n' "$baseline_crosschain" >"$run_dir/crosschain-before.json"
+fi
 
 # Basic smoke traffic. Replies are not required: the reflected request frames
 # themselves must traverse the selected DUT chain and increment its counters.
@@ -431,22 +465,75 @@ require_zero() {
     printf '%s=%s\n' "$label" "$value" >>"$run_dir/counter-verification.env"
 }
 
-require_positive port0_rx "$(json_value port0 rx_packets)"
-require_positive port0_tx "$(json_value port0 tx_packets)"
-require_positive port1_rx "$(json_value port1 rx_packets)"
-require_positive port1_tx "$(json_value port1 tx_packets)"
-require_positive port1_copy_rx "$(json_value port1 copy_rx_packets)"
-require_positive port1_copy_tx "$(json_value port1 copy_tx_packets)"
 final_port0_rx=$(json_value port0 rx_packets)
 final_port0_tx=$(json_value port0 tx_packets)
 final_port1_rx=$(json_value port1 rx_packets)
 final_port1_tx=$(json_value port1 tx_packets)
+final_port1_copy_rx=$(json_value port1 copy_rx_packets)
+final_port1_copy_tx=$(json_value port1 copy_tx_packets)
 require_increment port0_rx_delta "$baseline_port0_rx" "$final_port0_rx"
-require_increment port0_tx_delta "$baseline_port0_tx" "$final_port0_tx"
 require_increment port1_rx_delta "$baseline_port1_rx" "$final_port1_rx"
-require_increment port1_tx_delta "$baseline_port1_tx" "$final_port1_tx"
-require_increment port1_copy_rx_delta "$baseline_port1_copy_rx" "$(json_value port1 copy_rx_packets)"
-require_increment port1_copy_tx_delta "$baseline_port1_copy_tx" "$(json_value port1 copy_tx_packets)"
+require_increment port1_copy_rx_delta "$baseline_port1_copy_rx" "$final_port1_copy_rx"
+case $AFXDP_CROSSCHAIN_MODE in
+    off)
+        require_increment port0_tx_delta "$baseline_port0_tx" "$final_port0_tx"
+        require_increment port1_tx_delta "$baseline_port1_tx" "$final_port1_tx"
+        require_increment port1_copy_tx_delta "$baseline_port1_copy_tx" "$final_port1_copy_tx"
+        ;;
+    a2o)
+        require_increment port1_tx_delta "$baseline_port1_tx" "$final_port1_tx"
+        require_increment port1_copy_tx_delta "$baseline_port1_copy_tx" "$final_port1_copy_tx"
+        ;;
+    o2a)
+        require_increment port0_tx_delta "$baseline_port0_tx" "$final_port0_tx"
+        ;;
+    bidir)
+        require_increment port0_tx_delta "$baseline_port0_tx" "$final_port0_tx"
+        require_increment port1_tx_delta "$baseline_port1_tx" "$final_port1_tx"
+        require_increment port1_copy_tx_delta "$baseline_port1_copy_tx" "$final_port1_copy_tx"
+        ;;
+esac
+
+if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
+    final_crosschain=$(crosschain_json)
+    [[ -n $final_crosschain ]] || { echo "missing cross-chain JSON status" >&2; exit 1; }
+    printf '%s\n' "$final_crosschain" >"$run_dir/crosschain-after.json"
+    grep -F '"crosschain_ready":true' "$run_dir/manager.stdout" \
+        >"$run_dir/crosschain-stats.jsonl"
+    grep -Fq "\"mode\":\"$AFXDP_CROSSCHAIN_MODE\"" \
+        "$run_dir/crosschain-after.json" || {
+        echo "cross-chain status mode does not match configuration" >&2
+        exit 1
+    }
+    for key in malformed_desc wrong_owner_slice hop_guard_rejects \
+               a2o_ring_full a2o_desc_exhausted a2o_mbuf_exhausted \
+               a2o_import_drops o2a_ring_full o2a_desc_exhausted \
+               o2a_frame_exhausted o2a_frame_reserve_blocked \
+               o2a_import_drops; do
+        require_zero "crosschain_${key}" \
+            "$(crosschain_value "$final_crosschain" "$key")"
+    done
+    case $AFXDP_CROSSCHAIN_MODE in
+        a2o|bidir)
+            require_increment crosschain_a2o_enqueued \
+                "$(crosschain_value "$baseline_crosschain" a2o_enqueued)" \
+                "$(crosschain_value "$final_crosschain" a2o_enqueued)"
+            require_increment crosschain_a2o_dequeued \
+                "$(crosschain_value "$baseline_crosschain" a2o_dequeued)" \
+                "$(crosschain_value "$final_crosschain" a2o_dequeued)"
+            ;;
+    esac
+    case $AFXDP_CROSSCHAIN_MODE in
+        o2a|bidir)
+            require_increment crosschain_o2a_enqueued \
+                "$(crosschain_value "$baseline_crosschain" o2a_enqueued)" \
+                "$(crosschain_value "$final_crosschain" o2a_enqueued)"
+            require_increment crosschain_o2a_dequeued \
+                "$(crosschain_value "$baseline_crosschain" o2a_dequeued)" \
+                "$(crosschain_value "$final_crosschain" o2a_dequeued)"
+            ;;
+    esac
+fi
 
 # A same-port frame whose destination MAC is left unchanged can be hairpinned
 # by the mlx5 embedded switch and re-enter the XSK indefinitely. Every manager
@@ -486,7 +573,9 @@ onvm_nf1_rx=$(grep -E 'service 1 .*RX=[1-9][0-9]*' "$run_dir/manager.stdout" | t
 onvm_nf2_rx=$(grep -E 'service 2 .*RX=[1-9][0-9]*' "$run_dir/manager.stdout" | tail -n 1 | sed -E 's/.*RX=([0-9]+).*/\1/')
 require_positive native_nf_rx "$native_nf_rx"
 require_positive onvm_nf1_rx "$onvm_nf1_rx"
-require_positive onvm_nf2_rx "$onvm_nf2_rx"
+if [[ $AFXDP_CROSSCHAIN_MODE != o2a ]]; then
+    require_positive onvm_nf2_rx "$onvm_nf2_rx"
+fi
 base_core=${AFXDP_CORE_LIST%%-*}
 for core in $(seq "$base_core" "$((base_core + 5))"); do
     grep -Fq "Thread pinned to core $core" "$run_dir/manager.stdout" || {
@@ -506,7 +595,11 @@ fi
 {
     echo "result=PASS"
     echo "traffic_sources=simultaneous_independent_links"
-    echo "runtime_cross_chain_handoff=absent"
+    echo "runtime_cross_chain_handoff=$AFXDP_CROSSCHAIN_MODE"
+    echo "a2o_after_native=$AFXDP_A2O_AFTER_NATIVE"
+    echo "a2o_target_service=$AFXDP_A2O_TARGET_SERVICE"
+    echo "o2a_after_service=$AFXDP_O2A_AFTER_SERVICE"
+    echo "o2a_target_native=$AFXDP_O2A_TARGET_NATIVE"
     echo "performance_claims=not_evaluated"
 } >"$run_dir/traffic-claim-report.env"
 

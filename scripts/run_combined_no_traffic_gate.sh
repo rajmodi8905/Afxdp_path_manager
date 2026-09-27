@@ -10,6 +10,10 @@ fi
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=../config/paper-combined.env
 source "$repo_dir/config/paper-combined.env"
+case $AFXDP_CROSSCHAIN_MODE in
+    off|a2o|o2a|bidir) ;;
+    *) echo "AFXDP_CROSSCHAIN_MODE must be off, a2o, o2a, or bidir" >&2; exit 64 ;;
+esac
 run_id=${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}
 run_dir="$repo_dir/logs/stage-9/$run_id"
 manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
@@ -481,6 +485,13 @@ lscpu >"$run_dir/lscpu"
 cat /proc/meminfo >"$run_dir/meminfo-before"
 git -C "$repo_dir" status --short >"$run_dir/git-status"
 git -C "$repo_dir" rev-parse HEAD >"$run_dir/git-revision"
+{
+    echo "mode=$AFXDP_CROSSCHAIN_MODE"
+    echo "a2o_after_native=$AFXDP_A2O_AFTER_NATIVE"
+    echo "a2o_target_service=$AFXDP_A2O_TARGET_SERVICE"
+    echo "o2a_after_service=$AFXDP_O2A_AFTER_SERVICE"
+    echo "o2a_target_native=$AFXDP_O2A_TARGET_NATIVE"
+} >"$run_dir/crosschain-config.env"
 
 for mode in busy poll; do
     run_once "$mode" 1
@@ -500,7 +511,11 @@ run_nf_restart
     echo "claim_report_version=1"
     echo "result=PASS"
     echo "traffic_sent=false"
-    echo "runtime_cross_chain_handoff=absent"
+    echo "runtime_cross_chain_handoff=$AFXDP_CROSSCHAIN_MODE"
+    echo "a2o_after_native=$AFXDP_A2O_AFTER_NATIVE"
+    echo "a2o_target_service=$AFXDP_A2O_TARGET_SERVICE"
+    echo "o2a_after_service=$AFXDP_O2A_AFTER_SERVICE"
+    echo "o2a_target_native=$AFXDP_O2A_TARGET_NATIVE"
     echo "performance_claims=not_evaluated"
     echo "topology=two_independent_external_links"
     echo "simultaneous_traffic=not_sent_by_idle_gate"
