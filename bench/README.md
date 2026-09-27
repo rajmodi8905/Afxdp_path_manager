@@ -60,6 +60,21 @@ and restores NIC channels, governors, hugepages, and mounts in reverse order.
 Generated runs live under `bench/results/<timestamp>/` and are ignored by Git.
 Raw inputs remain alongside normalized rows so every figure can be reproduced.
 
+## Traffic generators
+
+`generator/build_pktgen.sh` builds the pinned DPDK and Pktgen submodules into
+the separate `x86_64-generator-linuxapp-gcc` target with mlx5 enabled. It
+fingerprints the manager target before and after the build and fails if that
+target changes. Missing build dependencies are reported without attempting to
+install them.
+
+`generator/run_pktgen.sh` provides throughput, latency, and simultaneous
+dual-port profiles and records `generator=dpdk-pktgen`. The bounded
+`generator/run_kernel_pktgen.sh` fallback records `generator=kernel-pktgen`,
+uses one generator-NUMA thread per link, verifies both DUT RX counters, and
+removes only state it created. The fallback is suitable for smoke tests, not
+high-rate or latency claims.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF

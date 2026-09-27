@@ -9,7 +9,7 @@ until that gate is executed successfully and its result directory is recorded.
 |---:|---|---|---|---|---|
 | 00 | `bench: define reproducible evaluation contract` | COMPLETE | PASS | N/A | Metadata snapshot validated at `/tmp/afxdp-stage00-metadata.json` |
 | 01 | `bench: add common topology and correctness preflight` | COMPLETE | PASS | PASS | 44-check amma gate and privileged SIGINT restoration passed 2026-09-27 |
-| 02 | `bench: add isolated mlx5 pktgen build` | PENDING | PENDING | PENDING | |
+| 02 | `bench: add isolated mlx5 pktgen build` | COMPLETE | BLOCKED | PARTIAL | Isolated mlx5 DPDK build and two-port kernel fallback passed; DPDK-Pktgen link is blocked by absent Lua development headers, and installation is forbidden. Smoke evidence: `/tmp/afxdp-stage02-kernel-pktgen` |
 | 03 | `bench: add sequence and hop validation packet format` | PENDING | PENDING | PENDING | |
 | 04 | `bench: add throughput latency and perf collectors` | PENDING | PENDING | PENDING | |
 | 05 | `bench: implement single-port XDP redirect baseline` | PENDING | PENDING | PENDING | |
