@@ -186,7 +186,7 @@
 
 /* Number of entries in each per-NF SPSC ring. Must be a power of 2. */
 #ifndef AFXDP_NF_RING_SIZE
-#define AFXDP_NF_RING_SIZE           8192
+#define AFXDP_NF_RING_SIZE           16384
 #endif
 
 /* Maximum burst size when dequeue-ing from an NF ring. */
@@ -196,7 +196,7 @@
 
 /* Total number of packet holders available in the system.
  * Should generally match AFXDP_NUM_FRAMES. */
-#define AFXDP_PKT_HOLDER_POOL_SIZE   65536
+#define AFXDP_PKT_HOLDER_POOL_SIZE   131072
 
 /* Size (bytes) of one afxdp_pkt_holder element. */
 #define AFXDP_HOLDER_ELEMENT_SIZE    24

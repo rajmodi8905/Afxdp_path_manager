@@ -1326,7 +1326,9 @@ afxdp_configure_socket(struct afxdp_manager_ctx *ctx,
                          "afxdp_umem_frames_%u", slice_start);
                 xsk_info->umem_frame_ring = rte_ring_create(
                         ring_name, ring_sz,
-                        rte_socket_id(), RING_F_EXACT_SZ);
+                        rte_socket_id(), shared
+                                ? RING_F_EXACT_SZ
+                                : (RING_F_EXACT_SZ | RING_F_SC_DEQ));
                 if (!xsk_info->umem_frame_ring) {
                         AFXDP_LOG_ERR("Failed to create UMEM frame ring '%s'",
                                       ring_name);
@@ -1373,8 +1375,14 @@ afxdp_configure_socket(struct afxdp_manager_ctx *ctx,
                 uint64_t frames[AFXDP_FILL_RING_SIZE];
                 uint32_t bootstrap_count = 0;
 
-                bootstrap_count = afxdp_alloc_umem_frames(
-                        xsk_info, frames, AFXDP_FILL_RING_SIZE);
+                while (bootstrap_count < AFXDP_FILL_RING_SIZE) {
+                        uint32_t allocated = afxdp_alloc_umem_frames(
+                                xsk_info, &frames[bootstrap_count],
+                                AFXDP_FILL_RING_SIZE - bootstrap_count);
+                        if (allocated == 0)
+                                break;
+                        bootstrap_count += allocated;
+                }
                 if (bootstrap_count != AFXDP_FILL_RING_SIZE) {
                         AFXDP_LOG_ERR("UMEM pool exhausted during fill bootstrap "
                                       "after %u of %u frames",
@@ -1452,9 +1460,9 @@ afxdp_complete_tx(struct afxdp_socket_info *xsk) {
         {
                 struct xsk_ring_cons *cq = AFXDP_XSK_CQ(xsk);
                 completed = xsk_ring_cons__peek(cq,
-                                                AFXDP_COMP_RING_SIZE, &idx_cq);
+                                                AFXDP_RX_BATCH_SIZE, &idx_cq);
                 if (completed > 0) {
-                        uint64_t frames[AFXDP_COMP_RING_SIZE];
+                        uint64_t frames[AFXDP_RX_BATCH_SIZE];
                         uint32_t reclaim_count = 0;
                         for (unsigned int i = 0; i < completed; i++) {
                                 uint64_t frame = *xsk_ring_cons__comp_addr(
@@ -1496,9 +1504,9 @@ afxdp_drain_cq(struct afxdp_socket_info *xsk) {
         {
                 struct xsk_ring_cons *cq = AFXDP_XSK_CQ(xsk);
                 completed = xsk_ring_cons__peek(cq,
-                                                AFXDP_COMP_RING_SIZE, &idx_cq);
+                                                AFXDP_RX_BATCH_SIZE, &idx_cq);
                 if (completed > 0) {
-                        uint64_t frames[AFXDP_COMP_RING_SIZE];
+                        uint64_t frames[AFXDP_RX_BATCH_SIZE];
                         uint32_t reclaim_count = 0;
                         for (unsigned int i = 0; i < completed; i++) {
                                 uint64_t frame = *xsk_ring_cons__comp_addr(
@@ -1590,7 +1598,13 @@ afxdp_submit_egress(struct afxdp_manager_ctx *ctx,
 
                         xsk_ring_prod__submit(&xsk->tx, (uint32_t)ret);
                         __atomic_fetch_add(&xsk->outstanding_tx,
-                                           (uint32_t)ret, __ATOMIC_RELAXED);
+                                           (uint32_t)ret,
+                                           __ATOMIC_RELAXED);
+                        /* Publish every new TX burst to mlx5.  Waiting for the
+                         * outstanding count to reach zero can strand later
+                         * descriptors behind an incomplete earlier burst. */
+                        (void)sendto(xsk_socket__fd(xsk->xsk), NULL, 0,
+                                     MSG_DONTWAIT, NULL, 0);
                         AFXDP_COUNTER_ADD(&xsk->stats, tx_bytes,
                                           submitted_bytes);
                         AFXDP_COUNTER_ADD(&xsk->stats, tx_packets,
@@ -1862,6 +1876,12 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
                 return;
         }
 
+        /* A one-NF chain owns TX and CQ on this RX thread.  Reclaim completed
+         * frames before checking RX so fill-ring starvation cannot prevent the
+         * very completion work needed to recover RX buffers. */
+        if (chain->chain_length == 1)
+                afxdp_drain_cq(xsk);
+
         afxdp_refill_fill_ring(xsk, AFXDP_RX_BATCH_SIZE);
         if (chain->chain_length > 1) {
                 struct afxdp_nf *first =
@@ -1946,7 +1966,7 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
         afxdp_refill_fill_ring(xsk, AFXDP_RX_BATCH_SIZE);
 
         if (chain->chain_length == 1)
-                afxdp_complete_tx(xsk);
+                afxdp_drain_cq(xsk);
 }
 
 /****************************************************************************
@@ -2199,8 +2219,394 @@ afxdp_rx_thread_main(void *arg) {
  *
  ****************************************************************************/
 
+// static void *
+// afxdp_tx_thread_main(void *arg) {
+//         struct afxdp_manager_ctx *ctx = (struct afxdp_manager_ctx *)arg;
+//         struct afxdp_chain_ctx *chain = ctx->chain;
+
+//         if (!chain) {
+//                 AFXDP_LOG_WARN("TX thread: no chain context, exiting");
+//                 return NULL;
+//         }
+
+//         afxdp_set_thread_affinity(ctx->port0_tx_core);
+
+//         AFXDP_LOG_INFO("TX thread started (NFs=%u)", chain->chain_length);
+
+//         while (!ctx->global_exit) {
+//                 int n;
+
+//                 /*
+//                  * Drain completions FIRST before processing NFs.
+//                  * Use drain-only (no sendto syscall) to quickly reclaim
+//                  * UMEM frames from the CQ. The kernel kick is deferred
+//                  * to after egress submission to avoid double-syscall.
+//                  */
+//                 afxdp_drain_cq(ctx->xsk_socket);
+
+//                 /* Drain downstream before upstream.  This creates space in
+//                  * each NF's TX/RX pair before attempting to advance the
+//                  * preceding stage and avoids stop/go behavior when every
+//                  * ring is near its high-water mark. */
+//                 for (n = (int)chain->chain_length - 1; n >= 0; n--) {
+//                         struct afxdp_nf *nf = &chain->nfs[chain->chain_order[n]];
+//                         struct afxdp_pkt_holder *batch[AFXDP_NF_RING_BURST];
+//                         unsigned dequeued, j;
+
+//                         struct afxdp_pkt_holder *routes[AFXDP_MAX_CHAIN_LENGTH]
+//                                                               [AFXDP_NF_RING_BURST];
+//                         uint32_t route_lens[AFXDP_MAX_CHAIN_LENGTH]
+//                                                    [AFXDP_NF_RING_BURST];
+//                         unsigned route_count[AFXDP_MAX_CHAIN_LENGTH] = { 0 };
+//                         struct afxdp_pkt_holder *egress[AFXDP_NF_RING_BURST];
+//                         uint32_t egress_lens[AFXDP_NF_RING_BURST];
+//                         struct afxdp_pkt_holder *drops[AFXDP_NF_RING_BURST];
+//                         uint32_t egress_count = 0;
+//                         uint32_t drop_count = 0;
+//                         unsigned dequeue_budget = AFXDP_NF_RING_BURST;
+
+//                         if (!nf->active || !nf->tx_ring)
+//                                 continue;
+
+//                         /* The configured native simple-forward chain routes
+//                          * NEXT sequentially. Bound dequeue by the next
+//                          * endpoint's capacity so backpressure propagates
+//                          * rather than becoming an internal ring-full drop. */
+//                         if (nf->chain_position + 1 < chain->chain_length) {
+//                                 uint16_t next_id = chain->chain_order[
+//                                         nf->chain_position + 1];
+//                                 unsigned free_slots = rte_ring_free_count(
+//                                         (struct rte_ring *)chain->nfs[next_id].rx_ring);
+//                                 if (free_slots < dequeue_budget)
+//                                         dequeue_budget = free_slots;
+//                         } else {
+//                                 unsigned free_slots = xsk_prod_nb_free(
+//                                         &ctx->xsk_socket->tx,
+//                                         dequeue_budget);
+//                                 if (free_slots < dequeue_budget)
+//                                         dequeue_budget = free_slots;
+//                         }
+//                         if (dequeue_budget == 0)
+//                                 continue;
+
+//                         dequeued = rte_ring_dequeue_burst(
+//                                 (struct rte_ring *)nf->tx_ring,
+//                                 (void **)batch, dequeue_budget, NULL);
+//                         if (dequeued > 0)
+//                                 AFXDP_COUNTER_INC(&nf->stats, tx_bursts);
+
+//                         /* The registered simple_forward handler can only
+//                          * produce ACTION_NEXT. Preserve the manager-owned
+//                          * NF-TX -> next-NF-RX hop, but perform that hop as one
+//                          * rte_ring burst instead of classifying every holder
+//                          * through the generic action router. */
+//                         if (dequeued > 0 && nf->function_table &&
+//                             nf->function_table->pkt_handler ==
+//                                     afxdp_simple_forward_handler) {
+//                                 uint64_t sent_bytes = 0;
+
+//                                 if (nf->chain_position + 1 <
+//                                     chain->chain_length) {
+//                                         uint16_t next_pos =
+//                                                 nf->chain_position + 1;
+//                                         uint16_t next_id =
+//                                                 chain->chain_order[next_pos];
+//                                         struct afxdp_nf *next_nf =
+//                                                 &chain->nfs[next_id];
+//                                         unsigned sent;
+
+//                                         for (j = 0; j < dequeued; j++) {
+//                                                 batch[j]->meta.chain_index =
+//                                                         next_pos;
+//                                                 sent_bytes +=
+//                                                         batch[j]->desc.len;
+//                                         }
+//                                         sent = rte_ring_enqueue_burst(
+//                                                 (struct rte_ring *)next_nf->rx_ring,
+//                                                 (void **)batch, dequeued, NULL);
+//                                         afxdp_counter_update_max(
+//                                                 &next_nf->stats.rx_ring_high_water,
+//                                                 rte_ring_count((struct rte_ring *)
+//                                                                next_nf->rx_ring));
+//                                         AFXDP_COUNTER_ADD(
+//                                                 &next_nf->stats, rx_ring_full,
+//                                                 dequeued - sent);
+//                                         AFXDP_COUNTER_ADD(&nf->stats,
+//                                                           tx_packets, sent);
+//                                         if (sent != dequeued) {
+//                                                 uint64_t frames[
+//                                                         AFXDP_NF_RING_BURST];
+//                                                 sent_bytes = 0;
+//                                                 for (j = 0; j < sent; j++)
+//                                                         sent_bytes +=
+//                                                                 batch[j]->desc.len;
+//                                                 for (j = sent; j < dequeued; j++)
+//                                                         frames[j - sent] =
+//                                                                 batch[j]->desc.umem_addr;
+//                                                 (void)afxdp_free_umem_frames(
+//                                                         chain->xsk, frames,
+//                                                         dequeued - sent);
+//                                                 (void)afxdp_holder_free_burst(
+//                                                         chain, &batch[sent],
+//                                                         dequeued - sent);
+//                                                 AFXDP_COUNTER_ADD(
+//                                                         &nf->stats, dropped,
+//                                                         dequeued - sent);
+//                                         }
+//                                         AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+//                                                           sent_bytes);
+//                                 } else {
+//                                         uint32_t lengths[
+//                                                 AFXDP_NF_RING_BURST];
+//                                         uint32_t sent;
+
+//                                         for (j = 0; j < dequeued; j++)
+//                                                 lengths[j] = batch[j]->desc.len;
+//                                         sent = afxdp_submit_egress(
+//                                                 ctx, batch, dequeued);
+//                                         for (j = 0; j < sent; j++)
+//                                                 sent_bytes += lengths[j];
+//                                         AFXDP_COUNTER_ADD(&nf->stats,
+//                                                           tx_packets, sent);
+//                                         AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+//                                                           sent_bytes);
+//                                 }
+//                                 continue;
+//                         }
+
+//                         for (j = 0; j < dequeued; j++) {
+//                                 struct afxdp_pkt_holder *pkt = batch[j];
+//                                 uint32_t pkt_len = pkt->desc.len;
+//                                 uint16_t target = AFXDP_MAX_CHAIN_LENGTH;
+
+//                                 switch (pkt->meta.action) {
+//                                 case AFXDP_NF_ACTION_NEXT: {
+//                                         uint16_t next_pos = nf->chain_position + 1;
+//                                         if (next_pos < chain->chain_length) {
+//                                                 target = chain->chain_order[next_pos];
+//                                                 pkt->meta.chain_index = next_pos;
+//                                         } else {
+//                                                 egress_lens[egress_count] = pkt->desc.len;
+//                                                 egress[egress_count++] = pkt;
+//                                         }
+//                                         break;
+//                                 }
+//                                 case AFXDP_NF_ACTION_OUT:
+//                                         egress_lens[egress_count] = pkt->desc.len;
+//                                         egress[egress_count++] = pkt;
+//                                         break;
+
+//                                 case AFXDP_NF_ACTION_TONF: {
+//                                         uint16_t dest = pkt->meta.destination;
+//                                         if (dest < chain->chain_length &&
+//                                             chain->nfs[dest].active)
+//                                                 target = dest;
+//                                         else
+//                                                 drops[drop_count++] = pkt;
+//                                         break;
+//                                 }
+//                                 case AFXDP_NF_ACTION_DROP:
+//                                 default:
+//                                         drops[drop_count++] = pkt;
+//                                         break;
+//                                 }
+
+//                                 if (target < chain->chain_length) {
+//                                         route_lens[target][route_count[target]] =
+//                                                 pkt_len;
+//                                         routes[target][route_count[target]++] = pkt;
+//                                 }
+//                         }
+
+//                         for (uint16_t target = 0;
+//                              target < chain->chain_length; target++) {
+//                                 struct afxdp_nf *next_nf = &chain->nfs[target];
+//                                 unsigned routed = route_count[target];
+//                                 unsigned sent;
+//                                 uint64_t sent_bytes = 0;
+//                                 if (routed == 0)
+//                                         continue;
+//                                 sent = rte_ring_enqueue_burst(
+//                                         (struct rte_ring *)next_nf->rx_ring,
+//                                         (void **)routes[target], routed, NULL);
+//                                 afxdp_counter_update_max(
+//                                         &next_nf->stats.rx_ring_high_water,
+//                                         rte_ring_count((struct rte_ring *)next_nf->rx_ring));
+//                                 AFXDP_COUNTER_ADD(&next_nf->stats, rx_ring_full,
+//                                                   routed - sent);
+//                                 for (unsigned k = 0; k < sent; k++)
+//                                         sent_bytes += route_lens[target][k];
+//                                 AFXDP_COUNTER_ADD(&nf->stats, tx_packets, sent);
+//                                 AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+//                                                   sent_bytes);
+//                                 for (unsigned k = sent; k < routed; k++)
+//                                         drops[drop_count++] = routes[target][k];
+//                         }
+
+//                         /* Batch-submit all egress packets for this NF */
+//                         if (egress_count > 0) {
+//                                 uint32_t sent = afxdp_submit_egress(
+//                                         ctx, egress, egress_count);
+//                                 uint64_t sent_bytes = 0;
+//                                 for (uint32_t k = 0; k < sent; k++)
+//                                         sent_bytes += egress_lens[k];
+//                                 AFXDP_COUNTER_ADD(&nf->stats, tx_packets, sent);
+//                                 AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+//                                                   sent_bytes);
+//                         }
+
+//                         if (drop_count > 0) {
+//                                 uint64_t frames[AFXDP_NF_RING_BURST];
+//                                 for (uint32_t k = 0; k < drop_count; k++)
+//                                         frames[k] = drops[k]->desc.umem_addr;
+//                                 (void)afxdp_free_umem_frames(
+//                                         chain->xsk, frames, drop_count);
+//                                 (void)afxdp_holder_free_burst(
+//                                         chain, drops, drop_count);
+//                                 AFXDP_COUNTER_ADD(&nf->stats, dropped,
+//                                                   drop_count);
+//                         }
+//                 }
+
+//                 /* The current mlx5 zero-copy path needs continued kicks while
+//                  * descriptors remain outstanding, even when this pass did not
+//                  * publish a new burst. complete_tx() is a no-op at zero. */
+//                 afxdp_complete_tx(ctx->xsk_socket);
+//         }
+
+//         AFXDP_LOG_INFO("TX thread exited");
+//         return NULL;
+// }
+
+static void *afxdp_tx_thread_generic_main(void *arg)
+        __attribute__((noinline));
+
+/* Compact hot loop for the configured linear simple_forward chain.  Keeping
+ * the generic routing matrices out of this stack frame is important: those
+ * matrices are never used by NEXT-only chains and needlessly evict rte_ring
+ * metadata and holder pointers from the 32 KiB L1D cache. */
 static void *
 afxdp_tx_thread_main(void *arg) {
+        struct afxdp_manager_ctx *ctx = (struct afxdp_manager_ctx *)arg;
+        struct afxdp_chain_ctx *chain = ctx->chain;
+
+        if (!chain)
+                return NULL;
+        /* The linear NEXT-only optimization cannot bypass a configured
+         * manager-side handoff boundary. */
+        if (ctx->crosschain && ctx->crosschain->a2o_rule.enabled)
+                return afxdp_tx_thread_generic_main(arg);
+        for (uint16_t i = 0; i < chain->chain_length; i++) {
+                struct afxdp_nf *nf = &chain->nfs[chain->chain_order[i]];
+                if (!nf->function_table ||
+                    nf->function_table->pkt_handler !=
+                            afxdp_simple_forward_handler)
+                        return afxdp_tx_thread_generic_main(arg);
+        }
+
+        afxdp_set_thread_affinity(ctx->port0_tx_core);
+        AFXDP_LOG_INFO("Linear native TX thread started (NFs=%u, burst=%u)",
+                       chain->chain_length, AFXDP_NF_RING_BURST);
+
+        while (!ctx->global_exit) {
+                afxdp_drain_cq(ctx->xsk_socket);
+
+                for (int n = (int)chain->chain_length - 1; n >= 0; n--) {
+                        struct afxdp_nf *nf =
+                                &chain->nfs[chain->chain_order[n]];
+                        struct afxdp_pkt_holder *batch[AFXDP_NF_RING_BURST];
+                        uint32_t lengths[AFXDP_NF_RING_BURST];
+                        unsigned budget = AFXDP_NF_RING_BURST;
+                        unsigned dequeued;
+                        uint64_t sent_bytes = 0;
+
+                        if (nf->chain_position + 1 < chain->chain_length) {
+                                uint16_t next_id = chain->chain_order[
+                                        nf->chain_position + 1];
+                                unsigned free_slots = rte_ring_free_count(
+                                        (struct rte_ring *)
+                                        chain->nfs[next_id].rx_ring);
+                                if (free_slots < budget)
+                                        budget = free_slots;
+                        } else {
+                                unsigned free_slots = xsk_prod_nb_free(
+                                        &ctx->xsk_socket->tx, budget);
+                                if (free_slots < budget)
+                                        budget = free_slots;
+                        }
+                        if (budget == 0)
+                                continue;
+
+                        dequeued = rte_ring_dequeue_burst(
+                                (struct rte_ring *)nf->tx_ring,
+                                (void **)batch, budget, NULL);
+                        if (dequeued == 0)
+                                continue;
+                        AFXDP_COUNTER_INC(&nf->stats, tx_bursts);
+
+                        if (nf->chain_position + 1 < chain->chain_length) {
+                                uint16_t next_pos = nf->chain_position + 1;
+                                uint16_t next_id = chain->chain_order[next_pos];
+                                struct afxdp_nf *next_nf =
+                                        &chain->nfs[next_id];
+                                unsigned sent;
+
+                                for (unsigned i = 0; i < dequeued; i++) {
+                                        batch[i]->meta.chain_index = next_pos;
+                                        sent_bytes += batch[i]->desc.len;
+                                }
+                                sent = rte_ring_enqueue_burst(
+                                        (struct rte_ring *)next_nf->rx_ring,
+                                        (void **)batch, dequeued, NULL);
+                                afxdp_counter_update_max(
+                                        &next_nf->stats.rx_ring_high_water,
+                                        rte_ring_count((struct rte_ring *)
+                                                       next_nf->rx_ring));
+                                AFXDP_COUNTER_ADD(&next_nf->stats, rx_ring_full,
+                                                  dequeued - sent);
+                                if (unlikely(sent != dequeued)) {
+                                        uint64_t frames[AFXDP_NF_RING_BURST];
+
+                                        sent_bytes = 0;
+                                        for (unsigned i = 0; i < sent; i++)
+                                                sent_bytes += batch[i]->desc.len;
+                                        for (unsigned i = sent; i < dequeued; i++)
+                                                frames[i - sent] =
+                                                        batch[i]->desc.umem_addr;
+                                        (void)afxdp_free_umem_frames(
+                                                chain->xsk, frames,
+                                                dequeued - sent);
+                                        (void)afxdp_holder_free_burst(
+                                                chain, &batch[sent],
+                                                dequeued - sent);
+                                        AFXDP_COUNTER_ADD(&nf->stats, dropped,
+                                                          dequeued - sent);
+                                }
+                                AFXDP_COUNTER_ADD(&nf->stats, tx_packets, sent);
+                                AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+                                                  sent_bytes);
+                        } else {
+                                uint32_t sent;
+
+                                for (unsigned i = 0; i < dequeued; i++)
+                                        lengths[i] = batch[i]->desc.len;
+                                sent = afxdp_submit_egress(ctx, batch, dequeued);
+                                for (unsigned i = 0; i < sent; i++)
+                                        sent_bytes += lengths[i];
+                                AFXDP_COUNTER_ADD(&nf->stats, tx_packets, sent);
+                                AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
+                                                  sent_bytes);
+                        }
+                }
+        }
+
+        AFXDP_LOG_INFO("Linear native TX thread exited");
+        return NULL;
+}
+
+
+static void * __attribute__((noinline))
+afxdp_tx_thread_generic_main(void *arg) {
         struct afxdp_manager_ctx *ctx = (struct afxdp_manager_ctx *)arg;
         struct afxdp_chain_ctx *chain = ctx->chain;
 
@@ -2217,31 +2623,66 @@ afxdp_tx_thread_main(void *arg) {
                 int n;
 
                 /*
+                 * TEST CHANGE:
+                 *
+                 * Track whether THIS pass actually publishes any new
+                 * descriptors to the AF_XDP TX ring.
+                 *
+                 * Previously afxdp_complete_tx() was called on every spin
+                 * whenever outstanding_tx != 0. Since complete_tx() performs
+                 * sendto(), that can result in repeated TX-kick syscalls even
+                 * when this pass did not submit new TX work.
+                 */
+                bool submitted_tx_this_pass = false;
+
+                /*
                  * Drain completions FIRST before processing NFs.
-                 * Use drain-only (no sendto syscall) to quickly reclaim
-                 * UMEM frames from the CQ. The kernel kick is deferred
-                 * to after egress submission to avoid double-syscall.
+                 *
+                 * This does NOT call sendto(). It only reclaims completed
+                 * UMEM TX frames so that the RX side can reuse them.
                  */
                 afxdp_drain_cq(ctx->xsk_socket);
 
-                /* Drain downstream before upstream.  This creates space in
-                 * each NF's TX/RX pair before attempting to advance the
-                 * preceding stage and avoids stop/go behavior when every
-                 * ring is near its high-water mark. */
+                /*
+                 * Drain downstream before upstream.
+                 *
+                 * For a two-NF chain this means:
+                 *
+                 *   NF1 TX -> AF_XDP TX
+                 *   NF0 TX -> NF1 RX
+                 *
+                 * This creates downstream space before advancing upstream
+                 * packets.
+                 */
                 for (n = (int)chain->chain_length - 1; n >= 0; n--) {
-                        struct afxdp_nf *nf = &chain->nfs[chain->chain_order[n]];
-                        struct afxdp_pkt_holder *batch[AFXDP_NF_RING_BURST];
+                        struct afxdp_nf *nf =
+                                &chain->nfs[chain->chain_order[n]];
+
+                        struct afxdp_pkt_holder *
+                                batch[AFXDP_NF_RING_BURST];
+
                         unsigned dequeued, j;
 
-                        struct afxdp_pkt_holder *routes[AFXDP_MAX_CHAIN_LENGTH]
-                                                              [AFXDP_NF_RING_BURST];
+                        struct afxdp_pkt_holder *
+                                routes[AFXDP_MAX_CHAIN_LENGTH]
+                                      [AFXDP_NF_RING_BURST];
+
                         uint32_t route_lens[AFXDP_MAX_CHAIN_LENGTH]
-                                                   [AFXDP_NF_RING_BURST];
+                                           [AFXDP_NF_RING_BURST];
+
                         unsigned route_count[AFXDP_MAX_CHAIN_LENGTH] = { 0 };
-                        struct afxdp_pkt_holder *egress[AFXDP_NF_RING_BURST];
+
+                        struct afxdp_pkt_holder *
+                                egress[AFXDP_NF_RING_BURST];
+
                         uint32_t egress_lens[AFXDP_NF_RING_BURST];
-                        struct afxdp_pkt_holder *drops[AFXDP_NF_RING_BURST];
-                        struct afxdp_pkt_holder *a2o[AFXDP_NF_RING_BURST];
+
+                        struct afxdp_pkt_holder *
+                                drops[AFXDP_NF_RING_BURST];
+
+                        struct afxdp_pkt_holder *
+                                a2o[AFXDP_NF_RING_BURST];
+
                         uint32_t egress_count = 0;
                         uint32_t drop_count = 0;
                         uint32_t a2o_count = 0;
@@ -2250,15 +2691,21 @@ afxdp_tx_thread_main(void *arg) {
                         if (!nf->active || !nf->tx_ring)
                                 continue;
 
-                        /* Bound dequeue by both possible downstream owners.
-                         * At an A2O boundary, a packet may enter the IPC ring or
-                         * continue normally when it is dropped/already crossed. */
+                        /*
+                         * Bound dequeue by capacity of the next destination.
+                         *
+                         * Intermediate NF:
+                         *     limit by next NF RX-ring space.
+                         *
+                         * Last NF:
+                         *     limit by AF_XDP TX-ring space.
+                         */
                         {
+                                unsigned ordinary_capacity;
                                 bool a2o_boundary = ctx->crosschain &&
                                         ctx->crosschain->a2o_rule.enabled &&
                                         ctx->crosschain->a2o_rule.source_stage ==
                                                 nf->chain_position;
-                                unsigned ordinary_capacity;
 
                                 if (nf->chain_position + 1 <
                                     chain->chain_length) {
@@ -2278,109 +2725,200 @@ afxdp_tx_thread_main(void *arg) {
                                         uint64_t combined =
                                                 (uint64_t)ordinary_capacity +
                                                 a2o_capacity;
-                                        if (combined < dequeue_budget)
-                                                dequeue_budget =
-                                                        (unsigned)combined;
+                                        dequeue_budget = combined < dequeue_budget
+                                                ? (unsigned)combined
+                                                : dequeue_budget;
                                 } else if (ordinary_capacity < dequeue_budget) {
                                         dequeue_budget = ordinary_capacity;
                                 }
                         }
+
                         if (dequeue_budget == 0)
                                 continue;
 
                         dequeued = rte_ring_dequeue_burst(
                                 (struct rte_ring *)nf->tx_ring,
-                                (void **)batch, dequeue_budget, NULL);
-                        if (dequeued > 0)
-                                AFXDP_COUNTER_INC(&nf->stats, tx_bursts);
+                                (void **)batch,
+                                dequeue_budget,
+                                NULL);
 
-                        /* The registered simple_forward handler can only
-                         * produce ACTION_NEXT. Preserve the manager-owned
-                         * NF-TX -> next-NF-RX hop, but perform that hop as one
-                         * rte_ring burst instead of classifying every holder
-                         * through the generic action router. */
-                        if (dequeued > 0 && nf->function_table &&
+                        if (dequeued > 0)
+                                AFXDP_COUNTER_INC(
+                                        &nf->stats, tx_bursts);
+
+                        /*
+                         * Fast path for native simple_forward.
+                         */
+                        if (dequeued > 0 &&
+                            nf->function_table &&
                             nf->function_table->pkt_handler ==
                                     afxdp_simple_forward_handler &&
                             !(ctx->crosschain &&
                               ctx->crosschain->a2o_rule.enabled &&
                               ctx->crosschain->a2o_rule.source_stage ==
                                       nf->chain_position)) {
+
                                 uint64_t sent_bytes = 0;
 
+                                /*
+                                 * Intermediate simple_forward NF:
+                                 *
+                                 * NF TX -> next NF RX
+                                 */
                                 if (nf->chain_position + 1 <
                                     chain->chain_length) {
+
                                         uint16_t next_pos =
                                                 nf->chain_position + 1;
+
                                         uint16_t next_id =
                                                 chain->chain_order[next_pos];
+
                                         struct afxdp_nf *next_nf =
                                                 &chain->nfs[next_id];
+
                                         unsigned sent;
 
-                                        for (j = 0; j < dequeued; j++) {
+                                        for (j = 0;
+                                             j < dequeued;
+                                             j++) {
                                                 batch[j]->meta.chain_index =
                                                         next_pos;
+
                                                 sent_bytes +=
                                                         batch[j]->desc.len;
                                         }
+
                                         sent = rte_ring_enqueue_burst(
-                                                (struct rte_ring *)next_nf->rx_ring,
-                                                (void **)batch, dequeued, NULL);
+                                                (struct rte_ring *)
+                                                next_nf->rx_ring,
+                                                (void **)batch,
+                                                dequeued,
+                                                NULL);
+
                                         afxdp_counter_update_max(
-                                                &next_nf->stats.rx_ring_high_water,
-                                                rte_ring_count((struct rte_ring *)
-                                                               next_nf->rx_ring));
+                                                &next_nf->stats
+                                                         .rx_ring_high_water,
+                                                rte_ring_count(
+                                                        (struct rte_ring *)
+                                                        next_nf->rx_ring));
+
                                         AFXDP_COUNTER_ADD(
-                                                &next_nf->stats, rx_ring_full,
+                                                &next_nf->stats,
+                                                rx_ring_full,
                                                 dequeued - sent);
-                                        AFXDP_COUNTER_ADD(&nf->stats,
-                                                          tx_packets, sent);
+
+                                        AFXDP_COUNTER_ADD(
+                                                &nf->stats,
+                                                tx_packets,
+                                                sent);
+
                                         if (sent != dequeued) {
                                                 uint64_t frames[
                                                         AFXDP_NF_RING_BURST];
+
                                                 sent_bytes = 0;
-                                                for (j = 0; j < sent; j++)
+
+                                                for (j = 0;
+                                                     j < sent;
+                                                     j++) {
                                                         sent_bytes +=
-                                                                batch[j]->desc.len;
-                                                for (j = sent; j < dequeued; j++)
+                                                                batch[j]
+                                                                    ->desc.len;
+                                                }
+
+                                                for (j = sent;
+                                                     j < dequeued;
+                                                     j++) {
                                                         frames[j - sent] =
-                                                                batch[j]->desc.umem_addr;
-                                                (void)afxdp_free_umem_frames(
-                                                        chain->xsk, frames,
+                                                                batch[j]
+                                                                    ->desc
+                                                                    .umem_addr;
+                                                }
+
+                                                (void)
+                                                afxdp_free_umem_frames(
+                                                        chain->xsk,
+                                                        frames,
                                                         dequeued - sent);
-                                                (void)afxdp_holder_free_burst(
-                                                        chain, &batch[sent],
+
+                                                (void)
+                                                afxdp_holder_free_burst(
+                                                        chain,
+                                                        &batch[sent],
                                                         dequeued - sent);
+
                                                 AFXDP_COUNTER_ADD(
-                                                        &nf->stats, dropped,
+                                                        &nf->stats,
+                                                        dropped,
                                                         dequeued - sent);
                                         }
-                                        AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
-                                                          sent_bytes);
+
+                                        AFXDP_COUNTER_ADD(
+                                                &nf->stats,
+                                                tx_bytes,
+                                                sent_bytes);
                                 } else {
+                                        /*
+                                         * Final native NF:
+                                         *
+                                         * NF TX -> AF_XDP TX.
+                                         */
                                         uint32_t lengths[
                                                 AFXDP_NF_RING_BURST];
+
                                         uint32_t sent;
 
-                                        for (j = 0; j < dequeued; j++)
-                                                lengths[j] = batch[j]->desc.len;
+                                        for (j = 0;
+                                             j < dequeued;
+                                             j++) {
+                                                lengths[j] =
+                                                        batch[j]->desc.len;
+                                        }
+
                                         sent = afxdp_submit_egress(
-                                                ctx, batch, dequeued);
-                                        for (j = 0; j < sent; j++)
+                                                ctx,
+                                                batch,
+                                                dequeued);
+
+                                        /*
+                                         * TEST CHANGE:
+                                         *
+                                         * Only request an end-of-pass
+                                         * TX kick if this pass actually
+                                         * published TX descriptors.
+                                         */
+                                        if (sent > 0)
+                                                submitted_tx_this_pass = true;
+
+                                        for (j = 0;
+                                             j < sent;
+                                             j++) {
                                                 sent_bytes += lengths[j];
-                                        AFXDP_COUNTER_ADD(&nf->stats,
-                                                          tx_packets, sent);
-                                        AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
-                                                          sent_bytes);
+                                        }
+
+                                        AFXDP_COUNTER_ADD(
+                                                &nf->stats,
+                                                tx_packets,
+                                                sent);
+
+                                        AFXDP_COUNTER_ADD(
+                                                &nf->stats,
+                                                tx_bytes,
+                                                sent_bytes);
                                 }
+
                                 continue;
                         }
 
+                        /*
+                         * Generic routing path.
+                         */
                         for (j = 0; j < dequeued; j++) {
                                 struct afxdp_pkt_holder *pkt = batch[j];
                                 uint32_t pkt_len = pkt->desc.len;
-                                uint16_t target = AFXDP_MAX_CHAIN_LENGTH;
+                                uint16_t target =
+                                        AFXDP_MAX_CHAIN_LENGTH;
 
                                 if (crosschain_should_a2o(
                                             ctx, nf->chain_position, pkt)) {
@@ -2390,66 +2928,129 @@ afxdp_tx_thread_main(void *arg) {
 
                                 switch (pkt->meta.action) {
                                 case AFXDP_NF_ACTION_NEXT: {
-                                        uint16_t next_pos = nf->chain_position + 1;
-                                        if (next_pos < chain->chain_length) {
-                                                target = chain->chain_order[next_pos];
-                                                pkt->meta.chain_index = next_pos;
+                                        uint16_t next_pos =
+                                                nf->chain_position + 1;
+
+                                        if (next_pos <
+                                            chain->chain_length) {
+                                                target =
+                                                        chain->chain_order[
+                                                                next_pos];
+
+                                                pkt->meta.chain_index =
+                                                        next_pos;
                                         } else {
-                                                egress_lens[egress_count] = pkt->desc.len;
-                                                egress[egress_count++] = pkt;
+                                                egress_lens[egress_count] =
+                                                        pkt->desc.len;
+
+                                                egress[egress_count++] =
+                                                        pkt;
                                         }
                                         break;
                                 }
+
                                 case AFXDP_NF_ACTION_OUT:
-                                        egress_lens[egress_count] = pkt->desc.len;
-                                        egress[egress_count++] = pkt;
+                                        egress_lens[egress_count] =
+                                                pkt->desc.len;
+
+                                        egress[egress_count++] =
+                                                pkt;
                                         break;
 
                                 case AFXDP_NF_ACTION_TONF: {
-                                        uint16_t dest = pkt->meta.destination;
-                                        if (dest < chain->chain_length &&
-                                            chain->nfs[dest].active)
+                                        uint16_t dest =
+                                                pkt->meta.destination;
+
+                                        if (dest <
+                                                    chain->chain_length &&
+                                            chain->nfs[dest].active) {
                                                 target = dest;
-                                        else
-                                                drops[drop_count++] = pkt;
+                                        } else {
+                                                drops[drop_count++] =
+                                                        pkt;
+                                        }
                                         break;
                                 }
+
                                 case AFXDP_NF_ACTION_DROP:
                                 default:
                                         drops[drop_count++] = pkt;
                                         break;
                                 }
 
-                                if (target < chain->chain_length) {
-                                        route_lens[target][route_count[target]] =
+                                if (target <
+                                    chain->chain_length) {
+                                        route_lens[target]
+                                                  [route_count[target]] =
                                                 pkt_len;
-                                        routes[target][route_count[target]++] = pkt;
+
+                                        routes[target]
+                                              [route_count[target]++] =
+                                                pkt;
                                 }
                         }
 
+                        /*
+                         * Route packets to target NFs.
+                         */
                         for (uint16_t target = 0;
-                             target < chain->chain_length; target++) {
-                                struct afxdp_nf *next_nf = &chain->nfs[target];
-                                unsigned routed = route_count[target];
+                             target < chain->chain_length;
+                             target++) {
+
+                                struct afxdp_nf *next_nf =
+                                        &chain->nfs[target];
+
+                                unsigned routed =
+                                        route_count[target];
+
                                 unsigned sent;
                                 uint64_t sent_bytes = 0;
+
                                 if (routed == 0)
                                         continue;
+
                                 sent = rte_ring_enqueue_burst(
-                                        (struct rte_ring *)next_nf->rx_ring,
-                                        (void **)routes[target], routed, NULL);
+                                        (struct rte_ring *)
+                                        next_nf->rx_ring,
+                                        (void **)routes[target],
+                                        routed,
+                                        NULL);
+
                                 afxdp_counter_update_max(
-                                        &next_nf->stats.rx_ring_high_water,
-                                        rte_ring_count((struct rte_ring *)next_nf->rx_ring));
-                                AFXDP_COUNTER_ADD(&next_nf->stats, rx_ring_full,
-                                                  routed - sent);
-                                for (unsigned k = 0; k < sent; k++)
-                                        sent_bytes += route_lens[target][k];
-                                AFXDP_COUNTER_ADD(&nf->stats, tx_packets, sent);
-                                AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
-                                                  sent_bytes);
-                                for (unsigned k = sent; k < routed; k++)
-                                        drops[drop_count++] = routes[target][k];
+                                        &next_nf->stats
+                                                 .rx_ring_high_water,
+                                        rte_ring_count(
+                                                (struct rte_ring *)
+                                                next_nf->rx_ring));
+
+                                AFXDP_COUNTER_ADD(
+                                        &next_nf->stats,
+                                        rx_ring_full,
+                                        routed - sent);
+
+                                for (unsigned k = 0;
+                                     k < sent;
+                                     k++) {
+                                        sent_bytes +=
+                                                route_lens[target][k];
+                                }
+
+                                AFXDP_COUNTER_ADD(
+                                        &nf->stats,
+                                        tx_packets,
+                                        sent);
+
+                                AFXDP_COUNTER_ADD(
+                                        &nf->stats,
+                                        tx_bytes,
+                                        sent_bytes);
+
+                                for (unsigned k = sent;
+                                     k < routed;
+                                     k++) {
+                                        drops[drop_count++] =
+                                                routes[target][k];
+                                }
                         }
 
                         if (a2o_count > 0) {
@@ -2469,35 +3070,93 @@ afxdp_tx_thread_main(void *arg) {
                                                   a2o_count - sent);
                         }
 
-                        /* Batch-submit all egress packets for this NF */
+                        /*
+                         * Generic egress packets.
+                         */
                         if (egress_count > 0) {
-                                uint32_t sent = afxdp_submit_egress(
-                                        ctx, egress, egress_count);
+                                uint32_t sent =
+                                        afxdp_submit_egress(
+                                                ctx,
+                                                egress,
+                                                egress_count);
+
                                 uint64_t sent_bytes = 0;
-                                for (uint32_t k = 0; k < sent; k++)
-                                        sent_bytes += egress_lens[k];
-                                AFXDP_COUNTER_ADD(&nf->stats, tx_packets, sent);
-                                AFXDP_COUNTER_ADD(&nf->stats, tx_bytes,
-                                                  sent_bytes);
+
+                                /*
+                                 * TEST CHANGE:
+                                 *
+                                 * Same condition as the simple_forward
+                                 * fast path.
+                                 */
+                                if (sent > 0)
+                                        submitted_tx_this_pass = true;
+
+                                for (uint32_t k = 0;
+                                     k < sent;
+                                     k++) {
+                                        sent_bytes +=
+                                                egress_lens[k];
+                                }
+
+                                AFXDP_COUNTER_ADD(
+                                        &nf->stats,
+                                        tx_packets,
+                                        sent);
+
+                                AFXDP_COUNTER_ADD(
+                                        &nf->stats,
+                                        tx_bytes,
+                                        sent_bytes);
                         }
 
                         if (drop_count > 0) {
-                                uint64_t frames[AFXDP_NF_RING_BURST];
-                                for (uint32_t k = 0; k < drop_count; k++)
-                                        frames[k] = drops[k]->desc.umem_addr;
+                                uint64_t frames[
+                                        AFXDP_NF_RING_BURST];
+
+                                for (uint32_t k = 0;
+                                     k < drop_count;
+                                     k++) {
+                                        frames[k] =
+                                                drops[k]->desc.umem_addr;
+                                }
+
                                 (void)afxdp_free_umem_frames(
-                                        chain->xsk, frames, drop_count);
+                                        chain->xsk,
+                                        frames,
+                                        drop_count);
+
                                 (void)afxdp_holder_free_burst(
-                                        chain, drops, drop_count);
-                                AFXDP_COUNTER_ADD(&nf->stats, dropped,
-                                                  drop_count);
+                                        chain,
+                                        drops,
+                                        drop_count);
+
+                                AFXDP_COUNTER_ADD(
+                                        &nf->stats,
+                                        dropped,
+                                        drop_count);
                         }
                 }
 
-                /* The current mlx5 zero-copy path needs continued kicks while
-                 * descriptors remain outstanding, even when this pass did not
-                 * publish a new burst. complete_tx() is a no-op at zero. */
-                afxdp_complete_tx(ctx->xsk_socket);
+                /*
+                 * TEST CHANGE:
+                 *
+                 * OLD:
+                 *
+                 *     afxdp_complete_tx(ctx->xsk_socket);
+                 *
+                 * That calls sendto() on every busy-loop pass whenever
+                 * outstanding_tx != 0.
+                 *
+                 * NEW:
+                 *
+                 * Kick only if this particular pass actually submitted
+                 * new descriptors to the AF_XDP TX ring.
+                 *
+                 * Completion draining still occurs at the top of every
+                 * iteration through afxdp_drain_cq().
+                 */
+                if (submitted_tx_this_pass)
+                        afxdp_drain_cq(ctx->xsk_socket);
         }
 
         AFXDP_LOG_INFO("TX thread exited");

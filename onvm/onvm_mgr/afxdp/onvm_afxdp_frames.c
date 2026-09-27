@@ -59,14 +59,14 @@ afxdp_alloc_umem_frame(struct afxdp_socket_info *xsk) {
 uint32_t
 afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
                         uint64_t *frames, uint32_t count) {
-        void *addr_ptrs[AFXDP_FILL_RING_SIZE];
+        void *addr_ptrs[AFXDP_RX_BATCH_SIZE];
         uint32_t dequeued;
         uint32_t accepted = 0;
 
         if (count == 0)
                 return 0;
-        if (count > AFXDP_FILL_RING_SIZE)
-                count = AFXDP_FILL_RING_SIZE;
+        if (count > AFXDP_RX_BATCH_SIZE)
+                count = AFXDP_RX_BATCH_SIZE;
 
         dequeued = rte_ring_dequeue_burst(
                 (struct rte_ring *)xsk->umem_frame_ring,
@@ -173,17 +173,17 @@ afxdp_free_umem_frame(struct afxdp_socket_info *xsk, uint64_t frame) {
 uint32_t
 afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
                        const uint64_t *frames, uint32_t count) {
-        void *frame_ptrs[AFXDP_COMP_RING_SIZE];
+        void *frame_ptrs[AFXDP_RX_BATCH_SIZE];
 #ifdef AFXDP_VALIDATION
-        uint64_t frame_bases[AFXDP_COMP_RING_SIZE];
+        uint64_t frame_bases[AFXDP_RX_BATCH_SIZE];
 #endif
         uint32_t valid = 0;
         uint32_t enqueued;
 
         if (count == 0)
                 return 0;
-        if (count > AFXDP_COMP_RING_SIZE)
-                count = AFXDP_COMP_RING_SIZE;
+        if (count > AFXDP_RX_BATCH_SIZE)
+                count = AFXDP_RX_BATCH_SIZE;
 
         for (uint32_t i = 0; i < count; i++) {
                 uint64_t frame = frames[i];
