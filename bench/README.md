@@ -118,6 +118,14 @@ zero loss or validation error. The AF_PACKET probe is intentionally a
 correctness/closed-loop-latency smoke generator and must not be used for a
 high-rate throughput claim.
 
+## B1 standalone DPDK baseline
+
+`baselines/dpdk_l2fwd/` is independent of OpenNetVM. It uses the isolated
+mlx5-enabled DPDK target, one RX queue, one TX queue, and one worker on DUT NUMA
+node 3. Benchmark frames are validated in the worker, MAC addresses are swapped,
+and the same NIC port transmits them back. The runner writes its normalized row
+to `b1-dpdk.csv` and rejects TX drops or any sequence/path/hop anomaly.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF

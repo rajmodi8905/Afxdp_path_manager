@@ -54,17 +54,17 @@ mapping=
 port_list=
 case $ports in
     afxdp)
-        eal_devices=(-a "$GEN_AF_XDP_PCI")
+        eal_devices=(-w "$GEN_AF_XDP_PCI")
         mapping='[17:18].0'
         port_list=0
         ;;
     dpdk)
-        eal_devices=(-a "$GEN_DPDK_PCI")
+        eal_devices=(-w "$GEN_DPDK_PCI")
         mapping='[17:18].0'
         port_list=0
         ;;
     dual)
-        eal_devices=(-a "$GEN_AF_XDP_PCI" -a "$GEN_DPDK_PCI")
+        eal_devices=(-w "$GEN_AF_XDP_PCI" -w "$GEN_DPDK_PCI")
         mapping='[17:18].0,[19:20].1'
         port_list=0-1
         ;;
