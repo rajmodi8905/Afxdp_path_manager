@@ -52,3 +52,7 @@ _preinstall
 
 # Local server-validation artifacts
 logs/
+
+# Evaluation outputs are generated from tracked configuration and raw data.
+bench/results/*
+!bench/results/.gitkeep

@@ -1,0 +1,33 @@
+# Evaluation implementation checkpoints
+
+This ledger is updated in the same commit as each evaluation stage. `LOCAL`
+means dependency-free/static checks passed; `HARDWARE` means the acceptance
+gate ran on the physical testbed. A hardware-dependent stage remains `PENDING`
+until that gate is executed successfully and its result directory is recorded.
+
+| Stage | Commit subject | Implementation | Local | Hardware | Evidence/notes |
+|---:|---|---|---|---|---|
+| 00 | `bench: define reproducible evaluation contract` | COMPLETE | PASS | N/A | Metadata snapshot validated at `/tmp/afxdp-stage00-metadata.json` |
+| 01 | `bench: add common topology and correctness preflight` | PENDING | PENDING | PENDING | |
+| 02 | `bench: add isolated mlx5 pktgen build` | PENDING | PENDING | PENDING | |
+| 03 | `bench: add sequence and hop validation packet format` | PENDING | PENDING | PENDING | |
+| 04 | `bench: add throughput latency and perf collectors` | PENDING | PENDING | PENDING | |
+| 05 | `bench: implement single-port XDP redirect baseline` | PENDING | PENDING | PENDING | |
+| 06 | `bench: implement single-port DPDK l2fwd baseline` | PENDING | PENDING | PENDING | |
+| 07 | `bench: add native-only manager benchmark mode` | PENDING | PENDING | PENDING | |
+| 08 | `bench: integrate stock-kernel FLASH baseline` | PENDING | PENDING | PENDING | |
+| 09 | `bench: add combined-manager ONVM-only benchmark mode` | PENDING | PENDING | PENDING | |
+| 10 | `bench: add pristine OpenNetVM baseline` | PENDING | PENDING | PENDING | |
+| 11 | `bench: instrument cross-runtime handoff` | PENDING | PENDING | PENDING | Inter-chain transport exists in manager |
+| 12 | `bench: add four-NF heterogeneous chain benchmark` | PENDING | PENDING | PENDING | |
+| 13 | `bench: add DPDK 20.05 KNI compatibility baseline` | PENDING | PENDING | PENDING | |
+| 14 | `bench: implement KNI physical recirculation baseline` | PENDING | PENDING | PENDING | |
+| 15 | `bench: automate sustainable throughput search` | PENDING | PENDING | PENDING | |
+| 16 | `bench: add latency-under-load experiments` | PENDING | PENDING | PENDING | |
+| 17 | `bench: add system efficiency experiments` | PENDING | PENDING | PENDING | |
+| 18 | `bench: add reproducible paper experiment runner` | PENDING | PENDING | PENDING | |
+| 19 | `bench: add deterministic result analysis` | PENDING | PENDING | N/A | |
+
+Resume rule: verify the current branch and worktree, find the first `PENDING`
+implementation row, and inspect the preceding stage commit before continuing.
+Never mark a hardware gate complete from a build-only or simulated run.
