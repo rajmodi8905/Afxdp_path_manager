@@ -1,7 +1,7 @@
 [submodule "dpdk-1.8.0"]
         path = dpdk
-        url = https://github.com/DPDK/dpdk.git
-        branch = master
+	url = https://github.com/HarshDhru23/dpdk.git
+	branch = afxdp-build-support-v20.05
         commit = 0da7f445df445630c794897347ee360d6fe6348b
 [submodule "tools/Pktgen/pktgen-dpdk"]
         path = tools/Pktgen/pktgen-dpdk
