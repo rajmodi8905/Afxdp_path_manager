@@ -370,6 +370,62 @@ test_a2o_mbuf_backpressure(void) {
 }
 
 static void
+test_descriptor_exhaustion(void) {
+        struct fixture f;
+        struct crosschain_desc *held[AFXDP_IPC_DESC_POOL_SIZE];
+        struct afxdp_pkt_holder *holder;
+        struct rte_mbuf *mbuf;
+        unsigned free_frames;
+
+        fixture_init(&f);
+        for (unsigned i = 0; i < AFXDP_IPC_DESC_POOL_SIZE; i++)
+                assert(rte_mempool_get(f.ipc->desc_pool,
+                                      (void **)&held[i]) == 0);
+        assert(rte_mempool_avail_count(f.ipc->desc_pool) == 0);
+
+        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        holder = make_native_packet(&f, TEST_PAYLOAD, false, 41);
+        assert(crosschain_export_a2o(&f.ctx, 0, &holder, 1) == 0);
+        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(rte_ring_count(f.chain.holder_free_ring) == TEST_HOLDERS);
+        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, a2o_desc_exhausted) == 1);
+
+        mbuf = make_mbuf(&f, TEST_PAYLOAD, 42);
+        assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 0);
+        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, o2a_desc_exhausted) == 1);
+
+        for (unsigned i = 0; i < AFXDP_IPC_DESC_POOL_SIZE; i++)
+                rte_mempool_put(f.ipc->desc_pool, held[i]);
+        assert(rte_mempool_avail_count(f.ipc->desc_pool) ==
+               AFXDP_IPC_DESC_POOL_SIZE);
+        fixture_cleanup(&f);
+}
+
+static void
+test_o2a_holder_backpressure(void) {
+        struct fixture f;
+        struct afxdp_pkt_holder *held[TEST_HOLDERS];
+        struct rte_mbuf *mbuf;
+        unsigned desc_available;
+
+        fixture_init(&f);
+        mbuf = make_mbuf(&f, TEST_PAYLOAD, 43);
+        assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 1);
+        desc_available = rte_mempool_avail_count(f.ipc->desc_pool);
+        assert(afxdp_holder_alloc_burst(&f.chain, held, TEST_HOLDERS) ==
+               TEST_HOLDERS);
+        assert(crosschain_import_o2a(&f.ctx, 1) == 0);
+        assert(rte_ring_count(f.ipc->onvm_to_afxdp) == 1);
+        assert(rte_mempool_avail_count(f.ipc->desc_pool) == desc_available);
+        assert(afxdp_holder_free_burst(&f.chain, held, TEST_HOLDERS) ==
+               TEST_HOLDERS);
+        assert(crosschain_import_o2a(&f.ctx, 1) == 1);
+        assert(rte_ring_count(f.ipc->onvm_to_afxdp) == 0);
+        fixture_cleanup(&f);
+}
+
+static void
 test_o2a_happy_and_midchain(void) {
         struct fixture f;
         struct rte_mbuf *mbuf;
@@ -472,6 +528,42 @@ test_wrong_slice_and_hop_guard(void) {
         onvm_get_pkt_meta(mbuf)->flags = ONVM_PKT_FLAG_CROSSCHAIN_DONE;
         assert(!crosschain_should_o2a(&f.ctx, 1, mbuf));
         rte_pktmbuf_free(mbuf);
+        fixture_cleanup(&f);
+}
+
+static void
+test_descriptor_hop_guard(void) {
+        struct fixture f;
+        struct crosschain_desc *desc;
+        uint64_t frame;
+        unsigned free_frames;
+
+        fixture_init(&f);
+        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        frame = afxdp_alloc_umem_frame(&f.xsk);
+        assert(frame != AFXDP_INVALID_UMEM_FRAME);
+        assert(afxdp_frame_transition(&f.xsk, frame,
+                                      AFXDP_FRAME_ALLOCATED,
+                                      AFXDP_FRAME_NATIVE_NF));
+        assert(afxdp_frame_transition(&f.xsk, frame,
+                                      AFXDP_FRAME_NATIVE_NF,
+                                      AFXDP_FRAME_IPC_A2O));
+        assert(rte_mempool_get(f.ipc->desc_pool, (void **)&desc) == 0);
+        *desc = (struct crosschain_desc) {
+                .data_addr = frame,
+                .len = TEST_PAYLOAD,
+                .target_stage = 2,
+                .direction = CROSSCHAIN_AFXDP_TO_ONVM,
+                .hop_count = 2,
+                .owner_slice = CROSSCHAIN_OWNER_SLICE_A,
+        };
+        assert(rte_ring_enqueue(f.ipc->afxdp_to_onvm, desc) == 0);
+        assert(crosschain_import_a2o(&f.ctx, 1) == 0);
+        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, malformed_desc) == 1);
+        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, hop_guard_rejects) == 1);
+        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(rte_mempool_avail_count(f.ipc->desc_pool) ==
+               AFXDP_IPC_DESC_POOL_SIZE);
         fixture_cleanup(&f);
 }
 
@@ -593,9 +685,12 @@ main(int argc, char **argv) {
         test_a2o_happy(true);
         test_a2o_ring_full();
         test_a2o_mbuf_backpressure();
+        test_descriptor_exhaustion();
+        test_o2a_holder_backpressure();
         test_o2a_happy_and_midchain();
         test_o2a_ring_full_and_reserve();
         test_wrong_slice_and_hop_guard();
+        test_descriptor_hop_guard();
         test_shutdown_drain();
         test_spsc_stress();
 
