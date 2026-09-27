@@ -14,6 +14,7 @@ case $AFXDP_CROSSCHAIN_MODE in
     off|a2o|o2a|bidir) ;;
     *) echo "AFXDP_CROSSCHAIN_MODE must be off, a2o, o2a, or bidir" >&2; exit 64 ;;
 esac
+native_chain_length=$((1 + $(tr -cd ',' <<<"$AFXDP_NATIVE_CHAIN" | wc -c)))
 run_id=${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}
 run_dir="$repo_dir/logs/stage-9/$run_id-traffic"
 manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
@@ -224,7 +225,17 @@ ip -brief address show >"$run_dir/addresses-during-test"
 ethtool -S "$AFXDP_PORT0" >"$run_dir/port0-nic-before" 2>&1 || true
 ethtool -S "$AFXDP_PORT1" >"$run_dir/port1-nic-before" 2>&1 || true
 
+eal_extra=()
+if [[ -n ${AFXDP_EAL_MASTER_CORE:-} ]]; then
+    [[ $AFXDP_EAL_MASTER_CORE =~ ^[0-9]+$ ]] || {
+        echo "AFXDP_EAL_MASTER_CORE must be numeric" >&2
+        exit 64
+    }
+    eal_extra+=("--master-lcore" "$AFXDP_EAL_MASTER_CORE")
+fi
+
 "$manager" -l "$AFXDP_CORE_LIST" -n 4 \
+    "${eal_extra[@]}" \
     "--huge-dir=$AFXDP_HUGE_DIR" \
     "--file-prefix=$AFXDP_FILE_PREFIX" \
     -- \
@@ -291,7 +302,17 @@ done
 # by having incremented a counter before this test phase.
 for _ in {1..100}; do
     complete=1
-    grep -Fq '"port":"port1"' "$run_dir/manager.stdout" || complete=0
+    baseline_port0_rx=$(json_value port0 rx_packets || true)
+    baseline_port0_tx=$(json_value port0 tx_packets || true)
+    baseline_port1_rx=$(json_value port1 rx_packets || true)
+    baseline_port1_tx=$(json_value port1 tx_packets || true)
+    baseline_port1_copy_rx=$(json_value port1 copy_rx_packets || true)
+    baseline_port1_copy_tx=$(json_value port1 copy_tx_packets || true)
+    for value in "$baseline_port0_rx" "$baseline_port0_tx" \
+                 "$baseline_port1_rx" "$baseline_port1_tx" \
+                 "$baseline_port1_copy_rx" "$baseline_port1_copy_tx"; do
+        [[ $value =~ ^[0-9]+$ ]] || complete=0
+    done
     if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
         grep -Fq '"crosschain_ready":true' "$run_dir/manager.stdout" || complete=0
     fi
@@ -299,23 +320,9 @@ for _ in {1..100}; do
     sleep 0.1
 done
 (( complete == 1 )) || {
-    echo "manager did not publish a complete pre-traffic snapshot" >&2
+    echo "manager did not publish a complete parseable pre-traffic snapshot" >&2
     exit 1
 }
-baseline_port0_rx=$(json_value port0 rx_packets)
-baseline_port0_tx=$(json_value port0 tx_packets)
-baseline_port1_rx=$(json_value port1 rx_packets)
-baseline_port1_tx=$(json_value port1 tx_packets)
-baseline_port1_copy_rx=$(json_value port1 copy_rx_packets)
-baseline_port1_copy_tx=$(json_value port1 copy_tx_packets)
-for value in "$baseline_port0_rx" "$baseline_port0_tx" \
-             "$baseline_port1_rx" "$baseline_port1_tx" \
-             "$baseline_port1_copy_rx" "$baseline_port1_copy_tx"; do
-    [[ $value =~ ^[0-9]+$ ]] || {
-        echo "could not capture a complete pre-traffic counter snapshot" >&2
-        exit 1
-    }
-done
 {
     echo "port0_rx=$baseline_port0_rx"
     echo "port0_tx=$baseline_port0_tx"
@@ -570,21 +577,43 @@ done
 
 native_nf_rx=$(grep -E 'NF 0: RX [1-9][0-9]* pkts' "$run_dir/manager.stdout" | tail -n 1 | sed -E 's/.*RX ([0-9]+) pkts.*/\1/')
 onvm_nf1_rx=$(grep -E 'service 1 .*RX=[1-9][0-9]*' "$run_dir/manager.stdout" | tail -n 1 | sed -E 's/.*RX=([0-9]+).*/\1/')
-onvm_nf2_rx=$(grep -E 'service 2 .*RX=[1-9][0-9]*' "$run_dir/manager.stdout" | tail -n 1 | sed -E 's/.*RX=([0-9]+).*/\1/')
+onvm_nf2_rx=$(grep -E 'service 2 .*RX=[1-9][0-9]*' "$run_dir/manager.stdout" | tail -n 1 | sed -E 's/.*RX=([0-9]+).*/\1/' || true)
 require_positive native_nf_rx "$native_nf_rx"
 require_positive onvm_nf1_rx "$onvm_nf1_rx"
 if [[ $AFXDP_CROSSCHAIN_MODE != o2a ]]; then
     require_positive onvm_nf2_rx "$onvm_nf2_rx"
 fi
-base_core=${AFXDP_CORE_LIST%%-*}
-for core in $(seq "$base_core" "$((base_core + 5))"); do
+numa_cpus=$(cat "/sys/devices/system/node/node${AFXDP_NUMA_NODE}/cpulist")
+base_core=${numa_cpus%%-*}
+manager_core=${AFXDP_MANAGER_CORE:-$((base_core + 3))}
+required_worker_cores=(
+    "$base_core" "$manager_core" "$((base_core + 4))" "$((base_core + 5))"
+)
+if (( native_chain_length > 1 )); then
+    required_worker_cores+=("$((base_core + 1))")
+    if [[ -n ${AFXDP_NATIVE_NF_CORES:-} ]]; then
+        IFS=',' read -r -a native_cores <<<"$AFXDP_NATIVE_NF_CORES"
+    else
+        native_cores=()
+        for ((i=0; i<native_chain_length; i++)); do
+            native_cores+=("$((base_core + 2 + i))")
+        done
+    fi
+    required_worker_cores+=("${native_cores[@]:0:native_chain_length}")
+fi
+for core in "${required_worker_cores[@]}"; do
     grep -Fq "Thread pinned to core $core" "$run_dir/manager.stdout" || {
         echo "missing worker affinity evidence for core $core" >&2
         exit 1
     }
 done
-grep -Eq "service 1 core $((base_core + 6))" "$run_dir/manager.stdout" || exit 1
-grep -Eq "service 2 core $((base_core + 7))" "$run_dir/manager.stdout" || exit 1
+if [[ -n ${AFXDP_ONVM_NF_CORES:-} ]]; then
+    IFS=',' read -r -a onvm_cores <<<"$AFXDP_ONVM_NF_CORES"
+else
+    onvm_cores=("$((base_core + 6))" "$((base_core + 7))")
+fi
+grep -Eq "service 1 core ${onvm_cores[0]}" "$run_dir/manager.stdout" || exit 1
+grep -Eq "service 2 core ${onvm_cores[1]}" "$run_dir/manager.stdout" || exit 1
 
 if ip -details link show dev "$AFXDP_PORT0" | grep -Eq 'prog/xdp|xdp id' ||
    ip -details link show dev "$AFXDP_PORT1" | grep -Eq 'prog/xdp|xdp id'; then
