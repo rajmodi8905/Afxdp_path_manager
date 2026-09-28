@@ -8,6 +8,7 @@ trap 'rm -rf "$tmp_dir"' EXIT INT TERM
 bash -n "$repo_dir/bench/common/perf.sh" \
     "$repo_dir/bench/common/counters.sh" "$repo_dir/bench/common/latency.sh"
 python3 -m unittest -v "$repo_dir/bench/tests/test_result_writer.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_native_only_audit.py"
 printf '1\n2\n3\n4\n' >"$tmp_dir/latency-us.txt"
 "$repo_dir/bench/common/latency.sh" \
     "$tmp_dir/latency-us.txt" "$tmp_dir/latency.json"

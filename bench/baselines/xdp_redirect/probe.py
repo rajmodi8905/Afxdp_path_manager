@@ -70,6 +70,7 @@ def main() -> int:
     parser.add_argument("--rate-pps", type=float, default=1000.0)
     parser.add_argument("--frame-size", type=int, default=64)
     parser.add_argument("--path-id", type=lambda value: int(value, 0), default=1)
+    parser.add_argument("--expected-hops", type=int, default=0)
     parser.add_argument("--timeout", type=float, default=3.0)
     args = parser.parse_args()
 
@@ -79,10 +80,14 @@ def main() -> int:
         raise SystemExit("frame-size must be 64..1518 including FCS")
     if not 0 <= args.path_id <= 0xFFFF:
         raise SystemExit("path-id must fit uint16")
+    if not 0 <= args.expected_hops <= 0xFFFF:
+        raise SystemExit("expected-hops must fit uint16")
 
     local_mac = interface_mac(args.interface)
     peer_mac = parse_mac(args.peer_mac)
-    validator = pv.PathValidator(args.path_id, expected_hops=0, first_sequence=0)
+    validator = pv.PathValidator(
+        args.path_id, expected_hops=args.expected_hops, first_sequence=0
+    )
     latency_us: list[float] = []
     receive_errors: list[str] = []
     sending_done = threading.Event()
@@ -156,6 +161,7 @@ def main() -> int:
     result["frame_size"] = args.frame_size
     result["interface"] = args.interface
     result["path_id"] = args.path_id
+    result["expected_hops"] = args.expected_hops
     result["passed"] = bool(
         result["passed"] and result["valid_packets"] == args.count
     )
@@ -175,6 +181,7 @@ def main() -> int:
                 "frame_size": args.frame_size,
                 "packet_count": args.count,
                 "rate_pps": args.rate_pps,
+                "expected_hops": args.expected_hops,
             },
             indent=2,
             sort_keys=True,

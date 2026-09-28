@@ -17,6 +17,8 @@ packet_contract:
   combined_expected_hops: 4
   b1_xdp_path_id: 1
   b1_dpdk_path_id: 2
+  b2_native_path_id: 3
+  b2_native_expected_hops: 1
 
 benchmarks:
   b1-xdp:

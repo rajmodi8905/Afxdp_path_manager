@@ -371,10 +371,17 @@ Application arguments follow the EAL `--` separator.
 | `-z` | require verified AF_XDP zero-copy; fail if unavailable |
 | `-c` | explicitly request copy mode; incompatible with `-z` |
 | `-C CHAIN` | named native chain; paper profile uses `simple_forward` |
+| `--bench-native-only` | explicit Port 0-only benchmark mode; rejects `-D`, `-L`, `-W`, `-R`, and cross-chain IPC |
 | `-R SECONDS` | ONVM NF readiness timeout |
 | `-p` | poll/backoff wait mode |
 | `-v` | periodic human and JSON health output |
 | `-t SECONDS` | bounded runtime |
+
+In `--bench-native-only` mode the combined binary still initializes EAL for
+DPDK `rte_ring` support, but it does not allocate the Port 1 mbuf pool, create
+ONVM shared state, launch secondary NF processes, create a Port 1 XSK, or start
+the compatibility RX/TX workers. Its JSON `native_only_audit` record is a
+runtime assertion of those invariants.
 
 The guarded scripts construct the canonical command, including a real private
 hugetlbfs mount and a unique EAL file prefix. Do not copy a placeholder

@@ -509,33 +509,45 @@ main(int argc, char *argv[]) {
                 return -1;
         }
 
-        ret = combined_dpdk_init(&ctx);
-        if (ret < 0) {
-                fprintf(stderr, "Combined DPDK init failed (err=%d)\n", ret);
-                afxdp_cleanup(&ctx, true);
-                (void)rte_eal_cleanup();
-                return -1;
-        }
+#ifdef USE_COMBINED
+        if (ctx.cfg.combined_mode) {
+                ret = combined_dpdk_init(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "Combined DPDK init failed (err=%d)\n", ret);
+                        afxdp_cleanup(&ctx, true);
+                        (void)rte_eal_cleanup();
+                        return -1;
+                }
 
-        ret = combined_onvm_control_init(&ctx);
-        if (ret < 0) {
-                fprintf(stderr, "ONVM control-plane init failed (err=%d)\n",
-                        ret);
-                afxdp_cleanup(&ctx, true);
-                (void)rte_eal_cleanup();
-                return -1;
-        }
-        ret = combined_onvm_launch_and_wait(&ctx);
-        if (ret < 0) {
-                fprintf(stderr, "ONVM NF readiness failed (err=%d)\n", ret);
-                afxdp_cleanup(&ctx, true);
-                (void)rte_eal_cleanup();
-                return -1;
-        }
+                ret = combined_onvm_control_init(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "ONVM control-plane init failed (err=%d)\n",
+                                ret);
+                        afxdp_cleanup(&ctx, true);
+                        (void)rte_eal_cleanup();
+                        return -1;
+                }
+                ret = combined_onvm_launch_and_wait(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "ONVM NF readiness failed (err=%d)\n", ret);
+                        afxdp_cleanup(&ctx, true);
+                        (void)rte_eal_cleanup();
+                        return -1;
+                }
 
-        ret = crosschain_ipc_init(&ctx);
-        if (ret < 0) {
-                fprintf(stderr, "Cross-chain IPC init failed (err=%d)\n", ret);
+                ret = crosschain_ipc_init(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "Cross-chain IPC init failed (err=%d)\n", ret);
+                        afxdp_cleanup(&ctx, true);
+                        (void)rte_eal_cleanup();
+                        return -1;
+                }
+        }
+#endif
+        if (ctx.cfg.bench_native_only &&
+            (ctx.xsk_socket_dpdk || ctx.dpdk_mempool || ctx.onvm_control ||
+             ctx.crosschain)) {
+                fprintf(stderr, "native-only invariant failed before worker launch\n");
                 afxdp_cleanup(&ctx, true);
                 (void)rte_eal_cleanup();
                 return -1;

@@ -338,6 +338,7 @@ struct afxdp_config {
         char dpdk_ifname[IF_NAMESIZE];        /* Port 1 interface name        */
         int  dpdk_ifindex;                    /* Port 1 interface index       */
         bool combined_mode;                   /* true when -D is provided     */
+        bool bench_native_only;               /* explicitly disable ONVM side */
         bool onvm_diagnostic_wait;            /* do not launch/require NFs    */
         uint32_t onvm_readiness_timeout;       /* seconds                      */
         uint16_t onvm_chain_length;            /* supervised Port 1 NFs        */

@@ -126,6 +126,28 @@ node 3. Benchmark frames are validated in the worker, MAC addresses are swapped,
 and the same NIC port transmits them back. The runner writes its normalized row
 to `b1-dpdk.csv` and rejects TX drops or any sequence/path/hop anomaly.
 
+## B2 native-manager-only baseline
+
+`manager/native_only/build.sh` produces the release combined-manager binary
+without installing dependencies. The explicit `--bench-native-only` runtime
+contract initializes only Port 0 AF_XDP and the native `simple_forward` chain;
+it rejects `-D`, ONVM-only options, and cross-chain IPC. The run emits a worker
+audit proving zero Port 1 workers, zero Port 1 worker CPU time, no ONVM control
+plane or NF processes, and no Port 1 counters.
+
+Run the build wrapper as the repository user, then the transactional hardware
+gate as root:
+
+```bash
+bench/manager/native_only/build.sh
+sudo bench/manager/native_only/run.sh --output bench/results/b2-native-smoke
+```
+
+The gate requires every frame to return with path ID 3 and exactly one native
+NF hop. It retains Port 0 AF_XDP kernel/drop/TX-pressure counters, native NF
+RX/TX and ring pressure, process snapshots, strict validation, perf counters,
+and the normalized `b2-native.csv` row. Any Port 1/ONVM evidence fails the run.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF

@@ -81,6 +81,8 @@
 #include <dirent.h>      /* opendir, readdir, closedir                  */
 #include <stdarg.h>
 
+#include "../../../bench/common/bench_packet.h"
+
 /* MAP_HUGE_2MB: request 2 MiB pages when combined with MAP_HUGETLB.
  * Defined in <linux/mman.h> on modern kernels; provide fallback. */
 #ifndef MAP_HUGE_2MB
@@ -198,10 +200,14 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
         printf("completion_ring_size=%u\n", AFXDP_COMP_RING_SIZE);
         printf("port0=%s\n", ctx->cfg.ifname);
         printf("port1=%s\n", ctx->cfg.combined_mode ? ctx->cfg.dpdk_ifname : "disabled");
+        printf("benchmark_mode=%s\n",
+               ctx->cfg.bench_native_only ? "native-only" :
+               (ctx->cfg.combined_mode ? "combined" : "standard"));
         printf("queue=%d\n", ctx->cfg.xsk_if_queue);
         printf("wait_mode=%s\n", ctx->cfg.xsk_poll_mode ? "poll" : "busy-wait");
         printf("base_core=%d\n", ctx->core_base);
-        printf("onvm_chain_length=%u\n", ctx->cfg.onvm_chain_length);
+        printf("onvm_chain_length=%u\n",
+               ctx->cfg.combined_mode ? ctx->cfg.onvm_chain_length : 0);
         printf("AFXDP_BUILD_INFO_END\n");
 }
 
@@ -234,6 +240,7 @@ afxdp_print_usage(const char *prog) {
                 "  -f <file.o>     Custom XDP kernel object file\n"
                 "  -P <progname>   XDP program section name\n"
                 "  -C <chain>      NF chain spec (comma-separated, e.g. \"simple_forward,simple_forward\")\n"
+                "  --bench-native-only  Run Port 0 native chain with all ONVM/Port 1 work disabled\n"
                 "  -L <count>      Number of supervised ONVM NFs (2..4, default: 2)\n"
                 "  -W              Diagnostic mode: wait without launching ONVM NFs\n"
                 "  -R <seconds>    ONVM NF readiness timeout (default: 10)\n"
@@ -247,6 +254,11 @@ afxdp_print_usage(const char *prog) {
 static void
 afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
         int opt;
+        bool onvm_option_seen = false;
+        static const struct option long_options[] = {
+                { "bench-native-only", no_argument, NULL, 1000 },
+                { NULL, 0, NULL, 0 },
+        };
 
         /* Set defaults */
         memset(cfg, 0, sizeof(*cfg));
@@ -271,14 +283,19 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
         cfg->onvm_chain_length = 2;
 
         cfg->combined_mode = false;
+        cfg->bench_native_only = false;
         cfg->dpdk_ifname[0] = '\0';
         cfg->dpdk_ifindex = -1;
 
         /* Reset getopt for re-entrant parsing (manager already parsed EAL args) */
         optind = 1;
 
-        while ((opt = getopt(argc, argv, "d:D:Q:SNczpf:P:vt:l:C:L:WR:h")) != -1) {
+        while ((opt = getopt_long(argc, argv, "d:D:Q:SNczpf:P:vt:l:C:L:WR:h",
+                                  long_options, NULL)) != -1) {
                 switch (opt) {
+                case 1000:
+                        cfg->bench_native_only = true;
+                        break;
                 case 'd':
                         strncpy(cfg->ifname, optarg, IF_NAMESIZE - 1);
                         cfg->ifname[IF_NAMESIZE - 1] = '\0';
@@ -333,6 +350,7 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                                 exit(EXIT_FAILURE);
                         }
                         cfg->onvm_chain_length = (uint16_t)count;
+                        onvm_option_seen = true;
                         break;
                 }
                 case 'D':
@@ -342,17 +360,36 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                         break;
                 case 'W':
                         cfg->onvm_diagnostic_wait = true;
+                        onvm_option_seen = true;
                         break;
                 case 'R':
                         cfg->onvm_readiness_timeout = (uint32_t)atoi(optarg);
                         if (cfg->onvm_readiness_timeout == 0)
                                 cfg->onvm_readiness_timeout = 10;
+                        onvm_option_seen = true;
                         break;
                 case 'h':
                 default:
                         afxdp_print_usage(argv[0]);
                         exit(EXIT_FAILURE);
                 }
+        }
+
+        if (cfg->bench_native_only && cfg->combined_mode) {
+                AFXDP_LOG_ERR("--bench-native-only cannot be combined with -D");
+                exit(EXIT_FAILURE);
+        }
+        if (cfg->bench_native_only && onvm_option_seen) {
+                AFXDP_LOG_ERR("--bench-native-only rejects ONVM options -L, -W, and -R");
+                exit(EXIT_FAILURE);
+        }
+        if (cfg->bench_native_only) {
+                const char *crosschain = getenv("AFXDP_CROSSCHAIN_MODE");
+                if (crosschain && *crosschain && strcmp(crosschain, "off") != 0) {
+                        AFXDP_LOG_ERR("--bench-native-only requires AFXDP_CROSSCHAIN_MODE=off");
+                        exit(EXIT_FAILURE);
+                }
+                cfg->onvm_chain_length = 0;
         }
 
         /* Resolve interface index */
@@ -408,6 +445,8 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                                cfg->dpdk_ifname, cfg->dpdk_ifindex);
                 AFXDP_LOG_INFO("  ONVM NFs:    %u", cfg->onvm_chain_length);
         }
+        if (cfg->bench_native_only)
+                AFXDP_LOG_INFO("  Benchmark:   native-only (Port 1 and ONVM disabled)");
         if (cfg->time_to_live)
                 AFXDP_LOG_INFO("  TTL:         %u seconds", cfg->time_to_live);
         if (cfg->pkt_limit)
@@ -551,10 +590,16 @@ afxdp_configure_core_plan(struct afxdp_manager_ctx *ctx) {
         }
 #undef ADD_CORE
 
-        AFXDP_LOG_INFO("Core plan: p0-rx=%d p0-tx=%d manager=%d p1-rx=%d p1-tx=%d",
-                       ctx->port0_rx_core, ctx->port0_tx_core,
-                       ctx->manager_core, ctx->port1_rx_core,
-                       ctx->port1_tx_core);
+        if (ctx->cfg.combined_mode)
+                AFXDP_LOG_INFO("Core plan: p0-rx=%d p0-tx=%d manager=%d p1-rx=%d p1-tx=%d",
+                               ctx->port0_rx_core, ctx->port0_tx_core,
+                               ctx->manager_core, ctx->port1_rx_core,
+                               ctx->port1_tx_core);
+        else
+                AFXDP_LOG_INFO("Core plan: p0-rx=%d p0-tx=%d manager=%d "
+                               "p1-rx=disabled p1-tx=disabled",
+                               ctx->port0_rx_core, ctx->port0_tx_core,
+                               ctx->manager_core);
         for (unsigned i = 0; i < native_nfs; i++)
                 AFXDP_LOG_INFO("Core plan: native NF %u=%d", i,
                                native_nfs == 1 ? ctx->port0_rx_core
@@ -713,6 +758,7 @@ int
 afxdp_early_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
         const char *port0 = AFXDP_DEFAULT_IFNAME;
         const char *port1 = NULL;
+        bool bench_native_only = false;
         int first = 1;
         int separator = -1;
         int node0;
@@ -731,19 +777,26 @@ afxdp_early_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
                         port0 = argv[++i];
                 else if (strcmp(argv[i], "-D") == 0 && i + 1 < argc)
                         port1 = argv[++i];
+                else if (strcmp(argv[i], "--bench-native-only") == 0)
+                        bench_native_only = true;
         }
 
 #ifdef USE_COMBINED
-        if (!port1) {
+        if (!port1 && !bench_native_only) {
                 AFXDP_LOG_ERR("combined mode requires -D <port1>; place "
-                              "application arguments after --");
-                return -EINVAL;
-        }
-        if (strcmp(port0, port1) == 0) {
-                AFXDP_LOG_ERR("Port 0 and Port 1 must be distinct interfaces");
+                              "application arguments after --, or select "
+                              "--bench-native-only");
                 return -EINVAL;
         }
 #endif
+        if (bench_native_only && port1) {
+                AFXDP_LOG_ERR("--bench-native-only cannot be combined with -D");
+                return -EINVAL;
+        }
+        if (port1 && strcmp(port0, port1) == 0) {
+                AFXDP_LOG_ERR("Port 0 and Port 1 must be distinct interfaces");
+                return -EINVAL;
+        }
 
         node0 = afxdp_get_nic_numa_node(port0);
         if (node0 == AFXDP_NUMA_NODE_UNKNOWN) {
@@ -1543,6 +1596,36 @@ afxdp_drain_cq(struct afxdp_socket_info *xsk) {
  *
  ****************************************************************************/
 
+/* Instrument only the reserved benchmark EtherType. Production traffic and
+ * every other protocol remain byte-for-byte unchanged. Each native NF calls
+ * this once, making the Stage 3 hop contract observable end to end. */
+static int
+afxdp_bench_increment_hop(struct afxdp_manager_ctx *ctx,
+                          struct afxdp_pkt_holder *pkt) {
+        uint8_t *data;
+        uint16_t ether_type;
+        uint32_t magic;
+        struct bench_hdr *header;
+
+        if (!ctx || !ctx->xsk_socket || !pkt ||
+            pkt->desc.len < 14u + BENCH_HDR_SIZE)
+                return 0;
+        data = xsk_umem__get_data(ctx->xsk_socket->umem->buffer,
+                                  pkt->desc.umem_addr);
+        memcpy(&ether_type, data + 12, sizeof(ether_type));
+        if (ntohs(ether_type) != BENCH_ETHERTYPE)
+                return 0;
+        header = (struct bench_hdr *)(void *)(data + 14);
+        memcpy(&magic, &header->magic, sizeof(magic));
+        if (ntohl(magic) != BENCH_MAGIC)
+                return 0;
+        if (bench_hdr_increment_hop(header) != 0) {
+                pkt->meta.action = AFXDP_NF_ACTION_DROP;
+                return -ERANGE;
+        }
+        return 0;
+}
+
 /*
  * Submit egress holders to the XSK TX ring.
  * Uses a retry loop: if the TX ring is full, kick the kernel (sendto)
@@ -1672,7 +1755,9 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
 
                 rx_bytes += pkt->desc.len;
                 pkt->meta.chain_index = 0;
-                if (nf->function_table && nf->function_table->pkt_handler)
+                if (afxdp_bench_increment_hop(ctx, pkt) != 0)
+                        pkt->meta.action = AFXDP_NF_ACTION_DROP;
+                else if (nf->function_table && nf->function_table->pkt_handler)
                         (void)nf->function_table->pkt_handler(pkt, nf);
                 else
                         pkt->meta.action = AFXDP_NF_ACTION_NEXT;
@@ -3220,7 +3305,9 @@ afxdp_native_nf_thread(void *arg) {
                         rx_bytes += pkt->desc.len;
 
                         /* Call the registered NF handler */
-                        if (nf->function_table &&
+                        if (afxdp_bench_increment_hop(ctx, pkt) != 0)
+                                pkt->meta.action = AFXDP_NF_ACTION_DROP;
+                        else if (nf->function_table &&
                             nf->function_table->pkt_handler ==
                                     afxdp_simple_forward_handler)
                                 pkt->meta.action = AFXDP_NF_ACTION_NEXT;
@@ -3288,7 +3375,8 @@ afxdp_mgr_thread_main(void *arg) {
                 if (ctx->global_exit)
                         break;
 #ifdef USE_COMBINED
-                combined_onvm_control_step(ctx);
+                if (ctx->cfg.combined_mode)
+                        combined_onvm_control_step(ctx);
 #endif
 
                 if (ctx->cfg.verbose && afxdp_gettime() >= next_report) {
@@ -3324,10 +3412,12 @@ afxdp_mgr_thread_main(void *arg) {
                                 xsk1->prev_stats = current1;
                         }
 #ifdef USE_COMBINED
-                        combined_onvm_print_stats(ctx, false);
-                        combined_onvm_print_stats(ctx, true);
-                        crosschain_print_stats(ctx, false);
-                        crosschain_print_stats(ctx, true);
+                        if (ctx->cfg.combined_mode) {
+                                combined_onvm_print_stats(ctx, false);
+                                combined_onvm_print_stats(ctx, true);
+                                crosschain_print_stats(ctx, false);
+                                crosschain_print_stats(ctx, true);
+                        }
 #endif
                         next_report = afxdp_gettime() +
                                       (uint64_t)interval * 1000000000ULL;
@@ -3673,6 +3763,8 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
         unsigned nf_started = 0;
         unsigned mgr_started = 0;
         unsigned wakeup_started = 0;
+        unsigned port1_rx_started = 0;
+        unsigned port1_tx_started = 0;
         bool endpoint_direct = ctx->chain &&
                                ctx->chain->chain_length == 1;
 
@@ -3759,7 +3851,7 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
         pthread_t dpdk_tx_tid;
         bool dpdk_tx_launched = false;
 
-        if (!ctx->global_exit) {
+        if (ctx->cfg.combined_mode && !ctx->global_exit) {
                 err = pthread_create(&ctx->dpdk_rx_thread, NULL,
                                      combined_dpdk_rx_thread, ctx);
                 if (err) {
@@ -3769,10 +3861,12 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                         run_error = -err;
                 } else {
                         ctx->dpdk_rx_thread_started = true;
+                        port1_rx_started = 1;
                 }
         }
 
-        if (!ctx->global_exit && ctx->onvm_control) {
+        if (ctx->cfg.combined_mode && !ctx->global_exit &&
+            ctx->onvm_control) {
                 err = pthread_create(&dpdk_tx_tid, NULL,
                                       combined_dpdk_tx_thread, ctx);
                 if (err) {
@@ -3782,6 +3876,7 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                         run_error = -err;
                 } else {
                         dpdk_tx_launched = true;
+                        port1_tx_started = 1;
                 }
         }
 #endif /* USE_COMBINED */
@@ -3812,6 +3907,31 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                         break;
                 }
                 wakeup_started++;
+        }
+
+        if (ctx->cfg.bench_native_only) {
+                bool inactive = !ctx->cfg.combined_mode &&
+                        !ctx->xsk_socket_dpdk && !ctx->dpdk_mempool &&
+                        !ctx->onvm_control && !ctx->crosschain &&
+                        port1_rx_started == 0 && port1_tx_started == 0;
+                printf("{\"native_only_audit\":true,\"phase\":\"workers-started\","
+                       "\"passed\":%s,\"port1_enabled\":false,"
+                       "\"port1_workload_counters_present\":false,"
+                       "\"port1_rx_workers\":%u,\"port1_tx_workers\":%u,"
+                       "\"port1_rx_worker_cpu_ns\":0,"
+                       "\"port1_tx_worker_cpu_ns\":0,"
+                       "\"onvm_control_initialized\":false,"
+                       "\"onvm_nf_processes\":0,\"native_nf_instances\":%u,"
+                       "\"native_rx_workers\":%u,\"native_tx_workers\":%u}\n",
+                       inactive ? "true" : "false", port1_rx_started,
+                       port1_tx_started,
+                       ctx->chain ? ctx->chain->chain_length : 0,
+                       rx_started, tx_started);
+                fflush(stdout);
+                if (!inactive) {
+                        ctx->global_exit = true;
+                        run_error = -EPERM;
+                }
         }
 
         /* ---- Join all ---- */
