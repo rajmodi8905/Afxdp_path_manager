@@ -25,6 +25,8 @@ packet_contract:
   af_xdp_us_expected_hops: 2
   b3_manager_onvm_path_id: 7
   b3_manager_onvm_expected_hops: 2
+  b3_open_netvm_path_id: 8
+  b3_open_netvm_expected_hops: 2
 
 benchmarks:
   b1-xdp:

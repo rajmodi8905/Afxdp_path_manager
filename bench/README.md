@@ -207,6 +207,37 @@ returning sequence to cover every offered frame with zero drops or copy
 failures. Process snapshots must show exactly those two DPDK secondary NFs,
 while the manager audit and live link state prove the native side stayed absent.
 
+## B3 pristine OpenNetVM baseline
+
+`baselines/open_netvm/setup.sh` checks out official OpenNetVM v20.10 at
+`61ce33a4ca6d3d7662bb091bdd8bcfc9a61c792d` and its official DPDK v20.05
+gitlink at `e2a234488854fdeee267a2aa582aa082fce01d6e`. It builds an isolated
+mlx5-enabled target without installing anything and refuses either source tree
+when `git status --porcelain` is non-empty. The two measurement NFs are external
+to the upstream checkout, so the recorded upstream patch state remains clean.
+
+OpenNetVM leaves `rss_key_len` zero while supplying its 40-byte symmetric RSS
+key. DPDK's mlx5 PMD rejects that initialization. The build therefore links one
+checksum-recorded compatibility wrapper around `rte_eth_dev_configure()`; it
+sets only that zero length to 40 during NIC initialization and immediately
+calls the unmodified DPDK function. It does not intercept or alter packet
+processing, and its exact scope and SHA-256 are emitted in `build-manifest.json`.
+
+Build as the repository user and run the transactional hardware gate as root:
+
+```bash
+bench/baselines/open_netvm/setup.sh
+sudo bench/baselines/open_netvm/run.sh \
+  --output bench/results/b3-open-netvm-smoke
+```
+
+The primary uses only DUT Port 1 and CPUs 27-29; service 1 runs on CPU 30 and
+forwards to service 2 on CPU 31, which swaps L2 addresses and returns through
+the same DPDK port. Traffic starts only after both services appear in the
+manager's own stats. Acceptance requires path ID 8, exactly two NF hops,
+complete manager and NF counters, no loss/reorder/drop, clean source trees, no
+XDP attachment, and an unchanged default route.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
