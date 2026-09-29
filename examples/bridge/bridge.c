@@ -55,6 +55,7 @@
 
 #include "onvm_nflib.h"
 #include "onvm_pkt_helper.h"
+#include "onvm_bench_packet.h"
 
 #define NF_TAG "bridge"
 
@@ -142,6 +143,11 @@ static int
 packet_handler(struct rte_mbuf *pkt, struct onvm_pkt_meta *meta,
                __attribute__((unused)) struct onvm_nf_local_ctx *nf_local_ctx) {
         static uint32_t counter = 0;
+
+        if (onvm_bench_increment_hop(pkt) != 0) {
+                meta->action = ONVM_NF_ACTION_DROP;
+                return 0;
+        }
         if (counter++ == print_delay) {
                 do_stats_display(pkt);
                 counter = 0;

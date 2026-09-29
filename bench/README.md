@@ -182,6 +182,31 @@ crashed on this host before returning packets. It emits no benchmark result and
 must never be described as FLASH zero-copy chaining, which requires FLASH's
 patched kernel.
 
+## B3 combined-manager ONVM-only baseline
+
+`manager/onvm_only/build.sh` builds the same release combined-manager binary
+and the unmodified ONVM secondary-process ABI without installing dependencies.
+The explicit `--bench-onvm-only` contract creates only the Port 1 AF_XDP socket,
+the `rte_mbuf` compatibility pool, and two supervised ONVM NFs. Port 0 has no
+XDP attachment, AF_XDP socket, native chain, RX/TX worker, or cross-chain IPC.
+
+Run the build wrapper as the repository user, then the transactional hardware
+gate as root:
+
+```bash
+bench/manager/onvm_only/build.sh
+sudo bench/manager/onvm_only/run.sh \
+  --output bench/results/b3-manager-onvm-smoke
+```
+
+The gate sends reserved-EtherType frames on the Port 1 link and requires path
+ID 7 with exactly two NF hops. The first ONVM NF is `simple_forward`, the second
+is `bridge`; each increments only the reserved benchmark header. Acceptance
+requires both NF RX/TX counter streams, both compatibility copies, and the
+returning sequence to cover every offered frame with zero drops or copy
+failures. Process snapshots must show exactly those two DPDK secondary NFs,
+while the manager audit and live link state prove the native side stayed absent.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF

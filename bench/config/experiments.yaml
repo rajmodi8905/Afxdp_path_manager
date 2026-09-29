@@ -23,6 +23,8 @@ packet_contract:
   b2_flash_expected_hops: 1
   af_xdp_us_path_id: 6
   af_xdp_us_expected_hops: 2
+  b3_manager_onvm_path_id: 7
+  b3_manager_onvm_expected_hops: 2
 
 benchmarks:
   b1-xdp:

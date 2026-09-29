@@ -55,6 +55,7 @@ CFLAGS += $(WERROR_FLAGS) -O3 -fcommon $(USER_FLAGS)
 
 CFLAGS += -I$(ONVM)/onvm_nflib
 CFLAGS += -I$(ONVM)/lib
+CFLAGS += -I$(SRCDIR)/../../bench/common
 LDFLAGS += $(ONVM)/onvm_nflib/build/lib/libonvm.a
 LDFLAGS += $(ONVM)/lib/build/lib/libonvmhelper.a -lm
 

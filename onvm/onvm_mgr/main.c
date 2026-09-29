@@ -535,12 +535,14 @@ main(int argc, char *argv[]) {
                         return -1;
                 }
 
-                ret = crosschain_ipc_init(&ctx);
-                if (ret < 0) {
-                        fprintf(stderr, "Cross-chain IPC init failed (err=%d)\n", ret);
-                        afxdp_cleanup(&ctx, true);
-                        (void)rte_eal_cleanup();
-                        return -1;
+                if (!ctx.cfg.bench_onvm_only) {
+                        ret = crosschain_ipc_init(&ctx);
+                        if (ret < 0) {
+                                fprintf(stderr, "Cross-chain IPC init failed (err=%d)\n", ret);
+                                afxdp_cleanup(&ctx, true);
+                                (void)rte_eal_cleanup();
+                                return -1;
+                        }
                 }
         }
 #endif
@@ -548,6 +550,13 @@ main(int argc, char *argv[]) {
             (ctx.xsk_socket_dpdk || ctx.dpdk_mempool || ctx.onvm_control ||
              ctx.crosschain)) {
                 fprintf(stderr, "native-only invariant failed before worker launch\n");
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
+                return -1;
+        }
+        if (ctx.cfg.bench_onvm_only &&
+            (ctx.xsk_socket || ctx.chain || ctx.crosschain)) {
+                fprintf(stderr, "ONVM-only invariant failed before worker launch\n");
                 afxdp_cleanup(&ctx, true);
                 (void)rte_eal_cleanup();
                 return -1;
