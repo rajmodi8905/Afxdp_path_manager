@@ -19,6 +19,10 @@ packet_contract:
   b1_dpdk_path_id: 2
   b2_native_path_id: 3
   b2_native_expected_hops: 1
+  b2_flash_path_id: 5
+  b2_flash_expected_hops: 1
+  af_xdp_us_path_id: 6
+  af_xdp_us_expected_hops: 2
 
 benchmarks:
   b1-xdp:

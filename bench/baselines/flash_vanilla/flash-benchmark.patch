@@ -1,0 +1,301 @@
+diff --git a/examples/l2fwd/main.c b/examples/l2fwd/main.c
+index eb8bdf5..ead6757 100644
+--- a/examples/l2fwd/main.c
++++ b/examples/l2fwd/main.c
+@@ -8,6 +8,10 @@
+ #include <pthread.h>
+ #include <net/ethernet.h>
+ #include <stdlib.h>
++#include <arpa/inet.h>
++#include <linux/if_xdp.h>
++
++#include <bench_packet.h>
+ 
+ #include <flash_nf.h>
+ #include <flash_params.h>
+@@ -116,6 +120,44 @@ static void swap_mac_addresses(void *data)
+ 	*dst_addr = tmp;
+ }
+ 
++static int increment_benchmark_hop(void *data, uint32_t len)
++{
++	struct ether_header *eth = data;
++	struct bench_hdr *header;
++	uint32_t magic;
++
++	if (len < sizeof(*eth) + BENCH_HDR_SIZE || ntohs(eth->ether_type) != BENCH_ETHERTYPE)
++		return 0;
++	header = (struct bench_hdr *)((uint8_t *)data + sizeof(*eth));
++	memcpy(&magic, &header->magic, sizeof(magic));
++	if (ntohl(magic) != BENCH_MAGIC)
++		return 0;
++	return bench_hdr_increment_hop(header);
++}
++
++static void emit_benchmark_stats(void)
++{
++	uint64_t rx = 0, tx = 0, drops = 0, kernel_drops = 0, rx_full = 0;
++
++	for (int i = 0; i < cfg->total_sockets; i++) {
++		struct socket *xsk = nf->thread[i]->socket;
++		struct xdp_statistics stats = { 0 };
++		socklen_t len = sizeof(stats);
++
++		rx += xsk->ring_stats.rx_npkts;
++		tx += xsk->ring_stats.tx_npkts;
++		drops += xsk->ring_stats.drop_npkts;
++		if (getsockopt(xsk->fd, SOL_XDP, XDP_STATISTICS, &stats, &len) == 0) {
++			kernel_drops += stats.rx_dropped;
++			rx_full += stats.rx_ring_full;
++		}
++	}
++	printf("{\"flash_benchmark\":true,\"rx_packets\":%lu,"
++	       "\"tx_packets\":%lu,\"drops\":%lu,"
++	       "\"kernel_rx_dropped\":%lu,\"kernel_rx_ring_full\":%lu}\n",
++	       rx, tx, drops, kernel_drops, rx_full);
++}
++
+ struct sock_args {
+ 	int socket_id;
+ };
+@@ -150,6 +192,11 @@ static void *socket_routine(void *arg)
+ 		nrecv = flash__recvmsg(cfg, xsk, xskvecs, cfg->xsk->batch_size);
+ 		for (i = 0; i < nrecv; i++) {
+ 			char *pkt = xskvecs[i].data;
++			if (increment_benchmark_hop(pkt, xskvecs[i].len) != 0) {
++				log_error("benchmark hop counter overflow");
++				done = true;
++				break;
++			}
+ 
+ 			if (!nb_frags++)
+ 				app_conf.sriov ? update_dest_mac(pkt) : swap_mac_addresses(pkt);
+@@ -257,6 +304,8 @@ int main(int argc, char **argv)
+ 	}
+ 
+ 	flash__wait(cfg);
++	usleep(100000);
++	emit_benchmark_stats();
+ 	flash__xsk_close(cfg, nf);
+ 
+ 	exit(EXIT_SUCCESS);
+diff --git a/lib/flash/common/flash_common.c b/lib/flash/common/flash_common.c
+index b0e7ac2..422e554 100644
+--- a/lib/flash/common/flash_common.c
++++ b/lib/flash/common/flash_common.c
+@@ -29,8 +29,8 @@ void setup_xsk_config(struct xsk_socket_config **_xsk_config, struct xsk_umem_co
+ {
+ 	log_info("SETTING XSK_CONFIG");
+ 	struct xsk_socket_config *xsk_config = calloc(1, sizeof(struct xsk_socket_config));
+-	xsk_config->rx_size = (size_t)XSK_RING_CONS__DEFAULT_NUM_DESCS * (size_t)cfg->umem_scale;
+-	xsk_config->tx_size = (size_t)XSK_RING_PROD__DEFAULT_NUM_DESCS * (size_t)cfg->umem_scale;
++	xsk_config->rx_size = 8192u * (size_t)cfg->umem_scale;
++	xsk_config->tx_size = 8192u * (size_t)cfg->umem_scale;
+ 	xsk_config->libbpf_flags = cfg->custom_xsk ? XSK_LIBBPF_FLAGS__INHIBIT_PROG_LOAD : 0;
+ 	xsk_config->xdp_flags = cfg->xsk->xdp_flags;
+ 	xsk_config->bind_flags = cfg->xsk->bind_flags;
+@@ -47,8 +47,8 @@ void setup_xsk_config(struct xsk_socket_config **_xsk_config, struct xsk_umem_co
+ 	  * that should be rare.
+ 	  */
+ 	struct xsk_umem_config *umem_config = calloc(1, sizeof(struct xsk_umem_config));
+-	umem_config->fill_size = (size_t)XSK_RING_PROD__DEFAULT_NUM_DESCS * (size_t)2 * (size_t)cfg->umem_scale;
+-	umem_config->comp_size = (size_t)XSK_RING_CONS__DEFAULT_NUM_DESCS * (size_t)cfg->umem_scale;
++	umem_config->fill_size = 8192u * (size_t)cfg->umem_scale;
++	umem_config->comp_size = 8192u * (size_t)cfg->umem_scale;
+ 	umem_config->frame_size = cfg->umem->frame_size;
+ 	umem_config->frame_headroom = XSK_UMEM__DEFAULT_FRAME_HEADROOM;
+ 	umem_config->flags = cfg->umem->flags;
+diff --git a/lib/flash/monitor/flash_cfgparser.c b/lib/flash/monitor/flash_cfgparser.c
+index 47feb8c..53f2eab 100644
+--- a/lib/flash/monitor/flash_cfgparser.c
++++ b/lib/flash/monitor/flash_cfgparser.c
+@@ -14,13 +14,13 @@
+ 
+ static void configure_nic(char *ifname, int total_queues, int mode)
+ {
+-	char total_queues_str[10];
++	char total_queues_str[16];
+ 	// Need to modify this path based on the system and NIC
+ 	char script_path[256] = "./usertools/netdev/setup_mlx5.sh";
+ 	char interface_flag[3] = "-i";
+ 	char queues_flag[3] = "-q";
+ 	char busy_poll_flag[3] = "-b";
+-	sprintf(total_queues_str, "%d", total_queues);
++	snprintf(total_queues_str, sizeof(total_queues_str), "%d", total_queues);
+ 
+ 	if (fork() == 0) {
+ 		if (freopen("/dev/null", "w", stdout) == NULL) {
+@@ -288,7 +288,7 @@ struct NFGroup *parse_json(const char *filename)
+ 					cJSON_Delete(root);
+ 					return NULL;
+ 				}
+-				next[l] = cJSON_GetNumberValue(item);
++				next[l] = item->valuedouble;
+ 				log_info("%d -> %d", nf_group->umem[i]->nf[j]->id, next[l]);
+ 
+ 				int u = nf_group->umem[i]->nf[j]->id;
+@@ -322,7 +322,7 @@ struct NFGroup *parse_json(const char *filename)
+ 					cJSON_Delete(root);
+ 					return NULL;
+ 				}
+-				nf_group->umem[i]->nf[j]->thread[k]->ifqueue = (uint8_t)cJSON_GetNumberValue(queue_obj);
++				nf_group->umem[i]->nf[j]->thread[k]->ifqueue = (uint8_t)queue_obj->valuedouble;
+ 				log_info("thread_id: %d, queue: %d", nf_group->umem[i]->nf[j]->thread[k]->id,
+ 					 nf_group->umem[i]->nf[j]->thread[k]->ifqueue);
+ 				nf_group->umem[i]->nf[j]->thread[k]->socket = NULL;
+@@ -350,7 +350,12 @@ struct NFGroup *parse_json(const char *filename)
+ 		}
+ 	}
+ 
+-	configure_nic(ifname, num_queues, mode);
++	const char *skip_nic_setup = getenv("FLASH_BENCH_SKIP_NIC_SETUP");
++	if (skip_nic_setup && strcmp(skip_nic_setup, "1") == 0) {
++		log_info("Benchmark mode: external harness owns NIC configuration");
++	} else {
++		configure_nic(ifname, num_queues, mode);
++	}
+ 	cJSON_Delete(root);
+ 
+ 	return nf_group;
+diff --git a/lib/flash/uds/flash_uds.c b/lib/flash/uds/flash_uds.c
+index 7e45e02..5f80734 100644
+--- a/lib/flash/uds/flash_uds.c
++++ b/lib/flash/uds/flash_uds.c
+@@ -9,11 +9,35 @@
+ #include <unistd.h>
+ #include <stdlib.h>
+ #include <sys/stat.h>
++#include <stdio.h>
++#include <limits.h>
+ 
+ #include <log.h>
+ 
+ #include "flash_uds.h"
+ 
++const char *flash__uds_dir(void)
++{
++	const char *dir = getenv("FLASH_UDS_DIR");
++
++	return dir && *dir ? dir : "/tmp/flash";
++}
++
++const char *flash__uds_name(void)
++{
++	static __thread char path[sizeof(((struct sockaddr_un *)0)->sun_path)];
++	const char *dir = flash__uds_dir();
++	int written;
++
++	written = snprintf(path, sizeof(path), "%s/uds.sock", dir);
++	if (written < 0 || (size_t)written >= sizeof(path)) {
++		log_error("FLASH_UDS_DIR is too long");
++		errno = ENAMETOOLONG;
++		path[0] = '\0';
++	}
++	return path;
++}
++
+ int flash__recv_cmd(int sockfd)
+ {
+ 	int cmd, rval;
+diff --git a/lib/flash/uds/flash_uds.h b/lib/flash/uds/flash_uds.h
+index fdc36af..f3a721f 100644
+--- a/lib/flash/uds/flash_uds.h
++++ b/lib/flash/uds/flash_uds.h
+@@ -7,8 +7,10 @@
+ 
+ #include <flash_defines.h>
+ 
+-#define UNIX_SOCKET_DIR "/tmp/flash"
+-#define UNIX_SOCKET_NAME "/tmp/flash/uds.sock"
++const char *flash__uds_dir(void);
++const char *flash__uds_name(void);
++#define UNIX_SOCKET_DIR flash__uds_dir()
++#define UNIX_SOCKET_NAME flash__uds_name()
+ #define MAX_NUM_OF_CLIENTS 20
+ #define FLASH__CREATE_UMEM 1
+ #define FLASH__GET_UMEM 2
+diff --git a/lib/include/flash_defines.h b/lib/include/flash_defines.h
+index f2f6315..8c0168f 100644
+--- a/lib/include/flash_defines.h
++++ b/lib/include/flash_defines.h
+@@ -18,8 +18,8 @@
+ #include <netinet/in.h>
+ 
+ #define FRAME_SIZE XSK_UMEM__DEFAULT_FRAME_SIZE
+-#define NUM_FRAMES (4 * 1024)
+-#define BATCH_SIZE 64
++#define NUM_FRAMES (64 * 1024)
++#define BATCH_SIZE 256
+ 
+ #define FLASH__BUSY_POLL 0x1
+ #define FLASH__NO_NEED_WAKEUP 0x2
+diff --git a/monitor/main.c b/monitor/main.c
+index bc8654d..f5c0e92 100644
+--- a/monitor/main.c
++++ b/monitor/main.c
+@@ -6,6 +6,7 @@
+ #include <signal.h>
+ #include <bpf/libbpf.h>
+ #include <linux/if_link.h>
++#include <linux/limits.h>
+ #include <stdlib.h>
+ #include <poll.h>
+ 
+@@ -14,11 +15,13 @@
+ #include <log.h>
+ 
+ static bool done = false;
++static bool bench_noninteractive = false;
+ 
+ static void int_exit(int sig)
+ {
+ 	(void)sig;
+-	cleanup_exit();
++	if (!bench_noninteractive)
++		cleanup_exit();
+ 	sleep(1);
+ 	close(unix_socket_server);
+ 	unlink(UNIX_SOCKET_NAME);
+@@ -187,6 +190,9 @@ int main(int argc, char **argv)
+ {
+ 	(void)argc;
+ 	(void)argv;
++	const char *bench_config = getenv("FLASH_BENCH_CONFIG");
++	bool prompt_started = false;
++	char command[PATH_MAX + 16];
+ 	printf("*****MONITOR*****\n");
+ 	log_set_level_from_env();
+ 
+@@ -202,9 +208,20 @@ int main(int argc, char **argv)
+ 
+ 	sleep(1);
+ 	pthread_t prompt_thread;
+-	if (pthread_create(&prompt_thread, NULL, init_prompt, NULL)) {
+-		log_error("Error creating UDS thread");
+-		exit(EXIT_FAILURE);
++	if (bench_config && *bench_config) {
++		bench_noninteractive = true;
++		if (snprintf(command, sizeof(command), "load config %s", bench_config) >= (int)sizeof(command)) {
++			log_error("Benchmark configuration path is too long");
++			exit(EXIT_FAILURE);
++		}
++		(void)process_input(command);
++		log_info("FLASH_BENCH_READY config=%s kernel_routes=disabled", bench_config);
++	} else {
++		if (pthread_create(&prompt_thread, NULL, init_prompt, NULL)) {
++			log_error("Error creating prompt thread");
++			exit(EXIT_FAILURE);
++		}
++		prompt_started = true;
+ 	}
+ 
+ 	if (pthread_join(uds_thread, NULL) < 0) {
+@@ -212,7 +229,7 @@ int main(int argc, char **argv)
+ 		exit(EXIT_FAILURE);
+ 	}
+ 
+-	if (pthread_cancel(prompt_thread) < 0) {
++	if (prompt_started && pthread_cancel(prompt_thread) < 0) {
+ 		log_error("Error canceling prompt thread");
+ 		exit(EXIT_FAILURE);
+ 	}

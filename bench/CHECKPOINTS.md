@@ -15,7 +15,7 @@ until that gate is executed successfully and its result directory is recorded.
 | 05 | `bench: implement single-port XDP redirect baseline` | COMPLETE | PASS | UNSUPPORTED | Same-port mlx5 devmap redirect accepted 10,000 requests but returned zero; no fallback used. Separately named `xdp_tx` passed 1,000/1,000 strict frames at `bench/results/stage05-xdptx-accepted-20260928/` |
 | 06 | `bench: implement single-port DPDK l2fwd baseline` | COMPLETE | PASS | PASS | 10-second one-queue/one-worker mlx5 run returned 1,000/1,000 strict frames with zero DPDK drops at `bench/results/stage06-dpdk-pass-20260928/` |
 | 07 | `bench: add native-only manager benchmark mode` | COMPLETE | PASS | PASS | 1,000/1,000 frames passed path 3 / one-hop validation; zero Port 1 workers, CPU time, counters, ONVM control/NFs, drops, and ring failures at `bench/results/stage07-native-pass-20260928/` |
-| 08 | `bench: integrate stock-kernel FLASH baseline` | PENDING | PENDING | PENDING | |
+| 08 | `bench: integrate stock-kernel FLASH baseline` | COMPLETE | PASS | PASS | Pinned official FLASH `5bb8c147ea2b`; stock 6.8 kernel, no `/sys/kernel/flash`, no patched-kernel route/dependency, and 1,000/1,000 one-hop frames with zero drops at `bench/results/stage08-flash-accepted-20260929/`. AF_XDP-US fails closed because the pinned experimental example crashed before returning packets. |
 | 09 | `bench: add combined-manager ONVM-only benchmark mode` | PENDING | PENDING | PENDING | |
 | 10 | `bench: add pristine OpenNetVM baseline` | PENDING | PENDING | PENDING | |
 | 11 | `bench: instrument cross-runtime handoff` | PENDING | PENDING | PENDING | Inter-chain transport exists in manager |

@@ -148,6 +148,40 @@ NF hop. It retains Port 0 AF_XDP kernel/drop/TX-pressure counters, native NF
 RX/TX and ring pressure, process snapshots, strict validation, perf counters,
 and the normalized `b2-native.csv` row. Any Port 1/ONVM evidence fails the run.
 
+## B2 FLASH stock-kernel baseline
+
+`baselines/flash_vanilla/` pins the official FLASH repository and builds its C
+monitor, C L2 forwarder, and optional userspace-chain example in an ignored,
+benchmark-only worktree. The setup uses the cJSON source already present in
+this repository and never installs a package, library, kernel, or module.
+
+The primary `FLASH-vanilla` comparison is one C L2-forward NF on the stock
+kernel. It matches the native-manager run's DUT port, queue 0, CPU 24, 4096-byte
+UMEM frames, 65,536 frames, 8192-entry rings, 256-packet batch, zero-copy bind,
+and busy-wait mode. FLASH's ordinary-page, memfd-backed UMEM allocation differs
+from the manager's hugetlbfs allocation and is recorded in `raw/fairness.json`.
+
+Build as the repository user and run the transactional gate as root:
+
+```bash
+bench/baselines/flash_vanilla/setup.sh
+sudo bench/baselines/flash_vanilla/run_1nf.sh \
+  --output bench/results/b2-flash-smoke
+```
+
+The runner refuses the default-route interface and any DUT interface carrying
+a global IP address. It bypasses FLASH's broad `setup_mlx5.sh`, uses an isolated
+Unix socket directory, and restores the selected benchmark port's queue/XDP
+state on every exit. Acceptance requires `/sys/kernel/flash` to be absent,
+kernel routing to remain disabled, 1-hop sequence validation to pass, and all
+FLASH/kernel drop counters to remain zero.
+
+`run_afxdp_us.sh` reserves the separately labeled `AF_XDP-US` variant but
+currently fails closed: the pinned upstream experimental userspace-chain process
+crashed on this host before returning packets. It emits no benchmark result and
+must never be described as FLASH zero-copy chaining, which requires FLASH's
+patched kernel.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
