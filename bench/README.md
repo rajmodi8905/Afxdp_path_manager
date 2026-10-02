@@ -302,6 +302,17 @@ The raw AF_PACKET generator is a low-rate correctness and measurement point,
 not a capacity claim. Stage 15 replaces the fixed offered rate with the
 sustainable-throughput search.
 
+## DPDK 20.05 KNI compatibility
+
+`baselines/kni_bridge/` extracts pristine DPDK v20.05 KNI source, applies a
+checksummed Linux 5.9-6.8 kernel-API-only patch, and builds an isolated module
+plus userspace smoke app without installing anything. The transactional gate
+loads only its owned module and creates only `amma_kni0`. It proves a
+controlled frame crossed from DPDK userspace through `rte_kni` by requiring
+the Linux netdev RX packet and byte counters to advance, then releases the
+netdev and unloads the module. Complete source, patch, vermagic, checksum, and
+cleanup details are in `baselines/kni_bridge/README.md`.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
