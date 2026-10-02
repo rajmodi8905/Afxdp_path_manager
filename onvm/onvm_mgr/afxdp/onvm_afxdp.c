@@ -1680,7 +1680,7 @@ afxdp_bench_increment_hop(struct afxdp_manager_ctx *ctx,
                 pkt->meta.action = AFXDP_NF_ACTION_DROP;
                 return -ERANGE;
         }
-        return 0;
+        return 1;
 }
 
 /*
@@ -1812,12 +1812,24 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
 
                 rx_bytes += pkt->desc.len;
                 pkt->meta.chain_index = 0;
-                if (afxdp_bench_increment_hop(ctx, pkt) != 0)
-                        pkt->meta.action = AFXDP_NF_ACTION_DROP;
-                else if (nf->function_table && nf->function_table->pkt_handler)
-                        (void)nf->function_table->pkt_handler(pkt, nf);
-                else
-                        pkt->meta.action = AFXDP_NF_ACTION_NEXT;
+                {
+                        int benchmark = afxdp_bench_increment_hop(ctx, pkt);
+                        if (benchmark > 0)
+                                AFXDP_COUNTER_INC(&nf->stats,
+                                                  benchmark_packets);
+                        else if (benchmark < 0) {
+                                AFXDP_COUNTER_INC(&nf->stats,
+                                                  benchmark_hop_failures);
+                                pkt->meta.action = AFXDP_NF_ACTION_DROP;
+                        }
+                }
+                if (pkt->meta.action != AFXDP_NF_ACTION_DROP) {
+                        if (nf->function_table &&
+                            nf->function_table->pkt_handler)
+                                (void)nf->function_table->pkt_handler(pkt, nf);
+                        else
+                                pkt->meta.action = AFXDP_NF_ACTION_NEXT;
+                }
 
                 if (crosschain_should_a2o(ctx, 0, pkt)) {
                         a2o[a2o_count++] = pkt;
@@ -3362,17 +3374,34 @@ afxdp_native_nf_thread(void *arg) {
                         rx_bytes += pkt->desc.len;
 
                         /* Call the registered NF handler */
-                        if (afxdp_bench_increment_hop(ctx, pkt) != 0)
-                                pkt->meta.action = AFXDP_NF_ACTION_DROP;
-                        else if (nf->function_table &&
-                            nf->function_table->pkt_handler ==
-                                    afxdp_simple_forward_handler)
-                                pkt->meta.action = AFXDP_NF_ACTION_NEXT;
-                        else if (nf->function_table &&
-                                 nf->function_table->pkt_handler)
-                                nf->function_table->pkt_handler(pkt, nf);
-                        else
-                                pkt->meta.action = AFXDP_NF_ACTION_NEXT;
+                        {
+                                int benchmark = afxdp_bench_increment_hop(
+                                        ctx, pkt);
+                                if (benchmark > 0)
+                                        AFXDP_COUNTER_INC(&nf->stats,
+                                                          benchmark_packets);
+                                else if (benchmark < 0) {
+                                        AFXDP_COUNTER_INC(
+                                                &nf->stats,
+                                                benchmark_hop_failures);
+                                        pkt->meta.action =
+                                                AFXDP_NF_ACTION_DROP;
+                                }
+                        }
+                        if (pkt->meta.action != AFXDP_NF_ACTION_DROP) {
+                                if (nf->function_table &&
+                                    nf->function_table->pkt_handler ==
+                                            afxdp_simple_forward_handler)
+                                        pkt->meta.action =
+                                                AFXDP_NF_ACTION_NEXT;
+                                else if (nf->function_table &&
+                                         nf->function_table->pkt_handler)
+                                        nf->function_table->pkt_handler(
+                                                pkt, nf);
+                                else
+                                        pkt->meta.action =
+                                                AFXDP_NF_ACTION_NEXT;
+                        }
 
                 }
 

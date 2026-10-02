@@ -36,6 +36,29 @@ struct crosschain_rule {
 };
 
 struct crosschain_stats {
+        /* Stage 11 benchmark contract: completed target-runtime handoffs. */
+        uint64_t dpdk_to_afxdp_handoffs;
+        uint64_t afxdp_to_dpdk_handoffs;
+        uint64_t handoff_packets;
+        uint64_t handoff_bytes;
+        uint64_t handoff_zero_copy_packets;
+        uint64_t handoff_copy_packets;
+        uint64_t handoff_copy_bytes;
+        uint64_t handoff_failures;
+        uint64_t handoff_ring_full;
+        uint64_t handoff_no_buffer;
+        uint64_t handoff_batch_count;
+        uint64_t handoff_batch_packets;
+
+        /* Controlled benchmark-frame subset of the aggregate counters. */
+        uint64_t benchmark_dpdk_to_afxdp_handoffs;
+        uint64_t benchmark_afxdp_to_dpdk_handoffs;
+        uint64_t benchmark_handoff_packets;
+        uint64_t benchmark_handoff_bytes;
+        uint64_t benchmark_handoff_copy_packets;
+        uint64_t benchmark_handoff_copy_bytes;
+
+        /* Transport-detail counters retained for ownership diagnostics. */
         uint64_t a2o_enqueued;
         uint64_t a2o_dequeued;
         uint64_t a2o_bytes;

@@ -302,17 +302,24 @@ afxdp_chain_print_stats(const struct afxdp_chain_ctx *chain) {
                                 (const struct rte_ring *)nf->tx_ring);
                 printf("  NF %u: RX %" PRIu64 " pkts (%" PRIu64 " B)  "
                        "TX %" PRIu64 " pkts (%" PRIu64 " B)  "
-                       "Dropped %" PRIu64 "\n",
+                       "Dropped %" PRIu64 "  Benchmark %" PRIu64
+                       " hop failures %" PRIu64 "\n",
                        nf->nf_id,
                        AFXDP_COUNTER_LOAD(&nf->stats, rx_packets),
                        AFXDP_COUNTER_LOAD(&nf->stats, rx_bytes),
                        AFXDP_COUNTER_LOAD(&nf->stats, tx_packets),
                        AFXDP_COUNTER_LOAD(&nf->stats, tx_bytes),
-                       AFXDP_COUNTER_LOAD(&nf->stats, dropped));
+                       AFXDP_COUNTER_LOAD(&nf->stats, dropped),
+                       AFXDP_COUNTER_LOAD(&nf->stats, benchmark_packets),
+                       AFXDP_COUNTER_LOAD(&nf->stats,
+                                          benchmark_hop_failures));
                 printf("{\"native_nf\":%u,\"ready\":true,"
                        "\"rx_packets\":%" PRIu64 ",\"rx_bytes\":%" PRIu64 ","
                        "\"tx_packets\":%" PRIu64 ",\"tx_bytes\":%" PRIu64 ","
-                       "\"drops\":%" PRIu64 ",\"rx_ring_full\":%" PRIu64 ","
+                       "\"drops\":%" PRIu64 ","
+                       "\"benchmark_packets\":%" PRIu64 ","
+                       "\"benchmark_hop_failures\":%" PRIu64 ","
+                       "\"rx_ring_full\":%" PRIu64 ","
                        "\"tx_ring_full\":%" PRIu64 ","
                        "\"rx_ring_high_water\":%" PRIu64 ","
                        "\"tx_ring_high_water\":%" PRIu64 ","
@@ -325,6 +332,9 @@ afxdp_chain_print_stats(const struct afxdp_chain_ctx *chain) {
                        AFXDP_COUNTER_LOAD(&nf->stats, tx_packets),
                        AFXDP_COUNTER_LOAD(&nf->stats, tx_bytes),
                        AFXDP_COUNTER_LOAD(&nf->stats, dropped),
+                       AFXDP_COUNTER_LOAD(&nf->stats, benchmark_packets),
+                       AFXDP_COUNTER_LOAD(&nf->stats,
+                                          benchmark_hop_failures),
                        AFXDP_COUNTER_LOAD(&nf->stats, rx_ring_full),
                        AFXDP_COUNTER_LOAD(&nf->stats, tx_ring_full),
                        AFXDP_COUNTER_LOAD(&nf->stats, rx_ring_high_water),

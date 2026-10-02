@@ -396,6 +396,8 @@ struct afxdp_nf_stats {
         uint64_t rx_bytes;        /* Total bytes received by this NF         */
         uint64_t tx_bytes;        /* Total bytes routed from this NF         */
         uint64_t dropped;         /* Packets dropped by this NF              */
+        uint64_t benchmark_packets; /* Reserved benchmark frames processed     */
+        uint64_t benchmark_hop_failures; /* Invalid benchmark hop increments      */
         uint64_t rx_ring_full;    /* Failed enqueues into this NF's RX ring  */
         uint64_t tx_ring_full;    /* Failed enqueues into this NF's TX ring  */
         uint64_t rx_ring_high_water;

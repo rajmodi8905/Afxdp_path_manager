@@ -238,6 +238,42 @@ manager's own stats. Acceptance requires path ID 8, exactly two NF hops,
 complete manager and NF counters, no loss/reorder/drop, clean source trees, no
 XDP attachment, and an unchanged default route.
 
+## Cross-runtime handoff instrumentation
+
+`manager/crosschain/run.sh` validates the existing ONVM-to-native transition
+without changing its routing design. Controlled path-ID 9 traffic enters DUT
+Port 1, traverses two supervised ONVM NFs, crosses once into the native runtime,
+traverses two native `simple_forward` NF instances, and exits DUT Port 0. The
+cross-port probe transmits on the Port 1 generator and receives on the Port 0
+generator; its source MAC is
+set to the Port 0 generator address so the final L2 reflection is delivered to
+the intended peer.
+
+The handoff is explicitly classified as a single payload copy with descriptor
+conversion, not zero-copy. AF_XDP-to-DPDK copies UMEM bytes into an mbuf;
+DPDK-to-AF_XDP copies mbuf bytes into a Slice-A frame. A completed handoff is
+counted only after target-runtime injection succeeds. Copy counters record each
+payload copy that actually occurred, while failure, ring-full, and no-buffer
+counters are packet-level and non-overlapping at the aggregate level. Aggregate
+counters include every crossed frame; the parallel `benchmark_*` counters
+identify the reserved benchmark EtherType/magic subset, so ambient link frames
+remain visible without weakening exact controlled-run acceptance.
+
+Build as the repository user and run the transactional 1,000-packet gate as
+root:
+
+```bash
+bench/manager/crosschain/build.sh
+sudo bench/manager/crosschain/run.sh \
+  --output bench/results/stage11-crosschain-accepted
+```
+
+Acceptance reconciles benchmark-only counts for both ONVM and both native NFs,
+the completed handoff count, and the final receiver at exactly 1,000 packets
+with exactly four hops. It also requires one copy per crossing, zero zero-copy
+claims, zero handoff/drop/ring failures, both expected XDP attachments during
+the run, an unchanged default route, and complete cleanup afterward.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF

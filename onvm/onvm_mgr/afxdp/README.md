@@ -273,6 +273,20 @@ IPC ring itself. A2O copies Slice A to an mbuf; O2A copies an mbuf to Slice A.
 The native path remains zero-copy after O2A import, but this is not end-to-end
 zero-copy through ONVM.
 
+The machine-readable cross-chain record exposes the Stage 11 aggregate
+contract: `dpdk_to_afxdp_handoffs`, `afxdp_to_dpdk_handoffs`,
+`handoff_packets`, `handoff_bytes`, `handoff_zero_copy_packets`,
+`handoff_copy_packets`, `handoff_copy_bytes`, `handoff_failures`,
+`handoff_ring_full`, `handoff_no_buffer`, `handoff_batch_count`, and
+`handoff_batch_packets`. A handoff is complete only after target-runtime
+injection. Copy counters are incremented where bytes are copied, and the JSON
+also names both concrete single-copy conversion directions so a unified UMEM
+cannot be mistaken for an end-to-end zero-copy transition. The parallel
+`benchmark_*` handoff counters select only frames carrying the reserved
+benchmark EtherType and magic. They make controlled-count acceptance exact
+without excluding ambient link traffic from the aggregate operational
+counters.
+
 Version 1 allows at most one crossing per packet. The manager preserves a
 `CROSSCHAIN_DONE` flag in native and ONVM metadata, and a descriptor hop count
 provides a second guard against A2O/O2A ping-pong. Final Ethernet reflection is

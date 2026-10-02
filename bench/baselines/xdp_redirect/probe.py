@@ -63,7 +63,12 @@ def build_frame(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--interface", required=True)
+    parser.add_argument("--interface", required=True,
+                        help="transmit interface")
+    parser.add_argument("--receive-interface",
+                        help="receive interface (defaults to transmit interface)")
+    parser.add_argument("--source-mac",
+                        help="transmit source MAC (defaults to transmit interface MAC)")
     parser.add_argument("--peer-mac", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--count", type=int, default=1000)
@@ -83,7 +88,10 @@ def main() -> int:
     if not 0 <= args.expected_hops <= 0xFFFF:
         raise SystemExit("expected-hops must fit uint16")
 
-    local_mac = interface_mac(args.interface)
+    receive_interface = args.receive_interface or args.interface
+    source_mac = (parse_mac(args.source_mac) if args.source_mac
+                  else interface_mac(args.interface))
+    receive_mac = interface_mac(receive_interface)
     peer_mac = parse_mac(args.peer_mac)
     validator = pv.PathValidator(
         args.path_id, expected_hops=args.expected_hops, first_sequence=0
@@ -97,7 +105,7 @@ def main() -> int:
         deadline = time.monotonic() + args.count / args.rate_pps + args.timeout
         try:
             with socket.socket(socket.AF_PACKET, socket.SOCK_RAW, protocol) as receiver:
-                receiver.bind((args.interface, 0))
+                receiver.bind((receive_interface, 0))
                 receiver.settimeout(0.1)
                 while time.monotonic() < deadline:
                     if sending_done.is_set() and validator.valid_packets >= args.count:
@@ -110,7 +118,7 @@ def main() -> int:
                         continue
                     if len(frame) < ETH_HEADER_SIZE:
                         continue
-                    if frame[0:6] != local_mac or frame[6:12] != peer_mac:
+                    if frame[0:6] != receive_mac or frame[6:12] != peer_mac:
                         continue
                     payload = pv.benchmark_payload(frame)
                     if payload is None:
@@ -143,7 +151,7 @@ def main() -> int:
             timestamp = time.monotonic_ns()
             sender.send(
                 build_frame(
-                    local_mac,
+                    source_mac,
                     peer_mac,
                     args.frame_size,
                     sequence,
@@ -160,6 +168,8 @@ def main() -> int:
     result["expected_packets"] = args.count
     result["frame_size"] = args.frame_size
     result["interface"] = args.interface
+    result["receive_interface"] = receive_interface
+    result["source_mac"] = ":".join(f"{octet:02x}" for octet in source_mac)
     result["path_id"] = args.path_id
     result["expected_hops"] = args.expected_hops
     result["passed"] = bool(
@@ -177,6 +187,8 @@ def main() -> int:
             {
                 "generator": "raw-af-packet-correctness-probe",
                 "interface": args.interface,
+                "receive_interface": receive_interface,
+                "source_mac": ":".join(f"{octet:02x}" for octet in source_mac),
                 "peer_mac": args.peer_mac,
                 "frame_size": args.frame_size,
                 "packet_count": args.count,

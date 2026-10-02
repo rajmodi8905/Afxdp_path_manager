@@ -27,6 +27,8 @@ packet_contract:
   b3_manager_onvm_expected_hops: 2
   b3_open_netvm_path_id: 8
   b3_open_netvm_expected_hops: 2
+  b4_crosschain_path_id: 9
+  b4_crosschain_expected_hops: 4
 
 benchmarks:
   b1-xdp:

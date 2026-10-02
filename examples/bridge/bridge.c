@@ -61,6 +61,8 @@
 
 /* number of package between each print */
 static uint32_t print_delay = 1000000;
+static uint64_t benchmark_packets;
+static uint64_t benchmark_hop_failures;
 
 /*
  * Print a usage message
@@ -144,9 +146,13 @@ packet_handler(struct rte_mbuf *pkt, struct onvm_pkt_meta *meta,
                __attribute__((unused)) struct onvm_nf_local_ctx *nf_local_ctx) {
         static uint32_t counter = 0;
 
-        if (onvm_bench_increment_hop(pkt) != 0) {
-                meta->action = ONVM_NF_ACTION_DROP;
-                return 0;
+        if (onvm_bench_is_packet(pkt)) {
+                benchmark_packets++;
+                if (onvm_bench_increment_hop(pkt) != 0) {
+                        benchmark_hop_failures++;
+                        meta->action = ONVM_NF_ACTION_DROP;
+                        return 0;
+                }
         }
         if (counter++ == print_delay) {
                 do_stats_display(pkt);
@@ -196,6 +202,9 @@ main(int argc, char *argv[]) {
         onvm_nflib_run(nf_local_ctx);
 
         onvm_nflib_stop(nf_local_ctx);
+        printf("AMMA_BENCH_FINAL nf=bridge benchmark_packets=%" PRIu64
+               " hop_failures=%" PRIu64 "\n",
+               benchmark_packets, benchmark_hop_failures);
         printf("If we reach here, program is ending\n");
         return 0;
 }

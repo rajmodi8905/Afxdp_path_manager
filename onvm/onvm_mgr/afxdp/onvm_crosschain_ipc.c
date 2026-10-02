@@ -4,6 +4,7 @@
 #include "onvm_afxdp_chain.h"
 #include "onvm_combined_control.h"
 #include "onvm_combined_copy.h"
+#include "../../../bench/common/bench_packet.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -21,10 +22,93 @@ _Static_assert(AFXDP_IPC_DESC_POOL_SIZE >=
         AFXDP_COUNTER_ADD(&(ipc)->stats, field, value)
 #define CROSSCHAIN_STAT_LOAD(ipc, field) \
         AFXDP_COUNTER_LOAD(&(ipc)->stats, field)
+#define CROSSCHAIN_DESC_FLAG_BENCHMARK (1u << 31)
 
 static unsigned
 min_unsigned(unsigned left, unsigned right) {
         return left < right ? left : right;
+}
+
+static void
+record_handoff_failure(struct crosschain_ipc_ctx *ipc,
+                       bool ring_full, bool no_buffer) {
+        CROSSCHAIN_STAT_INC(ipc, handoff_failures);
+        if (ring_full)
+                CROSSCHAIN_STAT_INC(ipc, handoff_ring_full);
+        if (no_buffer)
+                CROSSCHAIN_STAT_INC(ipc, handoff_no_buffer);
+}
+
+static void
+record_handoff_copy(struct crosschain_ipc_ctx *ipc, uint32_t bytes,
+                    bool benchmark) {
+        CROSSCHAIN_STAT_INC(ipc, handoff_copy_packets);
+        CROSSCHAIN_STAT_ADD(ipc, handoff_copy_bytes, bytes);
+        if (benchmark) {
+                CROSSCHAIN_STAT_INC(ipc, benchmark_handoff_copy_packets);
+                CROSSCHAIN_STAT_ADD(ipc, benchmark_handoff_copy_bytes, bytes);
+        }
+}
+
+static void
+record_completed_handoff(struct crosschain_ipc_ctx *ipc,
+                         enum crosschain_direction direction,
+                         unsigned packets, uint64_t bytes,
+                         unsigned benchmark_packets,
+                         uint64_t benchmark_bytes) {
+        if (packets == 0)
+                return;
+        if (direction == CROSSCHAIN_AFXDP_TO_ONVM) {
+                CROSSCHAIN_STAT_ADD(ipc, afxdp_to_dpdk_handoffs, packets);
+                CROSSCHAIN_STAT_ADD(ipc, benchmark_afxdp_to_dpdk_handoffs,
+                                    benchmark_packets);
+        } else {
+                CROSSCHAIN_STAT_ADD(ipc, dpdk_to_afxdp_handoffs, packets);
+                CROSSCHAIN_STAT_ADD(ipc, benchmark_dpdk_to_afxdp_handoffs,
+                                    benchmark_packets);
+        }
+        CROSSCHAIN_STAT_ADD(ipc, handoff_packets, packets);
+        CROSSCHAIN_STAT_ADD(ipc, handoff_bytes, bytes);
+        CROSSCHAIN_STAT_ADD(ipc, benchmark_handoff_packets,
+                            benchmark_packets);
+        CROSSCHAIN_STAT_ADD(ipc, benchmark_handoff_bytes, benchmark_bytes);
+        CROSSCHAIN_STAT_INC(ipc, handoff_batch_count);
+        CROSSCHAIN_STAT_ADD(ipc, handoff_batch_packets, packets);
+}
+
+static bool
+native_packet_is_benchmark(const struct afxdp_manager_ctx *ctx,
+                           const struct afxdp_pkt_holder *pkt) {
+        uint8_t *data;
+        uint16_t ether_type;
+        uint32_t magic;
+
+        if (!ctx || !ctx->xsk_socket || !pkt ||
+            pkt->desc.len < 14u + BENCH_HDR_SIZE)
+                return false;
+        data = xsk_umem__get_data(ctx->xsk_socket->umem->buffer,
+                                  pkt->desc.umem_addr);
+        memcpy(&ether_type, data + 12, sizeof(ether_type));
+        memcpy(&magic, data + 14, sizeof(magic));
+        return ntohs(ether_type) == BENCH_ETHERTYPE &&
+               ntohl(magic) == BENCH_MAGIC;
+}
+
+static bool
+mbuf_packet_is_benchmark(const struct rte_mbuf *mbuf) {
+        const uint32_t required = 14u + BENCH_HDR_SIZE;
+        const uint8_t *data;
+        uint16_t ether_type;
+        uint32_t magic;
+
+        if (!mbuf || mbuf->pkt_len < required || mbuf->data_len < required)
+                return false;
+        data = rte_pktmbuf_mtod((struct rte_mbuf *)(uintptr_t)mbuf,
+                                const uint8_t *);
+        memcpy(&ether_type, data + 12, sizeof(ether_type));
+        memcpy(&magic, data + 14, sizeof(magic));
+        return ntohs(ether_type) == BENCH_ETHERTYPE &&
+               ntohl(magic) == BENCH_MAGIC;
 }
 
 const char *
@@ -319,8 +403,10 @@ crosschain_export_a2o(struct afxdp_manager_ctx *ctx,
                                                      pkt->desc.umem_addr);
 
                 if (!valid) {
-                        if (ipc)
+                        if (ipc) {
                                 CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                                record_handoff_failure(ipc, false, false);
+                        }
                         if (pkt)
                                 afxdp_free_umem_frame(ctx->xsk_socket,
                                                       pkt->desc.umem_addr);
@@ -329,6 +415,7 @@ crosschain_export_a2o(struct afxdp_manager_ctx *ctx,
                 if (rte_mempool_get(ipc->desc_pool,
                                     (void **)&desc) != 0) {
                         CROSSCHAIN_STAT_INC(ipc, a2o_desc_exhausted);
+                        record_handoff_failure(ipc, false, true);
                         afxdp_free_umem_frame(ctx->xsk_socket,
                                               pkt->desc.umem_addr);
                         continue;
@@ -342,7 +429,9 @@ crosschain_export_a2o(struct afxdp_manager_ctx *ctx,
                         .origin_port = 0,
                         .hop_count = 1,
                         .owner_slice = CROSSCHAIN_OWNER_SLICE_A,
-                        .flags = pkt->meta.flags,
+                        .flags = pkt->meta.flags |
+                                (native_packet_is_benchmark(ctx, pkt)
+                                 ? CROSSCHAIN_DESC_FLAG_BENCHMARK : 0),
                 };
                 if (!afxdp_frame_transition(ctx->xsk_socket,
                                             desc->data_addr,
@@ -352,12 +441,14 @@ crosschain_export_a2o(struct afxdp_manager_ctx *ctx,
                         afxdp_free_umem_frame(ctx->xsk_socket,
                                               pkt->desc.umem_addr);
                         CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         continue;
                 }
                 /* INVARIANT: a successful enqueue transfers exclusive
                  * descriptor + Slice-A frame ownership to the IPC ring. */
                 if (rte_ring_enqueue(ipc->afxdp_to_onvm, desc) != 0) {
                         CROSSCHAIN_STAT_INC(ipc, a2o_ring_full);
+                        record_handoff_failure(ipc, true, false);
                         rte_mempool_put(ipc->desc_pool, desc);
                         afxdp_free_umem_frame(ctx->xsk_socket,
                                               pkt->desc.umem_addr);
@@ -421,6 +512,8 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
         struct crosschain_ipc_ctx *ipc = ctx ? ctx->crosschain : NULL;
         struct crosschain_desc *descs[AFXDP_IPC_BURST];
         struct rte_mbuf *mbufs[AFXDP_IPC_BURST];
+        uint32_t lengths[AFXDP_IPC_BURST];
+        bool benchmarks[AFXDP_IPC_BURST];
         unsigned converted = 0;
         unsigned dequeued;
 
@@ -448,6 +541,7 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                                            AFXDP_FRAME_IPC_A2O);
                         rte_mempool_put(ipc->desc_pool, desc);
                         CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         continue;
                 }
                 if (!afxdp_frame_transition(ctx->xsk_socket,
@@ -458,11 +552,13 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                          * currently own the named frame; do not free it. */
                         rte_mempool_put(ipc->desc_pool, desc);
                         CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         continue;
                 }
                 mbuf = rte_pktmbuf_alloc(ctx->dpdk_mempool);
                 if (!mbuf) {
                         CROSSCHAIN_STAT_INC(ipc, a2o_mbuf_exhausted);
+                        record_handoff_failure(ipc, false, true);
                         afxdp_free_umem_frame(ctx->xsk_socket,
                                               desc->data_addr);
                         rte_mempool_put(ipc->desc_pool, desc);
@@ -478,8 +574,12 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                                               desc->data_addr);
                         rte_mempool_put(ipc->desc_pool, desc);
                         CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         continue;
                 }
+                record_handoff_copy(
+                        ipc, desc->len,
+                        (desc->flags & CROSSCHAIN_DESC_FLAG_BENCHMARK) != 0);
                 mbuf->port = desc->origin_port;
                 {
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(mbuf);
@@ -491,15 +591,32 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                 /* A2O reclaims Slice A only after the independent mbuf copy
                  * exists. It never uses the Port1/Slice-B allocator. */
                 afxdp_free_umem_frame(ctx->xsk_socket, desc->data_addr);
+                lengths[converted] = desc->len;
+                benchmarks[converted] =
+                        (desc->flags & CROSSCHAIN_DESC_FLAG_BENCHMARK) != 0;
                 rte_mempool_put(ipc->desc_pool, desc);
                 mbufs[converted++] = mbuf;
         }
         if (converted == 0)
                 return 0;
         {
+                uint64_t sent_bytes = 0;
+                uint64_t benchmark_bytes = 0;
+                unsigned benchmark_packets = 0;
                 unsigned sent = combined_onvm_enqueue_service(
                         ctx, ipc->a2o_rule.target_stage, mbufs, converted);
+                for (unsigned i = 0; i < sent; i++) {
+                        sent_bytes += lengths[i];
+                        if (benchmarks[i]) {
+                                benchmark_packets++;
+                                benchmark_bytes += lengths[i];
+                        }
+                }
                 CROSSCHAIN_STAT_ADD(ipc, a2o_import_drops, converted - sent);
+                CROSSCHAIN_STAT_ADD(ipc, handoff_failures, converted - sent);
+                record_completed_handoff(ipc, CROSSCHAIN_AFXDP_TO_ONVM,
+                                         sent, sent_bytes,
+                                         benchmark_packets, benchmark_bytes);
                 return sent;
         }
 }
@@ -525,15 +642,18 @@ crosschain_export_o2a(struct afxdp_manager_ctx *ctx,
                 payload_len = combined_mbuf_payload_length(mbuf);
                 if (payload_len < 0 || payload_len > AFXDP_FRAME_SIZE) {
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         goto consume;
                 }
                 if (rte_ring_free_count(ipc->onvm_to_afxdp) == 0) {
                         CROSSCHAIN_STAT_INC(ipc, o2a_ring_full);
+                        record_handoff_failure(ipc, true, false);
                         goto consume;
                 }
                 if (rte_mempool_get(ipc->desc_pool,
                                     (void **)&desc) != 0) {
                         CROSSCHAIN_STAT_INC(ipc, o2a_desc_exhausted);
+                        record_handoff_failure(ipc, false, true);
                         goto consume;
                 }
                 if (rte_ring_count((struct rte_ring *)
@@ -541,12 +661,14 @@ crosschain_export_o2a(struct afxdp_manager_ctx *ctx,
                     AFXDP_IPC_SLICE_A_FREE_RESERVE) {
                         CROSSCHAIN_STAT_INC(ipc,
                                             o2a_frame_reserve_blocked);
+                        record_handoff_failure(ipc, false, true);
                         rte_mempool_put(ipc->desc_pool, desc);
                         goto consume;
                 }
                 frame = afxdp_alloc_umem_frame(ctx->xsk_socket);
                 if (frame == AFXDP_INVALID_UMEM_FRAME) {
                         CROSSCHAIN_STAT_INC(ipc, o2a_frame_exhausted);
+                        record_handoff_failure(ipc, false, true);
                         rte_mempool_put(ipc->desc_pool, desc);
                         goto consume;
                 }
@@ -556,31 +678,41 @@ crosschain_export_o2a(struct afxdp_manager_ctx *ctx,
                         afxdp_free_umem_frame(ctx->xsk_socket, frame);
                         rte_mempool_put(ipc->desc_pool, desc);
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         goto consume;
                 }
-                *desc = (struct crosschain_desc) {
-                        .data_addr = frame,
-                        .len = (uint32_t)payload_len,
-                        .source_stage = source_service,
-                        .target_stage = ipc->o2a_rule.target_stage,
-                        .direction = CROSSCHAIN_ONVM_TO_AFXDP,
-                        .origin_port = (uint8_t)mbuf->port,
-                        .hop_count = 1,
-                        .owner_slice = CROSSCHAIN_OWNER_SLICE_A,
-                        .flags = onvm_get_pkt_meta(mbuf)->flags,
-                };
+                {
+                        bool benchmark = mbuf_packet_is_benchmark(mbuf);
+                        record_handoff_copy(ipc, (uint32_t)payload_len,
+                                            benchmark);
+                        *desc = (struct crosschain_desc) {
+                                .data_addr = frame,
+                                .len = (uint32_t)payload_len,
+                                .source_stage = source_service,
+                                .target_stage = ipc->o2a_rule.target_stage,
+                                .direction = CROSSCHAIN_ONVM_TO_AFXDP,
+                                .origin_port = (uint8_t)mbuf->port,
+                                .hop_count = 1,
+                                .owner_slice = CROSSCHAIN_OWNER_SLICE_A,
+                                .flags = onvm_get_pkt_meta(mbuf)->flags |
+                                        (benchmark
+                                         ? CROSSCHAIN_DESC_FLAG_BENCHMARK : 0),
+                        };
+                }
                 if (!afxdp_frame_transition(ctx->xsk_socket, frame,
                                             AFXDP_FRAME_ALLOCATED,
                                             AFXDP_FRAME_IPC_O2A)) {
                         afxdp_free_umem_frame(ctx->xsk_socket, frame);
                         rte_mempool_put(ipc->desc_pool, desc);
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         goto consume;
                 }
                 /* Ethernet reflection is intentionally deferred until final
                  * physical Port0 egress. IPC only replaces representations. */
                 if (rte_ring_enqueue(ipc->onvm_to_afxdp, desc) != 0) {
                         CROSSCHAIN_STAT_INC(ipc, o2a_ring_full);
+                        record_handoff_failure(ipc, true, false);
                         afxdp_free_umem_frame(ctx->xsk_socket, frame);
                         rte_mempool_put(ipc->desc_pool, desc);
                         goto consume;
@@ -606,6 +738,8 @@ crosschain_import_o2a(struct afxdp_manager_ctx *ctx, unsigned budget) {
         struct crosschain_desc *descs[AFXDP_IPC_BURST];
         struct afxdp_pkt_holder *holders[AFXDP_IPC_BURST];
         struct afxdp_pkt_holder *valid[AFXDP_IPC_BURST];
+        uint32_t lengths[AFXDP_IPC_BURST];
+        bool benchmarks[AFXDP_IPC_BURST];
         unsigned holder_count;
         unsigned valid_count = 0;
         unsigned dequeued;
@@ -642,6 +776,7 @@ crosschain_import_o2a(struct afxdp_manager_ctx *ctx, unsigned budget) {
                         rte_mempool_put(ipc->desc_pool, desc);
                         (void)afxdp_holder_free_burst(ctx->chain, &holder, 1);
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         continue;
                 }
                 holder->desc.umem_addr = desc->data_addr;
@@ -658,20 +793,39 @@ crosschain_import_o2a(struct afxdp_manager_ctx *ctx, unsigned budget) {
                         rte_mempool_put(ipc->desc_pool, desc);
                         (void)afxdp_holder_free_burst(ctx->chain, &holder, 1);
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                        record_handoff_failure(ipc, false, false);
                         continue;
                 }
                 /* The holder becomes the sole frame owner before the
                  * descriptor returns to the pool. */
+                lengths[valid_count] = holder->desc.len;
+                benchmarks[valid_count] =
+                        (desc->flags & CROSSCHAIN_DESC_FLAG_BENCHMARK) != 0;
                 rte_mempool_put(ipc->desc_pool, desc);
                 valid[valid_count++] = holder;
         }
         if (valid_count == 0)
                 return 0;
         {
+                uint64_t injected_bytes = 0;
+                uint64_t benchmark_bytes = 0;
+                unsigned benchmark_packets = 0;
                 unsigned injected = afxdp_native_inject_holders(
                         ctx, valid, valid_count, target);
+                for (unsigned i = 0; i < injected; i++) {
+                        injected_bytes += lengths[i];
+                        if (benchmarks[i]) {
+                                benchmark_packets++;
+                                benchmark_bytes += lengths[i];
+                        }
+                }
                 CROSSCHAIN_STAT_ADD(ipc, o2a_import_drops,
                                     valid_count - injected);
+                CROSSCHAIN_STAT_ADD(ipc, handoff_failures,
+                                    valid_count - injected);
+                record_completed_handoff(ipc, CROSSCHAIN_ONVM_TO_AFXDP,
+                                         injected, injected_bytes,
+                                         benchmark_packets, benchmark_bytes);
                 return injected;
         }
 }
@@ -684,6 +838,30 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                 return;
         if (json) {
                 printf("{\"crosschain_ready\":true,\"mode\":\"%s\","
+                       "\"handoff_mechanism\":\"single-copy\","
+                       "\"afxdp_to_dpdk_mechanism\":"
+                       "\"single-copy-umem-to-mbuf\","
+                       "\"dpdk_to_afxdp_mechanism\":"
+                       "\"single-copy-mbuf-to-umem\","
+                       "\"handoff_descriptor_conversion\":true,"
+                       "\"dpdk_to_afxdp_handoffs\":%lu,"
+                       "\"afxdp_to_dpdk_handoffs\":%lu,"
+                       "\"handoff_packets\":%lu,"
+                       "\"handoff_bytes\":%lu,"
+                       "\"handoff_zero_copy_packets\":%lu,"
+                       "\"handoff_copy_packets\":%lu,"
+                       "\"handoff_copy_bytes\":%lu,"
+                       "\"handoff_failures\":%lu,"
+                       "\"handoff_ring_full\":%lu,"
+                       "\"handoff_no_buffer\":%lu,"
+                       "\"handoff_batch_count\":%lu,"
+                       "\"handoff_batch_packets\":%lu,"
+                       "\"benchmark_dpdk_to_afxdp_handoffs\":%lu,"
+                       "\"benchmark_afxdp_to_dpdk_handoffs\":%lu,"
+                       "\"benchmark_handoff_packets\":%lu,"
+                       "\"benchmark_handoff_bytes\":%lu,"
+                       "\"benchmark_handoff_copy_packets\":%lu,"
+                       "\"benchmark_handoff_copy_bytes\":%lu,"
                        "\"a2o_depth\":%u,\"o2a_depth\":%u,"
                        "\"a2o_enqueued\":%lu,\"a2o_dequeued\":%lu,"
                        "\"a2o_bytes\":%lu,\"a2o_ring_full\":%lu,"
@@ -702,6 +880,28 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                        "\"hop_guard_rejects\":%lu,"
                        "\"shutdown_desc_drained\":%lu}\n",
                        crosschain_mode_name(ipc->mode),
+                       CROSSCHAIN_STAT_LOAD(ipc, dpdk_to_afxdp_handoffs),
+                       CROSSCHAIN_STAT_LOAD(ipc, afxdp_to_dpdk_handoffs),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_packets),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_bytes),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_zero_copy_packets),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_copy_packets),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_copy_bytes),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_failures),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_ring_full),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_no_buffer),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_batch_count),
+                       CROSSCHAIN_STAT_LOAD(ipc, handoff_batch_packets),
+                       CROSSCHAIN_STAT_LOAD(
+                               ipc, benchmark_dpdk_to_afxdp_handoffs),
+                       CROSSCHAIN_STAT_LOAD(
+                               ipc, benchmark_afxdp_to_dpdk_handoffs),
+                       CROSSCHAIN_STAT_LOAD(ipc, benchmark_handoff_packets),
+                       CROSSCHAIN_STAT_LOAD(ipc, benchmark_handoff_bytes),
+                       CROSSCHAIN_STAT_LOAD(
+                               ipc, benchmark_handoff_copy_packets),
+                       CROSSCHAIN_STAT_LOAD(ipc,
+                                            benchmark_handoff_copy_bytes),
                        rte_ring_count(ipc->afxdp_to_onvm),
                        rte_ring_count(ipc->onvm_to_afxdp),
                        CROSSCHAIN_STAT_LOAD(ipc, a2o_enqueued),
@@ -727,12 +927,39 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                        CROSSCHAIN_STAT_LOAD(ipc, shutdown_desc_drained));
                 return;
         }
-        printf("Cross-chain [%s]: A2O=%lu/%lu bytes=%lu depth=%u high=%lu "
+        printf("Cross-chain [%s]: mechanism=single-copy descriptor_conversion=yes "
+               "DPDK->AF_XDP=%lu AF_XDP->DPDK=%lu packets=%lu bytes=%lu "
+               "zero_copy=%lu copied=%lu copy_bytes=%lu failures=%lu "
+               "ring_full=%lu no_buffer=%lu batches=%lu batch_packets=%lu; "
+               "benchmark_DPDK->AF_XDP=%lu benchmark_AF_XDP->DPDK=%lu "
+               "benchmark_packets=%lu benchmark_bytes=%lu "
+               "benchmark_copied=%lu benchmark_copy_bytes=%lu; "
+               "A2O=%lu/%lu bytes=%lu depth=%u high=%lu "
                "full=%lu desc=%lu mbuf=%lu drops=%lu; "
                "O2A=%lu/%lu bytes=%lu depth=%u high=%lu full=%lu desc=%lu "
                "frame=%lu reserve=%lu drops=%lu; malformed=%lu "
                "wrong_slice=%lu hop_reject=%lu shutdown_drained=%lu\n",
                crosschain_mode_name(ipc->mode),
+               CROSSCHAIN_STAT_LOAD(ipc, dpdk_to_afxdp_handoffs),
+               CROSSCHAIN_STAT_LOAD(ipc, afxdp_to_dpdk_handoffs),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_packets),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_bytes),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_zero_copy_packets),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_copy_packets),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_copy_bytes),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_failures),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_ring_full),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_no_buffer),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_batch_count),
+               CROSSCHAIN_STAT_LOAD(ipc, handoff_batch_packets),
+               CROSSCHAIN_STAT_LOAD(ipc,
+                                    benchmark_dpdk_to_afxdp_handoffs),
+               CROSSCHAIN_STAT_LOAD(ipc,
+                                    benchmark_afxdp_to_dpdk_handoffs),
+               CROSSCHAIN_STAT_LOAD(ipc, benchmark_handoff_packets),
+               CROSSCHAIN_STAT_LOAD(ipc, benchmark_handoff_bytes),
+               CROSSCHAIN_STAT_LOAD(ipc, benchmark_handoff_copy_packets),
+               CROSSCHAIN_STAT_LOAD(ipc, benchmark_handoff_copy_bytes),
                CROSSCHAIN_STAT_LOAD(ipc, a2o_enqueued),
                CROSSCHAIN_STAT_LOAD(ipc, a2o_dequeued),
                CROSSCHAIN_STAT_LOAD(ipc, a2o_bytes),
