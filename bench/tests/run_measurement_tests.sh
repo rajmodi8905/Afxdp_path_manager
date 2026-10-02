@@ -13,6 +13,7 @@ python3 -m unittest -v "$repo_dir/bench/tests/test_onvm_only_audit.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_flash_baseline.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_open_netvm_baseline.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_crosschain_audit.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_combined_benchmark.py"
 printf '1\n2\n3\n4\n' >"$tmp_dir/latency-us.txt"
 "$repo_dir/bench/common/latency.sh" \
     "$tmp_dir/latency-us.txt" "$tmp_dir/latency.json"

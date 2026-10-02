@@ -274,6 +274,34 @@ with exactly four hops. It also requires one copy per crossing, zero zero-copy
 claims, zero handoff/drop/ring failures, both expected XDP attachments during
 the run, an unchanged default route, and complete cleanup afterward.
 
+## B4 full combined architecture
+
+`manager/combined/run.sh` is the primary four-NF system measurement. It uses
+path ID 4 for two supervised ONVM NFs, the direct internal single-copy handoff,
+and two native AF_XDP NFs. Before measurement it sends bounded non-benchmark
+frames for the configured warmup interval; these exercise the whole chain but
+do not contaminate exact benchmark-frame counters.
+
+The measured interval emits `b4-combined.csv` plus raw perf, NIC, manager,
+latency, process, and correctness records. The fail-closed combined audit
+requires valid sequence/path metadata and exactly four hops for every received
+packet; exact offered/received counts; zero manager, NF, ring, and kernel
+drops; finite throughput, cycles, cache-miss, and context-switch metrics; and
+native/cross-chain ring occupancy and high-water records. Latency is labeled
+`end-to-end closed-loop latency` because both timestamps are on the generator.
+
+Build without installing dependencies, then run the transactional gate:
+
+```bash
+bench/manager/combined/build.sh
+sudo bench/manager/combined/run.sh \
+  --output bench/results/stage12-b4-combined-accepted
+```
+
+The raw AF_PACKET generator is a low-rate correctness and measurement point,
+not a capacity claim. Stage 15 replaces the fixed offered rate with the
+sustainable-throughput search.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
