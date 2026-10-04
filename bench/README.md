@@ -371,6 +371,23 @@ at Stage 2, and dependency installation is forbidden. Architecture point
 runners and the full hardware matrix remain fail-closed until a compliant
 high-rate generator is available.
 
+## Latency under load
+
+`latency/run.py` consumes a sustainable-throughput summary and schedules
+timestamped benchmark probes at low rate and at 50%, 90%, and 99% of each
+frame size's sustainable knee. Architecture point runners must retain raw
+microsecond samples, actual offered-load evidence, and strict sequence/path/hop
+validation. The driver rejects empty samples, generator-rate error, any header
+or sequence anomaly, and any mismatch between valid packets and samples.
+
+The driver recomputes p50, p95, p99, and p99.9 from raw samples for every load
+and repetition, then writes both point-level CSV and aggregate JSON. These are
+end-to-end closed-loop distributions timestamped at the generator/collector;
+they are not Linux ping or synchronized one-way latency. Deterministic coverage
+passes for all four required loads, while hardware distributions remain
+blocked by the same unavailable high-rate generator recorded at Stages 2 and
+15. No synthetic distribution is reported as a hardware result.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
