@@ -39,6 +39,10 @@ def interface_mac(interface: str) -> bytes:
     return parse_mac(value)
 
 
+def format_mac(value: bytes) -> str:
+    return ":".join(f"{octet:02x}" for octet in value)
+
+
 def build_frame(
     source_mac: bytes,
     destination_mac: bytes,
@@ -70,11 +74,20 @@ def main() -> int:
     parser.add_argument("--source-mac",
                         help="transmit source MAC (defaults to transmit interface MAC)")
     parser.add_argument("--peer-mac", required=True)
+    parser.add_argument(
+        "--expected-source-mac",
+        help="expected final source MAC (defaults to --peer-mac)",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--count", type=int, default=1000)
     parser.add_argument("--rate-pps", type=float, default=1000.0)
     parser.add_argument("--frame-size", type=int, default=64)
     parser.add_argument("--path-id", type=lambda value: int(value, 0), default=1)
+    parser.add_argument(
+        "--send-path-id",
+        type=lambda value: int(value, 0),
+        help="wire path ID before a tested transition (defaults to --path-id)",
+    )
     parser.add_argument("--expected-hops", type=int, default=0)
     parser.add_argument("--timeout", type=float, default=3.0)
     args = parser.parse_args()
@@ -85,6 +98,9 @@ def main() -> int:
         raise SystemExit("frame-size must be 64..1518 including FCS")
     if not 0 <= args.path_id <= 0xFFFF:
         raise SystemExit("path-id must fit uint16")
+    send_path_id = args.path_id if args.send_path_id is None else args.send_path_id
+    if not 0 <= send_path_id <= 0xFFFF:
+        raise SystemExit("send-path-id must fit uint16")
     if not 0 <= args.expected_hops <= 0xFFFF:
         raise SystemExit("expected-hops must fit uint16")
 
@@ -93,6 +109,10 @@ def main() -> int:
                   else interface_mac(args.interface))
     receive_mac = interface_mac(receive_interface)
     peer_mac = parse_mac(args.peer_mac)
+    expected_source_mac = (
+        parse_mac(args.expected_source_mac)
+        if args.expected_source_mac else peer_mac
+    )
     validator = pv.PathValidator(
         args.path_id, expected_hops=args.expected_hops, first_sequence=0
     )
@@ -118,7 +138,8 @@ def main() -> int:
                         continue
                     if len(frame) < ETH_HEADER_SIZE:
                         continue
-                    if frame[0:6] != receive_mac or frame[6:12] != peer_mac:
+                    if (frame[0:6] != receive_mac or
+                            frame[6:12] != expected_source_mac):
                         continue
                     payload = pv.benchmark_payload(frame)
                     if payload is None:
@@ -155,7 +176,7 @@ def main() -> int:
                     peer_mac,
                     args.frame_size,
                     sequence,
-                    args.path_id,
+                    send_path_id,
                     timestamp,
                 )
             )
@@ -169,8 +190,11 @@ def main() -> int:
     result["frame_size"] = args.frame_size
     result["interface"] = args.interface
     result["receive_interface"] = receive_interface
-    result["source_mac"] = ":".join(f"{octet:02x}" for octet in source_mac)
+    result["source_mac"] = format_mac(source_mac)
+    result["receive_mac"] = format_mac(receive_mac)
+    result["expected_source_mac"] = format_mac(expected_source_mac)
     result["path_id"] = args.path_id
+    result["send_path_id"] = send_path_id
     result["expected_hops"] = args.expected_hops
     result["passed"] = bool(
         result["passed"] and result["valid_packets"] == args.count
@@ -188,12 +212,18 @@ def main() -> int:
                 "generator": "raw-af-packet-correctness-probe",
                 "interface": args.interface,
                 "receive_interface": receive_interface,
-                "source_mac": ":".join(f"{octet:02x}" for octet in source_mac),
+                "source_mac": format_mac(source_mac),
+                "receive_mac": format_mac(receive_mac),
                 "peer_mac": args.peer_mac,
+                "expected_source_mac": (
+                    format_mac(expected_source_mac)
+                ),
                 "frame_size": args.frame_size,
                 "packet_count": args.count,
                 "rate_pps": args.rate_pps,
                 "expected_hops": args.expected_hops,
+                "send_path_id": send_path_id,
+                "expected_path_id": args.path_id,
             },
             indent=2,
             sort_keys=True,

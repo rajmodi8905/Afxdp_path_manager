@@ -33,6 +33,12 @@ class XdpProbeTests(unittest.TestCase):
         self.assertEqual(header.hop_count, 0)
         self.assertEqual(header.tx_timestamp, 99)
 
+    def test_distinct_send_and_expected_path_ids_are_supported(self):
+        source = Path(PROBE_PATH).read_text(encoding="utf-8")
+        self.assertIn("--send-path-id", source)
+        self.assertIn("send_path_id", source)
+        self.assertIn("--expected-source-mac", source)
+
     def test_mac_rejection(self):
         with self.assertRaises(ValueError):
             probe.parse_mac("not-a-mac")

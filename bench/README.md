@@ -313,6 +313,40 @@ the Linux netdev RX packet and byte counters to advance, then releases the
 netdev and unloads the module. Complete source, patch, vermagic, checksum, and
 cleanup details are in `baselines/kni_bridge/README.md`.
 
+## B4 KNI physical recirculation
+
+`baselines/kni_nic/` implements the aggregate alternative path requested for
+B4: two DPDK-side logical NFs, `rte_kni`, the Linux kernel, physical DUT Port 0
+TX, one generator XDP recirculation transition, and two native AF_XDP NFs
+before final generator collection. The generator sends path ID 10; its XDP
+reflector changes it to path ID 11 only at hop 2 and passes it to the final
+collector only at hop 4. This state machine prevents silent extra
+recirculations.
+
+The runner owns an ephemeral `amma_kni0` netdev and a software-only `tc`
+ingress redirect for EtherType `0x88b5`. It never changes the management
+route. The fail-closed audit reconciles exact benchmark counts at both DPDK
+NFs, KNI enqueue and kernel RX, the kernel redirect, both generator reflector
+states, both native NFs, and final sequence validation. It also requires zero
+controlled drops and exactly one physical recirculation transition per
+offered packet.
+
+Build without installing dependencies, then run the transactional gate:
+
+```bash
+bench/baselines/kni_nic/build.sh
+sudo bench/baselines/kni_nic/run.sh \
+  --output bench/results/stage14-kni-nic-accepted
+```
+
+The accepted 10-second correctness point returned 1,000/1,000 frames at path
+ID 11 with four hops. KNI RX and the kernel redirect each counted exactly
+1,000 packets with zero drops, while the generator reflector counted exactly
+1,000 transitions and 1,000 final packets. This result is explicitly the
+aggregate cost of KNI handoff, Linux kernel processing, and an extra physical
+NIC traversal; it is not an isolated KNI-cost claim. Stage 15 supplies the
+capacity measurement.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF

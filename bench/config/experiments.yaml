@@ -29,6 +29,9 @@ packet_contract:
   b3_open_netvm_expected_hops: 2
   b4_crosschain_path_id: 9
   b4_crosschain_expected_hops: 4
+  b4_kni_recirc_path_id: 10
+  b4_kni_final_path_id: 11
+  b4_kni_expected_hops: 4
 
 benchmarks:
   b1-xdp:
@@ -70,3 +73,4 @@ benchmarks:
     variant: kni_physical_recirculation
     ingress_interface: DUT_DPDK
     egress_interface: DUT_AF_XDP
+    chain_length: 4
