@@ -347,6 +347,30 @@ aggregate cost of KNI handoff, Linux kernel processing, and an extra physical
 NIC traversal; it is not an isolated KNI-cost claim. Stage 15 supplies the
 capacity measurement.
 
+## Sustainable-throughput search
+
+`throughput/search.py` drives an architecture-specific point runner through
+the canonical 10/25/50/75/90/100 percent offered-load sweep for every frame
+size. It then automatically refines the interval between the highest passing
+coarse point and the next failure in 1% increments. Every load is accepted
+only when all repetitions meet the 0.01% loss threshold, the generator reaches
+the requested rate within tolerance, and the architecture correctness gate
+passes. Interrupted searches can reuse validated `point.json` artifacts with
+`--resume`.
+
+The output retains every measurement in `throughput-points.csv` and reports
+maximum observed, highest sustainable, and highest zero-loss throughput
+separately in both Mpps and Ethernet wire Gbps. Wire conversion includes FCS,
+preamble/SFD, and inter-frame gap; a 64-byte frame therefore consumes 84 bytes
+of wire time.
+
+The search implementation has deterministic knee and resume coverage, but no
+hardware capacity result is claimed yet: the pinned DPDK-Pktgen executable is
+still unavailable because the server lacks the Lua development headers noted
+at Stage 2, and dependency installation is forbidden. Architecture point
+runners and the full hardware matrix remain fail-closed until a compliant
+high-rate generator is available.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
