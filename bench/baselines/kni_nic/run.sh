@@ -6,6 +6,8 @@ repo_dir=$(cd "$script_dir/../../.." && pwd)
 common_dir="$repo_dir/bench/common"
 probe="$repo_dir/bench/baselines/xdp_redirect/probe.py"
 native_audit="$repo_dir/bench/manager/native_only/audit.py"
+efficiency_collect="$repo_dir/bench/efficiency/collect.py"
+efficiency_summarize="$repo_dir/bench/efficiency/summarize.py"
 # shellcheck source=../../common/lib.sh
 source "$common_dir/lib.sh"
 bench_load_config "$repo_dir"
@@ -90,6 +92,7 @@ app_pid=
 manager_pid=
 reflector_pid=
 perf_pid=
+efficiency_pid=
 cleanup() {
     local status=$?
     trap - EXIT INT TERM
@@ -156,8 +159,8 @@ manager_prefix="stage14_native_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
 env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_FILE_PREFIX="$manager_prefix" AFXDP_CROSSCHAIN_MODE=off \
-    AFXDP_MANAGER_CORE=23 AFXDP_NATIVE_NF_CORES=26,27 \
-    stdbuf -oL -eL "$manager" -l 23-27 -n 4 --master-lcore 23 \
+    AFXDP_MANAGER_CORE=28 AFXDP_NATIVE_NF_CORES=26,27 \
+    stdbuf -oL -eL "$manager" -l 24-28 -n 4 --master-lcore 28 \
     --no-pci --huge-dir="$state_dir/hugetlbfs" \
     --file-prefix="$manager_prefix" -- \
     -d "$DUT_AF_XDP" -Q 0 -N -z -f "$bpf_object" \
@@ -257,6 +260,17 @@ grep -Fq '"UP"' "$output/raw/kni-link-pretraffic.json" || {
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
+python3 "$efficiency_collect" --output "$output/raw/efficiency-attribution.json" \
+    --duration "$duration" --cpu-set "$DUT_BENCH_CPUS" \
+    --user-component "manager-control:$manager_pid:28" \
+    --user-component "native-rx:$manager_pid:24" \
+    --user-component "native-tx:$manager_pid:25" \
+    --user-component "af-xdp-nf1:$manager_pid:26" \
+    --user-component "af-xdp-nf2:$manager_pid:27" \
+    --user-component "dpdk-nf-kni:$app_pid:30" \
+    --kernel-component "kni-kernel-networking:$DUT_BENCH_CPUS" &
+efficiency_pid=$!
+bench_register_pid "$state_dir" "$efficiency_pid" efficiency-attribution
 ingress_mac=$(<"/sys/class/net/$DUT_DPDK/address")
 generator_port0_mac=$(<"/sys/class/net/$GEN_AF_XDP/address")
 probe_status=0
@@ -277,6 +291,8 @@ tc -j -s filter show dev "$kni_interface" ingress \
     >"$output/raw/kni-filter-after.json"
 wait "$perf_pid"
 perf_pid=
+wait "$efficiency_pid"
+efficiency_pid=
 capture_kni_counters "$output/raw/kni-after.json"
 "$common_dir/counters.sh" --output "$output/raw/nic-after.json" \
     --interfaces "$DUT_AF_XDP" "$DUT_DPDK" "$GEN_AF_XDP" "$GEN_DPDK"
@@ -311,6 +327,10 @@ if not value.get("passed"):
 print(value["valid_packets"])
 PY_VALIDATION
 )
+python3 "$efficiency_summarize" --perf "$output/raw/perf.csv" \
+    --attribution "$output/raw/efficiency-attribution.json" \
+    --packets "$received" --duration "$duration" \
+    --output "$output/efficiency-summary.json"
 python3 "$common_dir/result_writer.py" --metadata "$output/metadata.json" \
     --perf "$output/raw/perf.csv" \
     --counters-before "$output/raw/nic-before.json" \

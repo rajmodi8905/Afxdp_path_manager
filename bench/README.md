@@ -388,6 +388,24 @@ passes for all four required loads, while hardware distributions remain
 blocked by the same unavailable high-rate generator recorded at Stages 2 and
 15. No synthetic distribution is reported as a hardware result.
 
+## System-efficiency attribution
+
+`efficiency/collect.py` measures pinned userspace thread runtime alongside
+per-CPU busy, system, IRQ, and softirq ticks and NET_RX/NET_TX activity.
+`efficiency/summarize.py` joins that evidence with DUT-wide perf counters and
+successfully forwarded packets to report cycles and cache misses per packet,
+cache-miss rate, context switches per second and per million packets, active
+core equivalents, aggregate CPU utilization, and userspace/kernel components.
+
+The KNI B4 runner records manager/control, native RX/TX, both AF_XDP NFs, its
+DPDK/KNI loop, and KNI/kernel-networking work. Every component is pinned inside
+the measured DUT CPU set; absent runtime or softirq evidence fails the run. The
+accepted 10-second point retained exact 1,000-packet correctness while exposing
+all seven components at
+`bench/results/stage17-efficiency-accepted-cpufixed-20261005/`.
+The kernel component is total kernel-domain time on the DUT CPU set plus
+explicit networking softirq evidence, not an isolated KNI-only CPU claim.
+
 ## Fairness
 
 Comparisons use the same hardware, cables, packet sizes, loads, logical NF
