@@ -60,6 +60,27 @@ and restores NIC channels, governors, hugepages, and mounts in reverse order.
 Generated runs live under `bench/results/<timestamp>/` and are ignored by Git.
 Raw inputs remain alongside normalized rows so every figure can be reproduced.
 
+## Reproducible B4 experiment runner
+
+`run.py` is the fail-closed entry point for the paper's combined-manager versus
+KNI/NIC comparison. It verifies prebuilt artifacts and clean pinned submodules,
+runs preflight, then executes each frame size and repetition in its own child
+result directory. A failed audit, non-finite/excessive loss, or any packet
+anomaly stops the experiment before the next point. The default command is:
+
+```bash
+sudo ./bench/run.py --benchmark combined-vs-kni \
+  --sizes 64,128,256,512,1024,1518 --repetitions 5
+```
+
+The top-level result contains normalized `summary.csv`, run metadata, the exact
+host configuration, SHA-256 hashes of every prebuilt artifact, preflight
+evidence, and all child raw logs, counters, latency samples, validation output,
+and audits. The runner uses the AF_PACKET correctness generator and explicitly
+records `capacity_claim=false`; sustainable-throughput claims still require the
+high-rate generator. CPUs 23-31 are reserved for the nine-core combined DUT,
+while generator CPUs 16-22 cannot overlap the manager on core 23.
+
 ## Traffic generators
 
 `generator/build_pktgen.sh` builds the pinned DPDK and Pktgen submodules into
@@ -97,7 +118,7 @@ sudo bench/common/path_validator.py --interface enp193s0f0np0 \
 ## Common measurement subsystem
 
 The common collectors deliberately measure the whole dedicated DUT CPU set.
-`common/perf.sh` invokes system-wide `perf stat -a -C 24-31`;
+`common/perf.sh` invokes system-wide `perf stat -a -C 23-31`;
 `common/counters.sh` captures raw sysfs and ethtool counters with PCI and NUMA
 identity; and `common/latency.sh` converts one-way sample files into consistent
 percentiles. `common/result_writer.py` combines those raw inputs into the
