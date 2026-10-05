@@ -81,6 +81,31 @@ records `capacity_claim=false`; sustainable-throughput claims still require the
 high-rate generator. CPUs 23-31 are reserved for the nine-core combined DUT,
 while generator CPUs 16-22 cannot overlap the manager on core 23.
 
+## Deterministic analysis and figures
+
+The dependency-free tools in `analysis/` accept one or more saved result CSVs
+or result directories. They reject correctness failures, packet anomalies,
+non-finite measurements, loss above the frozen 0.01% ceiling, mismatched
+valid/received counts, mixed build modes, duplicate repetitions, and any point
+with fewer than five raw samples. `summarize.py` computes the median, quartiles,
+and min/max spread for every metric. The specialized throughput, latency, and
+efficiency tools emit subsets of that same aggregation.
+
+Generate all paper figures only after supplying a complete result set:
+
+```bash
+bench/analysis/plot_all.py --input bench/results/paper-run \
+  --output bench/results/paper-run/figures
+```
+
+`plot_all.py` reads benchmark values only from the normalized raw-result CSVs.
+It writes Figures A-F as deterministic SVG, an analysis summary, and a manifest
+containing source and figure SHA-256 hashes. Deleting the output directory and
+rerunning the command with unchanged inputs produces byte-identical figures.
+The renderer displays each point's median, interquartile range, and min/max
+error whisker. It fails rather than fabricating a panel when any comparison or
+frame-size point is absent.
+
 ## Traffic generators
 
 `generator/build_pktgen.sh` builds the pinned DPDK and Pktgen submodules into
