@@ -413,7 +413,7 @@ RX ring), zeroed ring structs, the boundary guard (refuse, never copy), pool
 cache size 0, fresh rings per restarted NF (already ONVM's behavior), and a
 shutdown frame audit.
 
-Benchmarks (full tables and method: `docs/zero-copy-implementation-results.md`):
+Benchmarks (full tables and method: `results.md` at the repo root):
 
 - ONVM compatibility path, the repo's capacity campaign settings, 3 x 30 s per
   size, both builds interleaved: **+30% / +28% / +32% / +53%** forwarding at

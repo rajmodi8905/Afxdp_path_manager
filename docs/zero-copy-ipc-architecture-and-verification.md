@@ -1,6 +1,6 @@
 # Zero-copy AF_XDP <-> ONVM/DPDK IPC: architecture and verification status
 
-**Update (2 Dec 2026): implemented and benchmarked.** The open items in section 6 were tested in `tests/zc_proof/checkpoints.md`; the implementation, tests and before/after benchmarks are in `docs/zero-copy-implementation-results.md`. The status diagram in section 5 below is the pre-implementation state.
+**Update (2 Dec 2026): implemented and benchmarked.** The open items in section 6 were tested in `tests/zc_proof/checkpoints.md`; the implementation, tests and before/after benchmarks are in `results.md` at the repo root. The status diagram in section 5 below is the pre-implementation state.
 
 Companion to `ipc_zero_copy_final_plan.md` (the work plan). This page shows the target architecture with diagrams and states, without overclaiming, what is proven and what is still to be verified.
 
