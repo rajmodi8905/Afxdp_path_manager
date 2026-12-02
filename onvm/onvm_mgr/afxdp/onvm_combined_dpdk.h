@@ -58,19 +58,11 @@
 #include <rte_mbuf.h>
 #include <rte_mempool.h>
 #include <rte_ring.h>
-#include <rte_memcpy.h>
 #include "onvm_common.h"
-#include "onvm_combined_copy.h"
 
 /*****************************************************************************
  *  Configuration
  *****************************************************************************/
-
-/* Number of rte_mbufs in the DPDK mempool (must be > ring sizes). */
-#define COMBINED_DPDK_MBUF_POOL_SIZE     NUM_MBUFS
-
-/* Size of the rte_mbuf data room (must hold the largest packet). */
-#define COMBINED_DPDK_MBUF_DATA_SIZE     2048
 
 /* Maximum burst size for RX/TX operations. */
 #define COMBINED_DPDK_BATCH_SIZE         256
@@ -80,12 +72,11 @@
  *****************************************************************************/
 
 /**
- * Initialize the combined DPDK wrapper.
+ * Initialize the combined DPDK wrapper (zero copy).
  *
- * Creates the rte_mempool used to allocate rte_mbuf wrappers for
- * packets received from AF_XDP Socket 1.
- *
- * Must be called AFTER rte_eal_init() and afxdp_init().
+ * The ONVM packet pool is the Slice-B pinned frame pool created with
+ * AF_XDP Socket 1: every mbuf is one UMEM frame. Must be called AFTER
+ * rte_eal_init() and afxdp_init().
  *
  * @param ctx  Manager context with xsk_socket_dpdk already initialized.
  * @return 0 on success, negative errno on failure.
@@ -93,15 +84,15 @@
 int combined_dpdk_init(struct afxdp_manager_ctx *ctx);
 
 /*****************************************************************************
- *  Packet I/O (AF_XDP Socket 1 ↔ rte_mbuf)
+ *  Packet I/O (AF_XDP Socket 1 <-> rte_mbuf, zero copy)
  *****************************************************************************/
 
 /**
  * Receive packets from AF_XDP Socket 1 (Port 1).
  *
- * Dequeues descriptors from Socket 1's RX ring, copies each packet
- * payload into a freshly allocated rte_mbuf, returns the UMEM frame
- * to Slice B's free pool, and refills the Fill Ring.
+ * Each RX descriptor's UMEM frame is returned as its own permanent pinned
+ * mbuf (only metadata is written; the payload stays where the NIC put it).
+ * Refills the Fill ring by the number of descriptors consumed.
  *
  * @param ctx       Manager context.
  * @param bufs      Output array of rte_mbuf pointers.
@@ -114,8 +105,10 @@ uint16_t combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
 /**
  * Transmit packets through AF_XDP Socket 1 (Port 1).
  *
- * For each rte_mbuf, allocates a Slice B UMEM frame, copies the
- * packet payload into it, submits a TX descriptor, and frees the mbuf.
+ * Submits each mbuf's own UMEM frame (Slice B, or Slice A after A2O) as a
+ * TX descriptor; the frame returns to its home pool on completion. Mbufs
+ * that are not a UMEM frame's own mbuf are refused (unsupported_mbuf),
+ * never copied. Consumes every input mbuf.
  *
  * @param ctx      Manager context.
  * @param bufs     Array of rte_mbuf pointers to transmit.

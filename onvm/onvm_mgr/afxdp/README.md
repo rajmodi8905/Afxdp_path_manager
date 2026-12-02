@@ -46,11 +46,17 @@ and executes endpoint-direct on the Port 0 RX worker. The current two-NF test
 profile uses the explicit manager-routed topology `AF_XDP RX -> NF0 RX/TX
 rte_rings -> manager TX -> NF1 RX/TX rte_rings -> manager TX -> AF_XDP TX`.
 Only holder pointers cross those rings. No native packet bytes are copied;
-final reflection only swaps Ethernet MACs in place. Port 1 performs the two
-deliberate compatibility copies:
+final reflection only swaps Ethernet MACs in place.
 
-1. AF_XDP RX frame to a preallocated standard `rte_mbuf`.
-2. Egress `rte_mbuf` payload to a Slice B frame before AF_XDP TX.
+Port 1 and the cross-chain handoffs are zero copy as well. In combined mode
+the UMEM is a DPDK memzone (reserved after `rte_eal_init()`, so ONVM NF
+secondaries map it at the same address) and each slice's frame allocator is a
+pinned-external-buffer mbuf pool with exactly one permanent `rte_mbuf` per
+UMEM frame. Slice B's pool is the ONVM packet pool (`MProc_pktmbuf_pool`).
+An ONVM NF therefore receives the UMEM frame itself as an mbuf, and an mbuf
+leaving ONVM is transmitted (or handed to the native chain) as its own frame.
+Only metadata is written at these boundaries; payload bytes never move after
+the NIC writes them. See "Zero-copy representation" below.
 
 The manager publishes the standard ONVM shared ABI objects and supervises the
 existing `simple_forward` service 1 and `bridge` service 2 binaries as DPDK
@@ -166,7 +172,7 @@ NIC queue 0
   -> XDP redirect / XSKMAP
   -> AF_XDP RX ring (Slice B xdp_desc)
   -> Port 1 compatibility RX thread
-  -> copy Slice B frame into rte_mbuf
+  -> the frame's own pinned rte_mbuf (metadata only, no copy)
   -> ONVM service 1 RX rte_ring (rte_mbuf *)
   -> simple_forward secondary-process NF thread
   -> ONVM service 1 TX rte_ring (same rte_mbuf *)
@@ -175,22 +181,23 @@ NIC queue 0
   -> bridge secondary-process NF thread
   -> ONVM service 2 TX rte_ring (same rte_mbuf *)
   -> Port 1 TX/routing thread
-  -> copy rte_mbuf into a Slice B UMEM frame
-  -> AF_XDP TX ring (Slice B xdp_desc)
+  -> zero-copy guard, then the mbuf's own frame (buf_addr - UMEM + data_off)
+  -> AF_XDP TX ring (same frame)
   -> NIC queue 0
   -> AF_XDP Completion ring
-  -> Slice B free-frame rte_ring
+  -> the frame's home pool (Slice B, or Slice A for an A2O packet)
   -> AF_XDP Fill ring
 ```
 
 The Port 1 compatibility RX thread, pinned to core 28, owns Port 1's AF_XDP RX
-and Fill rings. It consumes each Slice B RX descriptor, allocates a standard
-`struct rte_mbuf` from the shared DPDK mempool, copies the packet once from
-UMEM into the mbuf data area, sets `m->port = 1`, and initializes the
-`struct onvm_pkt_meta` stored in the mbuf metadata area. The original Slice B
-frame is then returned to the free-frame allocator and can be placed back on
-the Fill ring. The thread enqueues the resulting `struct rte_mbuf *` onto the
-RX ring of ONVM service 1.
+and Fill rings. For each Slice B RX descriptor it takes the frame's permanent
+pinned mbuf, resets its metadata, sets `data_off` to the packet's offset in the
+frame, the lengths, `m->port = 1` and the `struct onvm_pkt_meta`, and enqueues
+that `struct rte_mbuf *` onto the RX ring of ONVM service 1. The payload stays
+where the NIC wrote it. The Fill ring is refilled by exactly the number of RX
+descriptors consumed (`fill_refill_debt`), on every loop pass, so frames held
+by NFs cannot starve it and the kernel never holds more frames than the RX
+ring can take.
 
 The combined manager publishes the normal openNetVM shared memzones,
 mempools, message queue, service table, and per-NF rings. Each NF RX and TX
@@ -219,22 +226,41 @@ second DPDK secondary process; its NFLib packet thread is pinned to core 31,
 sets `ONVM_NF_ACTION_OUT`, and returns the same pointer through service 2's TX
 queue.
 
-When the Port 1 TX/routing thread consumes that `OUT` result, it allocates a
-free Slice B UMEM frame, performs the second and final compatibility copy from
-the mbuf data area into UMEM, swaps the Ethernet MAC addresses in the copied
-frame, frees the mbuf, and submits the address and length on the AF_XDP TX
-ring. This thread is the sole Port 1 TX and Completion owner: it kicks TX,
-consumes completed addresses, and returns them to the Slice B free-frame
-`rte_ring`. The Port 1 RX thread reuses those addresses when it refills the
-AF_XDP Fill ring.
+When the Port 1 TX/routing thread consumes that `OUT` result, it checks the
+mbuf with the zero-copy guard (one segment, refcnt 1, no live clone, a
+pinned mbuf of one of the two frame pools, data inside the frame), swaps the
+Ethernet MAC addresses in place, and submits the mbuf's own frame address and
+length on the AF_XDP TX ring. An mbuf the guard refuses is freed and counted
+as `unsupported_mbuf`; it is never copied. This thread is the sole Port 1 TX
+and Completion owner: it kicks TX, consumes completed addresses (also while
+egress is idle) and returns each frame to its home pool, which may be Slice
+A's for a packet that arrived through A2O.
 
 The auxiliary manager thread, pinned to core 1 in the current profile, does
 not carry packets for either chain. It processes the ONVM lifecycle message
 ring, supervises/restarts child NF processes, emits statistics, enforces the
 runtime limit, and coordinates shutdown. The parent thread performs startup
-and joins workers. Thus Port 1 has exactly two full-payload copies—UMEM to
-mbuf at ingress and mbuf to UMEM at egress—and only pointer handoffs between
-the two ONVM NFs.
+and joins workers. Thus Port 1 copies no payload: ingress, the two ONVM NFs
+and egress all use the same UMEM frame.
+
+### Zero-copy representation
+
+* UMEM: memzone `afxdp_umem` (UMEM frames plus the native holder pool), on the
+  NICs' NUMA node, inside the EAL `--socket-mem` the manager computes.
+* Pool A (`afxdp_frames_A`) and Pool B (`MProc_pktmbuf_pool`): pinned-extbuf
+  mbuf pools of 32768 mbufs whose buffers are exactly Slice A / Slice B, cache
+  size 0 (an NF free goes straight back to the shared pool; nothing can be
+  stranded in, or torn with, the per-lcore cache of an NF that dies).
+* Each socket's frame allocator is its slice's pool. The sockets are peers:
+  a frame of the other slice that is freed, completed or validated on this
+  side is routed to its home socket.
+* NF contract: an NF may edit, prepend into the 256 B headroom, trim, drop
+  (`rte_pktmbuf_free`) or allocate (it gets a Slice-B frame). It must not
+  chain segments onto a packet it forwards, keep a reference, or let a clone
+  outlive the original (a clone's last free would call a function pointer of
+  the manager process inside the NF). The guard refuses those shapes.
+* At shutdown the manager prints a `frame_audit` record: every frame must be
+  free, posted to the kernel or in TX; `unaccounted` must be 0.
 
 ## Cross-chain IPC
 
@@ -246,32 +272,32 @@ An eventfd per direction wakes the receiving worker in poll mode; busy-poll
 workers drain the same bounded bursts and alternate NIC and IPC priority to
 avoid starvation.
 
-Every queued IPC descriptor is the sole owner of one Slice A UMEM frame. Slice B
-never crosses into the native chain. Ownership follows these paths:
+Every queued IPC descriptor is the sole owner of one UMEM frame and records
+its owner slice. A2O frames are Slice A; an O2A frame is whatever frame the
+packet already has (Slice B when it arrived on Port 1). Ownership follows these
+paths, with no payload copy and no frame allocation:
 
 ```text
 A2O: native holder + Slice A frame
   -> A2O descriptor + Slice A frame
-  -> copy Slice A payload into rte_mbuf
+  -> the frame's own pinned rte_mbuf (metadata only)
   -> configured ONVM service
 
-O2A: ONVM rte_mbuf
-  -> copy payload into a new Slice A frame
-  -> O2A descriptor + Slice A frame
+O2A: ONVM rte_mbuf (a UMEM frame's own mbuf, checked by the guard)
+  -> O2A descriptor + that frame (buf_addr - UMEM + data_off)
   -> native holder injected at configured native position
 ```
 
 The successful ring enqueue transfers ownership of both descriptor and frame
 to the ring. The producer must not touch either again. The consumer returns the
-descriptor to the shared pool only after conversion, and returns the Slice A
-frame only after A2O copying or a controlled drop. O2A preserves that frame for
-the native chain. Cleanup drains both rings and checks descriptor-pool and
-frame-state conservation.
+descriptor to the shared pool only after conversion. After A2O the frame is
+owned by its mbuf (an NF drop returns it to Pool A, Port 1 TX completion
+returns it too); after O2A it is owned by the native holder and returns to its
+home pool after Port 0 TX completion. Cleanup drains both rings and checks
+descriptor-pool and frame-state conservation.
 
-Crossing adds one payload copy at the ONVM compatibility boundary, not in the
-IPC ring itself. A2O copies Slice A to an mbuf; O2A copies an mbuf to Slice A.
-The native path remains zero-copy after O2A import, but this is not end-to-end
-zero-copy through ONVM.
+Crossing copies no payload: the handoff is end-to-end zero copy through ONVM
+and the native chain.
 
 The machine-readable cross-chain record exposes the Stage 11 aggregate
 contract: `dpdk_to_afxdp_handoffs`, `afxdp_to_dpdk_handoffs`,
@@ -279,9 +305,11 @@ contract: `dpdk_to_afxdp_handoffs`, `afxdp_to_dpdk_handoffs`,
 `handoff_copy_packets`, `handoff_copy_bytes`, `handoff_failures`,
 `handoff_ring_full`, `handoff_no_buffer`, `handoff_batch_count`, and
 `handoff_batch_packets`. A handoff is complete only after target-runtime
-injection. Copy counters are incremented where bytes are copied, and the JSON
-also names both concrete single-copy conversion directions so a unified UMEM
-cannot be mistaken for an end-to-end zero-copy transition. The parallel
+injection. `handoff_zero_copy_packets` counts completed zero-copy handoffs;
+the copy counters remain in the record and must stay 0, and
+`unsupported_mbuf` counts O2A mbufs refused by the zero-copy guard. The JSON
+names the mechanism (`zero-copy-umem-frame-as-mbuf`,
+`zero-copy-mbuf-frame-as-umem`). The parallel
 `benchmark_*` handoff counters select only frames carrying the reserved
 benchmark EtherType and magic. They make controlled-count acceptance exact
 without excluding ambient link traffic from the aggregate operational

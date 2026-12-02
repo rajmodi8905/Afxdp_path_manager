@@ -3,7 +3,6 @@
 #include "onvm_afxdp.h"
 #include "onvm_afxdp_chain.h"
 #include "onvm_combined_control.h"
-#include "onvm_combined_copy.h"
 #include "bench_packet.h"
 
 #include <assert.h>
@@ -744,19 +743,26 @@ test_zero_copy_guard(void) {
         fixture_cleanup(&f);
 }
 
-/* Until phase 6, an mbuf that is not a UMEM frame's own mbuf still crosses
- * O2A through the legacy copy, and is counted as unsupported. */
+/* An mbuf that is not a UMEM frame's own mbuf is refused at O2A and freed:
+ * counted as unsupported, never copied, no frame borrowed. */
 static void
-test_o2a_non_umem_mbuf_counted(void) {
+test_o2a_non_umem_mbuf_refused(void) {
         struct fixture f;
         struct rte_mbuf *mbuf;
+        unsigned heap_free;
+        unsigned free_a;
 
         fixture_init(&f);
+        heap_free = rte_mempool_avail_count(f.mbuf_pool);
+        free_a = afxdp_frames_available(&f.xsk);
         mbuf = make_mbuf(&f, TEST_PAYLOAD, 8);
-        assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 1);
+        assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, unsupported_mbuf) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_zero_copy_packets) == 0);
-        assert(crosschain_import_o2a(&f.ctx, 1) == 1);
+        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_copy_packets) == 0);
+        assert(rte_ring_count(f.ipc->onvm_to_afxdp) == 0);
+        assert(rte_mempool_avail_count(f.mbuf_pool) == heap_free);
+        assert(afxdp_frames_available(&f.xsk) == free_a);
         fixture_cleanup(&f);
 }
 
@@ -953,7 +959,7 @@ main(int argc, char **argv) {
         test_o2a_happy_and_midchain();
         test_o2a_ring_full_and_reserve();
         test_zero_copy_guard();
-        test_o2a_non_umem_mbuf_counted();
+        test_o2a_non_umem_mbuf_refused();
         test_wrong_slice_and_hop_guard();
         test_descriptor_hop_guard();
         test_shutdown_drain();
