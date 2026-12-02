@@ -106,6 +106,23 @@
 #define AFXDP_COMP_RING_SIZE     8192
 #endif
 
+/*
+ * Frames outstanding in the kernel must never exceed the RX ring.
+ *
+ * Each socket bootstraps AFXDP_FILL_RING_SIZE frames, and both refill paths
+ * (afxdp_refill_fill_ring and combined_dpdk_rx) only replace frames that came
+ * back on the RX ring. So the kernel never holds more than
+ * AFXDP_FILL_RING_SIZE frames, and with the assertion below the RX ring
+ * always has room for every one of them: overload shows up as NIC
+ * rx_out_of_buffer drops, never as an XSK RX-ring overflow.
+ *
+ * Why this matters: on mlx5 zero copy (kernel 6.8), an RX-ring overflow makes
+ * the driver recycle frames that user space still owns and deliver them
+ * again (tests/zc_proof/checkpoints.md, checkpoint 3, E4 runs).
+ */
+_Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
+               "frames handed to the kernel (fill ring) must fit in the RX ring");
+
 /********************Batch Processing Configuration***************************/
 
 /* Maximum number of packets to process in a single RX batch.

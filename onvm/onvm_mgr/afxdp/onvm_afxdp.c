@@ -1891,6 +1891,10 @@ afxdp_process_endpoint_nf(struct afxdp_manager_ctx *ctx,
  * Drivers can prefetch Fill descriptors before packets arrive; treating those
  * prefetched slots as refill demand would hand the same finite UMEM slice to
  * RX faster than descriptors have actually been consumed.
+ *
+ * The same bound keeps frames outstanding in the kernel at or below
+ * AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE (see onvm_afxdp_config.h), so the
+ * RX ring cannot overflow. Do not refill from free Fill-ring space alone.
  */
 unsigned
 afxdp_native_inject_holders(struct afxdp_manager_ctx *ctx,

@@ -190,6 +190,10 @@ combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
         /*
          * Refill the Fill Ring with free Slice B frames so the kernel
          * has buffers available for new incoming packets.
+         *
+         * Replace at most the frames just received (stock = rcvd): frames
+         * outstanding in the kernel then stay at or below the bootstrap
+         * count, which must fit in the RX ring (onvm_afxdp_config.h).
          */
         {
                 struct xsk_ring_prod *fq = AFXDP_XSK_FQ(xsk);

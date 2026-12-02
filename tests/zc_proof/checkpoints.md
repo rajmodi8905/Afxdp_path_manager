@@ -259,15 +259,29 @@ RX ring 2048, worker stalled 10 ms every 2 s):
 | `e4_rxfull_xfwd_rx2048_cap1792` | capped at 1792 (< RX ring) | **PASS**: zero violations; the overload became clean NIC drops (`rx_out_of_buffer` 83,557) |
 
 So this is an AF_XDP zero-copy problem on this mlx5 driver and kernel
-(6.8.0-138), independent of the mbuf design. **It also applies to the current
-manager**, which uses zero-copy sockets on both ports. Zero copy makes it more
-visible, because user space holds frames longer (while the NF works).
+(6.8.0-138), independent of the mbuf design. Zero copy makes it more visible,
+because user space holds frames longer (while the NF works). The prototype hit
+it because its refill topped the fill ring up from free ring space.
 
 **Required rule (verified):** never give the kernel more frames than the RX
-ring can hold: `posted - received <= RX ring size - margin`. The robust
+ring can hold: `posted - received <= RX ring size`. The robust
 runs used a cap of 7680 for an 8192 RX ring. With it, every overload is a NIC
 drop, never a recycled frame. Also keep NIC interrupts off the worker cores
 (and stop irqbalance from moving them back).
+
+**The current manager already follows this rule** (corrected after checking;
+an earlier version of this file said it was exposed). Both refill paths only
+replace frames that came back on the RX ring: `fill_refill_debt` in
+`afxdp_refill_fill_ring` (Port 0) and `stock = rcvd` in `combined_dpdk_rx`
+(Port 1). Each socket bootstraps `AFXDP_FILL_RING_SIZE` = 8192 frames, which
+equals `AFXDP_RX_RING_SIZE`, so the kernel never holds more frames than the RX
+ring can take. Evidence: the saturated manager runs in checkpoint 4 show kernel
+`rx_ring_full` = 0 on both ports next to millions of NIC `rx_out_of_buffer`
+drops. Because both sizes can be overridden at build time,
+`onvm_afxdp_config.h` now has `_Static_assert(AFXDP_FILL_RING_SIZE <=
+AFXDP_RX_RING_SIZE)`. A build with a 16384-entry fill ring fails on it, while
+the release build, the `VALIDATION=1` build and the unit tests pass. The
+zero-copy implementation must keep this received-only refill.
 
 ### Checkpoint 3 verdict
 
@@ -355,10 +369,12 @@ place by the NF. Every open item from
 
 ### Conditions the implementation must keep (the "guarantee" depends on them)
 
-1. **Cap frames outstanding in the kernel below the XSK RX ring size**
-   (`posted - received <= RX ring - margin`). Without it, an RX-ring overflow on
-   this mlx5 driver recycles frames that user space still owns (CP3, E4). This
-   already affects the current manager too, independent of zero copy.
+1. **Cap frames outstanding in the kernel at the XSK RX ring size**
+   (`posted - received <= RX ring`). Without it, an RX-ring overflow on
+   this mlx5 driver recycles frames that user space still owns (CP3, E4). The
+   current manager already does this (refill only what was received, 8192
+   bootstrap = 8192 RX ring), now enforced by a `_Static_assert` in
+   `onvm_afxdp_config.h`. The zero-copy allocator must keep the same rule.
 2. **Zero the `xsk_ring_prod`/`xsk_ring_cons` structs** passed to libxdp
    (the manager already `calloc`s them).
 3. **Boundary guards** from plan section 3.8, as implemented in
