@@ -13,10 +13,11 @@ afxdp_log_sparse(uint64_t occurrence) {
 }
 
 /* RX descriptors point at packet data, not necessarily at the beginning of
- * the UMEM frame supplied on the fill ring.  With this XDP program (which does
- * not adjust the packet head), the kernel advances an aligned fill address by
- * XDP_PACKET_HEADROOM.  Keep descriptor addresses unchanged for packet access
- * and TX, but canonicalize them before frame ownership/state accounting. */
+ * the UMEM frame supplied on the fill ring: the kernel advances an aligned
+ * fill address by XDP_PACKET_HEADROOM, and with zero copy an ONVM NF may move
+ * the data start inside the frame (header push/pop). Keep descriptor addresses
+ * unchanged for packet access and TX, but canonicalize them to the frame base
+ * (aligned UMEM mode) before frame ownership/state accounting. */
 bool
 afxdp_umem_addr_to_frame(uint64_t addr, uint64_t *frame) {
         uint64_t extracted = xsk_umem__extract_addr(addr);
@@ -31,8 +32,6 @@ afxdp_umem_addr_to_frame(uint64_t addr, uint64_t *frame) {
                 return false;
 
         frame_offset = data_addr % AFXDP_FRAME_SIZE;
-        if (frame_offset != 0 && frame_offset != XDP_PACKET_HEADROOM)
-                return false;
 
         if (!frame)
                 return false;
@@ -74,6 +73,50 @@ afxdp_frame_mbuf(struct afxdp_socket_info *xsk, uint64_t data_addr) {
                 return NULL;
         return home->frame_mbuf[(frame_base - home->slice_byte_start) /
                                 AFXDP_FRAME_SIZE];
+}
+
+/*
+ * Zero-copy boundary guard. Accept an mbuf only if it is exactly one UMEM
+ * frame's permanent pinned mbuf, in a shape one AF_XDP descriptor can carry:
+ * one segment, sole reference, no live clone, data inside the frame. Returns
+ * 0 and the descriptor address (frame + data_off), or a negative reason. It
+ * never copies; callers drop (or, until phase 6, copy) what it refuses.
+ */
+int
+afxdp_zc_mbuf_to_frame(struct afxdp_socket_info *xsk, const void *mbuf,
+                       uint64_t *data_addr) {
+        const struct rte_mbuf *m = mbuf;
+        struct afxdp_socket_info *home;
+        uintptr_t base;
+        uintptr_t buf;
+        uint64_t frame;
+
+        if (!xsk || !m || !data_addr)
+                return -EINVAL;
+        if (m->nb_segs != 1 || m->next != NULL)
+                return -EMLINK;
+        if (rte_mbuf_refcnt_read(m) != 1)
+                return -EBUSY;
+        if (!RTE_MBUF_HAS_EXTBUF(m) || !RTE_MBUF_HAS_PINNED_EXTBUF(m) ||
+            rte_mbuf_ext_refcnt_read(m->shinfo) != 1)
+                return -ENOTSUP;
+        base = (uintptr_t)xsk->umem->buffer;
+        buf = (uintptr_t)m->buf_addr;
+        if (buf < base || buf - base >= AFXDP_UMEM_TOTAL_BYTES ||
+            (buf - base) % AFXDP_FRAME_SIZE != 0)
+                return -EFAULT;
+        frame = (uint64_t)(buf - base);
+        home = afxdp_frame_home_socket(xsk, frame);
+        if (!home || !home->frame_mbuf || m->pool != home->frame_pool ||
+            home->frame_mbuf[(frame - home->slice_byte_start) /
+                             AFXDP_FRAME_SIZE] != m)
+                return -EXDEV;
+        if (m->data_len == 0 || m->data_len != m->pkt_len ||
+            m->buf_len > AFXDP_FRAME_SIZE ||
+            (uint32_t)m->data_off + m->data_len > m->buf_len)
+                return -ERANGE;
+        *data_addr = frame + m->data_off;
+        return 0;
 }
 
 uint32_t

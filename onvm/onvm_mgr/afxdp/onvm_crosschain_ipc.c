@@ -391,17 +391,12 @@ crosschain_a2o_export_capacity(const struct afxdp_manager_ctx *ctx) {
 unsigned
 crosschain_o2a_export_capacity(const struct afxdp_manager_ctx *ctx) {
         const struct crosschain_ipc_ctx *ipc = ctx ? ctx->crosschain : NULL;
-        unsigned free_frames;
         unsigned capacity;
 
         if (!ipc || !ipc->o2a_rule.enabled || !ctx->xsk_socket)
                 return 0;
-        free_frames = afxdp_frames_available(ctx->xsk_socket);
-        if (free_frames <= AFXDP_IPC_SLICE_A_FREE_RESERVE)
-                return 0;
-        capacity = free_frames - AFXDP_IPC_SLICE_A_FREE_RESERVE;
-        capacity = min_unsigned(capacity,
-                                rte_ring_free_count(ipc->onvm_to_afxdp));
+        /* Zero copy borrows no Slice-A frame: the packet keeps its own. */
+        capacity = rte_ring_free_count(ipc->onvm_to_afxdp);
         capacity = min_unsigned(capacity,
                                 rte_mempool_avail_count(ipc->desc_pool));
         return min_unsigned(capacity, AFXDP_IPC_BURST);
@@ -492,6 +487,20 @@ crosschain_export_a2o(struct afxdp_manager_ctx *ctx,
         return transferred;
 }
 
+/* The descriptor's owner slice must be the frame's real home slice. */
+static bool
+desc_owner_matches(struct afxdp_manager_ctx *ctx,
+                   const struct crosschain_desc *desc) {
+        struct afxdp_socket_info *home =
+                afxdp_frame_home_socket(ctx->xsk_socket, desc->data_addr);
+
+        if (!home)
+                return false;
+        return desc->owner_slice == (home == ctx->xsk_socket
+                                     ? CROSSCHAIN_OWNER_SLICE_A
+                                     : CROSSCHAIN_OWNER_SLICE_B);
+}
+
 static bool
 valid_ipc_desc(struct afxdp_manager_ctx *ctx,
                const struct crosschain_desc *desc,
@@ -508,9 +517,9 @@ valid_ipc_desc(struct afxdp_manager_ctx *ctx,
                         CROSSCHAIN_STAT_INC(ipc, hop_guard_rejects);
                 return false;
         }
-        if (desc->owner_slice != CROSSCHAIN_OWNER_SLICE_A ||
-            !afxdp_addr_belongs_to_socket(ctx->xsk_socket,
-                                          desc->data_addr)) {
+        if (!desc_owner_matches(ctx, desc) ||
+            (direction == CROSSCHAIN_AFXDP_TO_ONVM &&
+             desc->owner_slice != CROSSCHAIN_OWNER_SLICE_A)) {
                 CROSSCHAIN_STAT_INC(ipc, wrong_owner_slice);
                 return false;
         }
@@ -521,8 +530,7 @@ static void
 reclaim_desc_frame(struct afxdp_manager_ctx *ctx,
                    const struct crosschain_desc *desc,
                    enum afxdp_frame_state expected) {
-        if (!desc || desc->owner_slice != CROSSCHAIN_OWNER_SLICE_A ||
-            !afxdp_addr_belongs_to_socket(ctx->xsk_socket, desc->data_addr))
+        if (!desc || !desc_owner_matches(ctx, desc))
                 return;
         /* A malformed descriptor may name a valid Slice-A address owned by a
          * different subsystem. Reclaim only after acquiring the expected IPC
@@ -631,6 +639,71 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
         }
 }
 
+/*
+ * Zero-copy O2A: the packet's own UMEM frame (either slice) becomes the IPC
+ * descriptor's frame; the mbuf header simply stops being used. Consumes the
+ * mbuf: on any failure it is freed, which returns the frame to its pool.
+ */
+static bool
+export_o2a_zero_copy(struct afxdp_manager_ctx *ctx,
+                     struct crosschain_ipc_ctx *ipc, uint16_t source_service,
+                     struct rte_mbuf *mbuf, uint64_t data_addr) {
+        struct crosschain_desc *desc = NULL;
+        struct afxdp_socket_info *home;
+        bool benchmark;
+
+        if (rte_ring_free_count(ipc->onvm_to_afxdp) == 0) {
+                CROSSCHAIN_STAT_INC(ipc, o2a_ring_full);
+                record_handoff_failure(ipc, true, false);
+                goto drop;
+        }
+        if (rte_mempool_get(ipc->desc_pool, (void **)&desc) != 0) {
+                CROSSCHAIN_STAT_INC(ipc, o2a_desc_exhausted);
+                record_handoff_failure(ipc, false, true);
+                goto drop;
+        }
+        home = afxdp_frame_home_socket(ctx->xsk_socket, data_addr);
+        benchmark = mbuf_packet_is_benchmark(mbuf);
+        *desc = (struct crosschain_desc) {
+                .data_addr = data_addr,
+                .len = mbuf->data_len,
+                .source_stage = source_service,
+                .target_stage = ipc->o2a_rule.target_stage,
+                .direction = CROSSCHAIN_ONVM_TO_AFXDP,
+                .origin_port = (uint8_t)mbuf->port,
+                .hop_count = 1,
+                .owner_slice = home == ctx->xsk_socket
+                        ? CROSSCHAIN_OWNER_SLICE_A : CROSSCHAIN_OWNER_SLICE_B,
+                .flags = onvm_get_pkt_meta(mbuf)->flags |
+                        (benchmark ? CROSSCHAIN_DESC_FLAG_BENCHMARK : 0),
+        };
+        if (!afxdp_frame_transition(ctx->xsk_socket, data_addr,
+                                    AFXDP_FRAME_DPDK_OWNED,
+                                    AFXDP_FRAME_IPC_O2A)) {
+                rte_mempool_put(ipc->desc_pool, desc);
+                CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                record_handoff_failure(ipc, false, false);
+                goto drop;
+        }
+        /* Ethernet reflection is deferred to final physical Port 0 egress. */
+        if (rte_ring_enqueue(ipc->onvm_to_afxdp, desc) != 0) {
+                (void)afxdp_frame_transition(ctx->xsk_socket, data_addr,
+                                             AFXDP_FRAME_IPC_O2A,
+                                             AFXDP_FRAME_DPDK_OWNED);
+                rte_mempool_put(ipc->desc_pool, desc);
+                CROSSCHAIN_STAT_INC(ipc, o2a_ring_full);
+                record_handoff_failure(ipc, true, false);
+                goto drop;
+        }
+        CROSSCHAIN_STAT_INC(ipc, o2a_enqueued);
+        CROSSCHAIN_STAT_ADD(ipc, o2a_bytes, mbuf->data_len);
+        record_handoff_zero_copy(ipc);
+        return true;
+drop:
+        rte_pktmbuf_free(mbuf); /* returns the frame to its home pool */
+        return false;
+}
+
 unsigned
 crosschain_export_o2a(struct afxdp_manager_ctx *ctx,
                       uint16_t source_service,
@@ -645,10 +718,23 @@ crosschain_export_o2a(struct afxdp_manager_ctx *ctx,
                 struct rte_mbuf *mbuf = pkts[i];
                 struct crosschain_desc *desc = NULL;
                 uint64_t frame = AFXDP_INVALID_UMEM_FRAME;
+                uint64_t zc_addr = 0;
                 int payload_len;
 
                 if (!ipc || !ipc->o2a_rule.enabled || !mbuf)
                         goto consume;
+                if (afxdp_zc_mbuf_to_frame(ctx->xsk_socket, mbuf,
+                                           &zc_addr) == 0) {
+                        /* Zero copy: the mbuf's own frame continues as a
+                         * native holder; consumed on success and failure. */
+                        if (export_o2a_zero_copy(ctx, ipc, source_service,
+                                                 mbuf, zc_addr))
+                                transferred++;
+                        continue;
+                }
+                /* Not a UMEM frame's own mbuf (e.g. Port-1 RX before phase
+                 * 4): legacy copy into a Slice-A frame, counted. */
+                CROSSCHAIN_STAT_INC(ipc, unsupported_mbuf);
                 payload_len = combined_mbuf_payload_length(mbuf);
                 if (payload_len < 0 || payload_len > AFXDP_FRAME_SIZE) {
                         CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
@@ -887,7 +973,8 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                        "\"o2a_ring_high_water\":%lu,"
                        "\"malformed_desc\":%lu,\"wrong_owner_slice\":%lu,"
                        "\"hop_guard_rejects\":%lu,"
-                       "\"shutdown_desc_drained\":%lu}\n",
+                       "\"shutdown_desc_drained\":%lu,"
+                       "\"unsupported_mbuf\":%lu}\n",
                        crosschain_mode_name(ipc->mode),
                        CROSSCHAIN_STAT_LOAD(ipc, dpdk_to_afxdp_handoffs),
                        CROSSCHAIN_STAT_LOAD(ipc, afxdp_to_dpdk_handoffs),
@@ -933,7 +1020,8 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                        CROSSCHAIN_STAT_LOAD(ipc, malformed_desc),
                        CROSSCHAIN_STAT_LOAD(ipc, wrong_owner_slice),
                        CROSSCHAIN_STAT_LOAD(ipc, hop_guard_rejects),
-                       CROSSCHAIN_STAT_LOAD(ipc, shutdown_desc_drained));
+                       CROSSCHAIN_STAT_LOAD(ipc, shutdown_desc_drained),
+                       CROSSCHAIN_STAT_LOAD(ipc, unsupported_mbuf));
                 return;
         }
         printf("Cross-chain [%s]: mechanism=single-copy descriptor_conversion=yes "
@@ -1001,10 +1089,8 @@ drain_direction(struct afxdp_manager_ctx *ctx, struct rte_ring *ring,
         struct crosschain_desc *desc;
 
         while (rte_ring_dequeue(ring, (void **)&desc) == 0) {
-                if (desc &&
-                    desc->owner_slice == CROSSCHAIN_OWNER_SLICE_A &&
-                    afxdp_addr_belongs_to_socket(ctx->xsk_socket,
-                                                 desc->data_addr)) {
+                if (desc && desc_owner_matches(ctx, desc)) {
+                        /* Transition and free route to the home slice. */
                         if (afxdp_frame_transition(ctx->xsk_socket,
                                                    desc->data_addr, expected,
                                                    AFXDP_FRAME_ALLOCATED))

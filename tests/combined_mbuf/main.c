@@ -135,7 +135,9 @@ main(int argc, char **argv) {
                 afxdp_free_umem_frame(&socket, start - AFXDP_FRAME_SIZE);
                 assert(AFXDP_COUNTER_LOAD(&socket.stats,
                                           wrong_slice_returns) == 1);
-                afxdp_free_umem_frame(&socket, frames[1] + 1);
+                /* Any address inside the UMEM canonicalizes to its frame
+                 * (zero copy lets NFs move data_off); outside it is invalid. */
+                afxdp_free_umem_frame(&socket, AFXDP_UMEM_TOTAL_BYTES + 1);
                 assert(AFXDP_COUNTER_LOAD(&socket.stats,
                                           invalid_frame_returns) == 1);
 

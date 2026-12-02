@@ -185,6 +185,11 @@ struct afxdp_socket_info *afxdp_frame_home_socket(
         struct afxdp_socket_info *xsk, uint64_t data_addr);
 /* Zero copy: the frame's permanent pinned mbuf (struct rte_mbuf *), or NULL. */
 void *afxdp_frame_mbuf(struct afxdp_socket_info *xsk, uint64_t data_addr);
+/* Zero-copy guard: 0 and the descriptor address if this mbuf (struct
+ * rte_mbuf *) is exactly one UMEM frame's own mbuf in a one-descriptor shape;
+ * otherwise a negative reason. Never copies. */
+int afxdp_zc_mbuf_to_frame(struct afxdp_socket_info *xsk, const void *mbuf,
+                           uint64_t *data_addr);
 /* Free frames in this socket's allocator (pool or legacy ring). */
 uint32_t afxdp_frames_available(const struct afxdp_socket_info *xsk);
 
