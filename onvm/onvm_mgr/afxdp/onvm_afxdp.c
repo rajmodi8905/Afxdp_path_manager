@@ -73,6 +73,9 @@
 
 #include <rte_ring.h>
 #include <rte_mempool.h>
+#include <rte_mbuf.h>
+#include <rte_memzone.h>
+#include <rte_errno.h>
 #include <rte_version.h>
 
 #include <sys/mman.h>    /* mmap, munmap, MAP_HUGETLB, MAP_ANONYMOUS */
@@ -904,6 +907,20 @@ afxdp_early_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
         AFXDP_LOG_INFO("Early configuration: port0=%s port1=%s NUMA=%d",
                        bench_onvm_only ? "disabled" : port0,
                        port1 ? port1 : "disabled", node0);
+        ctx->eal_socket_mem_mb = AFXDP_DPDK_SOCKET_MEM_MB;
+        if (port1) {
+                /* Zero copy: the UMEM must be DPDK memory so ONVM NF
+                 * secondaries see it at the same address. It is reserved as
+                 * a memzone after rte_eal_init(), inside --socket-mem. */
+                ctx->umem_in_memzone = true;
+                ctx->eal_socket_mem_mb +=
+                        (uint32_t)(AFXDP_UMEM_HUGEPAGE_ALIGNED >> 20) +
+                        AFXDP_ZC_POOL_SOCKET_MEM_MB;
+                AFXDP_LOG_INFO("Zero-copy combined mode: UMEM will be a DPDK "
+                               "memzone (EAL socket memory %u MB)",
+                               ctx->eal_socket_mem_mb);
+                return 0;
+        }
         return afxdp_preallocate_hugepages(ctx, umem_if);
 }
 
@@ -1279,6 +1296,117 @@ afxdp_configure_umem(void *buffer, uint64_t size) {
  *
  ****************************************************************************/
 
+struct afxdp_frame_pool_iter {
+        struct afxdp_socket_info *xsk;
+        uintptr_t umem_base;
+        uint32_t *seen;
+        uint32_t bad;
+};
+
+static void
+afxdp_frame_pool_iter_cb(struct rte_mempool *pool, void *opaque, void *obj,
+                         unsigned obj_idx) {
+        struct afxdp_frame_pool_iter *it = opaque;
+        struct rte_mbuf *m = obj;
+        uint64_t frame = (uint64_t)((uintptr_t)m->buf_addr - it->umem_base);
+        uint32_t index;
+
+        (void)pool;
+        (void)obj_idx;
+        if (!afxdp_frame_belongs_to_slice(it->xsk, frame)) {
+                it->bad++;
+                return;
+        }
+        index = (uint32_t)((frame - it->xsk->slice_byte_start) / AFXDP_FRAME_SIZE);
+        if (it->seen[index]++) {
+                it->bad++;
+                return;
+        }
+        it->xsk->frame_mbuf[index] = m;
+}
+
+/*
+ * Zero copy: one pinned-external-buffer mbuf per UMEM frame of this slice.
+ * The pool is the slice's frame allocator. Cache size 0: NF processes free
+ * directly into the shared ring, so no frame can be stranded in (or torn
+ * with) a per-lcore cache of an NF that dies.
+ */
+static int
+afxdp_create_frame_pool(struct afxdp_manager_ctx *ctx,
+                        struct afxdp_socket_info *xsk, bool port1) {
+        struct rte_pktmbuf_extmem ext;
+        struct afxdp_frame_pool_iter it;
+        struct rte_mempool *pool;
+        const char *name = port1 ? AFXDP_ZC_POOL_B_NAME : AFXDP_ZC_POOL_A_NAME;
+
+        xsk->frame_mbuf = calloc(xsk->slice_frame_count, sizeof(void *));
+        it.seen = calloc(xsk->slice_frame_count, sizeof(uint32_t));
+        if (!xsk->frame_mbuf || !it.seen) {
+                free(it.seen);
+                free(xsk->frame_mbuf);
+                xsk->frame_mbuf = NULL;
+                return -ENOMEM;
+        }
+        ext = (struct rte_pktmbuf_extmem){
+                .buf_ptr = (uint8_t *)ctx->packet_buffer + xsk->slice_byte_start,
+                .buf_iova = RTE_BAD_IOVA,
+                .buf_len = (size_t)xsk->slice_frame_count * AFXDP_FRAME_SIZE,
+                .elt_size = AFXDP_FRAME_SIZE,
+        };
+        pool = rte_pktmbuf_pool_create_extbuf(
+                name, xsk->slice_frame_count, 0, 0, AFXDP_FRAME_SIZE,
+                ctx->umem_numa_node, &ext, 1);
+        if (!pool) {
+                AFXDP_LOG_ERR("%s pinned frame pool '%s' failed: %s",
+                              xsk->role_name, name, rte_strerror(rte_errno));
+                free(it.seen);
+                free(xsk->frame_mbuf);
+                xsk->frame_mbuf = NULL;
+                return -ENOMEM;
+        }
+        it.xsk = xsk;
+        it.umem_base = (uintptr_t)ctx->packet_buffer;
+        it.bad = 0;
+        rte_mempool_obj_iter(pool, afxdp_frame_pool_iter_cb, &it);
+        for (uint32_t i = 0; i < xsk->slice_frame_count; i++)
+                if (it.seen[i] != 1)
+                        it.bad++;
+        free(it.seen);
+        if (it.bad || rte_mempool_avail_count(pool) != xsk->slice_frame_count) {
+                AFXDP_LOG_ERR("%s frame pool is not a frame<->mbuf bijection "
+                              "(bad=%u, available=%u)", xsk->role_name, it.bad,
+                              rte_mempool_avail_count(pool));
+                rte_mempool_free(pool);
+                free(xsk->frame_mbuf);
+                xsk->frame_mbuf = NULL;
+                return -EINVAL;
+        }
+        xsk->frame_pool = pool;
+#ifdef AFXDP_VALIDATION
+        for (uint32_t i = 0; i < xsk->slice_frame_count; i++)
+                xsk->frame_validation[i].state = AFXDP_FRAME_FREE;
+#endif
+        AFXDP_LOG_INFO("  zero-copy frame pool '%s': %u pinned mbufs over "
+                       "frames %u..%u", name, xsk->slice_frame_count,
+                       xsk->slice_start,
+                       xsk->slice_start + xsk->slice_frame_count - 1);
+        return 0;
+}
+
+static void
+afxdp_free_frame_allocator(struct afxdp_socket_info *xsk) {
+        if (!xsk)
+                return;
+        if (xsk->umem_frame_ring)
+                rte_ring_free((struct rte_ring *)xsk->umem_frame_ring);
+        xsk->umem_frame_ring = NULL;
+        if (xsk->frame_pool)
+                rte_mempool_free((struct rte_mempool *)xsk->frame_pool);
+        xsk->frame_pool = NULL;
+        free(xsk->frame_mbuf);
+        xsk->frame_mbuf = NULL;
+}
+
 static struct afxdp_socket_info *
 afxdp_configure_socket(struct afxdp_manager_ctx *ctx,
                        const char *ifname, int xsk_map_fd,
@@ -1429,6 +1557,20 @@ afxdp_configure_socket(struct afxdp_manager_ctx *ctx,
                 }
         }
 
+        /* Zero copy (combined mode): the allocator is a pinned-extbuf mbuf
+         * pool over exactly this slice's frames, one permanent mbuf each. */
+        if (ctx->umem_in_memzone) {
+                if (afxdp_create_frame_pool(ctx, xsk_info, port1) != 0) {
+                        (void)bpf_map_delete_elem(xsk_map_fd,
+                                                  &cfg->xsk_if_queue);
+                        xsk_socket__delete(xsk_info->xsk);
+#ifdef AFXDP_VALIDATION
+                        free(xsk_info->frame_validation);
+#endif
+                        free(xsk_info);
+                        return NULL;
+                }
+        } else
         /* Initialize the thread-safe UMEM frame allocator (rte_ring MPMC).
          * Exact sizing makes it impossible for the observable free depth to
          * exceed the number of frames owned by this slice.
@@ -1534,7 +1676,7 @@ afxdp_configure_socket(struct afxdp_manager_ctx *ctx,
 
 fail_socket_allocator:
         /* No descriptors were submitted on this failure path. */
-        rte_ring_free((struct rte_ring *)xsk_info->umem_frame_ring);
+        afxdp_free_frame_allocator(xsk_info);
         (void)bpf_map_delete_elem(xsk_map_fd, &cfg->xsk_if_queue);
         xsk_socket__delete(xsk_info->xsk);
 #ifdef AFXDP_VALIDATION
@@ -1975,8 +2117,7 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         available = xsk_prod_nb_free(fq, max_count);
         if (available > max_count)
                 available = max_count;
-        free_frames = rte_ring_count(
-                (struct rte_ring *)xsk->umem_frame_ring);
+        free_frames = afxdp_frames_available(xsk);
         if (available > free_frames)
                 available = free_frames;
         if (available == 0)
@@ -2265,8 +2406,7 @@ afxdp_socket_health_print(const struct afxdp_socket_info *xsk,
         socklen_t len = sizeof(kernel);
         int stats_ok = getsockopt(xsk_socket__fd(xsk->xsk), SOL_XDP,
                                   XDP_STATISTICS, &kernel, &len) == 0;
-        unsigned free_frames = rte_ring_count(
-                (struct rte_ring *)xsk->umem_frame_ring);
+        unsigned free_frames = afxdp_frames_available(xsk);
         uint32_t outstanding = __atomic_load_n(&xsk->outstanding_tx,
                                                 __ATOMIC_RELAXED);
         afxdp_stats_snapshot(&xsk->stats, &stats);
@@ -3671,7 +3811,28 @@ afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
 
         /* ---- Step 6: Adopt pre-allocated UMEM buffer or allocate now ---- */
         ctx->packet_buffer_size = (uint64_t)AFXDP_NUM_FRAMES * AFXDP_FRAME_SIZE;
-        if (ctx->packet_buffer) {
+        if (ctx->umem_in_memzone) {
+                const struct rte_memzone *mz = rte_memzone_reserve_aligned(
+                        AFXDP_UMEM_MEMZONE_NAME, AFXDP_UMEM_HUGEPAGE_ALIGNED,
+                        ctx->umem_numa_node, RTE_MEMZONE_2MB,
+                        AFXDP_HUGEPAGE_SIZE);
+                if (!mz) {
+                        AFXDP_LOG_ERR("UMEM memzone (%llu KB on NUMA %d) failed: %s",
+                                      AFXDP_UMEM_HUGEPAGE_ALIGNED / 1024,
+                                      ctx->umem_numa_node,
+                                      rte_strerror(rte_errno));
+                        return -ENOMEM;
+                }
+                ctx->umem_memzone = mz;
+                ctx->packet_buffer = mz->addr;
+                ctx->packet_buffer_size_aligned = mz->len;
+                ctx->use_hugepages = true;
+                memset(ctx->packet_buffer, 0, ctx->packet_buffer_size);
+                AFXDP_LOG_INFO("UMEM is DPDK memzone '%s' at %p (%zu KB, NUMA %d, "
+                               "%lu KB pages)", AFXDP_UMEM_MEMZONE_NAME, mz->addr,
+                               mz->len / 1024, mz->socket_id,
+                               (unsigned long)mz->hugepage_sz / 1024);
+        } else if (ctx->packet_buffer) {
                 /*
                  * Buffer was claimed before rte_eal_init() to partition the
                  * hugepage pool.  Reuse it and apply NUMA binding now that
@@ -3815,6 +3976,12 @@ afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
                 if (!ctx->xsk_socket_dpdk) {
                         AFXDP_LOG_ERR("AF_XDP socket creation failed (Port 1)");
                         return -ENODEV;
+                }
+                if (ctx->xsk_socket) {
+                        /* Frames cross sockets in zero-copy mode; each side
+                         * routes foreign frames to their home slice. */
+                        ctx->xsk_socket->peer = ctx->xsk_socket_dpdk;
+                        ctx->xsk_socket_dpdk->peer = ctx->xsk_socket;
                 }
                 AFXDP_LOG_INFO("--- Port 1 Initialization Complete ---");
         }
@@ -4155,10 +4322,12 @@ afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup) {
 
                 /* Delete Socket 1 */
                 if (ctx->xsk_socket_dpdk) {
-                        if (ctx->xsk_socket_dpdk->umem_frame_ring)
-                                rte_ring_free((struct rte_ring *)
-                                              ctx->xsk_socket_dpdk->umem_frame_ring);
                         xsk_socket__delete(ctx->xsk_socket_dpdk->xsk);
+                        if (ctx->dpdk_mempool == ctx->xsk_socket_dpdk->frame_pool)
+                                ctx->dpdk_mempool = NULL;
+                        afxdp_free_frame_allocator(ctx->xsk_socket_dpdk);
+                        if (ctx->xsk_socket)
+                                ctx->xsk_socket->peer = NULL;
 #ifdef AFXDP_VALIDATION
                         free(ctx->xsk_socket_dpdk->frame_validation);
 #endif
@@ -4197,9 +4366,8 @@ afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup) {
         }
 
         if (ctx->xsk_socket) {
-                if (ctx->xsk_socket->umem_frame_ring)
-                        rte_ring_free((struct rte_ring *)ctx->xsk_socket->umem_frame_ring);
                 xsk_socket__delete(ctx->xsk_socket->xsk);
+                afxdp_free_frame_allocator(ctx->xsk_socket);
 #ifdef AFXDP_VALIDATION
                 free(ctx->xsk_socket->frame_validation);
 #endif
@@ -4228,6 +4396,12 @@ afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup) {
         /* Release packet buffer only on final process exit.
          * In mode-switch scenarios the hugepage mapping is kept alive
          * so it can be re-used when AF_XDP mode restarts. */
+        if (final_cleanup && ctx->umem_memzone) {
+                /* The kernel unpinned the UMEM in xsk_umem__delete() above. */
+                rte_memzone_free((const struct rte_memzone *)ctx->umem_memzone);
+                ctx->umem_memzone = NULL;
+                ctx->packet_buffer = NULL;
+        }
         if (final_cleanup && ctx->packet_buffer) {
                 if (ctx->use_hugepages)
                         munmap(ctx->packet_buffer,

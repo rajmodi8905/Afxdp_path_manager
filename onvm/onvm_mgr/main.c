@@ -128,7 +128,7 @@ afxdp_prepare_eal_args(struct afxdp_manager_ctx *ctx, int argc, char **argv,
                                 sizeof(split->socket_mem) - used,
                                 "%s%u", node ? "," : "",
                                 node == ctx->umem_numa_node
-                                    ? AFXDP_DPDK_SOCKET_MEM_MB : 0);
+                                    ? ctx->eal_socket_mem_mb : 0);
                 }
                 split->eal_argv[split->eal_argc++] = split->socket_mem;
         }

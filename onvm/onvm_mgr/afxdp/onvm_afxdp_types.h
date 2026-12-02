@@ -135,6 +135,13 @@ struct afxdp_stats_record {
         uint64_t copy_tx_packets;
         uint64_t copy_tx_bytes;
         uint64_t copy_tx_failures;
+        /* Zero copy: packets that crossed between the AF_XDP and ONVM
+         * representations as their own UMEM frame (no payload copy), and
+         * mbufs refused at a boundary because they cannot be represented
+         * as one UMEM frame (multi-segment, cloned, foreign pool, ...). */
+        uint64_t zc_rx_packets;
+        uint64_t zc_tx_packets;
+        uint64_t unsupported_mbuf;
 };
 
 /* Datapath counters have multiple writers/readers. Relaxed atomics preserve
@@ -184,6 +191,9 @@ afxdp_stats_snapshot(const struct afxdp_stats_record *source,
         AFXDP_SNAPSHOT_FIELD(copy_tx_packets);
         AFXDP_SNAPSHOT_FIELD(copy_tx_bytes);
         AFXDP_SNAPSHOT_FIELD(copy_tx_failures);
+        AFXDP_SNAPSHOT_FIELD(zc_rx_packets);
+        AFXDP_SNAPSHOT_FIELD(zc_tx_packets);
+        AFXDP_SNAPSHOT_FIELD(unsupported_mbuf);
 #undef AFXDP_SNAPSHOT_FIELD
 }
 
@@ -233,6 +243,18 @@ struct afxdp_socket_info {
         uint64_t umem_frame_addr[AFXDP_NUM_FRAMES]; /* init-time bootstrap only */
         uint32_t umem_frame_free;                    /* init-time bootstrap only */
         void *umem_frame_ring;                       /* struct rte_ring * (MPSC) */
+
+        /* Zero-copy frame allocator (combined mode). When set, it replaces
+         * umem_frame_ring: a pinned-external-buffer mbuf pool whose buffers
+         * are exactly this slice's UMEM frames, one permanent mbuf per frame.
+         * frame_mbuf[i] is the mbuf of frame slice_start + i. NFs that free an
+         * mbuf return the frame to this allocator through the pool. */
+        void *frame_pool;                            /* struct rte_mempool * */
+        void **frame_mbuf;                           /* struct rte_mbuf *[] */
+        /* The other slice's socket. Frames cross sockets in zero-copy mode
+         * (A2O frames leave on Port 1, O2A frames on Port 0); ownership,
+         * validation and frees are routed to the frame's home socket. */
+        struct afxdp_socket_info *peer;
 
         /* Immutable ownership bounds for this socket's static UMEM slice. */
         uint32_t slice_start;
@@ -294,6 +316,10 @@ enum afxdp_frame_state {
         AFXDP_FRAME_MBUF_COPY_SOURCE,
         AFXDP_FRAME_TX,
         AFXDP_FRAME_COMPLETION,
+        /* Zero copy: the frame travels as its own pinned mbuf (ONVM side).
+         * An NF may free it with rte_pktmbuf_free, which puts it straight
+         * back into the home pool, so the allocator also accepts this state. */
+        AFXDP_FRAME_DPDK_OWNED,
 };
 
 enum crosschain_mode {
@@ -506,6 +532,12 @@ struct afxdp_manager_ctx {
         volatile sig_atomic_t global_exit;
         bool use_hugepages;                   /* true → munmap; false → free()    */
         bool hugepage_preallocated;           /* pre-alloc'd before rte_eal_init()*/
+        /* Combined mode: UMEM lives in a DPDK memzone (reserved after EAL
+         * init) so ONVM secondaries map it at the same address, and every
+         * frame has a pinned mbuf. Native-only mode keeps the pre-EAL mmap. */
+        bool umem_in_memzone;
+        const void *umem_memzone;             /* const struct rte_memzone *  */
+        uint32_t eal_socket_mem_mb;           /* EAL --socket-mem for UMEM node */
         int umem_numa_node;                   /* node selected by early scan      */
         int core_base;                        /* first CPU in validated NUMA plan */
         int port0_rx_core;

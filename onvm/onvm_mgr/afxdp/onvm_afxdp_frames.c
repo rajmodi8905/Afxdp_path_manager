@@ -1,6 +1,8 @@
 #include "onvm_afxdp.h"
 
 #include <linux/bpf.h>
+#include <rte_mbuf.h>
+#include <rte_mempool.h>
 #include <rte_ring.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -47,6 +49,60 @@ afxdp_addr_belongs_to_socket(const struct afxdp_socket_info *xsk,
                afxdp_frame_belongs_to_slice(xsk, frame_base);
 }
 
+/* Socket whose slice (and allocator) owns this frame: xsk or its peer. */
+struct afxdp_socket_info *
+afxdp_frame_home_socket(struct afxdp_socket_info *xsk, uint64_t data_addr) {
+        uint64_t frame_base;
+
+        if (!xsk || !afxdp_umem_addr_to_frame(data_addr, &frame_base))
+                return NULL;
+        if (afxdp_frame_belongs_to_slice(xsk, frame_base))
+                return xsk;
+        if (xsk->peer && afxdp_frame_belongs_to_slice(xsk->peer, frame_base))
+                return xsk->peer;
+        return NULL;
+}
+
+/* The permanent pinned mbuf of a frame (zero-copy mode), or NULL. */
+void *
+afxdp_frame_mbuf(struct afxdp_socket_info *xsk, uint64_t data_addr) {
+        struct afxdp_socket_info *home = afxdp_frame_home_socket(xsk, data_addr);
+        uint64_t frame_base;
+
+        if (!home || !home->frame_mbuf ||
+            !afxdp_umem_addr_to_frame(data_addr, &frame_base))
+                return NULL;
+        return home->frame_mbuf[(frame_base - home->slice_byte_start) /
+                                AFXDP_FRAME_SIZE];
+}
+
+uint32_t
+afxdp_frames_available(const struct afxdp_socket_info *xsk) {
+        if (!xsk)
+                return 0;
+        if (xsk->frame_pool)
+                return rte_mempool_avail_count(
+                        (const struct rte_mempool *)xsk->frame_pool);
+        return xsk->umem_frame_ring
+                ? rte_ring_count((const struct rte_ring *)xsk->umem_frame_ring)
+                : 0;
+}
+
+/* Partial-burst get from a mempool (rte_mempool_get_bulk is all-or-nothing). */
+static uint32_t
+frame_pool_get(struct rte_mempool *pool, void **objs, uint32_t count) {
+        uint32_t n;
+
+        if (rte_mempool_get_bulk(pool, objs, count) == 0)
+                return count;
+        n = rte_mempool_avail_count(pool);
+        if (n > count)
+                n = count;
+        while (n > 0 && rte_mempool_get_bulk(pool, objs, n) != 0)
+                n /= 2;
+        return n;
+}
+
 uint64_t
 afxdp_alloc_umem_frame(struct afxdp_socket_info *xsk) {
         uint64_t frame = AFXDP_INVALID_UMEM_FRAME;
@@ -68,15 +124,24 @@ afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
         if (count > AFXDP_RX_BATCH_SIZE)
                 count = AFXDP_RX_BATCH_SIZE;
 
-        dequeued = rte_ring_dequeue_burst(
-                (struct rte_ring *)xsk->umem_frame_ring,
-                addr_ptrs, count, NULL);
+        if (xsk->frame_pool)
+                dequeued = frame_pool_get(
+                        (struct rte_mempool *)xsk->frame_pool, addr_ptrs,
+                        count);
+        else
+                dequeued = rte_ring_dequeue_burst(
+                        (struct rte_ring *)xsk->umem_frame_ring,
+                        addr_ptrs, count, NULL);
         if (dequeued < count)
                 AFXDP_COUNTER_ADD(&xsk->stats, allocator_exhausted,
                                   count - dequeued);
 
         for (uint32_t i = 0; i < dequeued; i++) {
-                uint64_t frame = (uint64_t)(uintptr_t)addr_ptrs[i];
+                uint64_t frame = xsk->frame_pool
+                        ? (uint64_t)((uintptr_t)((struct rte_mbuf *)
+                                                 addr_ptrs[i])->buf_addr -
+                                     (uintptr_t)xsk->umem->buffer)
+                        : (uint64_t)(uintptr_t)addr_ptrs[i];
 
                 if (!afxdp_frame_belongs_to_slice(xsk, frame)) {
                         AFXDP_COUNTER_INC(&xsk->stats, invalid_frame_returns);
@@ -97,7 +162,9 @@ afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
                                                   &xsk->frame_validation[index].state,
                                                   AFXDP_FRAME_ALLOCATED,
                                                   __ATOMIC_ACQ_REL);
-                if (old != AFXDP_FRAME_FREE) {
+                /* DPDK_OWNED: an NF freed the frame's mbuf straight into
+                 * the pool, bypassing the manager's free path. */
+                if (old != AFXDP_FRAME_FREE && old != AFXDP_FRAME_DPDK_OWNED) {
                         AFXDP_COUNTER_INC(&xsk->stats,
                                           illegal_frame_transitions);
                         uint64_t errors = AFXDP_COUNTER_LOAD(
@@ -126,6 +193,10 @@ afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
         uint32_t index;
         uint8_t wanted = (uint8_t)expected;
 
+        if (afxdp_umem_addr_to_frame(frame, &frame_base) &&
+            !afxdp_frame_belongs_to_slice(xsk, frame_base) && xsk->peer &&
+            afxdp_frame_belongs_to_slice(xsk->peer, frame_base))
+                xsk = xsk->peer; /* zero copy: validate in the home slice */
         if (!afxdp_umem_addr_to_frame(frame, &frame_base) ||
             !afxdp_frame_belongs_to_slice(xsk, frame_base)) {
                 AFXDP_COUNTER_INC(&xsk->stats, illegal_frame_transitions);
@@ -174,10 +245,13 @@ uint32_t
 afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
                        const uint64_t *frames, uint32_t count) {
         void *frame_ptrs[AFXDP_RX_BATCH_SIZE];
+        uint64_t peer_frames[AFXDP_RX_BATCH_SIZE];
 #ifdef AFXDP_VALIDATION
         uint64_t frame_bases[AFXDP_RX_BATCH_SIZE];
 #endif
         uint32_t valid = 0;
+        uint32_t peer_count = 0;
+        uint32_t peer_returned = 0;
         uint32_t enqueued;
 
         if (count == 0)
@@ -200,6 +274,14 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
                                               xsk->role_name,
                                               (unsigned long)frame,
                                               (unsigned long)errors);
+                        continue;
+                }
+                if (!afxdp_frame_belongs_to_slice(xsk, frame_base) &&
+                    xsk->peer &&
+                    afxdp_frame_belongs_to_slice(xsk->peer, frame_base)) {
+                        /* Zero copy: a frame of the other slice (sent or
+                         * dropped on this side) goes home to its own pool. */
+                        peer_frames[peer_count++] = frame_base;
                         continue;
                 }
                 if (!afxdp_frame_belongs_to_slice(xsk, frame_base)) {
@@ -260,15 +342,35 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
 #ifdef AFXDP_VALIDATION
                 frame_bases[valid] = frame_base;
 #endif
-                frame_ptrs[valid++] = (void *)(uintptr_t)frame_base;
+                if (xsk->frame_pool) {
+                        struct rte_mbuf *m = xsk->frame_mbuf[index];
+                        /* Back to the pool in raw-free state. */
+                        m->next = NULL;
+                        m->nb_segs = 1;
+                        rte_mbuf_refcnt_set(m, 1);
+                        frame_ptrs[valid++] = m;
+                } else {
+                        frame_ptrs[valid++] = (void *)(uintptr_t)frame_base;
+                }
         }
 
+        if (peer_count > 0)
+                peer_returned = afxdp_free_umem_frames(xsk->peer, peer_frames,
+                                                       peer_count);
         if (valid == 0)
-                return 0;
+                return peer_returned;
 
-        enqueued = rte_ring_enqueue_burst(
-                (struct rte_ring *)xsk->umem_frame_ring,
-                frame_ptrs, valid, NULL);
+        if (xsk->frame_pool) {
+                /* Exactly one mbuf per frame and a pool of exactly the slice
+                 * size: a put cannot fail. */
+                rte_mempool_put_bulk((struct rte_mempool *)xsk->frame_pool,
+                                     frame_ptrs, valid);
+                enqueued = valid;
+        } else {
+                enqueued = rte_ring_enqueue_burst(
+                        (struct rte_ring *)xsk->umem_frame_ring,
+                        frame_ptrs, valid, NULL);
+        }
         if (enqueued != valid) {
 #ifdef AFXDP_VALIDATION
                 for (uint32_t i = enqueued; i < valid; i++) {
@@ -291,5 +393,5 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
                                       xsk->role_name, enqueued, valid,
                                       (unsigned long)errors);
         }
-        return enqueued;
+        return enqueued + peer_returned;
 }

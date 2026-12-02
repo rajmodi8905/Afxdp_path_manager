@@ -370,8 +370,7 @@ crosschain_o2a_export_capacity(const struct afxdp_manager_ctx *ctx) {
 
         if (!ipc || !ipc->o2a_rule.enabled || !ctx->xsk_socket)
                 return 0;
-        free_frames = rte_ring_count(
-                (struct rte_ring *)ctx->xsk_socket->umem_frame_ring);
+        free_frames = afxdp_frames_available(ctx->xsk_socket);
         if (free_frames <= AFXDP_IPC_SLICE_A_FREE_RESERVE)
                 return 0;
         capacity = free_frames - AFXDP_IPC_SLICE_A_FREE_RESERVE;
@@ -656,8 +655,7 @@ crosschain_export_o2a(struct afxdp_manager_ctx *ctx,
                         record_handoff_failure(ipc, false, true);
                         goto consume;
                 }
-                if (rte_ring_count((struct rte_ring *)
-                                   ctx->xsk_socket->umem_frame_ring) <=
+                if (afxdp_frames_available(ctx->xsk_socket) <=
                     AFXDP_IPC_SLICE_A_FREE_RESERVE) {
                         CROSSCHAIN_STAT_INC(ipc,
                                             o2a_frame_reserve_blocked);

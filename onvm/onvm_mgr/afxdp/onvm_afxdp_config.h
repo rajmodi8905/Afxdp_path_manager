@@ -302,6 +302,15 @@ _Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
 /* Maximum memory (MB per NUMA socket) that the DPDK EAL is permitted to claim from the hugepage pool.*/
 #define AFXDP_DPDK_SOCKET_MEM_MB     128
 
+/* Zero-copy combined mode: the UMEM memzone and the two pinned frame pools.
+ * Pool B is also the ONVM packet pool (PKTMBUF_POOL_NAME in onvm_common.h is
+ * "MProc_pktmbuf_pool"); stock NFs that allocate get a Slice-B UMEM frame. */
+#define AFXDP_UMEM_MEMZONE_NAME      "afxdp_umem"
+#define AFXDP_ZC_POOL_A_NAME         "afxdp_frames_A"
+#define AFXDP_ZC_POOL_B_NAME         "afxdp_frames_B"
+/* EAL memory for the 2 x 32768 mbuf headers (~13 MB) plus headroom. */
+#define AFXDP_ZC_POOL_SOCKET_MEM_MB  32
+
 /* Returned by afxdp_get_nic_numa_node() when the NIC's NUMA node cannot be determined (single-socket machine or sysfs unavailable). */
 #define AFXDP_NUMA_NODE_UNKNOWN      (-1)
 

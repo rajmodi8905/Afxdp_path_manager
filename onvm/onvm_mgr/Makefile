@@ -71,6 +71,9 @@ SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_c
 
 CFLAGS += -O2 -Wall -Wextra -Werror -DUSE_COMBINED -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
 CFLAGS += -I$(ONVM_MGR_DIR)/../onvm_nflib -I$(ONVM_MGR_DIR)/../lib
+# Zero copy uses rte_pktmbuf_pool_create_extbuf (experimental in DPDK 20.05,
+# fixed by the pinned submodule). Manager build only; NFs stay unchanged.
+CFLAGS += -DALLOW_EXPERIMENTAL_API
 LDFLAGS += -lxdp -lbpf -lelf -lz -lpthread
 
 all: bpf
