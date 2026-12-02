@@ -303,11 +303,10 @@ _Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
 #define AFXDP_DPDK_SOCKET_MEM_MB     128
 
 /* Zero-copy combined mode: the UMEM memzone and the two pinned frame pools.
- * Pool B is also the ONVM packet pool (PKTMBUF_POOL_NAME in onvm_common.h is
- * "MProc_pktmbuf_pool"); stock NFs that allocate get a Slice-B UMEM frame. */
+ * Pool B is named PKTMBUF_POOL_NAME (onvm_common.h): it is also the ONVM
+ * packet pool, so stock NFs that allocate get a Slice-B UMEM frame. */
 #define AFXDP_UMEM_MEMZONE_NAME      "afxdp_umem"
 #define AFXDP_ZC_POOL_A_NAME         "afxdp_frames_A"
-#define AFXDP_ZC_POOL_B_NAME         "afxdp_frames_B"
 /* EAL memory for the 2 x 32768 mbuf headers (~13 MB) plus headroom. */
 #define AFXDP_ZC_POOL_SOCKET_MEM_MB  32
 

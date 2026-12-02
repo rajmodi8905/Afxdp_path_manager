@@ -255,7 +255,8 @@ ps --ppid "$manager_pid" -o pid,ppid,psr,stat,comm,args >"$run_dir/onvm-children
 
 latest_json() {
     local marker=$1
-    grep -F "$marker" "$run_dir/manager.stdout" | tail -n 1
+    # Only complete lines: the manager's buffered stdout can be mid-write.
+    grep -F "$marker" "$run_dir/manager.stdout" | grep '}$' | tail -n 1
 }
 json_key() {
     local line=$1 key=$2

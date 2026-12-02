@@ -1337,7 +1337,8 @@ afxdp_create_frame_pool(struct afxdp_manager_ctx *ctx,
         struct rte_pktmbuf_extmem ext;
         struct afxdp_frame_pool_iter it;
         struct rte_mempool *pool;
-        const char *name = port1 ? AFXDP_ZC_POOL_B_NAME : AFXDP_ZC_POOL_A_NAME;
+        /* Pool B is also the ONVM packet pool that stock NFs look up. */
+        const char *name = port1 ? PKTMBUF_POOL_NAME : AFXDP_ZC_POOL_A_NAME;
 
         xsk->frame_mbuf = calloc(xsk->slice_frame_count, sizeof(void *));
         it.seen = calloc(xsk->slice_frame_count, sizeof(uint32_t));
@@ -2460,6 +2461,8 @@ afxdp_socket_health_print(const struct afxdp_socket_info *xsk,
                "\"copy_rx_packets\":%lu,\"copy_rx_bytes\":%lu,"
                "\"copy_rx_failures\":%lu,\"copy_tx_packets\":%lu,"
                "\"copy_tx_bytes\":%lu,\"copy_tx_failures\":%lu,"
+               "\"zc_rx_packets\":%lu,\"zc_tx_packets\":%lu,"
+               "\"unsupported_mbuf\":%lu,"
                "\"kernel_stats_supported\":%s,\"kernel_rx_dropped\":%llu,"
                "\"kernel_rx_invalid_descs\":%llu,"
                "\"kernel_tx_invalid_descs\":%llu,"
@@ -2480,6 +2483,8 @@ afxdp_socket_health_print(const struct afxdp_socket_info *xsk,
                stats.copy_rx_packets, stats.copy_rx_bytes,
                stats.copy_rx_failures, stats.copy_tx_packets,
                stats.copy_tx_bytes, stats.copy_tx_failures,
+               stats.zc_rx_packets, stats.zc_tx_packets,
+               stats.unsupported_mbuf,
                stats_ok ? "true" : "false",
                (unsigned long long)kernel.rx_dropped,
                (unsigned long long)kernel.rx_invalid_descs,

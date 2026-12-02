@@ -81,29 +81,19 @@
 int
 combined_dpdk_init(struct afxdp_manager_ctx *ctx) {
         /*
-         * Create a standard rte_mempool for rte_mbuf wrappers.
-         * These mbufs hold copies of packets received from AF_XDP Socket 1,
-         * allowing openNetVM NFs (which expect rte_mbuf pointers) to process them.
+         * Zero copy: there is no separate mbuf pool any more. The ONVM packet
+         * pool (PKTMBUF_POOL_NAME, looked up by stock NFs) is the Slice-B
+         * pinned frame pool: every mbuf is one UMEM frame. Port-1 RX hands
+         * frames to NFs as their own mbufs and Port-1 TX transmits them.
          */
-        ctx->dpdk_mempool = rte_pktmbuf_pool_create(
-                PKTMBUF_POOL_NAME,
-                COMBINED_DPDK_MBUF_POOL_SIZE,
-                256,                             /* cache size */
-                0,                               /* priv size */
-                RTE_MBUF_DEFAULT_BUF_SIZE,       /* data room size */
-                rte_socket_id());
-
-        if (!ctx->dpdk_mempool) {
-                AFXDP_LOG_ERR("Failed to create DPDK mbuf pool: %s",
-                              rte_strerror(rte_errno));
-                return -rte_errno;
+        if (!ctx->xsk_socket_dpdk || !ctx->xsk_socket_dpdk->frame_pool) {
+                AFXDP_LOG_ERR("zero-copy Port 1 requires the Slice-B frame pool");
+                return -EINVAL;
         }
-
-        AFXDP_LOG_INFO("Combined DPDK wrapper initialized:");
-        AFXDP_LOG_INFO("  mbuf pool: %u mbufs x %u bytes",
-                       COMBINED_DPDK_MBUF_POOL_SIZE,
-                       (unsigned)RTE_MBUF_DEFAULT_BUF_SIZE);
-
+        ctx->dpdk_mempool = ctx->xsk_socket_dpdk->frame_pool;
+        AFXDP_LOG_INFO("Combined DPDK wrapper initialized (zero copy):");
+        AFXDP_LOG_INFO("  ONVM packet pool '%s' = Slice-B UMEM frames (%u mbufs)",
+                       ctx->dpdk_mempool->name, ctx->dpdk_mempool->size);
         return 0;
 }
 
@@ -111,59 +101,88 @@ combined_dpdk_init(struct afxdp_manager_ctx *ctx) {
  *  Packet I/O
  *****************************************************************************/
 
+/*
+ * Replace RX descriptors already consumed (fill_refill_debt), never more:
+ * frames handed to the kernel then stay within the RX ring size. Called on
+ * every RX-loop pass: with zero copy, frames held by NFs can leave Pool B
+ * briefly empty, and a refill that only ran after a successful RX would
+ * never run again once the Fill ring drained.
+ */
+static void
+combined_dpdk_refill(struct afxdp_socket_info *xsk) {
+        struct xsk_ring_prod *fq = AFXDP_XSK_FQ(xsk);
+        uint64_t frames[AFXDP_RX_BATCH_SIZE];
+        uint32_t idx_fq = 0;
+        uint32_t want = xsk->fill_refill_debt;
+        uint32_t allocated;
+
+        if (want == 0)
+                return;
+        if (want > AFXDP_RX_BATCH_SIZE)
+                want = AFXDP_RX_BATCH_SIZE;
+        if (xsk_prod_nb_free(fq, want) < want)
+                want = xsk_prod_nb_free(fq, want);
+        if (want == 0)
+                return;
+        allocated = afxdp_alloc_umem_frames(xsk, frames, want);
+        if (allocated == 0)
+                return;
+        if (xsk_ring_prod__reserve(fq, allocated, &idx_fq) != allocated) {
+                (void)afxdp_free_umem_frames(xsk, frames, allocated);
+                AFXDP_COUNTER_INC(&xsk->stats, fill_exhausted);
+                return;
+        }
+        for (uint32_t i = 0; i < allocated; i++) {
+                (void)afxdp_frame_transition(xsk, frames[i],
+                                             AFXDP_FRAME_ALLOCATED,
+                                             AFXDP_FRAME_FILL);
+                *xsk_ring_prod__fill_addr(fq, idx_fq + i) = frames[i];
+        }
+        xsk_ring_prod__submit(fq, allocated);
+        xsk->fill_refill_debt -= allocated;
+        AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted, allocated);
+}
+
 uint16_t
 combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
                  struct rte_mbuf **bufs, uint16_t max_pkts) {
         struct afxdp_socket_info *xsk = ctx->xsk_socket_dpdk;
         uint32_t idx_rx = 0;
-        uint32_t idx_fq = 0;
         uint16_t rcvd_out = 0;
+        uint64_t rx_bytes = 0;
+        unsigned int rcvd;
 
         if (max_pkts > COMBINED_DPDK_BATCH_SIZE)
                 max_pkts = COMBINED_DPDK_BATCH_SIZE;
 
-        /* Peek only the number the caller and local arrays can hold. */
-        unsigned int rcvd = xsk_ring_cons__peek(&xsk->rx, max_pkts, &idx_rx);
+        combined_dpdk_refill(xsk);
+        rcvd = xsk_ring_cons__peek(&xsk->rx, max_pkts, &idx_rx);
         if (rcvd == 0)
                 return 0;
 
-        /* Process each received packet. Ownership of every RX frame ends
-         * here, after either one successful copy or a counted drop. */
+        /* Zero copy: each RX frame goes to ONVM as its own pinned mbuf.
+         * Only mbuf metadata is written; the payload stays in place. */
         for (unsigned int i = 0; i < rcvd; i++) {
                 const struct xdp_desc *desc =
                         xsk_ring_cons__rx_desc(&xsk->rx, idx_rx + i);
                 uint64_t addr = desc->addr;
                 uint32_t len  = desc->len;
+                uint64_t frame_base;
+                struct rte_mbuf *m = afxdp_frame_mbuf(xsk, addr);
 
                 (void)afxdp_frame_transition(xsk, addr, AFXDP_FRAME_FILL,
-                                             AFXDP_FRAME_MBUF_COPY_SOURCE);
-
-                if (len == 0 || len > COMBINED_MAX_PACKET_SIZE ||
-                    len > AFXDP_FRAME_SIZE) {
+                                             AFXDP_FRAME_DPDK_OWNED);
+                if (unlikely(!m || len == 0 ||
+                             !afxdp_umem_addr_to_frame(addr, &frame_base) ||
+                             addr - frame_base + len > m->buf_len)) {
                         afxdp_free_umem_frame(xsk, addr);
                         AFXDP_COUNTER_INC(&xsk->stats, rx_dropped);
-                        AFXDP_COUNTER_INC(&xsk->stats, copy_rx_failures);
                         continue;
                 }
-
-                struct rte_mbuf *m = rte_pktmbuf_alloc(ctx->dpdk_mempool);
-                if (unlikely(!m)) {
-                        afxdp_free_umem_frame(xsk, addr);
-                        AFXDP_COUNTER_INC(&xsk->stats, rx_dropped);
-                        AFXDP_COUNTER_INC(&xsk->stats, copy_rx_failures);
-                        AFXDP_COUNTER_INC(&xsk->stats, mbuf_exhausted);
-                        continue;
-                }
-
-                void *pkt_data = xsk_umem__get_data(xsk->umem->buffer, addr);
-                if (combined_copy_frame_to_mbuf(m, pkt_data, len) != 0) {
-                        rte_pktmbuf_free(m);
-                        afxdp_free_umem_frame(xsk, addr);
-                        AFXDP_COUNTER_INC(&xsk->stats, rx_dropped);
-                        AFXDP_COUNTER_INC(&xsk->stats, copy_rx_failures);
-                        continue;
-                }
-
+                rte_pktmbuf_reset(m);
+                m->data_off = (uint16_t)(addr - frame_base);
+                m->data_len = (uint16_t)len;
+                m->pkt_len = len;
                 m->port = 1;
                 {
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(m);
@@ -171,71 +190,16 @@ combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
                         meta->action = ONVM_NF_ACTION_NEXT;
                         meta->chain_index = 0;
                 }
-
                 bufs[rcvd_out++] = m;
-
-                /* Return UMEM frame to Slice B free pool immediately */
-                afxdp_free_umem_frame(xsk, addr);
-
-                /* Update stats */
-                AFXDP_COUNTER_INC(&xsk->stats, rx_packets);
-                AFXDP_COUNTER_ADD(&xsk->stats, rx_bytes, len);
-                AFXDP_COUNTER_INC(&xsk->stats, copy_rx_packets);
-                AFXDP_COUNTER_ADD(&xsk->stats, copy_rx_bytes, len);
+                rx_bytes += len;
         }
 
-        /* Release RX ring descriptors */
         xsk_ring_cons__release(&xsk->rx, rcvd);
-
-        /*
-         * Refill the Fill Ring with free Slice B frames so the kernel
-         * has buffers available for new incoming packets.
-         *
-         * Replace at most the frames just received (stock = rcvd): frames
-         * outstanding in the kernel then stay at or below the bootstrap
-         * count, which must fit in the RX ring (onvm_afxdp_config.h).
-         */
-        {
-                struct xsk_ring_prod *fq = AFXDP_XSK_FQ(xsk);
-                uint64_t frames[COMBINED_DPDK_BATCH_SIZE];
-                unsigned int stock = rcvd;
-                unsigned int allocated = 0;
-                if (stock > COMBINED_DPDK_BATCH_SIZE)
-                        stock = COMBINED_DPDK_BATCH_SIZE;
-                {
-                        unsigned int available = xsk_prod_nb_free(fq, stock);
-                        if (available < stock)
-                                stock = available;
-                }
-                for (unsigned int j = 0; j < stock; j++) {
-                        uint64_t frame = afxdp_alloc_umem_frame(xsk);
-                        if (frame == AFXDP_INVALID_UMEM_FRAME)
-                                break;
-                        frames[allocated++] = frame;
-                }
-                if (allocated > 0) {
-                        int reserved = xsk_ring_prod__reserve(fq, allocated,
-                                                              &idx_fq);
-                        if (reserved == (int)allocated) {
-                                for (unsigned int j = 0; j < allocated; j++) {
-                                        (void)afxdp_frame_transition(
-                                                xsk, frames[j],
-                                                AFXDP_FRAME_ALLOCATED,
-                                                AFXDP_FRAME_FILL);
-                                        *xsk_ring_prod__fill_addr(fq,
-                                                                  idx_fq + j) = frames[j];
-                                }
-                                xsk_ring_prod__submit(fq, allocated);
-                                AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted,
-                                                  allocated);
-                        } else {
-                                for (unsigned int j = 0; j < allocated; j++)
-                                        afxdp_free_umem_frame(xsk, frames[j]);
-                                AFXDP_COUNTER_INC(&xsk->stats, fill_exhausted);
-                        }
-                }
-        }
-
+        AFXDP_COUNTER_ADD(&xsk->stats, rx_packets, rcvd_out);
+        AFXDP_COUNTER_ADD(&xsk->stats, rx_bytes, rx_bytes);
+        AFXDP_COUNTER_ADD(&xsk->stats, zc_rx_packets, rcvd_out);
+        xsk->fill_refill_debt += rcvd;
+        combined_dpdk_refill(xsk);
         return rcvd_out;
 }
 
@@ -247,85 +211,72 @@ combined_dpdk_tx(struct afxdp_manager_ctx *ctx,
         uint32_t lengths[COMBINED_DPDK_BATCH_SIZE];
         uint32_t idx_tx = 0;
         uint16_t prepared = 0;
+        unsigned int reserved;
+        uint64_t tx_bytes = 0;
 
         if (nb_pkts == 0)
                 return 0;
 
-        /* This function consumes every input mbuf exactly once, including
-         * validation, allocation and ring-reservation failures. */
+        /* Zero copy: transmit each mbuf's own UMEM frame (Slice B from Port-1
+         * RX, Slice A from A2O). Consumes every input mbuf exactly once. An
+         * mbuf that is not a UMEM frame's own mbuf is refused, never copied. */
         for (unsigned int i = 0; i < nb_pkts; i++) {
                 struct rte_mbuf *m = bufs[i];
-                int payload_len;
-                uint32_t pkt_len;
+                uint64_t addr;
 
-                if (i >= COMBINED_DPDK_BATCH_SIZE) {
+                if (i >= COMBINED_DPDK_BATCH_SIZE ||
+                    afxdp_zc_mbuf_to_frame(xsk, m, &addr) != 0) {
+                        if (i < COMBINED_DPDK_BATCH_SIZE)
+                                AFXDP_COUNTER_INC(&xsk->stats,
+                                                  unsupported_mbuf);
                         rte_pktmbuf_free(m);
                         AFXDP_COUNTER_INC(&xsk->stats, tx_dropped);
-                        AFXDP_COUNTER_INC(&xsk->stats, copy_tx_failures);
                         continue;
                 }
-                payload_len = combined_mbuf_payload_length(m);
-                if (payload_len < 0 || payload_len > AFXDP_FRAME_SIZE) {
-                        rte_pktmbuf_free(m);
-                        AFXDP_COUNTER_INC(&xsk->stats, tx_dropped);
-                        AFXDP_COUNTER_INC(&xsk->stats, copy_tx_failures);
-                        continue;
-                }
-                pkt_len = (uint32_t)payload_len;
-
-                uint64_t frame = afxdp_alloc_umem_frame(xsk);
-                if (frame == AFXDP_INVALID_UMEM_FRAME) {
-                        rte_pktmbuf_free(m);
-                        AFXDP_COUNTER_INC(&xsk->stats, tx_dropped);
-                        AFXDP_COUNTER_INC(&xsk->stats, copy_tx_failures);
-                        continue;
-                }
-
-                void *dst = xsk_umem__get_data(xsk->umem->buffer, frame);
-                if (combined_copy_mbuf_to_frame(m, dst, AFXDP_FRAME_SIZE) < 0) {
-                        afxdp_free_umem_frame(xsk, frame);
-                        rte_pktmbuf_free(m);
-                        AFXDP_COUNTER_INC(&xsk->stats, tx_dropped);
-                        AFXDP_COUNTER_INC(&xsk->stats, copy_tx_failures);
-                        continue;
-                }
-                (void)afxdp_reflect_eth_frame(dst, pkt_len);
-                frames[prepared] = frame;
-                lengths[prepared] = pkt_len;
+                /* final L2 reflection, in place */
+                (void)afxdp_reflect_eth_frame(
+                        xsk_umem__get_data(xsk->umem->buffer, addr),
+                        m->data_len);
+                frames[prepared] = addr;
+                lengths[prepared] = m->data_len;
                 prepared++;
-                AFXDP_COUNTER_INC(&xsk->stats, copy_tx_packets);
-                AFXDP_COUNTER_ADD(&xsk->stats, copy_tx_bytes, pkt_len);
-                rte_pktmbuf_free(m);
         }
-
         if (prepared == 0)
                 return 0;
 
-        unsigned int reserved = xsk_ring_prod__reserve(&xsk->tx, prepared,
-                                                        &idx_tx);
-        if (reserved != prepared) {
-                for (uint16_t i = 0; i < prepared; i++)
-                        afxdp_free_umem_frame(xsk, frames[i]);
-                AFXDP_COUNTER_ADD(&xsk->stats, tx_dropped, prepared);
-                AFXDP_COUNTER_ADD(&xsk->stats, copy_tx_failures, prepared);
-                return 0;
-        }
-
-        for (uint16_t i = 0; i < prepared; i++) {
+        reserved = xsk_prod_nb_free(&xsk->tx, prepared);
+        if (reserved > prepared)
+                reserved = prepared;
+        if (reserved > 0 &&
+            xsk_ring_prod__reserve(&xsk->tx, reserved, &idx_tx) != reserved)
+                reserved = 0;
+        for (uint16_t i = 0; i < reserved; i++) {
                 struct xdp_desc *tx_desc =
                         xsk_ring_prod__tx_desc(&xsk->tx, idx_tx + i);
                 (void)afxdp_frame_transition(xsk, frames[i],
-                                             AFXDP_FRAME_ALLOCATED,
+                                             AFXDP_FRAME_DPDK_OWNED,
                                              AFXDP_FRAME_TX);
                 tx_desc->addr = frames[i];
                 tx_desc->len = lengths[i];
-                AFXDP_COUNTER_INC(&xsk->stats, tx_packets);
-                AFXDP_COUNTER_ADD(&xsk->stats, tx_bytes, lengths[i]);
+                tx_bytes += lengths[i];
         }
-        xsk_ring_prod__submit(&xsk->tx, prepared);
-        __atomic_fetch_add(&xsk->outstanding_tx, prepared, __ATOMIC_RELAXED);
+        if (reserved > 0) {
+                xsk_ring_prod__submit(&xsk->tx, reserved);
+                __atomic_fetch_add(&xsk->outstanding_tx, reserved,
+                                   __ATOMIC_RELAXED);
+                AFXDP_COUNTER_ADD(&xsk->stats, tx_packets, reserved);
+                AFXDP_COUNTER_ADD(&xsk->stats, tx_bytes, tx_bytes);
+                AFXDP_COUNTER_ADD(&xsk->stats, zc_tx_packets, reserved);
+        }
+        if (reserved < prepared) {
+                /* TX ring full: the frames go home (Pool A or B). */
+                (void)afxdp_free_umem_frames(xsk, &frames[reserved],
+                                              prepared - reserved);
+                AFXDP_COUNTER_ADD(&xsk->stats, tx_dropped,
+                                  prepared - reserved);
+        }
         afxdp_complete_tx(xsk);
-        return prepared;
+        return reserved;
 }
 
 /*****************************************************************************
@@ -416,6 +367,10 @@ combined_dpdk_tx_thread(void *arg) {
                 if (count > 0) {
                         did_work = true;
                         (void)combined_dpdk_tx(ctx, egress, count);
+                } else {
+                        /* Zero copy: reclaim completed frames (they may
+                         * belong to Slice A) even while egress is idle. */
+                        afxdp_complete_tx(ctx->xsk_socket_dpdk);
                 }
                 if (!did_work && ctx->cfg.xsk_poll_mode)
                         usleep(50);

@@ -106,11 +106,18 @@ afxdp_zc_mbuf_to_frame(struct afxdp_socket_info *xsk, const void *mbuf,
             (buf - base) % AFXDP_FRAME_SIZE != 0)
                 return -EFAULT;
         frame = (uint64_t)(buf - base);
-        home = afxdp_frame_home_socket(xsk, frame);
-        if (!home || !home->frame_mbuf || m->pool != home->frame_pool ||
-            home->frame_mbuf[(frame - home->slice_byte_start) /
+        home = afxdp_frame_belongs_to_slice(xsk, frame) ? xsk :
+               (xsk->peer && afxdp_frame_belongs_to_slice(xsk->peer, frame)
+                ? xsk->peer : NULL);
+        /* Pool + pinned buffer inside that pool's slice identify the frame's
+         * permanent mbuf: a pinned buffer can never be re-attached. */
+        if (!home || m->pool != home->frame_pool)
+                return -EXDEV;
+#ifdef AFXDP_VALIDATION
+        if (home->frame_mbuf[(frame - home->slice_byte_start) /
                              AFXDP_FRAME_SIZE] != m)
                 return -EXDEV;
+#endif
         if (m->data_len == 0 || m->data_len != m->pkt_len ||
             m->buf_len > AFXDP_FRAME_SIZE ||
             (uint32_t)m->data_off + m->data_len > m->buf_len)
@@ -387,10 +394,18 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
 #endif
                 if (xsk->frame_pool) {
                         struct rte_mbuf *m = xsk->frame_mbuf[index];
-                        /* Back to the pool in raw-free state. */
+#ifdef AFXDP_VALIDATION
+                        /* Every path that hands a frame back here keeps its
+                         * mbuf in raw-free state (the zero-copy guard enforces
+                         * it); verify that in validation builds. */
+                        if (m->next != NULL || m->nb_segs != 1 ||
+                            rte_mbuf_refcnt_read(m) != 1)
+                                AFXDP_COUNTER_INC(&xsk->stats,
+                                                  illegal_frame_transitions);
                         m->next = NULL;
                         m->nb_segs = 1;
                         rte_mbuf_refcnt_set(m, 1);
+#endif
                         frame_ptrs[valid++] = m;
                 } else {
                         frame_ptrs[valid++] = (void *)(uintptr_t)frame_base;
