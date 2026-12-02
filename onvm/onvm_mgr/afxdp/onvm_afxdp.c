@@ -4278,6 +4278,75 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
  * and XDP program are torn down; the hugepage buffer stays mapped.
  * When final_cleanup is true (process exit), the buffer is also released.
  */
+/*
+ * Zero-copy conservation audit at shutdown, after workers are joined and the
+ * IPC, ONVM NF and native rings are drained. Every UMEM frame must then be
+ * either free in its pool, posted to the kernel and not yet returned on RX
+ * (bootstrap minus fill_refill_debt), or submitted for TX and not completed.
+ * Anything else was lost: frames an ONVM NF held privately when it died (they
+ * cannot be reclaimed safely at runtime, because frames inside the kernel's
+ * rings are not enumerable), or a bug. A clean run must report 0.
+ */
+static void
+afxdp_zero_copy_frame_audit(struct afxdp_manager_ctx *ctx) {
+        struct afxdp_socket_info *sock[2] = { ctx->xsk_socket,
+                                              ctx->xsk_socket_dpdk };
+        uint64_t total = 0, free_frames = 0, kernel_fill = 0, tx_inflight = 0;
+        uint64_t accounted;
+
+        for (int wait = 0; wait < 200; wait++) {
+                bool pending = false;
+                for (int i = 0; i < 2; i++) {
+                        if (!sock[i] || !sock[i]->frame_pool)
+                                continue;
+                        afxdp_complete_tx(sock[i]);
+                        if (__atomic_load_n(&sock[i]->outstanding_tx,
+                                            __ATOMIC_RELAXED))
+                                pending = true;
+                }
+                if (!pending)
+                        break;
+                usleep(1000);
+        }
+        for (int i = 0; i < 2; i++) {
+                if (!sock[i] || !sock[i]->frame_pool)
+                        continue;
+                total += sock[i]->slice_frame_count;
+                free_frames += afxdp_frames_available(sock[i]);
+                kernel_fill += AFXDP_FILL_RING_SIZE - sock[i]->fill_refill_debt;
+                tx_inflight += __atomic_load_n(&sock[i]->outstanding_tx,
+                                               __ATOMIC_RELAXED);
+        }
+        if (total == 0)
+                return;
+        accounted = free_frames + kernel_fill + tx_inflight;
+        printf("{\"frame_audit\":true,\"frames\":%lu,\"free\":%lu,"
+               "\"kernel_fill\":%lu,\"tx_inflight\":%lu,"
+               "\"unaccounted\":%lu,\"overcounted\":%lu}\n",
+               (unsigned long)total, (unsigned long)free_frames,
+               (unsigned long)kernel_fill, (unsigned long)tx_inflight,
+               (unsigned long)(total > accounted ? total - accounted : 0),
+               (unsigned long)(accounted > total ? accounted - total : 0));
+        if (accounted != total)
+                AFXDP_LOG_WARN("zero-copy frame audit: %lu of %lu frames %s "
+                               "(free %lu, kernel fill %lu, TX in flight %lu)",
+                               (unsigned long)(total > accounted
+                                               ? total - accounted
+                                               : accounted - total),
+                               (unsigned long)total,
+                               total > accounted ? "unaccounted (lost)"
+                                                 : "over-counted",
+                               (unsigned long)free_frames,
+                               (unsigned long)kernel_fill,
+                               (unsigned long)tx_inflight);
+        else
+                AFXDP_LOG_INFO("zero-copy frame audit: all %lu frames accounted "
+                               "for (free %lu, kernel fill %lu, TX in flight %lu)",
+                               (unsigned long)total, (unsigned long)free_frames,
+                               (unsigned long)kernel_fill,
+                               (unsigned long)tx_inflight);
+}
+
 void
 afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup) {
         int err;
@@ -4295,6 +4364,10 @@ afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup) {
         /* Tear down NF chains (prints final chain stats) */
         if (ctx->chain)
                 afxdp_chain_teardown(&ctx->chain);
+
+        /* Zero copy: every IPC ring, NF ring and native ring is drained by
+         * now, so every frame must be accounted for. */
+        afxdp_zero_copy_frame_audit(ctx);
 
         /* Print final statistics */
         if (ctx->xsk_socket) {
