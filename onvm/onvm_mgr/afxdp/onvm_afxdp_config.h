@@ -67,11 +67,15 @@
 
 /* Number of UMEM frames available for packet storage.
  * Each frame holds exactly one packet. Must be a power of 2. */
+#ifndef AFXDP_NUM_FRAMES
 #define AFXDP_NUM_FRAMES         65536
+#endif
 
 /* Size of each UMEM frame in bytes.
  * XSK_UMEM__DEFAULT_FRAME_SIZE is typically 4096 (one page). */
+#ifndef AFXDP_FRAME_SIZE
 #define AFXDP_FRAME_SIZE         XSK_UMEM__DEFAULT_FRAME_SIZE
+#endif
 
 /* Sentinel value indicating an invalid/unallocated UMEM frame address */
 #define AFXDP_INVALID_UMEM_FRAME UINT64_MAX
@@ -80,19 +84,27 @@
 
 /* Number of descriptors in the RX ring (consumer ring, kernel → user).
  * Larger values reduce the chance of packet drops under burst. */
+#ifndef AFXDP_RX_RING_SIZE
 #define AFXDP_RX_RING_SIZE       8192
+#endif
 
 /* Number of descriptors in the TX ring (producer ring, user → kernel).
  * Should match or exceed the expected TX burst. */
+#ifndef AFXDP_TX_RING_SIZE
 #define AFXDP_TX_RING_SIZE       8192
+#endif
 
 /* Number of descriptors in the Fill ring.
  * Used by userspace to provide empty buffers for the kernel to fill. */
+#ifndef AFXDP_FILL_RING_SIZE
 #define AFXDP_FILL_RING_SIZE     8192
+#endif
 
 /* Number of descriptors in the Completion ring.
  * Used by the kernel to notify userspace that TX buffers are done. */
+#ifndef AFXDP_COMP_RING_SIZE
 #define AFXDP_COMP_RING_SIZE     8192
+#endif
 
 /********************Batch Processing Configuration***************************/
 
@@ -196,7 +208,9 @@
 
 /* Total number of packet holders available in the system.
  * Should generally match AFXDP_NUM_FRAMES. */
+#ifndef AFXDP_PKT_HOLDER_POOL_SIZE
 #define AFXDP_PKT_HOLDER_POOL_SIZE   131072
+#endif
 
 /* Size (bytes) of one afxdp_pkt_holder element. */
 #define AFXDP_HOLDER_ELEMENT_SIZE    24

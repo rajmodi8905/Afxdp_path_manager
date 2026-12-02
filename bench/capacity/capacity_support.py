@@ -101,6 +101,7 @@ def prepare(output,config,variant):
             state['irq_affinities'][str(path)]=path.read_text().strip()
             cpu=24+q
             if variant=='flash_vanilla' and count==7:cpu=25+q
+            if variant=='flash_vanilla' and count==1 and os.environ.get('BENCH_FLASH_SINGLE_QUEUE_IRQ_CPU')=='31':cpu=31
             if variant in ('combined_manager_native_only','combined_manager_onvm_only'):cpu=26
             if variant=='combined_manager_native_only' and os.environ.get('BENCH_NATIVE_NFS')=='2':cpu=31
             if variant=='kni_physical_recirculation':cpu=31

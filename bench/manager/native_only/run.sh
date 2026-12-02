@@ -46,7 +46,7 @@ if [[ -z $packet_count ]]; then packet_count=$((duration * rate_pps)); fi
 output=${output:-"$repo_dir/bench/results/b2-native-$(date -u +%Y%m%dT%H%M%SZ)"}
 output=$(realpath -m "$output")
 state_dir="$output/raw/state"
-manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
+manager=${BENCH_NATIVE_MANAGER:-"$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"}
 bench_validate_state_dir "$state_dir"
 mkdir -p "$state_dir" "$output/raw" "$output/probe"
 
