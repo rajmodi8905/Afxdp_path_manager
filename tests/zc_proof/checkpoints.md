@@ -401,3 +401,27 @@ place by the NF. Every open item from
 - Other NICs, drivers, kernels, copy-mode AF_XDP, or multi-queue setups.
 - The upstream kernel fix for the mlx5 RX-overflow recycling. It is
   characterised and avoided here, not matched to a specific kernel commit.
+
+## Checkpoint 5: zero copy implemented in the manager and benchmarked
+
+The experiments above were followed by the implementation itself, in six
+phases, each tested on amma and committed separately (`0e71e57`, `6615740`,
+`8845aae`, `ebe6ec7`, `18c4450`, `be49d2e`; bench audits `f3b7364`). The
+conditions this file says the implementation must keep are all in place:
+debt-bounded refill on both ports (frames held by the kernel never exceed the
+RX ring), zeroed ring structs, the boundary guard (refuse, never copy), pool
+cache size 0, fresh rings per restarted NF (already ONVM's behavior), and a
+shutdown frame audit.
+
+Benchmarks (full tables and method: `docs/zero-copy-implementation-results.md`):
+
+- ONVM compatibility path, the repo's capacity campaign settings, 3 x 30 s per
+  size, both builds interleaved: **+30% / +28% / +32% / +53%** forwarding at
+  64 / 128 / 512 / 1024 B (3.85 Mpps flat vs 2.95-2.52 Mpps), 22-35% fewer
+  cycles per packet, cache misses per packet flat at ~12.8 instead of rising
+  with size (31 -> 85). All 24 runs passed the harness's correctness checks.
+- Bidirectional cross-chain under saturation: zero copy sustains ~2.6 M
+  handoffs/s with 0 frames lost in all runs; the copy design fails every run
+  with Slice-A double frees.
+
+Raw evidence: `results/benchmark/`.
