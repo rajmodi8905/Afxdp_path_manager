@@ -1,0 +1,45 @@
+[run_dp] zc_dp ready; mode=o2a first=0 traffic 8s pps=500000 count=1000000 drop=0 kill_at=0
+gen0 pktgen: Result: OK: 2494166(c2484094+d10072) usec, 1000000 (60byte,0frags)   400935pps 192Mb/sec (192448800bps) errors: 0 gen1 pktgen: Result: OK: 2000111(c1835614+d164497) usec, 1000000 (60byte,0frags)   499972pps 239Mb/sec (239986560bps) errors: 0 [run_dp] pktgen stopped; waiting for zc_dp to quiesce and exit
+[run_dp] gen0: sent 1000000, received back 1946097 | dut0 kernel rx_packets delta 1
+[run_dp] gen1: sent 1000000, received back 0 | dut1 kernel rx_packets delta 1
+dut0 rx_xsk_xdp_redirect: +993605
+dut0 rx_xsk_buff_alloc_err: +1
+dut0 tx_xsk_xmit: +1993603
+dut0 tx_packets_phy: +1993606
+dut0 rx_packets_phy: +993603
+dut1 rx_xsk_xdp_redirect: +1000002
+dut1 rx_xsk_buff_alloc_err: +1
+dut1 tx_packets_phy: +3
+dut1 rx_packets_phy: +1000000
+gen0 rx_out_of_buffer: +36613
+gen0 tx_packets_phy: +993603
+gen0 rx_packets_phy: +1993606
+gen0 rx_discards_phy: +0
+gen1 rx_out_of_buffer: +0
+gen1 tx_packets_phy: +1000000
+gen1 rx_packets_phy: +3
+gen1 rx_discards_phy: +0
+  ok   wire check gen0 (o2a): 20000 captured UDP packets, 20000 carry the DUT's in-place RX stamp, 16392 carry the NF's in-place marker, 3608 without marker, 0 unstamped; 20000 distinct UMEM frames (slices A,B)
+  FAIL wire check gen1 (o2a): 0 captured UDP packets, 0 carry the DUT's in-place RX stamp, 0 carry the NF's in-place marker, 0 without marker, 0 unstamped; 0 distinct UMEM frames (slices )
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ok   every submitted TX descriptor completed exactly once (1993603 submitted, 1993603 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9083 frames still posted on port0 (expect 9083), 9086 on port1 (expect 9086)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23685 + posted 9083 = 32768, pool B 23682 + posted 9086 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)
+[run_dp] zc_dp exit code 0
+[run_dp] cleanup done: channels restored to 32/32, XDP: 0/0
+  ok   wire check gen0 (o2a): 20000 captured UDP packets, 20000 carry the DUT's in-place RX stamp, 16392 carry the NF's in-place marker, 3608 without marker, 0 unstamped; 20000 distinct UMEM frames (slices A,B); 0 non-test packets ignored
+  ok   wire check gen1 (o2a): 0 test packets (none expected), 0 non-test

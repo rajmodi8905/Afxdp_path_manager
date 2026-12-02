@@ -176,3 +176,103 @@ over it at full scale. Frames of either slice can be transmitted on either
 socket at line-rate-class load and completed exactly once, with the
 mbuf-pool frame allocator. The swapped-order anomaly was a harness bug, not a
 kernel or NIC limit.
+
+## Checkpoint 3: the four zero-copy routes through a separate NF process, under load and NF crashes (E3) — PASS, with two required rules
+
+Same program `zc_dp`, now with the stand-in NF (`zc_nf`, a separate binary
+started as a DPDK secondary on lcore 27). The routes are exactly the plan's:
+
+| Mode | Port 0 traffic | Port 1 traffic |
+|---|---|---|
+| `off` | RX -> native holder -> TX0 | RX -> frame's own mbuf -> NF -> TX1 |
+| `a2o` | RX -> native -> **A2O** (frame's own mbuf) -> NF -> TX1 | RX -> NF -> TX1 |
+| `o2a` | RX -> native -> TX0 | RX -> NF -> **O2A** (TX address from `buf_addr - umem + data_off`) -> native -> TX0 |
+| `bidir` | RX -> A2O -> NF -> TX1 | RX -> NF -> O2A -> TX0 |
+
+No mbuf is allocated at a boundary, no payload byte is copied, and no frame is
+freed at a boundary. Per packet, the NF checks that it got the pinned mbuf of
+the frame the stamp names, at the expected address, and writes a marker in
+place. The transmitting worker checks that the TX address equals the RX
+address and that the NF marker is in the bytes it is about to send.
+
+### Exact runs (1 M packets per port, wire capture): all PASS
+
+| Run | Internal checks | Wire check (generator captures, 20,000 packets each) |
+|---|---|---|
+| `e3_off_exact` | PASS; NF saw 1,000,000, bad 0 | gen0: stamped, no NF marker, Slice A only; gen1: stamped **and NF-marked**, Slice B only |
+| `e3_a2o_exact` | PASS; 1,999,840 through the NF, all TX on port 1 | gen1: all stamped and NF-marked, frames from **both** slices (Slice A = A2O traffic); gen0: nothing, as expected |
+| `e3_o2a_exact` | PASS | gen0: 16,392 NF-marked (O2A, Slice B) + 3,608 unmarked (native, Slice A); gen1: nothing, as expected |
+| `e3_bidir_exact` | PASS | gen0: all NF-marked Slice-B frames (O2A); gen1: all NF-marked Slice-A frames (A2O) |
+
+The wire check is the strongest copy-freedom evidence in this set: the bytes
+on the wire carry a marker that the NF process wrote into the UMEM frame the
+NIC received into, and the frames leave from the same UMEM address. A
+copy anywhere in between could not produce that.
+
+### Saturation (30 s, max generator rate): all PASS
+
+| Run | Through the NF | Notes |
+|---|---|---|
+| `e3_bidir_sat` (NF drops 10%) | 50.4 M packets, 5.04 M freed inside the NF | 0 violations, exact completion, conservation exact |
+| `e3_a2o_sat` | 94.9 M packets (3.2 Mpps aggregate, native -> A2O -> NF -> TX1) | 82.1 M of them entered on port 0 at 2.75 Mpps; zero DUT drops |
+| `e3_o2a_sat` | 49.9 M packets via O2A | zero DUT drops |
+
+These runs are generator-limited (no DUT drops), so they show correctness at
+up to ~3.2 Mpps through one NF core, not the DUT's maximum.
+
+### NF crash under load (`ZC_NF_WORK=2000` makes the NF hold a burst almost all the time)
+
+- `e3_bidir_nfkill`: one SIGKILL at t=10 s, restart 1 s later: PASS.
+- `e3_bidir_robust_run1..3` and `e3_bidir_kill_caponly_run1..2`: NF SIGKILLed
+  **6 times per run** (30 kills in total) at 1.4-1.7 Mpps with 10% NF drops:
+  all PASS. Per run, ~180 frames were held privately by the killed NFs (about
+  30 per kill). The quiescent reclaim audit returned them, and after that every
+  frame was back in its home pool exactly once.
+- Also tried, as defensive measures from reading the DPDK code: discarding
+  the dead NF's per-lcore mempool caches (shared memory that a kill can tear)
+  and repairing half-done ring operations (head != tail on the NF's side of
+  its rings). In 30 kills, ring repair never found anything to repair, and the
+  runs pass without either measure (`caponly` runs). They stay
+  as recommendations, not observed requirements.
+
+### Finding: RX ring overflow on mlx5 zero copy recycles frames user space still owns (E4)
+
+While running the kill tests, 3 of 5 early runs showed bursts of **double
+delivery**: port 1 received a frame that was not on its fill ring (it was in
+the NF, or already free). The NF saw packet bytes change under it.
+Diagnostics (`results/_debug/dbg_dd1`): e.g. frame 60033, posted 74 times,
+received 74 times, received **again 10 us later** with no repost. A run of
+consecutive descriptors from the last ~10-90 us was replayed.
+
+Correlation over all runs: this happens **if and only if** the XSK RX ring
+overflowed (`xdp_statistics.rx_ring_full` > 0, mlx5 `rx_xsk_xdp_drop` > 0).
+Trigger on this host: the DUT port-1 queue-0 interrupt is pinned to CPU 26,
+the same core as the port-1 worker, and irqbalance is active, so NAPI work
+sometimes starves the busy-polling worker long enough for the RX ring to fill.
+
+Deterministic reproduction **without any NF or mbuf handoff** (plain `xfwd`,
+RX ring 2048, worker stalled 10 ms every 2 s):
+
+| Run | Frames outstanding in the kernel | Result |
+|---|---|---|
+| `e4_rxfull_xfwd_rx2048_nocap` | up to fill ring (8192) + driver | **FAIL**: `rx_xsk_xdp_drop` 18,688, frames received again 116-384 us after their first delivery (already freed), completion accounting broken |
+| `e4_rxfull_xfwd_rx2048_cap1792` | capped at 1792 (< RX ring) | **PASS**: zero violations; the overload became clean NIC drops (`rx_out_of_buffer` 83,557) |
+
+So this is an AF_XDP zero-copy problem on this mlx5 driver and kernel
+(6.8.0-138), independent of the mbuf design. **It also applies to the current
+manager**, which uses zero-copy sockets on both ports. Zero copy makes it more
+visible, because user space holds frames longer (while the NF works).
+
+**Required rule (verified):** never give the kernel more frames than the RX
+ring can hold: `posted - received <= RX ring size - margin`. The robust
+runs used a cap of 7680 for an 8192 RX ring. With it, every overload is a NIC
+drop, never a recycled frame. Also keep NIC interrupts off the worker cores
+(and stop irqbalance from moving them back).
+
+### Checkpoint 3 verdict
+
+All four routes work zero copy end to end on the real NICs with a separate NF
+process: identity on the wire, exact accounting, clean conservation. This
+holds under load, under NF drops, and across 30 NF kills with reclaim.
+Two rules are required, and both are cheap: the fill-ring cap (RX-overflow
+recycling) and a reclaim audit after an NF dies.

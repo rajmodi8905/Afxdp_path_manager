@@ -75,20 +75,23 @@ struct zc_shared {
         volatile int nf_ready;
         uint32_t drop_ppm;          /* NF drops this fraction (exercises NF-side free) */
         uint32_t nf_mode;           /* 0 normal, see zc_mech.c for guard-experiment modes */
+        uint32_t nf_work_cycles;    /* busy work per packet in the NF (makes it hold frames most of the time) */
         rte_atomic64_t violations;  /* any illegal ownership transition, anywhere */
         char first_violation[256];
         struct zc_proc_stats nf;
 };
 
 /* Atomic ownership transition: exactly one owner may move a frame. */
+static __thread const char *zc_who = "?";
 static inline int zc_trans(struct zc_shared *s, uint32_t f, uint8_t from, uint8_t to) {
+        uint8_t want = from;
         if (f >= ZC_NFR || !__atomic_compare_exchange_n(&s->state[f], &from, to, 0,
                                                          __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
                 if (rte_atomic64_add_return(&s->violations, 1) == 1)
                         snprintf(s->first_violation, sizeof(s->first_violation),
-                                 "frame %u: expected %s -> %s, found %s", f,
-                                 zc_state_name[from < S_MAX ? from : 0], zc_state_name[to],
-                                 f < ZC_NFR && s->state[f] < S_MAX ? zc_state_name[s->state[f]] : "?");
+                                 "[%s] frame %u: wanted %s -> %s but it was %s", zc_who, f,
+                                 zc_state_name[want < S_MAX ? want : 0], zc_state_name[to < S_MAX ? to : 0],
+                                 from < S_MAX ? zc_state_name[from] : "?");
                 return 0;
         }
         return 1;

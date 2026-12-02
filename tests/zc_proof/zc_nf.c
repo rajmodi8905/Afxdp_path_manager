@@ -19,6 +19,7 @@
 #include <rte_eal.h>
 #include <rte_lcore.h>
 #include <rte_errno.h>
+#include <rte_cycles.h>
 #include "zc_common.h"
 
 #define BURST 32
@@ -55,6 +56,7 @@ int main(int argc, char **argv) {
         }
         s = mz->addr;
         st = &s->nf;
+        zc_who = "nf";
         if ((uintptr_t)um->addr != s->umem_va) {
                 fprintf(stderr, "zc_nf: UMEM VA differs in this process: %p vs 0x%lx\n", um->addr,
                         (unsigned long)s->umem_va);
@@ -122,6 +124,10 @@ int main(int argc, char **argv) {
                                         st->dropped++;
                                         continue;
                                 }
+                        }
+                        if (s->nf_work_cycles) {
+                                uint64_t until = rte_rdtsc() + s->nf_work_cycles;
+                                while (rte_rdtsc() < until) rte_pause();
                         }
                         if (s->drop_ppm && (sp->seq * 2654435761u) % 1000000u < s->drop_ppm) {
                                 zc_trans(s, f, S_NF, S_FREE);

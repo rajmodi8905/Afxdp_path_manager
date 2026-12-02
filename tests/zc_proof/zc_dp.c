@@ -50,6 +50,7 @@
 #include <rte_errno.h>
 #include <rte_launch.h>
 #include <rte_lcore.h>
+#include <rte_mbuf_pool_ops.h>
 #include "zc_common.h"
 
 #define BURST 64
@@ -70,6 +71,11 @@ static struct rte_mempool *POOL[2];
 static struct rte_ring *TO_NF, *OUT_TX1, *OUT_O2A;
 static uint8_t *UMEM;
 static uint64_t rx_addr[ZC_NFR]; /* RX descriptor address of the frame's current packet */
+/* per-frame history (each slice is posted and received only by its own port's worker) */
+static uint32_t n_post[ZC_NFR], n_rx[ZC_NFR];
+static uint64_t t_post[ZC_NFR], t_rx[ZC_NFR], t_free[ZC_NFR];
+static uint32_t rx_len_hist[ZC_NFR];
+static int diag_printed;
 static volatile int stop_workers;
 static int fails;
 static char nf_path[512], file_prefix[64] = "zcproof";
@@ -88,7 +94,7 @@ struct port {
         /* stats (owned by the port's worker) */
         uint64_t posted, nrx, rx_test, ignored, ntx, completed, tx_ring_full, nf_ring_full, alloc_fail;
         uint64_t to_nf, from_nf, wrong_slice, not_posted_here, bad_completion;
-        uint64_t id_addr_mismatch, id_stamp_bad, id_mark_bad, guard_reject, wakeups;
+        uint64_t id_addr_mismatch, id_stamp_bad, id_mark_bad, guard_reject, wakeups, stalls;
         uint32_t seq;
 } P[2];
 
@@ -158,7 +164,7 @@ static int open_port(struct port *p, struct xsk_umem *umem, int shared, struct x
         socklen_t ol = sizeof(opt);
         int r;
         memset(&c, 0, sizeof c);
-        c.rx_size = RING_SZ;
+        c.rx_size = getenv("ZC_RX_RING") ? (uint32_t)atoi(getenv("ZC_RX_RING")) : RING_SZ;
         c.tx_size = RING_SZ;
         c.libbpf_flags = 0; /* libxdp loads its default XSK redirect program */
         c.xdp_flags = XDP_FLAGS_DRV_MODE;
@@ -183,9 +189,14 @@ static inline void set_l2(uint8_t *pkt, int out_port) {
         memcpy(pkt + 6, dutmac[out_port], 6);
 }
 
+static uint32_t fq_cap; /* ZC_FQ_CAP: max frames handed to the kernel and not yet returned on RX (0 = no cap) */
 static void refill(struct port *p) {
         struct rte_mbuf *m[256];
         uint32_t idx = 0, n = xsk_prod_nb_free(p->fqp, 256);
+        if (fq_cap) {
+                uint64_t out = p->posted - p->nrx - p->not_posted_here;
+                n = out >= fq_cap ? 0 : (fq_cap - out < n ? (uint32_t)(fq_cap - out) : n);
+        }
         if (n < 32) return;
         n = n > 256 ? 256 : n & ~31u;
         if (rte_pktmbuf_alloc_bulk(POOL[p->id], m, n) != 0) {
@@ -196,6 +207,8 @@ static void refill(struct port *p) {
         for (uint32_t i = 0; i < n; i++) {
                 uint32_t f = zc_frame_of_mbuf(S, m[i]);
                 zc_trans(S, f, S_FREE, p->id ? S_FQ1 : S_FQ0);
+                n_post[f]++;
+                t_post[f] = rte_rdtsc();
                 *xsk_ring_prod__fill_addr(p->fqp, idx + i) = (uint64_t)f * ZC_FSZ;
         }
         xsk_ring_prod__submit(p->fqp, n);
@@ -204,6 +217,7 @@ static void refill(struct port *p) {
 }
 
 static inline void free_frame(uint32_t f, uint8_t from) {
+        t_free[f] = rte_rdtsc();
         zc_trans(S, f, from, S_FREE);
         rte_pktmbuf_free(S->frame_mbuf[f]);
 }
@@ -255,11 +269,26 @@ static void do_rx(struct port *p) {
                 struct zc_stamp *sp;
                 if ((f < ZC_HALF) != (p->id == 0)) p->wrong_slice++;
                 if (f >= ZC_NFR || S->state[f] != fq_state) {
+                        if (f < ZC_NFR && diag_printed < 12) {
+                                uint64_t now = rte_rdtsc(), hz = rte_get_tsc_hz() / 1000000;
+                                diag_printed++;
+                                printf("  RX DIAG port%d frame %u state %s: posted %u times, received %u times; "
+                                       "us since last post %lu, last rx %lu, last free %lu; this desc addr 0x%lx len %u, "
+                                       "previous rx len %u; rx batch %u/%u\n",
+                                       p->id, f, zc_state_name[S->state[f] < S_MAX ? S->state[f] : 0], n_post[f], n_rx[f],
+                                       (unsigned long)((now - t_post[f]) / hz), (unsigned long)((now - t_rx[f]) / hz),
+                                       t_free[f] ? (unsigned long)((now - t_free[f]) / hz) : 0ul, (unsigned long)addr, len,
+                                       rx_len_hist[f], i, n);
+                                fflush(stdout);
+                        }
                         p->not_posted_here++;
                         zc_trans(S, f, fq_state, fq_state); /* records the violation with the found state */
                         continue;                            /* never touch a frame we do not own */
                 }
                 p->nrx++;
+                n_rx[f]++;
+                t_rx[f] = rte_rdtsc();
+                rx_len_hist[f] = len;
                 if (!is_test_pkt(pkt, len, p->id)) { p->ignored++; free_frame(f, fq_state); continue; }
                 p->rx_test++;
                 rx_addr[f] = addr;
@@ -347,7 +376,17 @@ static void do_cq(struct port *p) {
 static int worker(void *arg) {
         struct port *p = arg;
         int fd = xsk_socket__fd(p->xsk);
+        uint64_t hz = rte_get_tsc_hz(), next_stall = rte_rdtsc() + 2 * hz;
+        unsigned stall_ms = getenv("ZC_STALL_MS") && p->id == 1 ? (unsigned)atoi(getenv("ZC_STALL_MS")) : 0;
+        zc_who = p->id ? "port1 worker" : "port0 worker";
         while (!stop_workers) {
+                if (stall_ms && rte_rdtsc() > next_stall && !stop_workers) {
+                        /* fault injection: the RX worker stops polling (preemption, a slow stage...) */
+                        uint64_t until = rte_rdtsc() + stall_ms * hz / 1000;
+                        while (rte_rdtsc() < until) rte_pause();
+                        next_stall = rte_rdtsc() + 2 * hz;
+                        p->stalls++;
+                }
                 refill(p);
                 do_rx(p);
                 if (mode != M_XFWD) do_nf_egress(p);
@@ -386,13 +425,24 @@ static unsigned count_state(uint8_t s) {
         return c;
 }
 
+static void print_xdp_stats(struct port *p) {
+        struct xdp_statistics st;
+        socklen_t l = sizeof st;
+        if (!getsockopt(xsk_socket__fd(p->xsk), SOL_XDP, XDP_STATISTICS, &st, &l))
+                printf("  port%d kernel xdp_statistics: rx_dropped %llu rx_invalid_descs %llu tx_invalid_descs %llu "
+                       "rx_ring_full %llu rx_fill_ring_empty_descs %llu tx_ring_empty_descs %llu\n",
+                       p->id, (unsigned long long)st.rx_dropped, (unsigned long long)st.rx_invalid_descs,
+                       (unsigned long long)st.tx_invalid_descs, (unsigned long long)st.rx_ring_full,
+                       (unsigned long long)st.rx_fill_ring_empty_descs, (unsigned long long)st.tx_ring_empty_descs);
+}
+
 static void print_port(struct port *p) {
         printf("  port%d: posted %lu rx %lu (test %lu, other %lu) to_nf %lu from_nf %lu tx %lu completed %lu | "
-               "drops: tx_ring_full %lu nf_ring_full %lu alloc_fail %lu | wakeups %lu\n",
+               "drops: tx_ring_full %lu nf_ring_full %lu alloc_fail %lu | wakeups %lu stalls %lu\n",
                p->id, (unsigned long)p->posted, (unsigned long)p->nrx, (unsigned long)p->rx_test,
                (unsigned long)p->ignored, (unsigned long)p->to_nf, (unsigned long)p->from_nf, (unsigned long)p->ntx,
                (unsigned long)p->completed, (unsigned long)p->tx_ring_full, (unsigned long)p->nf_ring_full,
-               (unsigned long)p->alloc_fail, (unsigned long)p->wakeups);
+               (unsigned long)p->alloc_fail, (unsigned long)p->wakeups, (unsigned long)p->stalls);
         printf("  port%d: violations: wrong_slice %lu not_posted_here %lu bad_completion %lu guard_reject %lu | "
                "identity: addr_mismatch %lu stamp_bad %lu nf_mark_bad %lu\n",
                p->id, (unsigned long)p->wrong_slice, (unsigned long)p->not_posted_here,
@@ -408,7 +458,7 @@ int main(int argc, char **argv) {
         static struct xsk_ring_prod ufq; /* libxdp 1.6.3 leaves cached_prod (fill) and cached_prod/cons (comp) */
         static struct xsk_ring_cons ucq; /* uninitialised: these structs MUST start zeroed */
         struct rlimit rl = { RLIM_INFINITY, RLIM_INFINITY };
-        unsigned secs, kill_at, lc[2];
+        unsigned secs, kill_at, kill_every, kills = 0, lc[2];
         uint32_t drop_ppm;
         int first, second, nf_st = 0;
         pid_t nf = -1;
@@ -423,19 +473,22 @@ int main(int argc, char **argv) {
         secs = (unsigned)atoi(argv[2]);
         drop_ppm = argc > 3 ? (uint32_t)atoi(argv[3]) : 0;
         kill_at = argc > 4 ? (unsigned)atoi(argv[4]) : 0;
+        kill_every = getenv("ZC_KILL_EVERY") ? (unsigned)atoi(getenv("ZC_KILL_EVERY")) : 0;
         first = getenv("ZC_FIRST") ? atoi(getenv("ZC_FIRST")) & 1 : 0;
         second = 1 - first;
         snprintf(nf_path, sizeof nf_path, "%s", getenv("ZC_NF") ? getenv("ZC_NF") : "build/zc_nf/zc_nf");
         test_ip[0] = inet_addr(getenv("ZC_IP0") ? getenv("ZC_IP0") : "198.18.0.1");
         test_ip[1] = inet_addr(getenv("ZC_IP1") ? getenv("ZC_IP1") : "198.18.1.1");
         setrlimit(RLIMIT_MEMLOCK, &rl);
+        fq_cap = getenv("ZC_FQ_CAP") ? (uint32_t)atoi(getenv("ZC_FQ_CAP")) : 0;
+        if (fq_cap) printf("  frames outstanding in the kernel capped at %u (RX ring %u)\n", fq_cap, RING_SZ);
         for (int i = 0; i < 2; i++)
                 if (getmac(DUT[i], dutmac[i]) || getmac(GEN[i], genmac[i])) { printf("mac lookup failed\n"); return 2; }
         lc[0] = rte_get_next_lcore(-1, 1, 0);
         lc[1] = rte_get_next_lcore(lc[0], 1, 0);
         if (lc[1] >= RTE_MAX_LCORE) { printf("need 3 lcores\n"); return 2; }
-        printf("== zc_dp mode %s, %u s, NF drop %u ppm, NF kill at %u s, first socket port%d ==\n", mode_name[mode],
-               secs, drop_ppm, kill_at, first);
+        printf("== zc_dp mode %s, %u s, NF drop %u ppm, NF kill at %u s, first socket port%d, mempool ops %s ==\n",
+               mode_name[mode], secs, drop_ppm, kill_at, first, rte_mbuf_best_mempool_ops());
         if (setup_memory()) { printf("RESULT: FAIL (memory)\n"); return 1; }
 
         memset(&ufq, 0, sizeof ufq);
@@ -460,6 +513,7 @@ int main(int argc, char **argv) {
 
         if (mode != M_XFWD) {
                 S->drop_ppm = drop_ppm;
+                S->nf_work_cycles = getenv("ZC_NF_WORK") ? (uint32_t)atoi(getenv("ZC_NF_WORK")) : 0;
                 nf = start_nf();
                 CHECK(nf > 0, "NF secondary process started on lcore 27");
                 if (nf <= 0) return 1;
@@ -469,6 +523,7 @@ int main(int argc, char **argv) {
                        i, *P[i].fqp->producer, *P[i].fqp->consumer, P[i].fqp->cached_prod, P[i].fqp->cached_cons,
                        P[i].fqp->size, *P[i].cqp->producer, *P[i].cqp->consumer, P[i].cqp->cached_prod,
                        P[i].cqp->cached_cons, P[i].cqp->size, (void *)P[i].fqp->ring, (void *)P[i].cqp->ring);
+        if (getenv("ZC_STALL_MS")) printf("  fault injection: port1 worker stalls %s ms every 2 s\n", getenv("ZC_STALL_MS"));
         for (int i = 0; i < 2; i++) /* pre-fill the whole fill ring before traffic */
                 for (int k = 0; k < (int)(RING_SZ / 256); k++) refill(&P[i]);
         for (int i = 0; i < 2; i++)
@@ -488,13 +543,41 @@ int main(int argc, char **argv) {
                        (unsigned long)P[0].rx_test, (unsigned long)P[0].ntx, (unsigned long)P[1].rx_test,
                        (unsigned long)P[1].ntx, (unsigned long)S->nf.seen, (long)rte_atomic64_read(&S->violations));
                 fflush(stdout);
-                if (kill_at && s == kill_at && nf > 0) {
+                if (kill_at && s >= kill_at && nf > 0 &&
+                    (s == kill_at || (kill_every && (s - kill_at) % kill_every == 0 && s + 3 < secs))) {
                         unsigned held;
                         kill(nf, SIGKILL);
                         waitpid(nf, &nf_st, 0);
+                        kills++;
                         held = count_state(S_NF);
                         printf("  NF KILLED at t=%us (SIGKILL). Frames DPDK-owned right after: %u (in rings: %u)\n", s, held,
                                rte_ring_count(TO_NF) + rte_ring_count(OUT_TX1) + rte_ring_count(OUT_O2A));
+                        if (getenv("ZC_KILL_CACHE_RESET")) {
+                                /* The dead NF's per-lcore mempool caches live in shared memory and may be torn
+                                 * (killed mid-put/flush). Discard them before anyone reuses lcore 27; the frames
+                                 * they held are recovered by the reclaim audit. */
+                                unsigned lost = 0;
+                                for (int i = 0; i < 2; i++) {
+                                        struct rte_mempool_cache *c = rte_mempool_default_cache(POOL[i], 27);
+                                        lost += c->len;
+                                        c->len = 0;
+                                }
+                                printf("  discarded the dead NF's mempool caches (%u entries)\n", lost);
+                        }
+                        if (getenv("ZC_KILL_RING_REPAIR")) {
+                                /* The NF is the only consumer of TO_NF and the only producer of the OUT rings.
+                                 * A kill inside a dequeue/enqueue leaves head != tail on the NF's side; a reused
+                                 * ring would later publish reserved-but-unwritten (stale) slots. Drop the
+                                 * half-done operations; their frames are recovered by the reclaim audit. */
+                                unsigned d_in = TO_NF->cons.head - TO_NF->cons.tail;
+                                unsigned d_o1 = OUT_TX1->prod.head - OUT_TX1->prod.tail;
+                                unsigned d_o2 = OUT_O2A->prod.head - OUT_O2A->prod.tail;
+                                TO_NF->cons.tail = TO_NF->cons.head;
+                                OUT_TX1->prod.head = OUT_TX1->prod.tail;
+                                OUT_O2A->prod.head = OUT_O2A->prod.tail;
+                                printf("  ring repair: in-flight NF dequeue %u, enqueue %u/%u slots dropped\n", d_in, d_o1,
+                                       d_o2);
+                        }
                         rte_delay_ms(1000);
                         nf = start_nf();
                         printf("  NF restarted: %s\n", nf > 0 ? "ok" : "FAILED");
@@ -519,6 +602,8 @@ int main(int argc, char **argv) {
         printf("== results ==\n");
         print_port(&P[0]);
         print_port(&P[1]);
+        print_xdp_stats(&P[0]);
+        print_xdp_stats(&P[1]);
         if (mode != M_XFWD)
                 printf("  NF: seen %lu mutated %lu dropped %lu returned %lu ring_full %lu bad shape/state/stamp/addr "
                        "%lu/%lu/%lu/%lu\n",
@@ -597,10 +682,33 @@ int main(int argc, char **argv) {
                         rte_mempool_put_bulk(POOL[i], (void **)all, n);
                 }
                 for (uint32_t f = 0; f < ZC_NFR; f++) missing += !seen[f];
+                if (kill_at && missing) { /* reclaim, then drain again */
+                        for (uint32_t f = 0; f < ZC_NFR; f++)
+                                if (!seen[f]) {
+                                        struct rte_mbuf *m = S->frame_mbuf[f];
+                                        rte_mbuf_refcnt_set(m, 1);
+                                        rte_mbuf_ext_refcnt_set(m->shinfo, 1);
+                                        m->nb_segs = 1;
+                                        m->next = NULL;
+                                        rte_mempool_put(m->pool, m);
+                                }
+                        memset(seen, 0, sizeof seen);
+                        for (int i = 0; i < 2; i++) {
+                                unsigned n;
+                                rte_mempool_cache_flush(rte_mempool_default_cache(POOL[i], rte_lcore_id()), POOL[i]);
+                                for (n = 0; n < ZC_HALF && rte_mempool_get(POOL[i], (void **)&all[n]) == 0; n++)
+                                        if (seen[zc_frame_of_mbuf(S, all[n])]++) dup++;
+                                rte_mempool_put_bulk(POOL[i], (void **)all, n);
+                        }
+                        printf("  reclaimed %lu frames that were in no pool (NF killed mid-free)\n", missing);
+                        missing = 0;
+                        for (uint32_t f = 0; f < ZC_NFR; f++) missing += !seen[f];
+                }
                 if (kill_at)
                         printf("  NF-kill recovery: reclaimed %lu frames left DPDK-owned by the dead NF; %lu frames "
                                "missing from both pools after reclaim\n", leaked_nf, missing);
-                CHECK(!dup && (kill_at ? missing <= 64 : missing == 0),
+                if (kill_at) printf("  NF was killed %u times\n", kills);
+                CHECK(!dup && missing == 0,
                       "final drain: every frame back in its home pool exactly once (missing %lu, duplicate %u)",
                       missing, dup);
         }

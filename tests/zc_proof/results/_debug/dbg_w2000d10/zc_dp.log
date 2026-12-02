@@ -1,0 +1,52 @@
+zc_nf: pid 576146 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+== zc_dp mode bidir, 20 s, NF drop 100000 ppm, NF kill at 0 s, first socket port0, mempool ops ring_mp_mc ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x77ebbadee140 cq@0x77ebbac56140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x77ebb81c9140 cq@0x77ebb81b8140
+  ring dbg after prefill port0: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 121280 tx 737415 | p1 rx 1063520 tx 91835 | nf seen 921383 | violations 0
+  t=  2s p0 rx 148096 tx 1958413 | p1 rx 2809024 tx 112784 | nf seen 2301258 | violations 0
+  t=  3s p0 rx 175328 tx 3177387 | p1 rx 4528928 tx 134602 | nf seen 3679876 | violations 0
+  t=  4s p0 rx 205664 tx 4393766 | p1 rx 6220576 tx 156624 | nf seen 5055905 | violations 0
+  t=  5s p0 rx 232576 tx 5612778 | p1 rx 7889120 tx 178366 | nf seen 6434556 | violations 0
+  t=  6s p0 rx 259584 tx 6831331 | p1 rx 9557551 tx 200261 | nf seen 7812767 | violations 0
+  t=  7s p0 rx 286560 tx 8050133 | p1 rx 11227267 tx 221957 | nf seen 9191037 | violations 0
+  t=  8s p0 rx 313440 tx 9268792 | p1 rx 12898080 tx 243616 | nf seen 10569222 | violations 0
+  t=  9s p0 rx 340542 tx 10486830 | p1 rx 14567899 tx 265650 | nf seen 11947134 | violations 0
+  t= 10s p0 rx 367328 tx 11705788 | p1 rx 16235648 tx 287251 | nf seen 13325540 | violations 0
+  t= 11s p0 rx 394080 tx 12924506 | p1 rx 17904608 tx 308711 | nf seen 14703523 | violations 0
+  t= 12s p0 rx 421056 tx 14143136 | p1 rx 19571671 tx 330473 | nf seen 16081787 | violations 0
+  t= 13s p0 rx 447968 tx 15360780 | p1 rx 21240512 tx 352498 | nf seen 17459189 | violations 0
+  t= 14s p0 rx 474912 tx 16579054 | p1 rx 22909150 tx 374195 | nf seen 18836913 | violations 0
+  t= 15s p0 rx 501760 tx 17797384 | p1 rx 24577570 tx 396098 | nf seen 20214937 | violations 0
+  t= 16s p0 rx 509824 tx 18165518 | p1 rx 25072544 tx 402678 | nf seen 20631249 | violations 0
+  t= 17s p0 rx 509824 tx 18165518 | p1 rx 25072544 tx 402678 | nf seen 20631249 | violations 0
+  t= 18s p0 rx 509824 tx 18165518 | p1 rx 25072544 tx 402678 | nf seen 20631249 | violations 0
+  t= 19s p0 rx 509824 tx 18165518 | p1 rx 25072544 tx 402678 | nf seen 20631249 | violations 0
+  t= 20s p0 rx 509824 tx 18165518 | p1 rx 25072544 tx 402678 | nf seen 20631249 | violations 0
+zc_nf: exit seen=20631249 mutated=20631249 dropped=2063053 returned=18568196 ring_full=0 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+== results ==
+  port0: posted 518976 rx 509826 (test 509824, other 2) to_nf 447426 from_nf 18165518 tx 18165518 completed 18165518 | drops: tx_ring_full 0 nf_ring_full 62398 alloc_fail 0 | wakeups 36115698
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port1: posted 25081536 rx 25072545 (test 25072544, other 1) to_nf 20183823 from_nf 402678 tx 402678 completed 402678 | drops: tx_ring_full 0 nf_ring_full 4888721 alloc_fail 0 | wakeups 12220848
+  port1: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  NF: seen 20631249 mutated 20631249 dropped 2063053 returned 18568196 ring_full 0 bad shape/state/stamp/addr 0/0/0/0
+  ok   every submitted TX descriptor completed exactly once (18568196 submitted, 18568196 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9150 frames still posted on port0 (expect 9150), 8991 on port1 (expect 8991)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23618 + posted 9150 = 32768, pool B 23777 + posted 8991 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)

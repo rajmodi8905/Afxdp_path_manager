@@ -1,0 +1,45 @@
+[run_dp] zc_dp ready; mode=xfwd first=0 traffic 12s pps=0 count=0 drop=0 kill_at=0
+gen0 pktgen: Result: OK: 11956552(c6152549+d5804003) usec, 668352 (60byte,0frags)   55898pps 26Mb/sec (26831040bps) errors: 0 gen1 pktgen: Result: OK: 11956486(c11947025+d9461) usec, 19700288 (60byte,0frags)   1647665pps 790Mb/sec (790879200bps) errors: 0 [run_dp] pktgen stopped; waiting for zc_dp to quiesce and exit
+[run_dp] gen0: sent 668352, received back 12124318 | dut0 kernel rx_packets delta 0
+[run_dp] gen1: sent 19700288, received back 408256 | dut1 kernel rx_packets delta 0
+dut0 rx_xsk_xdp_redirect: +632457
+dut0 rx_xsk_buff_alloc_err: +2
+dut0 tx_xsk_xmit: +19672389
+dut0 tx_packets_phy: +19672398
+dut0 rx_packets_phy: +632449
+dut1 rx_xsk_xdp_drop: +18688
+dut1 rx_xsk_xdp_redirect: +19681609
+dut1 rx_xsk_buff_alloc_err: +1
+dut1 tx_xsk_xmit: +571358
+dut1 tx_packets_phy: +571367
+dut1 rx_packets_phy: +19700289
+gen0 rx_out_of_buffer: +7543512
+gen0 tx_packets_phy: +632449
+gen0 rx_packets_phy: +19672398
+gen0 rx_discards_phy: +0
+gen1 rx_out_of_buffer: +128391
+gen1 tx_packets_phy: +19700289
+gen1 rx_packets_phy: +571367
+gen1 rx_discards_phy: +0
+== zc_dp mode xfwd, 16 s, NF drop 0 ppm, NF kill at 0 s, first socket port0, mempool ops ring_mp_mc ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  fault injection: port1 worker stalls 10 ms every 2 s
+  port0 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 0 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 16133968
+  port1 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 18688 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 2217376
+  FAIL every submitted TX descriptor completed exactly once (20243747 submitted, 20243046 completed)
+  FAIL every RX frame was one this port had posted, in its own slice
+  FAIL no unexpected completions, no guard rejects
+  FAIL identity: every transmitted packet left from its RX address, with its stamp
+  FAIL fill-ring accounting: 9015 frames still posted on port0 (expect 9015), 9071 on port1 (expect 8370)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23753 + posted 9015 = 32768, pool B 23697 + posted 9071 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  FAIL zero illegal ownership transitions (10613): first: [port1 worker] frame 61568: wanted FQ1 -> FQ1 but it was FREE
+RESULT: FAIL (6 failed checks)
+[run_dp] zc_dp exit code 1
+[run_dp] cleanup done: channels restored to 32/32, XDP: 0/0

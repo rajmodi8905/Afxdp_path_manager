@@ -41,8 +41,8 @@ for i in 0 1; do ethtool -S "${DUT[$i]}" > "$out/dut$i-ethtool-before"; ethtool 
 declare -A b
 for i in 0 1; do b[g$i]=$(stat "${GEN[$i]}" rx_packets); b[d$i]=$(stat "${DUT[$i]}" rx_packets); done
 
-env ${ZC_DIRTY_RINGS:+ZC_DIRTY_RINGS=1} ZC_NF=$PWD/build/zc_nf/zc_nf ZC_IP0=${IP[0]} ZC_IP1=${IP[1]} ZC_FIRST=${ZC_FIRST:-0} \
-    ./build/zc_dp/zc_dp -l 24,25,26 --file-prefix=zcproof --socket-mem=0,0,0,700 --no-pci --log-level=4 \
+env ${ZC_DIRTY_RINGS:+ZC_DIRTY_RINGS=1} ${ZC_NF_WORK:+ZC_NF_WORK=$ZC_NF_WORK} ${ZC_KILL_EVERY:+ZC_KILL_EVERY=$ZC_KILL_EVERY} ${ZC_KILL_CACHE_RESET:+ZC_KILL_CACHE_RESET=1} ${ZC_KILL_RING_REPAIR:+ZC_KILL_RING_REPAIR=1} ${ZC_STALL_MS:+ZC_STALL_MS=$ZC_STALL_MS} ${ZC_FQ_CAP:+ZC_FQ_CAP=$ZC_FQ_CAP} ${ZC_RX_RING:+ZC_RX_RING=$ZC_RX_RING} ZC_NF=$PWD/build/zc_nf/zc_nf ZC_IP0=${IP[0]} ZC_IP1=${IP[1]} ZC_FIRST=${ZC_FIRST:-0} \
+    ./build/zc_dp/zc_dp -l 24,25,26 --file-prefix=zcproof --socket-mem=0,0,0,700 --no-pci --log-level=4 ${ZC_EAL_EXTRA:-} \
     -- "$mode" "$secs" "$drop" "$kill_at" > "$out/zc_dp.log" 2>&1 &
 dp=$!
 for _ in $(seq 60); do grep -q READY "$out/zc_dp.log" && break; kill -0 $dp 2>/dev/null || break; sleep 0.5; done
@@ -95,6 +95,6 @@ for i in 0 1; do
         awk -v p=$i '{d=$4-$2; printf "gen%d %s +%d\n", p, $1, d}' | tee -a "$out/run.log"
 done
 if [[ $capture -eq 1 ]]; then sleep 2; for i in 0 1; do [[ -s $out/gen$i.pcap ]] && python3 -I check_pcap.py "$out/gen$i.pcap" "$i" "$mode" | tee -a "$out/run.log"; done; fi
-grep -E "^  (ok|FAIL)|RESULT|NF KILLED|NF restarted|reclaim|leftovers|DPDK-owned" "$out/zc_dp.log" | tee -a "$out/run.log"
+grep -E "^  (ok|FAIL)|RESULT|NF KILLED|NF restarted|reclaim|leftovers|DPDK-owned|killed|discarded|mempool ops|ring repair|fault injection|capped|xdp_statistics" "$out/zc_dp.log" | tee -a "$out/run.log"
 log "zc_dp exit code $rc"
 exit $rc

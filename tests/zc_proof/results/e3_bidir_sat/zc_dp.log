@@ -1,0 +1,67 @@
+zc_nf: pid 566721 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+== zc_dp mode bidir, 35 s, NF drop 100000 ppm, NF kill at 0 s, first socket port0 ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x78c666799140 cq@0x78c663bce140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x78c663b7b140 cq@0x78c663b6a140
+  ring dbg after prefill port0: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 141574 tx 864666 | p1 rx 960743 tx 127408 | nf seen 1102317 | violations 0
+  t=  2s p0 rx 171430 tx 2411021 | p1 rx 2678912 tx 154277 | nf seen 2850342 | violations 0
+  t=  3s p0 rx 202918 tx 3895800 | p1 rx 4328724 tx 182624 | nf seen 4531590 | violations 0
+  t=  4s p0 rx 237798 tx 5377643 | p1 rx 5975168 tx 214019 | nf seen 6212966 | violations 0
+  t=  5s p0 rx 274470 tx 6857088 | p1 rx 7619024 tx 247023 | nf seen 7893459 | violations 0
+  t=  6s p0 rx 305958 tx 8341727 | p1 rx 9268601 tx 275364 | nf seen 9574559 | violations 0
+  t=  7s p0 rx 336262 tx 9828453 | p1 rx 10920512 tx 302636 | nf seen 11256774 | violations 0
+  t=  8s p0 rx 366662 tx 11314421 | p1 rx 12571584 tx 329997 | nf seen 12938246 | violations 0
+  t=  9s p0 rx 396262 tx 12800772 | p1 rx 14223162 tx 356636 | nf seen 14619366 | violations 0
+  t= 10s p0 rx 426118 tx 14286517 | p1 rx 15873978 tx 383509 | nf seen 16300038 | violations 0
+  t= 11s p0 rx 465446 tx 15765595 | p1 rx 17517344 tx 418903 | nf seen 17982790 | violations 0
+  t= 12s p0 rx 499398 tx 17247612 | p1 rx 19164032 tx 449434 | nf seen 19663430 | violations 0
+  t= 13s p0 rx 530886 tx 18732998 | p1 rx 20814464 tx 477790 | nf seen 21345350 | violations 0
+  t= 14s p0 rx 561286 tx 20216603 | p1 rx 22462912 tx 505151 | nf seen 23024198 | violations 0
+  t= 15s p0 rx 592582 tx 21700666 | p1 rx 24111872 tx 533320 | nf seen 24704454 | violations 0
+  t= 16s p0 rx 624070 tx 23185413 | p1 rx 25761600 tx 561662 | nf seen 26385670 | violations 0
+  t= 17s p0 rx 655046 tx 24669770 | p1 rx 27410985 tx 589541 | nf seen 28065969 | violations 0
+  t= 18s p0 rx 685286 tx 26154208 | p1 rx 29060256 tx 616757 | nf seen 29745542 | violations 0
+  t= 19s p0 rx 717958 tx 27637320 | p1 rx 30708160 tx 646160 | nf seen 31426118 | violations 0
+  t= 20s p0 rx 749318 tx 29119935 | p1 rx 32355558 tx 674382 | nf seen 33104838 | violations 0
+  t= 21s p0 rx 780934 tx 30605767 | p1 rx 34006432 tx 702839 | nf seen 34787366 | violations 0
+  t= 22s p0 rx 812614 tx 32089594 | p1 rx 35655182 tx 731356 | nf seen 36467782 | violations 0
+  t= 23s p0 rx 844902 tx 33574370 | p1 rx 37304910 tx 760411 | nf seen 38149798 | violations 0
+  t= 24s p0 rx 878822 tx 35055748 | p1 rx 38950925 tx 790930 | nf seen 39829686 | violations 0
+  t= 25s p0 rx 910086 tx 36537512 | p1 rx 40597352 tx 819069 | nf seen 41507395 | violations 0
+  t= 26s p0 rx 941766 tx 38018670 | p1 rx 42243003 tx 847583 | nf seen 43184769 | violations 0
+  t= 27s p0 rx 972454 tx 39499676 | p1 rx 43888603 tx 875207 | nf seen 44861057 | violations 0
+  t= 28s p0 rx 1003782 tx 40980317 | p1 rx 45533726 tx 903371 | nf seen 46537505 | violations 0
+  t= 29s p0 rx 1034342 tx 42465074 | p1 rx 47183499 tx 930904 | nf seen 48217799 | violations 0
+  t= 30s p0 rx 1065030 tx 43948954 | p1 rx 48832216 tx 958525 | nf seen 49897246 | violations 0
+  t= 31s p0 rx 1074534 tx 44396567 | p1 rx 49329561 tx 967081 | nf seen 50404095 | violations 0
+  t= 32s p0 rx 1074534 tx 44396567 | p1 rx 49329561 tx 967081 | nf seen 50404095 | violations 0
+  t= 33s p0 rx 1074534 tx 44396567 | p1 rx 49329561 tx 967081 | nf seen 50404095 | violations 0
+  t= 34s p0 rx 1074534 tx 44396567 | p1 rx 49329561 tx 967081 | nf seen 50404095 | violations 0
+  t= 35s p0 rx 1074534 tx 44396567 | p1 rx 49329561 tx 967081 | nf seen 50404095 | violations 0
+zc_nf: exit seen=50404095 mutated=50404095 dropped=5040447 returned=45363648 ring_full=0 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+== results ==
+  port0: posted 1083584 rx 1074541 (test 1074534, other 7) to_nf 1074534 from_nf 44396567 tx 44396567 completed 44396567 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 61300279
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port1: posted 49338688 rx 49329568 (test 49329561, other 7) to_nf 49329561 from_nf 967081 tx 967081 completed 967081 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 19667354
+  port1: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  NF: seen 50404095 mutated 50404095 dropped 5040447 returned 45363648 ring_full 0 bad shape/state/stamp/addr 0/0/0/0
+  ok   every submitted TX descriptor completed exactly once (45363648 submitted, 45363648 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9043 frames still posted on port0 (expect 9043), 9120 on port1 (expect 9120)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23725 + posted 9043 = 32768, pool B 23648 + posted 9120 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)

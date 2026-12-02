@@ -1,0 +1,67 @@
+zc_nf: pid 567285 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 0
+== zc_dp mode o2a, 35 s, NF drop 0 ppm, NF kill at 0 s, first socket port0 ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x777963209140 cq@0x777963071140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x7779605ea140 cq@0x7779605d9140
+  ring dbg after prefill port0: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 231455 tx 237863 | p1 rx 6432 tx 0 | nf seen 6432 | violations 0
+  t=  2s p0 rx 347616 tx 2080904 | p1 rx 1733288 tx 0 | nf seen 1733288 | violations 0
+  t=  3s p0 rx 376480 tx 3835464 | p1 rx 3459103 tx 0 | nf seen 3459080 | violations 0
+  t=  4s p0 rx 407840 tx 5577832 | p1 rx 5169992 tx 0 | nf seen 5169992 | violations 0
+  t=  5s p0 rx 438752 tx 7451848 | p1 rx 7013096 tx 0 | nf seen 7013096 | violations 0
+  t=  6s p0 rx 467520 tx 9159944 | p1 rx 8692424 tx 0 | nf seen 8692424 | violations 0
+  t=  7s p0 rx 498304 tx 10864616 | p1 rx 10366312 tx 0 | nf seen 10366312 | violations 0
+  t=  8s p0 rx 526688 tx 12568552 | p1 rx 12041864 tx 0 | nf seen 12041864 | violations 0
+  t=  9s p0 rx 556288 tx 14271208 | p1 rx 13714920 tx 0 | nf seen 13714920 | violations 0
+  t= 10s p0 rx 587584 tx 15975880 | p1 rx 15388296 tx 0 | nf seen 15388296 | violations 0
+  t= 11s p0 rx 617568 tx 17678697 | p1 rx 17061246 tx 0 | nf seen 17061193 | violations 0
+  t= 12s p0 rx 646912 tx 19380648 | p1 rx 18733742 tx 0 | nf seen 18733736 | violations 0
+  t= 13s p0 rx 680096 tx 21084776 | p1 rx 20404680 tx 0 | nf seen 20404680 | violations 0
+  t= 14s p0 rx 729600 tx 22763848 | p1 rx 22034248 tx 0 | nf seen 22034248 | violations 0
+  t= 15s p0 rx 777120 tx 24442280 | p1 rx 23665160 tx 0 | nf seen 23665160 | violations 0
+  t= 16s p0 rx 811936 tx 26137384 | p1 rx 25325448 tx 0 | nf seen 25325448 | violations 0
+  t= 17s p0 rx 839744 tx 27844008 | p1 rx 27004264 tx 0 | nf seen 27004264 | violations 0
+  t= 18s p0 rx 868192 tx 29550440 | p1 rx 28682248 tx 0 | nf seen 28682248 | violations 0
+  t= 19s p0 rx 897216 tx 31251784 | p1 rx 30354568 tx 0 | nf seen 30354568 | violations 0
+  t= 20s p0 rx 956768 tx 33028508 | p1 rx 32071740 tx 0 | nf seen 32071740 | violations 0
+  t= 21s p0 rx 1008800 tx 34713468 | p1 rx 33704668 tx 0 | nf seen 33704668 | violations 0
+  t= 22s p0 rx 1056064 tx 36394844 | p1 rx 35338780 tx 0 | nf seen 35338780 | violations 0
+  t= 23s p0 rx 1101216 tx 38076476 | p1 rx 36975260 tx 0 | nf seen 36975260 | violations 0
+  t= 24s p0 rx 1156256 tx 39762396 | p1 rx 38606231 tx 0 | nf seen 38606221 | violations 0
+  t= 25s p0 rx 1211488 tx 41446011 | p1 rx 40234523 tx 0 | nf seen 40234523 | violations 0
+  t= 26s p0 rx 1255744 tx 43125691 | p1 rx 41869979 tx 0 | nf seen 41869979 | violations 0
+  t= 27s p0 rx 1307680 tx 44808059 | p1 rx 43500379 tx 0 | nf seen 43500379 | violations 0
+  t= 28s p0 rx 1358880 tx 46525371 | p1 rx 45166491 tx 0 | nf seen 45166491 | violations 0
+  t= 29s p0 rx 1408864 tx 48232091 | p1 rx 46823227 tx 0 | nf seen 46823227 | violations 0
+  t= 30s p0 rx 1468704 tx 50185563 | p1 rx 48716859 tx 0 | nf seen 48716859 | violations 0
+  t= 31s p0 rx 1500768 tx 51446779 | p1 rx 49946011 tx 0 | nf seen 49946011 | violations 0
+  t= 32s p0 rx 1500768 tx 51446779 | p1 rx 49946011 tx 0 | nf seen 49946011 | violations 0
+  t= 33s p0 rx 1500768 tx 51446779 | p1 rx 49946011 tx 0 | nf seen 49946011 | violations 0
+  t= 34s p0 rx 1500768 tx 51446779 | p1 rx 49946011 tx 0 | nf seen 49946011 | violations 0
+  t= 35s p0 rx 1500768 tx 51446779 | p1 rx 49946011 tx 0 | nf seen 49946011 | violations 0
+zc_nf: exit seen=49946011 mutated=49946011 dropped=0 returned=49946011 ring_full=0 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+== results ==
+  port0: posted 1509824 rx 1500780 (test 1500768, other 12) to_nf 0 from_nf 49946011 tx 51446779 completed 51446779 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 63641461
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port1: posted 49955136 rx 49946023 (test 49946011, other 12) to_nf 49946011 from_nf 0 tx 0 completed 0 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 22875324
+  port1: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  NF: seen 49946011 mutated 49946011 dropped 0 returned 49946011 ring_full 0 bad shape/state/stamp/addr 0/0/0/0
+  ok   every submitted TX descriptor completed exactly once (51446779 submitted, 51446779 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9044 frames still posted on port0 (expect 9044), 9113 on port1 (expect 9113)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23724 + posted 9044 = 32768, pool B 23655 + posted 9113 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)
