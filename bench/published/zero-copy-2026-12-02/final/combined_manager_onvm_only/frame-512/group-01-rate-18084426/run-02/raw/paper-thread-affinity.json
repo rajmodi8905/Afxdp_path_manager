@@ -1,0 +1,488 @@
+{
+  "dut": [
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787284,
+      "tid": 787284
+    },
+    {
+      "measured": [
+        24,
+        25,
+        26
+      ],
+      "original": [
+        24,
+        25,
+        26
+      ],
+      "pid": 787284,
+      "tid": 787288
+    },
+    {
+      "measured": [
+        24,
+        25,
+        26
+      ],
+      "original": [
+        24,
+        25,
+        26
+      ],
+      "pid": 787284,
+      "tid": 787289
+    },
+    {
+      "measured": [
+        28
+      ],
+      "original": [
+        28
+      ],
+      "pid": 787284,
+      "tid": 787292
+    },
+    {
+      "measured": [
+        29
+      ],
+      "original": [
+        29
+      ],
+      "pid": 787284,
+      "tid": 787293
+    },
+    {
+      "measured": [
+        30
+      ],
+      "original": [
+        30
+      ],
+      "pid": 787284,
+      "tid": 787294
+    },
+    {
+      "measured": [
+        31
+      ],
+      "original": [
+        31
+      ],
+      "pid": 787284,
+      "tid": 787295
+    },
+    {
+      "measured": [
+        24,
+        25,
+        26
+      ],
+      "original": [
+        24,
+        25,
+        26
+      ],
+      "pid": 787284,
+      "tid": 787296
+    },
+    {
+      "measured": [
+        28
+      ],
+      "original": [
+        28
+      ],
+      "pid": 787284,
+      "tid": 787332
+    },
+    {
+      "measured": [
+        29
+      ],
+      "original": [
+        29
+      ],
+      "pid": 787284,
+      "tid": 787333
+    },
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787284,
+      "tid": 787334
+    },
+    {
+      "measured": [
+        30
+      ],
+      "original": [
+        30
+      ],
+      "pid": 787301,
+      "tid": 787301
+    },
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787301,
+      "tid": 787304
+    },
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787301,
+      "tid": 787305
+    },
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787301,
+      "tid": 787308
+    },
+    {
+      "measured": [
+        30
+      ],
+      "original": [
+        30
+      ],
+      "pid": 787301,
+      "tid": 787330
+    },
+    {
+      "measured": [
+        31
+      ],
+      "original": [
+        31
+      ],
+      "pid": 787302,
+      "tid": 787302
+    },
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787302,
+      "tid": 787303
+    },
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787302,
+      "tid": 787306
+    },
+    {
+      "measured": [
+        27
+      ],
+      "original": [
+        27
+      ],
+      "pid": 787302,
+      "tid": 787309
+    },
+    {
+      "measured": [
+        31
+      ],
+      "original": [
+        31
+      ],
+      "pid": 787302,
+      "tid": 787331
+    }
+  ],
+  "generator": [
+    {
+      "measured": [
+        23
+      ],
+      "original": [
+        23
+      ],
+      "pid": 787381,
+      "tid": 787381
+    },
+    {
+      "measured": [
+        23
+      ],
+      "original": [
+        23
+      ],
+      "pid": 787381,
+      "tid": 787382
+    },
+    {
+      "measured": [
+        23
+      ],
+      "original": [
+        23
+      ],
+      "pid": 787381,
+      "tid": 787383
+    },
+    {
+      "measured": [
+        1
+      ],
+      "original": [
+        1
+      ],
+      "pid": 787381,
+      "tid": 787385
+    },
+    {
+      "measured": [
+        2
+      ],
+      "original": [
+        2
+      ],
+      "pid": 787381,
+      "tid": 787386
+    },
+    {
+      "measured": [
+        3
+      ],
+      "original": [
+        3
+      ],
+      "pid": 787381,
+      "tid": 787387
+    },
+    {
+      "measured": [
+        4
+      ],
+      "original": [
+        4
+      ],
+      "pid": 787381,
+      "tid": 787388
+    },
+    {
+      "measured": [
+        5
+      ],
+      "original": [
+        5
+      ],
+      "pid": 787381,
+      "tid": 787389
+    },
+    {
+      "measured": [
+        6
+      ],
+      "original": [
+        6
+      ],
+      "pid": 787381,
+      "tid": 787390
+    },
+    {
+      "measured": [
+        7
+      ],
+      "original": [
+        7
+      ],
+      "pid": 787381,
+      "tid": 787391
+    },
+    {
+      "measured": [
+        8
+      ],
+      "original": [
+        8
+      ],
+      "pid": 787381,
+      "tid": 787392
+    },
+    {
+      "measured": [
+        9
+      ],
+      "original": [
+        9
+      ],
+      "pid": 787381,
+      "tid": 787393
+    },
+    {
+      "measured": [
+        10
+      ],
+      "original": [
+        10
+      ],
+      "pid": 787381,
+      "tid": 787394
+    },
+    {
+      "measured": [
+        11
+      ],
+      "original": [
+        11
+      ],
+      "pid": 787381,
+      "tid": 787395
+    },
+    {
+      "measured": [
+        12
+      ],
+      "original": [
+        12
+      ],
+      "pid": 787381,
+      "tid": 787396
+    },
+    {
+      "measured": [
+        13
+      ],
+      "original": [
+        13
+      ],
+      "pid": 787381,
+      "tid": 787397
+    },
+    {
+      "measured": [
+        14
+      ],
+      "original": [
+        14
+      ],
+      "pid": 787381,
+      "tid": 787398
+    },
+    {
+      "measured": [
+        15
+      ],
+      "original": [
+        15
+      ],
+      "pid": 787381,
+      "tid": 787399
+    },
+    {
+      "measured": [
+        16
+      ],
+      "original": [
+        16
+      ],
+      "pid": 787381,
+      "tid": 787400
+    },
+    {
+      "measured": [
+        17
+      ],
+      "original": [
+        17
+      ],
+      "pid": 787381,
+      "tid": 787401
+    },
+    {
+      "measured": [
+        18
+      ],
+      "original": [
+        18
+      ],
+      "pid": 787381,
+      "tid": 787402
+    },
+    {
+      "measured": [
+        19
+      ],
+      "original": [
+        19
+      ],
+      "pid": 787381,
+      "tid": 787403
+    },
+    {
+      "measured": [
+        20
+      ],
+      "original": [
+        20
+      ],
+      "pid": 787381,
+      "tid": 787404
+    },
+    {
+      "measured": [
+        21
+      ],
+      "original": [
+        21
+      ],
+      "pid": 787381,
+      "tid": 787405
+    },
+    {
+      "measured": [
+        22
+      ],
+      "original": [
+        22
+      ],
+      "pid": 787381,
+      "tid": 787406
+    },
+    {
+      "measured": [
+        23
+      ],
+      "original": [
+        23
+      ],
+      "pid": 787381,
+      "tid": 787418
+    }
+  ]
+}

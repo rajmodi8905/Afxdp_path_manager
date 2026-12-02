@@ -36,6 +36,7 @@ VARIANTS = {
     "combined_manager_onvm_only": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 7, 7, 2),
     "upstream_open_netvm": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 8, 8, 2),
     "kni_physical_recirculation": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 10, 11, 4),
+    "zero_copy_ipc_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 4, 4, 4),
 }
 GENERATOR_ERRORS = (
     "duplicates", "out_of_order_packets", "malformed_packets", "wrong_path_id",
@@ -276,6 +277,8 @@ def main():
                 continue
         if len(kernel_pids)!=1 or os.sched_getaffinity(kernel_pids[0])!={29}:
             raise RuntimeError("KNI kernel worker is not bound to the measured CPU 29")
+    # Direct IPC preserves Ethernet bytes until the final MAC swap: its
+    # reflected source is the original ingress destination, not egress NIC MAC.
     final_role = "DUT_AF_XDP" if recirculate else ingress_role
     generator_dir = output/"generator"
     generator_dir.mkdir()
@@ -290,7 +293,7 @@ def main():
     binary = ROOT/"bench/generator/pointgen/build/bench_pointgen"
     source = ROOT/'bench/generator/pointgen/main.c'
     if capacity:
-        binary=ROOT/'bench/generator/capacitygen/build/bench_capacitygen'
+        binary=Path(os.environ.get('BENCH_CAPACITY_GENERATOR',ROOT/'bench/generator/capacitygen/build/bench_capacitygen'))
         source=ROOT/'bench/generator/capacitygen/main.c'
         capacity_support.prepare(output,config,variant)
     mac = lambda role: Path(f"/sys/class/net/{config[role]}/address").read_text().strip()
@@ -300,7 +303,7 @@ def main():
             "-l", "16-18", "-n", "4", "--master-lcore", "16"]
     if capacity:
         argv=["taskset","-c",config['GEN_BENCH_CPUS'],str(binary),
-              "-l",config['GEN_BENCH_CPUS'],"-n","4","--master-lcore","23"]
+              "-l",config['GEN_BENCH_CPUS'],"-n","4","--master-lcore",config.get('BENCH_GEN_MASTER_CORE','23')]
     for role in pci_roles:
         argv += ["-w", config[role+"_PCI"]]
     argv += ["--socket-mem=0,0,4096,0" if capacity else "--socket-mem=0,0,512,0", "--huge-dir", str(raw/"state/hugetlbfs"),
@@ -323,6 +326,10 @@ def main():
                      "generator_recirculation": "DPDK collector outside DUT" if recirculate else "none"})
     if capacity:
         metadata['run'] = int(os.environ['BENCH_PAPER_REPETITION'])
+    if os.environ.get('BENCH_IMPLEMENTATION_ROOT'):
+        implementation=Path(os.environ['BENCH_IMPLEMENTATION_ROOT']).resolve()
+        metadata['implementation_root']=str(implementation)
+        metadata['implementation_git_sha']=subprocess.check_output(['git','-C',str(implementation),'rev-parse','HEAD'],text=True).strip()
     save(metadata_path, metadata)
     command(["ip", "route", "show", "default"], stdout=(raw/"paper-route-before.txt").open("w"))
     command(["bash",ROOT/"bench/common/counters.sh","--output",raw/"paper-nic-before.json",
@@ -476,7 +483,7 @@ def main():
             stage_errors,stage_evidence=audit_native_stages(records,hops,received_all)
             errors+=stage_errors
             save(raw/'paper-native-stage-audit.json',dict(**stage_evidence,errors=stage_errors,passed=not stage_errors))
-        if variant in {"combined_manager_native_only","combined_manager_onvm_only","kni_physical_recirculation"}:
+        if variant in {"combined_manager_native_only","combined_manager_onvm_only","kni_physical_recirculation","zero_copy_ipc_o2a"}:
             if not sockets: errors.append("missing AF_XDP socket ownership evidence")
             for entry in sockets:
                 for field in OWNERSHIP_ERRORS:
@@ -486,8 +493,14 @@ def main():
                 # Aggregate counters include ambient e-switch/kernel frames.
                 # The independently sequenced controlled subset must be covered
                 # by wire ingress; never label ambient excess as a bench loop.
-                if result["received_packets"]>physical_delta(role,"rx_packets_phy"):
+                if (variant!='zero_copy_ipc_o2a' or role==ingress_role) and result["received_packets"]>physical_delta(role,"rx_packets_phy"):
                     errors.append("controlled received packets exceed physical NIC ingress")
+        if os.environ.get('BENCH_REQUIRE_ZERO_COPY_AUDIT')=='1':
+            sys.path.insert(0,str(ROOT/'bench/zerocopy'))
+            from audit import audit_records
+            audit_errors,audit_evidence=audit_records(records,variant,received_all)
+            errors+=audit_errors
+            save(raw/'zero-copy-audit.json',dict(**audit_evidence,errors=audit_errors,passed=not audit_errors))
         save(raw/"paper-physical-accounting.json",{
             "controlled_offered_measured":result["offered_packets"],
             "controlled_received_measured":result["received_packets"],

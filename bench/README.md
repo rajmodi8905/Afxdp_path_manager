@@ -4,7 +4,18 @@ This directory contains the paper evaluation harness for the combined
 OpenNetVM/DPDK and native AF_XDP manager. It measures observed behavior and
 does not assume that any architecture wins.
 
-The current user-authorized capacity campaign uses **64/128/512/1024 bytes,
+The completed 2 December zero-copy-manager campaign uses implementation
+`be49d2e`: fresh native-only and ONVM-only measurements, plus a matched
+four-NF-hop O2A IPC versus KNI comparison. All **48 final runs** use
+64/128/512/1024-byte frames, three 30-second repetitions and five-second warmups.
+See [the committed result snapshot](published/zero-copy-2026-12-02/README.md),
+[the full metrics CSV](published/zero-copy-2026-12-02/final-results.csv),
+and [the completion tracker](ZERO_COPY_MANAGER_PROGRESS.md).
+The paired IPC/KNI cases use the same nine-core DUT budget and source settings;
+standalone cases retain their prior eight-core layouts. Actual offered rates,
+loss, latency, ownership evidence and independent verification are preserved.
+
+The earlier seven-variant capacity campaign uses **64/128/512/1024 bytes,
 three repetitions, maximum supported configurations, and excludes direct IPC**.
 See [capacity/README.md](capacity/README.md) and
 [FINAL_RESULTS_PROGRESS.md](FINAL_RESULTS_PROGRESS.md). The original experiment

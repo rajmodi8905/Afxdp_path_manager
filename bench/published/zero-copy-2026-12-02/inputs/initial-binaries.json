@@ -1,0 +1,10 @@
+{
+  "implementation_commit": "be49d2e4dc75ae4f81c9fae53ecd123c04c1b728",
+  "sha256": {
+    "/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/onvm_mgr_combined": "49b592855c5e19b4b71067c3a3b6d7fafacce32bab8a6b957b269f98d198edc8",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/standalone.env": "caa105ac2f4a1a841f73a33924142a9fb487067b4790745c4a2b2da17da1ec74",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/bench_capacitygen": "5ee6293c67fa0d8fedf976dcf4a23ad62a7808296220a3caf69a91d48c0fcc9c",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/paired.env": "7d36bda55f31b48b99aabe7aebaeb562c35daf0edc406a8b0c408ccd0292f0d7",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/af_xdp_kern.o": "f85c887673cfc99ecb3b6af65767d43cfbd4ac6bde19798a243c09a4947a19c7"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "duration_seconds": 30,
+  "dut_queues": 1,
+  "frame_sizes": [
+    64,
+    128,
+    512,
+    1024
+  ],
+  "ipc_nf_hops": 4,
+  "kernel_policy": "No kernel patches or installations; existing compatible KNI module only.",
+  "kni_logical_nf_hops": 4,
+  "load_policy": "Standalone starts at previous case rates. IPC/KNI use a common source-qualified offered rate. Valid DUT loss/reordering retained; source/collector failures trigger common 20% backoff and a fresh three-run group. All attempts preserved.",
+  "native_nfs": 2,
+  "onvm_nfs": 2,
+  "paired": {
+    "active_dut_irq_cpu": 23,
+    "dut_cpus": "23-31",
+    "eal_initialization_cpu": 24,
+    "generator_cpus": "1-22",
+    "generator_master": 22,
+    "generator_queues": 10,
+    "generator_reassigned_tx_worker": "queue6: CPU22 to CPU11"
+  },
+  "repetitions": 3,
+  "standalone": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_master": 23,
+    "generator_queues": 11
+  },
+  "variants": [
+    "combined_manager_native_only",
+    "combined_manager_onvm_only",
+    "zero_copy_ipc_o2a",
+    "kni_physical_recirculation"
+  ],
+  "warmup_seconds": 5
+}

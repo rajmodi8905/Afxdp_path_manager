@@ -1,0 +1,48 @@
+{
+  "allocator": "pinned mbuf pool",
+  "delivered_including_warmup": 126179007,
+  "errors": [],
+  "final_crosschain": null,
+  "frames": [
+    {
+      "frame_audit": true,
+      "frames": 32768,
+      "free": 24576,
+      "kernel_fill": 8192,
+      "overcounted": 0,
+      "tx_inflight": 0,
+      "unaccounted": 0
+    }
+  ],
+  "passed": true,
+  "stages": {
+    "native_nf": [],
+    "onvm_nf": [
+      {
+        "core": 31,
+        "onvm_nf": 1,
+        "ready": true,
+        "rx_drops": 0,
+        "rx_packets": 126179714,
+        "rx_ring_depth": 0,
+        "service": 2,
+        "tx_drops": 0,
+        "tx_packets": 126179714,
+        "tx_ring_depth": 0
+      },
+      {
+        "core": 30,
+        "onvm_nf": 2,
+        "ready": true,
+        "rx_drops": 0,
+        "rx_packets": 126179714,
+        "rx_ring_depth": 0,
+        "service": 1,
+        "tx_drops": 0,
+        "tx_packets": 126179714,
+        "tx_ring_depth": 0
+      }
+    ]
+  },
+  "variant": "combined_manager_onvm_only"
+}

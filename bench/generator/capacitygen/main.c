@@ -65,7 +65,7 @@ static unsigned samples_per_flow;
 static _Atomic bool stopping,launched,measurement_requested,measurement_active;
 static _Atomic unsigned warmup_ready,tx_paused,tx_done;
 _Static_assert(ATOMIC_BOOL_LOCK_FREE==2,"signal stop flag must be lock-free");
-static const unsigned tx_cores[MAX_QUEUES]={16,17,18,19,20,21,22,8,9,10,11};
+static unsigned tx_cores[MAX_QUEUES]={16,17,18,19,20,21,22,8,9,10,11};
 static const unsigned rx_cores[MAX_QUEUES]={1,2,3,4,5,6,7,12,13,14,15};
 static void handle_signal(int sig) {(void)sig; stopping=true;}
 
@@ -117,9 +117,12 @@ static int parse_args(int argc,char **argv) {
        cfg.frame_size<64||cfg.frame_size>1518||!cfg.duration||cfg.duration>300||cfg.warmup>60||
        cfg.rate<=0||cfg.rate>1e11/((cfg.frame_size+20)*8)||cfg.path>65535||cfg.final_path>65535||cfg.hops>65535)
         return -1;
-    if(rte_get_master_lcore()!=23)return -1;
+    /* The nine-core DUT reserves CPU23. Keep paired-test EAL allocation on
+     * generator-local CPU22, moving its TX worker to unused CPU11 (10 queues). */
+    if(rte_get_master_lcore()==22&&cfg.queues<=10)tx_cores[6]=11;
     for(unsigned q=0;q<cfg.queues;q++)
-        if(!rte_lcore_is_enabled(tx_cores[q])||!rte_lcore_is_enabled(rx_cores[q]))return -1;
+        if(!rte_lcore_is_enabled(tx_cores[q])||!rte_lcore_is_enabled(rx_cores[q])||
+           tx_cores[q]==rte_get_master_lcore()||rx_cores[q]==rte_get_master_lcore())return -1;
     return 0;
 }
 static int find_port(const char *wanted,uint16_t *result) {

@@ -1,0 +1,12 @@
+{
+  "inputs/implementation-source.tar.gz": {
+    "bytes": 12833475,
+    "server_path": "/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/implementation-source.tar.gz",
+    "sha256": "2e22d53aa3d6cf3046dde3973cbbffa30727d55554aefd40845476799037e981"
+  },
+  "inputs/measurement-inputs.tar.gz": {
+    "bytes": 33047101,
+    "server_path": "/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/measurement-inputs.tar.gz",
+    "sha256": "06c548feaeefc94d812ff95baf913d968521e77fd36ca79c900ea481290d433a"
+  }
+}

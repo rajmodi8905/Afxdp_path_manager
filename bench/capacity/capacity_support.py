@@ -85,7 +85,7 @@ def prepare(output,config,variant):
         run(['ethtool','-A',interface,'autoneg','off','rx','off','tx','off'])
     verify_no_pause(state_dir)
     queues=int(config['BENCH_QUEUE_COUNT'])
-    roles=['DUT_AF_XDP','DUT_DPDK'] if variant=='kni_physical_recirculation' else [
+    roles=['DUT_AF_XDP','DUT_DPDK'] if variant in ('kni_physical_recirculation','zero_copy_ipc_o2a') else [
         'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only') else 'DUT_DPDK']
     queue_roles={role:(queues if variant in ('xdp_tx','flash_vanilla') else 1) for role in roles}
     interrupts=Path('/proc/interrupts').read_text().splitlines()
@@ -105,6 +105,7 @@ def prepare(output,config,variant):
             if variant in ('combined_manager_native_only','combined_manager_onvm_only'):cpu=26
             if variant=='combined_manager_native_only' and os.environ.get('BENCH_NATIVE_NFS')=='2':cpu=31
             if variant=='kni_physical_recirculation':cpu=31
+            if variant in ('kni_physical_recirculation','zero_copy_ipc_o2a') and os.environ.get('BENCH_PAIRED_IRQ_CPU')=='23':cpu=23
             plan[str(q)]=dict(irq=irq,cpu=cpu)
             save(state_path,state);path.write_text(str(cpu)+'\n')
         if len(plan)!=count:raise RuntimeError(f'cannot map all active queue IRQs: {iface}: {plan}')

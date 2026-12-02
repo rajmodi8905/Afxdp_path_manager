@@ -1,0 +1,52 @@
+{
+  "allocator": "native-only ring allocator; pinned-pool audit not applicable",
+  "delivered_including_warmup": 12177455,
+  "errors": [],
+  "final_crosschain": null,
+  "frames": [],
+  "passed": true,
+  "stages": {
+    "native_nf": [
+      {
+        "benchmark_hop_failures": 0,
+        "benchmark_packets": 12177455,
+        "drops": 0,
+        "native_nf": 0,
+        "ready": true,
+        "rx_bursts": 5044582,
+        "rx_bytes": 6186147870,
+        "rx_packets": 12177465,
+        "rx_ring_depth": 0,
+        "rx_ring_full": 0,
+        "rx_ring_high_water": 64,
+        "tx_bursts": 5044172,
+        "tx_bytes": 6186147870,
+        "tx_packets": 12177465,
+        "tx_ring_depth": 0,
+        "tx_ring_full": 0,
+        "tx_ring_high_water": 64
+      },
+      {
+        "benchmark_hop_failures": 0,
+        "benchmark_packets": 12177455,
+        "drops": 0,
+        "native_nf": 1,
+        "ready": true,
+        "rx_bursts": 5044125,
+        "rx_bytes": 6186147870,
+        "rx_packets": 12177465,
+        "rx_ring_depth": 0,
+        "rx_ring_full": 0,
+        "rx_ring_high_water": 70,
+        "tx_bursts": 5042915,
+        "tx_bytes": 6186147870,
+        "tx_packets": 12177465,
+        "tx_ring_depth": 0,
+        "tx_ring_full": 0,
+        "tx_ring_high_water": 70
+      }
+    ],
+    "onvm_nf": []
+  },
+  "variant": "kni_physical_recirculation"
+}

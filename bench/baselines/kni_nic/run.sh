@@ -51,8 +51,8 @@ manifest="$repo_dir/bench/.build/kni_bridge/build-manifest.json"
 app="$script_dir/build/kni_nic"
 reflector="$script_dir/reflector_loader"
 reflector_object="$script_dir/kni_reflector_kern.o"
-manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
-bpf_object="$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o"
+manager=${BENCH_MANAGER_BINARY:-"$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"}
+bpf_object=${BENCH_BPF_OBJECT:-"$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o"}
 bench_validate_state_dir "$state_dir"
 mkdir -p "$state_dir" "$output/raw" "$output/probe"
 

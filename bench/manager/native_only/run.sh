@@ -46,7 +46,8 @@ if [[ -z $packet_count ]]; then packet_count=$((duration * rate_pps)); fi
 output=${output:-"$repo_dir/bench/results/b2-native-$(date -u +%Y%m%dT%H%M%SZ)"}
 output=$(realpath -m "$output")
 state_dir="$output/raw/state"
-manager=${BENCH_NATIVE_MANAGER:-"$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"}
+manager=${BENCH_NATIVE_MANAGER:-${BENCH_MANAGER_BINARY:-"$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"}}
+bpf_obj=${BENCH_BPF_OBJECT:-"$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o"}
 bench_validate_state_dir "$state_dir"
 mkdir -p "$state_dir" "$output/raw" "$output/probe"
 
@@ -103,7 +104,7 @@ env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     stdbuf -oL -eL "$manager" -l "$native_lcores" -n 4 --master-lcore "$manager_core" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -Q 0 -N -z \
-    -f "$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o" \
+    -f "$bpf_obj" \
     -C "$native_chain" --bench-native-only -v -t "$((duration + 6 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
 app_pid=$!

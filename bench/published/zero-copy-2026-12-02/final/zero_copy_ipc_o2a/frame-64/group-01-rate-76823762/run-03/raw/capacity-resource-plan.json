@@ -1,0 +1,82 @@
+{
+  "datapath_changes": false,
+  "dut_cpus": "23-31",
+  "dut_queues": 1,
+  "flow_to_dut_queue": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "flows": 56,
+  "generator_cpus": "1-22",
+  "generator_queues": 10,
+  "hardware_rule_readback_verified": false,
+  "irq_plan": {
+    "enp129s0f0np0": {
+      "0": {
+        "cpu": 23,
+        "irq": 334
+      }
+    },
+    "enp129s0f1np1": {
+      "0": {
+        "cpu": 23,
+        "irq": 337
+      }
+    }
+  },
+  "steering": "explicit Ethernet-flow steering; one ordered sequence per flow"
+}

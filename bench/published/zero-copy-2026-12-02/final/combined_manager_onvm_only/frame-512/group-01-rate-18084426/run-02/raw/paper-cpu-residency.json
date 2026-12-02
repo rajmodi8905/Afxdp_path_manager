@@ -1,0 +1,9 @@
+{
+  "active_core_equivalents": 5.052740778669551,
+  "aggregate_cpu_utilization_pct": 505.2740778669551,
+  "dut_budget_utilization_pct": 63.15925973336939,
+  "method": "MPERF/TSC C0 residency over fixed DUT budget",
+  "mperf": 454924045080.0,
+  "observed_tsc_hz": 3000186276.312571,
+  "tsc": 720280837680.0
+}

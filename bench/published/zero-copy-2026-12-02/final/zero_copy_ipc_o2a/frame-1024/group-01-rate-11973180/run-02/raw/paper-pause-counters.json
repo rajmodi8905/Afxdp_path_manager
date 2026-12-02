@@ -1,0 +1,18 @@
+{
+  "DUT_AF_XDP": {
+    "rx_pause_ctrl_phy": 0,
+    "tx_pause_ctrl_phy": 0
+  },
+  "DUT_DPDK": {
+    "rx_pause_ctrl_phy": 0,
+    "tx_pause_ctrl_phy": 0
+  },
+  "GEN_AF_XDP": {
+    "rx_pause_ctrl_phy": 0,
+    "tx_pause_ctrl_phy": 0
+  },
+  "GEN_DPDK": {
+    "rx_pause_ctrl_phy": 0,
+    "tx_pause_ctrl_phy": 0
+  }
+}

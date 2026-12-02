@@ -48,8 +48,16 @@ if [[ -z $packet_count ]]; then packet_count=$((duration * rate_pps)); fi
 output=${output:-"$repo_dir/bench/results/b4-combined-$(date -u +%Y%m%dT%H%M%SZ)"}
 output=$(realpath -m "$output")
 state_dir="$output/raw/state"
-manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
-bpf_obj="$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o"
+manager=${BENCH_MANAGER_BINARY:-"$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"}
+bpf_obj=${BENCH_BPF_OBJECT:-"$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o"}
+variant=direct_internal_handoff
+eal_master=23
+if [[ ${BENCH_ZERO_COPY_O2A:-0} == 1 ]]; then
+    [[ -n ${BENCH_MANAGER_BINARY:-} ]] || { echo "zero-copy measurement requires a frozen implementation binary" >&2; exit 64; }
+    variant=zero_copy_ipc_o2a
+    # Allocate DPDK rings on NIC-local NUMA node 3; control remains on CPU23.
+    eal_master=24
+fi
 bench_validate_state_dir "$state_dir"
 mkdir -p "$state_dir" "$output/raw" "$output/probe"
 
@@ -101,13 +109,13 @@ trap cleanup EXIT INT TERM
 "$common_dir/hugepages.sh" prepare "$state_dir"
 "$common_dir/nic.sh" prepare "$state_dir"
 
-BENCHMARK=b4-combined VARIANT=direct_internal_handoff \
+BENCHMARK=b4-combined VARIANT="$variant" \
 BENCH_GENERATOR=raw-af-packet-cross-port-correctness-probe \
 BENCH_CHAIN_LENGTH=4 BENCH_DURATION_SECONDS="$duration" \
 BENCH_WARMUP_SECONDS="$warmup_seconds" BENCH_POLLING_MODE=busy-wait \
 python3 "$common_dir/metadata.py" \
     --output "$output/metadata.json" --benchmark b4-combined \
-    --variant direct_internal_handoff --frame-size "$frame_size" --run 1
+    --variant "$variant" --frame-size "$frame_size" --run 1
 "$common_dir/counters.sh" --output "$output/raw/nic-before.json" \
     --interfaces "$DUT_AF_XDP" "$DUT_DPDK" "$GEN_AF_XDP" "$GEN_DPDK"
 ip route show default >"$output/raw/default-route-before.txt"
@@ -119,11 +127,11 @@ env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_CROSSCHAIN_MODE=o2a AFXDP_O2A_AFTER_SERVICE=2 \
     AFXDP_O2A_TARGET_NATIVE=0 AFXDP_MANAGER_CORE=23 \
     AFXDP_NATIVE_NF_CORES=26,27 AFXDP_ONVM_NF_CORES=30,31 \
-    stdbuf -oL -eL "$manager" -l 23-31 -n 4 --master-lcore 23 \
+    stdbuf -oL -eL "$manager" -l 23-31 -n 4 --master-lcore "$eal_master" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -D "$DUT_DPDK" -Q 0 -N -z -f "$bpf_obj" \
     -C simple_forward,simple_forward -L 2 -R 10 -v \
-    -t "$((warmup_seconds + duration + 10))" \
+    -t "$((warmup_seconds + duration + 10 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
 app_pid=$!
 manager_pid=$app_pid
@@ -157,6 +165,12 @@ for link in "$output/raw/port0-link-during.txt" "$output/raw/port1-link-during.t
     }
 done
 ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-ready.txt"
+
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    [[ $variant == zero_copy_ipc_o2a ]] || { echo "only the explicitly selected zero-copy IPC variant supports capacity points" >&2; exit 64; }
+    bench_measure_paper_point --stop-pid "$app_pid"
+    exit 0
+fi
 
 ingress_mac=$(cat "/sys/class/net/$DUT_DPDK/address")
 egress_generator_mac=$(cat "/sys/class/net/$GEN_AF_XDP/address")

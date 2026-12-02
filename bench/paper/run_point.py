@@ -21,6 +21,7 @@ RUNNERS = {
     "upstream_open_netvm":"baselines/open_netvm/run.sh",
     "kni_physical_recirculation":"baselines/kni_nic/run.sh",
 }
+EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh"}
 
 
 def verify_restoration(output, variant):
@@ -55,7 +56,8 @@ def verify_restoration(output, variant):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--variant",choices=RUNNERS,default=os.environ.get("BENCH_PAPER_VARIANT"))
+    runners={**RUNNERS,**EXTRA_RUNNERS}
+    parser.add_argument("--variant",choices=runners,default=os.environ.get("BENCH_PAPER_VARIANT"))
     parser.add_argument("--frame-size",type=int,required=True)
     rate=parser.add_mutually_exclusive_group(required=True)
     rate.add_argument("--load-percent",type=float)
@@ -66,7 +68,7 @@ def main():
     parser.add_argument("--load-label")
     args=parser.parse_args()
     if os.geteuid()!=0: parser.error("point runner requires root")
-    if args.variant not in RUNNERS: parser.error("set --variant or BENCH_PAPER_VARIANT")
+    if args.variant not in runners: parser.error("set --variant or BENCH_PAPER_VARIANT")
     if not 64<=args.frame_size<=1518 or not 1<=args.duration<=300 or args.repetition<1:
         parser.error("invalid point settings")
     output=args.output.resolve()
@@ -88,12 +90,13 @@ def main():
     config_path=Path(os.environ.get("BENCH_CONFIG",ROOT/"bench/config/amma.env"))
     config=parse_env(config_path)
     environment=os.environ.copy()
+    if args.variant=='zero_copy_ipc_o2a':environment['BENCH_ZERO_COPY_O2A']='1'
     environment.update(BENCH_POINT_MODE="1",BENCH_RUNTIME_EXTRA="150" if environment.get('BENCH_CAPACITY_MODE')=='1' else "45",
         BENCH_REQUESTED_LOAD_PERCENT=str(load),BENCH_PAPER_REPETITION=str(args.repetition))
     if environment.get('BENCH_CAPACITY_MODE')=='1':
         environment['BENCH_CAPACITY_QUEUES']=config['BENCH_QUEUE_COUNT']
     command=["taskset","-c",config["DUT_BENCH_CPUS"],"bash",
-        str(ROOT/"bench"/RUNNERS[args.variant]),"--output",str(output),
+        str(ROOT/"bench"/runners[args.variant]),"--output",str(output),
         "--duration",str(args.duration),"--frame-size",str(args.frame_size),
         "--rate-pps",str(target),"--count",str(target*args.duration)]
     result=subprocess.run(command,env=environment)

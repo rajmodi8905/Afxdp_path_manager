@@ -39,7 +39,8 @@ if [[ -z $packet_count ]]; then packet_count=$((duration * rate_pps)); fi
 output=${output:-"$repo_dir/bench/results/b3-manager-onvm-$(date -u +%Y%m%dT%H%M%SZ)"}
 output=$(realpath -m "$output")
 state_dir="$output/raw/state"
-manager="$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"
+manager=${BENCH_MANAGER_BINARY:-"$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined"}
+bpf_obj=${BENCH_BPF_OBJECT:-"$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o"}
 bench_validate_state_dir "$state_dir"
 mkdir -p "$state_dir" "$output/raw" "$output/probe"
 
@@ -104,7 +105,7 @@ env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     stdbuf -oL -eL "$manager" -l 27-31 -n 4 --master-lcore 27 \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -D "$DUT_DPDK" -Q 0 -N -z \
-    -f "$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o" \
+    -f "$bpf_obj" \
     --bench-onvm-only -L 2 -R 10 -v -t "$((duration + 8 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
 app_pid=$!

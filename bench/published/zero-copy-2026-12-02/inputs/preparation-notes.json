@@ -1,0 +1,11 @@
+{
+  "scope": "Harness qualification; manager binary unchanged throughout",
+  "attempts": {
+    "ipc-64-attempt-01": "No packets sent; EAL master CPU23 allocated rings on the wrong NUMA node. Launch initialization moved to CPU24; control stays23.",
+    "ipc-64-attempt-02": "No benchmark traffic; metadata CLI still named the legacy variant. Harness label corrected.",
+    "ipc-64-attempt-03": "Generator initialization stopped; master15 was not local to the reserved generator memory. Paired source now uses master22 and moves its queue6 TX worker to unused CPU11.",
+    "ipc-64-attempt-04": "Collector rejected returned frames against an incorrect egress-MAC expectation. Corrected to original ingress-destination MAC, as the unchanged manager swaps MACs only at final egress.",
+    "ipc-64-attempt-05": "PASS: 279990/279990 measured packets, exactly four hops, no anomalies, zero copies, full frame conservation and restoration."
+  },
+  "final_runs_counted": 0
+}
