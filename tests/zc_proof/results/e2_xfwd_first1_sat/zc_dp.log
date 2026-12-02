@@ -1,3 +1,11 @@
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
 == zc_dp mode xfwd, 25 s, NF drop 0 ppm, NF kill at 0 s, first socket port1 ==
   ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
   ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)

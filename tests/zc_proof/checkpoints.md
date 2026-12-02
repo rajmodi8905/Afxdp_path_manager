@@ -276,3 +276,112 @@ process: identity on the wire, exact accounting, clean conservation. This
 holds under load, under NF drops, and across 30 NF kills with reclaim.
 Two rules are required, and both are cheap: the fill-ring cap (RX-overflow
 recycling) and a reclaim audit after an NF dies.
+
+## Checkpoint 4: real NF binaries on UMEM-style mbufs, and the copy audit (E5) — PASS
+
+### Real `simple_forward` and `bridge` on pinned-extbuf mbufs (`results/e5_real_nfs/`)
+
+`mgr_wrap/build_wrapped.sh` makes a throwaway copy of the repo (`git archive`,
+the real checkout is not touched) and links the combined manager with
+`-Wl,--wrap=rte_pktmbuf_pool_create` (`mgr_wrap/zc_pool_wrap.c`). In that build
+the ONVM packet pool `MProc_pktmbuf_pool` becomes a **pinned-extbuf pool of
+32767 mbufs whose 4 KiB buffers live in a DPDK memzone**: the same kind of mbuf
+the zero-copy design hands to NFs. Everything else is stock: the manager,
+nflib, and the `simple_forward` and `bridge` binaries. The repo's own harness
+was run unchanged from the copy:
+
+| Run | Result |
+|---|---|
+| `scripts/run_combined_traffic_gate.sh` | PASS: both chains, 20,014 packets through `simple_forward` -> `bridge`, all error/drop/ownership checks pass |
+| `scripts/run_combined_capacity_test.sh`, 64 B and 1024 B, 15 s each, 4 pktgen threads per link | PASS: Port 1 (real NF chain) saturated at 1.944 Mpps (64 B) and 1.384 Mpps / 11.3 Gb/s (1024 B); earlier published numbers with stock mbufs were 1.742 and 1.351 Mpps |
+| same, with `AFXDP_CAP_RESTART_SERVICE=2` (the real `bridge` is SIGKILLed and restarted under load) | PASS: manager alive, ownership counters unchanged, 1.529 Mpps on Port 1 including the outage |
+
+So nflib, both example NFs and the manager's own free paths work on pinned
+extbuf mbufs from a memzone, at saturation and across an NF restart (open
+item 2). The packet still enters and leaves these mbufs through the
+manager's existing two copies. What this run tests is the NF side of the
+contract, not copy removal, which checkpoints 2-3 cover.
+
+### Copy audit (open item 8)
+
+1. **Source.** `zc_dp.c` and `zc_nf.c` contain no payload copy. The only
+   `memcpy` calls on the datapath are the 6-byte MAC address writes at final
+   egress.
+2. **Binary.** The disassembled `zc_dp` worker loop has no `rep movs` and no
+   wide vector stores. The `memcpy@plt` call sites in `zc_nf` are inside
+   DPDK's inlined ring/mempool code.
+3. **Runtime, independent of the code.** A uprobe on the libc `memcpy`
+   implementation actually selected at runtime (IFUNC resolved with `dlsym`,
+   checked first with a test program: 1000 calls -> 1000 hits), attached to
+   both the datapath and NF processes for 5 s of bidirectional traffic (NF
+   dropping 10%), test packets 60 B:
+   - 8,165 calls in 5 s, against millions of packets per second, so nothing
+     is per-packet;
+   - **0 calls of packet size (60 B)**. Every datapath/NF call is a
+     multiple of 8 bytes, and the call-graph sample puts all of them in
+     `__rte_ring_do_enqueue` / `__rte_ring_do_dequeue`, i.e. copying arrays
+     of mbuf pointers (`results/e5_memcpy_audit_*`). The only other sizes
+     (1-14 B) come from `printf` in the monitor thread.
+4. **Wire identity (checkpoint 3)**: the strongest evidence: transmitted
+   bytes carry the NF's in-place marker and leave from the receive address.
+
+DPDK's inlined `rte_memcpy` cannot be uprobed. It is covered by steps 1, 2
+and 4: a payload copy would break the TX-address = RX-address check and the
+wire marker check.
+
+## Final verdict
+
+**Yes: zero copy across the AF_XDP <-> ONVM/DPDK boundary works on this
+system**, on all four routes. That means mlx5 ConnectX (firmware 24.41.1000),
+kernel 6.8.0-138, libxdp 1.6.3, DPDK 20.05, stock ONVM NFs, 256 MiB UMEM. After
+the NIC writes a packet into UMEM, its payload is never copied again in
+user space; the bytes on the wire come from the same frame, modified in
+place by the NF. Every open item from
+`docs/zero-copy-ipc-architecture-and-verification.md` section 6 was tested:
+
+| # | Open item | Outcome |
+|---|---|---|
+| 1 | Full scale | PASS at 65536 frames / 256 MiB and 2 x 32768 mbufs (CP1-CP3) |
+| 2 | Real NF binaries | PASS: `simple_forward`, `bridge`, nflib on pinned-extbuf mbufs, including saturation and restart (CP4) |
+| 3 | Unsupported packet shapes | Guards catch every one (CP1). Frames fit 3840 B, so the 1024 B limit is a manager choice |
+| 4 | Other NFs | NF contract found: a clone must not outlive its original (the NF crashes otherwise, CP1); no chains, refcnt 1 |
+| 5 | Races under load | PASS: global ownership table, 0 illegal transitions in all valid runs, exact per-slice conservation (CP1-CP3) |
+| 6 | Kernel/driver zero copy | `XDP_OPTIONS_ZEROCOPY` reported on both sockets over the memzone UMEM (CP2) |
+| 7 | Unexplained anomaly | Explained and reproduced: uninitialised libxdp ring structs in the Phase 0 harness (CP2). The manager is not affected |
+| 8 | Missed copy sites | Runtime memcpy audit: 0 packet-sized copies (CP4) |
+| 9 | Frame identity | PASS on all four routes, per packet and on the wire (CP3) |
+| 10 | Failure paths | PASS: 30 NF SIGKILLs under load with reclaim, plus a real `bridge` restart (CP3, CP4) |
+| 11 | Performance | Not measured as an A/B. The prototype moved up to 3.2 Mpps through one NF core with zero DUT drops (generator-limited), and the real NF chain on pinned mbufs matched earlier stock-mbuf numbers |
+
+### Conditions the implementation must keep (the "guarantee" depends on them)
+
+1. **Cap frames outstanding in the kernel below the XSK RX ring size**
+   (`posted - received <= RX ring - margin`). Without it, an RX-ring overflow on
+   this mlx5 driver recycles frames that user space still owns (CP3, E4). This
+   already affects the current manager too, independent of zero copy.
+2. **Zero the `xsk_ring_prod`/`xsk_ring_cons` structs** passed to libxdp
+   (the manager already `calloc`s them).
+3. **Boundary guards** from plan section 3.8, as implemented in
+   `zc_common.h:zc_guard`: reject, never copy.
+4. **NF contract:** no clone that outlives the original, no multi-segment
+   chains, refcnt 1, no re-attaching buffers. `simple_forward` and `bridge`
+   comply.
+5. **NF death:** run a reclaim audit (frames owned by the dead NF, and frames
+   missing from both pools). Defensive and cheap: discard the dead NF's
+   mempool caches and use fresh rings per NF instance, as stock ONVM does.
+6. **One process per lcore id** on the frame pools (mempool caches are
+   per-lcore shared memory).
+7. **Keep NIC interrupts off the worker cores** (irqbalance moved the DUT
+   port-1 interrupt onto a worker core here; that is what made the RX ring
+   overflow).
+
+### What this does not prove
+
+- That the future manager code will be correct: the experiments prove the
+  mechanism and the rules, using a standalone prototype with the plan's exact
+  design. Phases 1-6 still need to be implemented and re-checked with the same
+  tests.
+- Throughput or latency gains: no copy-vs-zero-copy A/B was run.
+- Other NICs, drivers, kernels, copy-mode AF_XDP, or multi-queue setups.
+- The upstream kernel fix for the mlx5 RX-overflow recycling. It is
+  characterised and avoided here, not matched to a specific kernel commit.

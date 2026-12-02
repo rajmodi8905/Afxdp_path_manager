@@ -1,0 +1,18 @@
+traffic gate evidence: /home/raj.modi/zc_mgr_copy/logs/stage-9/zcwrap-off-traffic
+combined manager launched; waiting for both chains
+sending simultaneous ping smoke traffic
+sending bounded simultaneous kernel-pktgen traffic
+traffic counter summary:
+port0_rx_delta=20006
+port1_rx_delta=20008
+port1_copy_rx_delta=20008
+port0_tx_delta=20006
+port1_tx_delta=20008
+port1_copy_tx_delta=20008
+port0_physical_rx_delta=20051
+port1_physical_rx_delta=20051
+native_nf_rx=20007
+onvm_nf1_rx=20014
+onvm_nf2_rx=20014
+error/drop counter checks: PASS
+combined simultaneous traffic gate passed: /home/raj.modi/zc_mgr_copy/logs/stage-9/zcwrap-off-traffic

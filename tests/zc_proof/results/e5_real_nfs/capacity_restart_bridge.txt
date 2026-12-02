@@ -1,0 +1,24 @@
+capacity evidence: /home/raj.modi/zc_mgr_copy/logs/stage-9/zcwrap-restart-capacity
+release manager launched (pid=593609, TTL=42s)
+starting saturation phase: wire_size=64B duration=15s
+restarting ONVM service 2 under active load (pid=593625)
+wire 64B: P0 offered=4377917 pps RX=3638338 pps TX=3638338 pps pipeline_drops=0 nic_out_of_buffer=11839591; P1 offered=4396391 pps RX=3450680 pps TX=1529239 pps manager_tx_drops=536926 nic_out_of_buffer=14860597
+capacity test complete: /home/raj.modi/zc_mgr_copy/logs/stage-9/zcwrap-restart-capacity
+# Combined Manager Capacity Test
+
+- Run: `zcwrap-restart`
+- Simultaneous generators: `enp193s0f0np0 -> enp129s0f0np0` and `enp193s0f1np1 -> enp129s0f1np1`
+- Generator threads: 4 per link; zero delay; burst 32
+- Cross-chain mode: `off` (A2O native 0 -> service 2; O2A service 1 -> native 1)
+- Duration: 15s per frame size; manager: release, busy-wait, zero-copy
+
+| Wire frame | P0 offered Mpps | P0 manager RX Mpps | P0 manager TX Mpps | P0 TX Gb/s* | P0 pipeline drops | P0 NIC out-of-buffer | P1 offered Mpps | P1 manager RX Mpps | P1 manager TX Mpps | P1 TX Gb/s* | P1 TX drops | P1 NIC out-of-buffer |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 4.378 | 3.908 | 3.638 | 1.746 | 0 | 11839591 | 4.396 | 3.704 | 1.529 | 0.734 | 536926 | 14860597 |
+
+\* Manager bit rate uses AF_XDP descriptor bytes and excludes Ethernet FCS/preamble/IFG.
+
+- Port 0 maximum observed: 3.638 Mpps (64-byte wire frames), 1.746 Gb/s (64-byte wire frames).
+- Port 1 maximum observed: 1.529 Mpps (64-byte wire frames), 0.734 Gb/s (64-byte wire frames).
+
+A zero-drop row is a lower bound if the generator did not exceed manager capacity. A row with sustained offered traffic above manager TX and corresponding RX/TX/NF/kernel drops identifies saturation. Inspect the CSV and per-frame raw files before calling a value the absolute manager ceiling.

@@ -1,0 +1,1 @@
+ZC-WRAP: MProc_pktmbuf_pool is a PINNED-EXTBUF pool: 32767 mbufs over memzone 0x3111800000 (127 MiB), cache 256: ok

@@ -1,3 +1,11 @@
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
 zc_nf: pid 584533 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
   frames outstanding in the kernel capped at 7680 (RX ring 8192)
 == zc_dp mode bidir, 35 s, NF drop 100000 ppm, NF kill at 8 s, first socket port0, mempool ops ring_mp_mc ==

@@ -1,0 +1,26 @@
+capacity evidence: /home/raj.modi/zc_mgr_copy/logs/stage-9/zcwrap-cap-capacity
+release manager launched (pid=592238, TTL=64s)
+starting saturation phase: wire_size=64B duration=15s
+wire 64B: P0 offered=4015468 pps RX=3488019 pps TX=3488019 pps pipeline_drops=0 nic_out_of_buffer=7885271; P1 offered=4426840 pps RX=3338823 pps TX=1943620 pps manager_tx_drops=360627 nic_out_of_buffer=16277240
+starting saturation phase: wire_size=1024B duration=15s
+wire 1024B: P0 offered=3908787 pps RX=3498326 pps TX=3498326 pps pipeline_drops=0 nic_out_of_buffer=6145693; P1 offered=4562361 pps RX=2363774 pps TX=1383528 pps manager_tx_drops=5920 nic_out_of_buffer=32989830
+capacity test complete: /home/raj.modi/zc_mgr_copy/logs/stage-9/zcwrap-cap-capacity
+# Combined Manager Capacity Test
+
+- Run: `zcwrap-cap`
+- Simultaneous generators: `enp193s0f0np0 -> enp129s0f0np0` and `enp193s0f1np1 -> enp129s0f1np1`
+- Generator threads: 4 per link; zero delay; burst 32
+- Cross-chain mode: `off` (A2O native 0 -> service 2; O2A service 1 -> native 1)
+- Duration: 15s per frame size; manager: release, busy-wait, zero-copy
+
+| Wire frame | P0 offered Mpps | P0 manager RX Mpps | P0 manager TX Mpps | P0 TX Gb/s* | P0 pipeline drops | P0 NIC out-of-buffer | P1 offered Mpps | P1 manager RX Mpps | P1 manager TX Mpps | P1 TX Gb/s* | P1 TX drops | P1 NIC out-of-buffer |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 4.015 | 3.480 | 3.488 | 1.674 | 0 | 7885271 | 4.427 | 3.331 | 1.944 | 0.933 | 360627 | 16277240 |
+| 1024 | 3.909 | 3.500 | 3.498 | 28.546 | 0 | 6145693 | 4.562 | 2.365 | 1.384 | 11.290 | 5920 | 32989830 |
+
+\* Manager bit rate uses AF_XDP descriptor bytes and excludes Ethernet FCS/preamble/IFG.
+
+- Port 0 maximum observed: 3.498 Mpps (1024-byte wire frames), 28.546 Gb/s (1024-byte wire frames).
+- Port 1 maximum observed: 1.944 Mpps (64-byte wire frames), 11.290 Gb/s (1024-byte wire frames).
+
+A zero-drop row is a lower bound if the generator did not exceed manager capacity. A row with sustained offered traffic above manager TX and corresponding RX/TX/NF/kernel drops identifies saturation. Inspect the CSV and per-frame raw files before calling a value the absolute manager ceiling.
