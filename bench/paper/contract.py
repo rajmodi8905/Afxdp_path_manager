@@ -15,6 +15,9 @@ def onvm_frame_limit_evidence(directory: Path):
         return None
     root=Path(__file__).resolve().parents[2]
     header=root/"onvm/onvm_mgr/afxdp/onvm_combined_copy.h"
+    # The zero-copy manager has no copy buffer (packets up to the 4 KiB UMEM
+    # frame minus headroom are supported), so this exception no longer applies.
+    if not header.exists(): return None
     match=re.search(r"#define\s+COMBINED_MAX_PACKET_SIZE\s+(\d+)U",header.read_text())
     if not match or int(match.group(1))!=1024: return None
     generator=json.loads((directory/"generator/result.json").read_text())

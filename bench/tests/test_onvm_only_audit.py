@@ -22,7 +22,7 @@ native_chain_length=0
 onvm_chain_length=2
 AFXDP_BUILD_INFO_END
 {"onvm_only_audit":true,"phase":"workers-started","passed":true,"port0_enabled":false,"port0_workload_counters_present":false,"native_rx_workers":0,"native_tx_workers":0,"native_nf_instances":0,"native_worker_cpu_ns":0,"port1_enabled":true,"port1_rx_workers":1,"port1_tx_workers":1,"onvm_control_initialized":true,"onvm_nf_processes":2}
-{"port":"port1","rx_packets":100,"tx_packets":100,"copy_rx_packets":100,"copy_tx_packets":100,"rx_dropped":0,"tx_dropped":0,"copy_rx_failures":0,"copy_tx_failures":0,"fill_exhausted":0,"allocator_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0}
+{"port":"port1","rx_packets":100,"tx_packets":100,"zc_rx_packets":100,"zc_tx_packets":100,"copy_rx_packets":0,"copy_tx_packets":0,"unsupported_mbuf":0,"rx_dropped":0,"tx_dropped":0,"copy_rx_failures":0,"copy_tx_failures":0,"fill_exhausted":0,"allocator_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0}
 {"onvm_nf":1,"service":1,"rx_packets":100,"tx_packets":100,"rx_drops":0,"tx_drops":0}
 {"onvm_nf":2,"service":2,"rx_packets":100,"tx_packets":100,"rx_drops":0,"tx_drops":0}
 """
@@ -51,7 +51,8 @@ class OnvmOnlyAuditTests(unittest.TestCase):
             snapshot = self.snapshot(Path(tmp))
             result = AUDIT.analyze(BASE_LOG, VALIDATION, 50, [snapshot], "2: eth0: <UP>\n", 2)
         self.assertTrue(result["passed"], result["errors"])
-        self.assertEqual(result["port1"]["copy_rx_packets"], 100)
+        self.assertEqual(result["port1"]["zc_rx_packets"], 100)
+        self.assertEqual(result["port1"]["copy_rx_packets"], 0)
         self.assertEqual(len(result["onvm_services"]), 2)
 
     def test_rejects_native_activity(self) -> None:

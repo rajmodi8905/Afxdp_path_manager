@@ -92,12 +92,12 @@ trap cleanup EXIT INT TERM
 "$common_dir/hugepages.sh" prepare "$state_dir"
 "$common_dir/nic.sh" prepare "$state_dir"
 
-BENCHMARK=b4-crosschain VARIANT=instrumented_single_copy \
+BENCHMARK=b4-crosschain VARIANT=instrumented_zero_copy \
 BENCH_GENERATOR=raw-af-packet-cross-port-correctness-probe \
 BENCH_CHAIN_LENGTH=4 BENCH_DURATION_SECONDS="$duration" \
 python3 "$common_dir/metadata.py" \
     --output "$output/metadata.json" --benchmark b4-crosschain \
-    --variant instrumented_single_copy --frame-size "$frame_size" --run 1
+    --variant instrumented_zero_copy --frame-size "$frame_size" --run 1
 "$common_dir/counters.sh" --output "$output/raw/nic-before.json" \
     --interfaces "$DUT_AF_XDP" "$DUT_DPDK" "$GEN_AF_XDP" "$GEN_DPDK"
 ip route show default >"$output/raw/default-route-before.txt"
