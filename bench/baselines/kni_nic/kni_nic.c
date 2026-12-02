@@ -306,6 +306,9 @@ main(int argc, char **argv)
     memset(&kni_conf, 0, sizeof(kni_conf));
     snprintf(kni_conf.name, sizeof(kni_conf.name), "%s", KNI_NAME);
     kni_conf.group_id = port_id;
+    /* Keep kernel KNI work inside the measured NUMA-local DUT CPU budget. */
+    kni_conf.core_id = 29;
+    kni_conf.force_bind = 1;
     kni_conf.mbuf_size = RTE_MBUF_DEFAULT_BUF_SIZE;
     kni_conf.mtu = 1500;
     kni_conf.min_mtu = 68;

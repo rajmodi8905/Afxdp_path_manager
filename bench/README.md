@@ -4,6 +4,20 @@ This directory contains the paper evaluation harness for the combined
 OpenNetVM/DPDK and native AF_XDP manager. It measures observed behavior and
 does not assume that any architecture wins.
 
+The current user-authorized capacity campaign uses **64/128/512/1024 bytes,
+three repetitions, maximum supported configurations, and excludes direct IPC**.
+See [capacity/README.md](capacity/README.md) and
+[FINAL_RESULTS_PROGRESS.md](FINAL_RESULTS_PROGRESS.md). The original experiment
+contract below is retained for older campaigns.
+
+The completed **84-run result release** is committed under
+[published/capacity-2026-12-01](published/capacity-2026-12-01/README.md).
+It contains the final tables, figures, selected measurements and compact audit
+evidence; the large raw acquisition stays on the benchmark server.
+
+For manual installation and testbed setup, see the
+[amma Pktgen setup guide](../docs/manual-pktgen-paper-testbed-setup.md).
+
 ## Frozen experiment contract
 
 - Ethernet frame sizes (including FCS): 64, 128, 256, 512, 1024, and 1518 B.

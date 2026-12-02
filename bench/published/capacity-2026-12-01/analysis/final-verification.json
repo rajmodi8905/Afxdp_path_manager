@@ -1,0 +1,40 @@
+{
+  "acquisition_inputs_and_nf_amendment_verified": true,
+  "all_selected_integrity_rate_cleanup_and_no_pause_checks_passed": true,
+  "completed_variants": 7,
+  "default_route": "default via 10.0.62.1 dev enp68s0f0np0 proto static metric 100",
+  "final_host_restoration_verified": true,
+  "hardware_lock_available": true,
+  "kni_module_removed": true,
+  "native_nf_stage_audits": 12,
+  "passed": true,
+  "ports": {
+    "DUT_AF_XDP": {
+      "channels": "Channel parameters for enp129s0f0np0:\nPre-set maximums:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32\nCurrent hardware settings:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32",
+      "filter_rules": "32 RX rings available\nTotal 0 rules",
+      "interface": "enp129s0f0np0",
+      "pause": "Pause parameters for enp129s0f0np0:\nAutonegotiate:\toff\nRX:\t\ton\nTX:\t\ton"
+    },
+    "DUT_DPDK": {
+      "channels": "Channel parameters for enp129s0f1np1:\nPre-set maximums:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32\nCurrent hardware settings:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32",
+      "filter_rules": "32 RX rings available\nTotal 0 rules",
+      "interface": "enp129s0f1np1",
+      "pause": "Pause parameters for enp129s0f1np1:\nAutonegotiate:\toff\nRX:\t\ton\nTX:\t\ton"
+    },
+    "GEN_AF_XDP": {
+      "channels": "Channel parameters for enp193s0f0np0:\nPre-set maximums:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32\nCurrent hardware settings:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32",
+      "filter_rules": "32 RX rings available\nTotal 0 rules",
+      "interface": "enp193s0f0np0",
+      "pause": "Pause parameters for enp193s0f0np0:\nAutonegotiate:\toff\nRX:\t\ton\nTX:\t\ton"
+    },
+    "GEN_DPDK": {
+      "channels": "Channel parameters for enp193s0f1np1:\nPre-set maximums:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32\nCurrent hardware settings:\nRX:\t\tn/a\nTX:\t\tn/a\nOther:\t\tn/a\nCombined:\t32",
+      "filter_rules": "32 RX rings available\nTotal 0 rules",
+      "interface": "enp193s0f1np1",
+      "pause": "Pause parameters for enp193s0f1np1:\nAutonegotiate:\toff\nRX:\t\ton\nTX:\t\ton"
+    }
+  },
+  "selected_cases": 28,
+  "selected_final_points": 84,
+  "verified_utc": "2026-12-01T17:52:50.649034+00:00"
+}

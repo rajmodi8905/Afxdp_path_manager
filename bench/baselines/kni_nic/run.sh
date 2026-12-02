@@ -135,7 +135,7 @@ touch "$state_dir/rte_kni.owned"
 
 "$reflector" --interface "$GEN_AF_XDP" --object "$reflector_object" \
     --stats "$output/raw/reflector-stats.json" \
-    --duration "$((duration + 30))" >"$output/raw/reflector.log" 2>&1 &
+    --duration "$((duration + 30 + BENCH_RUNTIME_EXTRA))" >"$output/raw/reflector.log" 2>&1 &
 reflector_pid=$!
 if ! bench_register_pid "$state_dir" "$reflector_pid" kni-physical-reflector; then
     wait "$reflector_pid" 2>/dev/null || true
@@ -165,7 +165,7 @@ env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     --file-prefix="$manager_prefix" -- \
     -d "$DUT_AF_XDP" -Q 0 -N -z -f "$bpf_object" \
     -C simple_forward,simple_forward --bench-native-only -v \
-    -t "$((duration + 30))" >"$output/raw/manager.log" 2>&1 &
+    -t "$((duration + 30 + BENCH_RUNTIME_EXTRA))" >"$output/raw/manager.log" 2>&1 &
 manager_pid=$!
 manager_audit_pid=$manager_pid
 printf '%s\n' "$manager_pid" >"$output/raw/manager.pid"
@@ -186,7 +186,7 @@ app_prefix="stage14_kni_$(basename "$output" | tr -c '[:alnum:]' '_')"
 dut_port0_mac=$(<"/sys/class/net/$DUT_AF_XDP/address")
 stdbuf -oL -eL "$app" -l 30 -n 4 -w "$DUT_DPDK_PCI" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$app_prefix" -- \
-    --duration "$((duration + 30))" --stats "$output/raw/dpdk-kni-stats.json" \
+    --duration "$((duration + 30 + BENCH_RUNTIME_EXTRA))" --stats "$output/raw/dpdk-kni-stats.json" \
     --egress-source-mac "$dut_port0_mac" \
     >"$output/raw/dpdk-kni.log" 2>&1 &
 app_pid=$!
@@ -257,6 +257,12 @@ grep -Fq '"UP"' "$output/raw/kni-link-pretraffic.json" || {
     exit 1
 }
 
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    bench_measure_paper_point --retire-reflector "$reflector_pid" \
+        --stop-pid "$manager_pid" --stop-pid "$app_pid"
+    exit 0
+fi
+
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
@@ -274,7 +280,7 @@ bench_register_pid "$state_dir" "$efficiency_pid" efficiency-attribution
 ingress_mac=$(<"/sys/class/net/$DUT_DPDK/address")
 generator_port0_mac=$(<"/sys/class/net/$GEN_AF_XDP/address")
 probe_status=0
-python3 "$probe" --interface "$GEN_DPDK" \
+taskset -c "$BENCH_PROBE_CPU" python3 "$probe" --interface "$GEN_DPDK" \
     --receive-interface "$GEN_AF_XDP" --source-mac "$generator_port0_mac" \
     --peer-mac "$ingress_mac" --expected-source-mac "$dut_port0_mac" \
     --output "$output/probe" \

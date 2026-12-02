@@ -117,6 +117,7 @@ def main() -> int:
         args.path_id, expected_hops=args.expected_hops, first_sequence=0
     )
     latency_us: list[float] = []
+    received_headers: list[dict[str, int]] = []
     receive_errors: list[str] = []
     sending_done = threading.Event()
     protocol = socket.htons(pv.BENCH_ETHERTYPE)
@@ -149,6 +150,13 @@ def main() -> int:
                     except ValueError:
                         validator.observe_malformed()
                         continue
+                    observed_ns = time.monotonic_ns()
+                    received_headers.append({
+                        "sequence": header.sequence, "magic": header.magic,
+                        "path_id": header.path_id, "hop_count": header.hop_count,
+                        "tx_timestamp_ns": header.tx_timestamp,
+                        "rx_timestamp_ns": observed_ns,
+                    })
                     validator.observe(header)
                     if header.magic == pv.BENCH_MAGIC:
                         elapsed = time.monotonic_ns() - header.tx_timestamp
@@ -161,9 +169,11 @@ def main() -> int:
     receiver_thread.start()
     time.sleep(0.1)
     interval = 1.0 / args.rate_pps
-    started = time.monotonic()
     with socket.socket(socket.AF_PACKET, socket.SOCK_RAW, protocol) as sender:
         sender.bind((args.interface, 0))
+        # Socket setup must not consume the first pacing interval and cause
+        # an unintended catch-up burst at the start of a correctness run.
+        started = time.monotonic()
         for sequence in range(args.count):
             target = started + sequence * interval
             remaining = target - time.monotonic()
@@ -205,6 +215,10 @@ def main() -> int:
     )
     (args.output / "latency-us.txt").write_text(
         "".join(f"{value:.6f}\n" for value in latency_us), encoding="utf-8"
+    )
+    (args.output / "received-headers.jsonl").write_text(
+        "".join(json.dumps(header, sort_keys=True) + "\n"
+                for header in received_headers), encoding="utf-8"
     )
     (args.output / "generator.json").write_text(
         json.dumps(

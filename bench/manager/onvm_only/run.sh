@@ -105,7 +105,7 @@ env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -D "$DUT_DPDK" -Q 0 -N -z \
     -f "$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o" \
-    --bench-onvm-only -L 2 -R 10 -v -t "$((duration + 8))" \
+    --bench-onvm-only -L 2 -R 10 -v -t "$((duration + 8 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
 app_pid=$!
 manager_pid=$app_pid
@@ -140,12 +140,17 @@ grep -Eq 'prog/xdp|xdp id|xdpdrv|xdpgeneric|xdpoffload' "$output/raw/port1-link-
 }
 ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-ready.txt"
 
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    bench_measure_paper_point --stop-pid "$app_pid"
+    exit 0
+fi
+
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
 
 peer_mac=$(cat "/sys/class/net/$DUT_DPDK/address")
-python3 "$probe" --interface "$GEN_DPDK" --peer-mac "$peer_mac" \
+taskset -c "$BENCH_PROBE_CPU" python3 "$probe" --interface "$GEN_DPDK" --peer-mac "$peer_mac" \
     --output "$output/probe" --count "$packet_count" --rate-pps "$rate_pps" \
     --frame-size "$frame_size" --path-id 7 --expected-hops 2 --timeout 3 \
     >"$output/raw/probe.log"

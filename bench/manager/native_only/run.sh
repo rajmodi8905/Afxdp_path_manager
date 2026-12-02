@@ -15,6 +15,13 @@ duration=10
 frame_size=64
 rate_pps=100
 packet_count=
+native_nfs=${BENCH_NATIVE_NFS:-1}
+case $native_nfs in
+    1) native_chain=simple_forward; native_lcores=24,27; manager_core=27 ;;
+    2) native_chain=simple_forward,simple_forward; native_lcores=24-28; manager_core=28 ;;
+    *) echo "BENCH_NATIVE_NFS must be 1 or 2" >&2; exit 64 ;;
+esac
+export BENCH_NATIVE_NFS="$native_nfs" BENCH_CHAIN_LENGTH="$native_nfs"
 while (($#)); do
     case $1 in
         --output) output=${2:?missing output}; shift 2 ;;
@@ -92,11 +99,12 @@ file_prefix="b2_native_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
 env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CROSSCHAIN_MODE=off \
-    stdbuf -oL -eL "$manager" -l 24,27 -n 4 --master-lcore 27 \
+    AFXDP_MANAGER_CORE="$manager_core" AFXDP_NATIVE_NF_CORES=26,27 \
+    stdbuf -oL -eL "$manager" -l "$native_lcores" -n 4 --master-lcore "$manager_core" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -Q 0 -N -z \
     -f "$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o" \
-    -C simple_forward --bench-native-only -v -t "$((duration + 6))" \
+    -C "$native_chain" --bench-native-only -v -t "$((duration + 6 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
 app_pid=$!
 manager_pid=$app_pid
@@ -121,14 +129,19 @@ done
 "$common_dir/xdp.sh" mark-owned "$state_dir" "$DUT_AF_XDP"
 ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-ready.txt"
 
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    bench_measure_paper_point --stop-pid "$app_pid"
+    exit 0
+fi
+
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
 
 peer_mac=$(cat "/sys/class/net/$DUT_AF_XDP/address")
-python3 "$probe" --interface "$GEN_AF_XDP" --peer-mac "$peer_mac" \
+taskset -c "$BENCH_PROBE_CPU" python3 "$probe" --interface "$GEN_AF_XDP" --peer-mac "$peer_mac" \
     --output "$output/probe" --count "$packet_count" --rate-pps "$rate_pps" \
-    --frame-size "$frame_size" --path-id 3 --expected-hops 1 --timeout 3 \
+    --frame-size "$frame_size" --path-id 3 --expected-hops "$native_nfs" --timeout 3 \
     >"$output/raw/probe.log"
 ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-after-traffic.txt"
 
@@ -150,7 +163,7 @@ python3 "$script_dir/audit.py" --log "$output/raw/manager.log" \
     --validation "$output/probe/validation.json" --manager-pid "$manager_pid" \
     --process-snapshot "$output/raw/processes-ready.txt" \
     --process-snapshot "$output/raw/processes-after-traffic.txt" \
-    --expected-native-nfs 1 --output "$output/native-only-summary.json"
+    --expected-native-nfs "$native_nfs" --output "$output/native-only-summary.json"
 
 received=$(python3 - "$output/probe/validation.json" <<'PY'
 import json

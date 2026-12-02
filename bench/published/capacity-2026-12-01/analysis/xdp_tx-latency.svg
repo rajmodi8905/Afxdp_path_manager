@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1840" viewBox="0 0 1100 1840">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="sans-serif" fill="#17202a">
+<text x="550.00" y="34.00" text-anchor="middle" font-size="20" font-weight="bold">XDP_TX: delivered-packet latency</text>
+<line x1="105.00" y1="280.00" x2="1065.00" y2="280.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="284.00" text-anchor="end" font-size="11">0</text>
+<line x1="105.00" y1="228.75" x2="1065.00" y2="228.75" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="232.75" text-anchor="end" font-size="11">18.0218</text>
+<line x1="105.00" y1="177.50" x2="1065.00" y2="177.50" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="181.50" text-anchor="end" font-size="11">36.0437</text>
+<line x1="105.00" y1="126.25" x2="1065.00" y2="126.25" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="130.25" text-anchor="end" font-size="11">54.0655</text>
+<line x1="105.00" y1="75.00" x2="1065.00" y2="75.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="79.00" text-anchor="end" font-size="11">72.0874</text>
+<line x1="105.00" y1="75.00" x2="105.00" y2="280.00" stroke="#273746"/>
+<line x1="105.00" y1="280.00" x2="1065.00" y2="280.00" stroke="#273746"/>
+<text x="18.00" y="177.50" font-size="13" transform="rotate(-90 18 177.50)" text-anchor="middle">Offered (Mpps)</text>
+<text x="105.00" y="300.00" text-anchor="middle" font-size="11">64</text>
+<text x="425.00" y="300.00" text-anchor="middle" font-size="11">128</text>
+<text x="745.00" y="300.00" text-anchor="middle" font-size="11">512</text>
+<text x="1065.00" y="300.00" text-anchor="middle" font-size="11">1024</text>
+<text x="550.00" y="322.00" text-anchor="middle" font-size="12">Ethernet frame size (bytes)</text>
+<line x1="105.00" y1="90.19" x2="105.00" y2="90.19" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="101.00" y1="90.19" x2="109.00" y2="90.19" stroke="#0068a8"/>
+<line x1="101.00" y1="90.19" x2="109.00" y2="90.19" stroke="#0068a8"/>
+<line x1="105.00" y1="90.19" x2="105.00" y2="90.19" stroke="#0068a8" stroke-width="5"/>
+<line x1="425.00" y1="219.55" x2="425.00" y2="219.55" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="421.00" y1="219.55" x2="429.00" y2="219.55" stroke="#0068a8"/>
+<line x1="421.00" y1="219.55" x2="429.00" y2="219.55" stroke="#0068a8"/>
+<line x1="425.00" y1="219.55" x2="425.00" y2="219.55" stroke="#0068a8" stroke-width="5"/>
+<line x1="745.00" y1="213.45" x2="745.00" y2="213.73" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="741.00" y1="213.45" x2="749.00" y2="213.45" stroke="#0068a8"/>
+<line x1="741.00" y1="213.73" x2="749.00" y2="213.73" stroke="#0068a8"/>
+<line x1="745.00" y1="213.53" x2="745.00" y2="213.67" stroke="#0068a8" stroke-width="5"/>
+<line x1="1065.00" y1="259.37" x2="1065.00" y2="259.37" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="1061.00" y1="259.37" x2="1069.00" y2="259.37" stroke="#0068a8"/>
+<line x1="1061.00" y1="259.37" x2="1069.00" y2="259.37" stroke="#0068a8"/>
+<line x1="1065.00" y1="259.37" x2="1065.00" y2="259.37" stroke="#0068a8" stroke-width="5"/>
+<polyline points="105.00,90.19 425.00,219.55 745.00,213.61 1065.00,259.37" fill="none" stroke="#0068a8" stroke-width="2"/>
+<circle cx="105.00" cy="90.19" r="4" fill="#0068a8"/>
+<circle cx="425.00" cy="219.55" r="4" fill="#0068a8"/>
+<circle cx="745.00" cy="213.61" r="4" fill="#0068a8"/>
+<circle cx="1065.00" cy="259.37" r="4" fill="#0068a8"/>
+<line x1="105.00" y1="59.00" x2="129.00" y2="59.00" stroke="#0068a8" stroke-width="3"/>
+<text x="136.00" y="63.00" font-size="12">XDP_TX</text>
+<line x1="105.00" y1="560.00" x2="1065.00" y2="560.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="564.00" text-anchor="end" font-size="11">0</text>
+<line x1="105.00" y1="508.75" x2="1065.00" y2="508.75" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="512.75" text-anchor="end" font-size="11">697.478</text>
+<line x1="105.00" y1="457.50" x2="1065.00" y2="457.50" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="461.50" text-anchor="end" font-size="11">1394.96</text>
+<line x1="105.00" y1="406.25" x2="1065.00" y2="406.25" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="410.25" text-anchor="end" font-size="11">2092.43</text>
+<line x1="105.00" y1="355.00" x2="1065.00" y2="355.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="359.00" text-anchor="end" font-size="11">2789.91</text>
+<line x1="105.00" y1="355.00" x2="105.00" y2="560.00" stroke="#273746"/>
+<line x1="105.00" y1="560.00" x2="1065.00" y2="560.00" stroke="#273746"/>
+<text x="18.00" y="457.50" font-size="13" transform="rotate(-90 18 457.50)" text-anchor="middle">Latency p50 (us)</text>
+<text x="105.00" y="580.00" text-anchor="middle" font-size="11">64</text>
+<text x="425.00" y="580.00" text-anchor="middle" font-size="11">128</text>
+<text x="745.00" y="580.00" text-anchor="middle" font-size="11">512</text>
+<text x="1065.00" y="580.00" text-anchor="middle" font-size="11">1024</text>
+<text x="550.00" y="602.00" text-anchor="middle" font-size="12">Ethernet frame size (bytes)</text>
+<line x1="105.00" y1="472.62" x2="105.00" y2="472.86" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="101.00" y1="472.62" x2="109.00" y2="472.62" stroke="#0068a8"/>
+<line x1="101.00" y1="472.86" x2="109.00" y2="472.86" stroke="#0068a8"/>
+<line x1="105.00" y1="472.67" x2="105.00" y2="472.79" stroke="#0068a8" stroke-width="5"/>
+<line x1="425.00" y1="555.46" x2="425.00" y2="555.57" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="421.00" y1="555.46" x2="429.00" y2="555.46" stroke="#0068a8"/>
+<line x1="421.00" y1="555.57" x2="429.00" y2="555.57" stroke="#0068a8"/>
+<line x1="425.00" y1="555.51" x2="425.00" y2="555.56" stroke="#0068a8" stroke-width="5"/>
+<line x1="745.00" y1="370.19" x2="745.00" y2="371.34" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="741.00" y1="370.19" x2="749.00" y2="370.19" stroke="#0068a8"/>
+<line x1="741.00" y1="371.34" x2="749.00" y2="371.34" stroke="#0068a8"/>
+<line x1="745.00" y1="370.41" x2="745.00" y2="370.99" stroke="#0068a8" stroke-width="5"/>
+<line x1="1065.00" y1="553.21" x2="1065.00" y2="553.61" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="1061.00" y1="553.21" x2="1069.00" y2="553.21" stroke="#0068a8"/>
+<line x1="1061.00" y1="553.61" x2="1069.00" y2="553.61" stroke="#0068a8"/>
+<line x1="1065.00" y1="553.30" x2="1065.00" y2="553.50" stroke="#0068a8" stroke-width="5"/>
+<polyline points="105.00,472.71 425.00,555.56 745.00,370.64 1065.00,553.40" fill="none" stroke="#0068a8" stroke-width="2"/>
+<circle cx="105.00" cy="472.71" r="4" fill="#0068a8"/>
+<circle cx="425.00" cy="555.56" r="4" fill="#0068a8"/>
+<circle cx="745.00" cy="370.64" r="4" fill="#0068a8"/>
+<circle cx="1065.00" cy="553.40" r="4" fill="#0068a8"/>
+<line x1="105.00" y1="339.00" x2="129.00" y2="339.00" stroke="#0068a8" stroke-width="3"/>
+<text x="136.00" y="343.00" font-size="12">XDP_TX</text>
+<line x1="105.00" y1="840.00" x2="1065.00" y2="840.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="844.00" text-anchor="end" font-size="11">0</text>
+<line x1="105.00" y1="788.75" x2="1065.00" y2="788.75" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="792.75" text-anchor="end" font-size="11">1191.46</text>
+<line x1="105.00" y1="737.50" x2="1065.00" y2="737.50" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="741.50" text-anchor="end" font-size="11">2382.93</text>
+<line x1="105.00" y1="686.25" x2="1065.00" y2="686.25" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="690.25" text-anchor="end" font-size="11">3574.39</text>
+<line x1="105.00" y1="635.00" x2="1065.00" y2="635.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="639.00" text-anchor="end" font-size="11">4765.85</text>
+<line x1="105.00" y1="635.00" x2="105.00" y2="840.00" stroke="#273746"/>
+<line x1="105.00" y1="840.00" x2="1065.00" y2="840.00" stroke="#273746"/>
+<text x="18.00" y="737.50" font-size="13" transform="rotate(-90 18 737.50)" text-anchor="middle">Latency p95 (us)</text>
+<text x="105.00" y="860.00" text-anchor="middle" font-size="11">64</text>
+<text x="425.00" y="860.00" text-anchor="middle" font-size="11">128</text>
+<text x="745.00" y="860.00" text-anchor="middle" font-size="11">512</text>
+<text x="1065.00" y="860.00" text-anchor="middle" font-size="11">1024</text>
+<text x="550.00" y="882.00" text-anchor="middle" font-size="12">Ethernet frame size (bytes)</text>
+<line x1="105.00" y1="786.99" x2="105.00" y2="787.21" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="101.00" y1="786.99" x2="109.00" y2="786.99" stroke="#0068a8"/>
+<line x1="101.00" y1="787.21" x2="109.00" y2="787.21" stroke="#0068a8"/>
+<line x1="105.00" y1="787.04" x2="105.00" y2="787.15" stroke="#0068a8" stroke-width="5"/>
+<line x1="425.00" y1="835.83" x2="425.00" y2="836.47" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="421.00" y1="835.83" x2="429.00" y2="835.83" stroke="#0068a8"/>
+<line x1="421.00" y1="836.47" x2="429.00" y2="836.47" stroke="#0068a8"/>
+<line x1="425.00" y1="835.90" x2="425.00" y2="836.22" stroke="#0068a8" stroke-width="5"/>
+<line x1="745.00" y1="650.19" x2="745.00" y2="654.93" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="741.00" y1="650.19" x2="749.00" y2="650.19" stroke="#0068a8"/>
+<line x1="741.00" y1="654.93" x2="749.00" y2="654.93" stroke="#0068a8"/>
+<line x1="745.00" y1="651.49" x2="745.00" y2="653.86" stroke="#0068a8" stroke-width="5"/>
+<line x1="1065.00" y1="832.99" x2="1065.00" y2="833.01" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="1061.00" y1="832.99" x2="1069.00" y2="832.99" stroke="#0068a8"/>
+<line x1="1061.00" y1="833.01" x2="1069.00" y2="833.01" stroke="#0068a8"/>
+<line x1="1065.00" y1="833.00" x2="1065.00" y2="833.01" stroke="#0068a8" stroke-width="5"/>
+<polyline points="105.00,787.10 425.00,835.97 745.00,652.79 1065.00,833.00" fill="none" stroke="#0068a8" stroke-width="2"/>
+<circle cx="105.00" cy="787.10" r="4" fill="#0068a8"/>
+<circle cx="425.00" cy="835.97" r="4" fill="#0068a8"/>
+<circle cx="745.00" cy="652.79" r="4" fill="#0068a8"/>
+<circle cx="1065.00" cy="833.00" r="4" fill="#0068a8"/>
+<line x1="105.00" y1="619.00" x2="129.00" y2="619.00" stroke="#0068a8" stroke-width="3"/>
+<text x="136.00" y="623.00" font-size="12">XDP_TX</text>
+<line x1="105.00" y1="1120.00" x2="1065.00" y2="1120.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1124.00" text-anchor="end" font-size="11">0</text>
+<line x1="105.00" y1="1068.75" x2="1065.00" y2="1068.75" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1072.75" text-anchor="end" font-size="11">1382.28</text>
+<line x1="105.00" y1="1017.50" x2="1065.00" y2="1017.50" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1021.50" text-anchor="end" font-size="11">2764.56</text>
+<line x1="105.00" y1="966.25" x2="1065.00" y2="966.25" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="970.25" text-anchor="end" font-size="11">4146.84</text>
+<line x1="105.00" y1="915.00" x2="1065.00" y2="915.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="919.00" text-anchor="end" font-size="11">5529.12</text>
+<line x1="105.00" y1="915.00" x2="105.00" y2="1120.00" stroke="#273746"/>
+<line x1="105.00" y1="1120.00" x2="1065.00" y2="1120.00" stroke="#273746"/>
+<text x="18.00" y="1017.50" font-size="13" transform="rotate(-90 18 1017.50)" text-anchor="middle">Latency p99 (us)</text>
+<text x="105.00" y="1140.00" text-anchor="middle" font-size="11">64</text>
+<text x="425.00" y="1140.00" text-anchor="middle" font-size="11">128</text>
+<text x="745.00" y="1140.00" text-anchor="middle" font-size="11">512</text>
+<text x="1065.00" y="1140.00" text-anchor="middle" font-size="11">1024</text>
+<text x="550.00" y="1162.00" text-anchor="middle" font-size="12">Ethernet frame size (bytes)</text>
+<line x1="105.00" y1="1073.96" x2="105.00" y2="1074.13" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="101.00" y1="1073.96" x2="109.00" y2="1073.96" stroke="#0068a8"/>
+<line x1="101.00" y1="1074.13" x2="109.00" y2="1074.13" stroke="#0068a8"/>
+<line x1="105.00" y1="1074.02" x2="105.00" y2="1074.11" stroke="#0068a8" stroke-width="5"/>
+<line x1="425.00" y1="1115.55" x2="425.00" y2="1115.60" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="421.00" y1="1115.55" x2="429.00" y2="1115.55" stroke="#0068a8"/>
+<line x1="421.00" y1="1115.60" x2="429.00" y2="1115.60" stroke="#0068a8"/>
+<line x1="425.00" y1="1115.56" x2="425.00" y2="1115.58" stroke="#0068a8" stroke-width="5"/>
+<line x1="745.00" y1="930.19" x2="745.00" y2="934.74" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="741.00" y1="930.19" x2="749.00" y2="930.19" stroke="#0068a8"/>
+<line x1="741.00" y1="934.74" x2="749.00" y2="934.74" stroke="#0068a8"/>
+<line x1="745.00" y1="931.86" x2="745.00" y2="934.14" stroke="#0068a8" stroke-width="5"/>
+<line x1="1065.00" y1="1113.68" x2="1065.00" y2="1113.69" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="1061.00" y1="1113.68" x2="1069.00" y2="1113.68" stroke="#0068a8"/>
+<line x1="1061.00" y1="1113.69" x2="1069.00" y2="1113.69" stroke="#0068a8"/>
+<line x1="1065.00" y1="1113.69" x2="1065.00" y2="1113.69" stroke="#0068a8" stroke-width="5"/>
+<polyline points="105.00,1074.09 425.00,1115.56 745.00,933.53 1065.00,1113.69" fill="none" stroke="#0068a8" stroke-width="2"/>
+<circle cx="105.00" cy="1074.09" r="4" fill="#0068a8"/>
+<circle cx="425.00" cy="1115.56" r="4" fill="#0068a8"/>
+<circle cx="745.00" cy="933.53" r="4" fill="#0068a8"/>
+<circle cx="1065.00" cy="1113.69" r="4" fill="#0068a8"/>
+<line x1="105.00" y1="899.00" x2="129.00" y2="899.00" stroke="#0068a8" stroke-width="3"/>
+<text x="136.00" y="903.00" font-size="12">XDP_TX</text>
+<line x1="105.00" y1="1400.00" x2="1065.00" y2="1400.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1404.00" text-anchor="end" font-size="11">0</text>
+<line x1="105.00" y1="1348.75" x2="1065.00" y2="1348.75" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1352.75" text-anchor="end" font-size="11">1629.21</text>
+<line x1="105.00" y1="1297.50" x2="1065.00" y2="1297.50" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1301.50" text-anchor="end" font-size="11">3258.43</text>
+<line x1="105.00" y1="1246.25" x2="1065.00" y2="1246.25" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1250.25" text-anchor="end" font-size="11">4887.64</text>
+<line x1="105.00" y1="1195.00" x2="1065.00" y2="1195.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1199.00" text-anchor="end" font-size="11">6516.86</text>
+<line x1="105.00" y1="1195.00" x2="105.00" y2="1400.00" stroke="#273746"/>
+<line x1="105.00" y1="1400.00" x2="1065.00" y2="1400.00" stroke="#273746"/>
+<text x="18.00" y="1297.50" font-size="13" transform="rotate(-90 18 1297.50)" text-anchor="middle">Latency p99.9 (us)</text>
+<text x="105.00" y="1420.00" text-anchor="middle" font-size="11">64</text>
+<text x="425.00" y="1420.00" text-anchor="middle" font-size="11">128</text>
+<text x="745.00" y="1420.00" text-anchor="middle" font-size="11">512</text>
+<text x="1065.00" y="1420.00" text-anchor="middle" font-size="11">1024</text>
+<text x="550.00" y="1442.00" text-anchor="middle" font-size="12">Ethernet frame size (bytes)</text>
+<line x1="105.00" y1="1360.36" x2="105.00" y2="1360.73" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="101.00" y1="1360.36" x2="109.00" y2="1360.36" stroke="#0068a8"/>
+<line x1="101.00" y1="1360.73" x2="109.00" y2="1360.73" stroke="#0068a8"/>
+<line x1="105.00" y1="1360.43" x2="105.00" y2="1360.62" stroke="#0068a8" stroke-width="5"/>
+<line x1="425.00" y1="1389.67" x2="425.00" y2="1393.94" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="421.00" y1="1389.67" x2="429.00" y2="1389.67" stroke="#0068a8"/>
+<line x1="421.00" y1="1393.94" x2="429.00" y2="1393.94" stroke="#0068a8"/>
+<line x1="425.00" y1="1391.16" x2="425.00" y2="1393.30" stroke="#0068a8" stroke-width="5"/>
+<line x1="745.00" y1="1210.19" x2="745.00" y2="1212.53" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="741.00" y1="1210.19" x2="749.00" y2="1210.19" stroke="#0068a8"/>
+<line x1="741.00" y1="1212.53" x2="749.00" y2="1212.53" stroke="#0068a8"/>
+<line x1="745.00" y1="1211.22" x2="745.00" y2="1212.39" stroke="#0068a8" stroke-width="5"/>
+<line x1="1065.00" y1="1394.50" x2="1065.00" y2="1394.50" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="1061.00" y1="1394.50" x2="1069.00" y2="1394.50" stroke="#0068a8"/>
+<line x1="1061.00" y1="1394.50" x2="1069.00" y2="1394.50" stroke="#0068a8"/>
+<line x1="1065.00" y1="1394.50" x2="1065.00" y2="1394.50" stroke="#0068a8" stroke-width="5"/>
+<polyline points="105.00,1360.51 425.00,1392.66 745.00,1212.25 1065.00,1394.50" fill="none" stroke="#0068a8" stroke-width="2"/>
+<circle cx="105.00" cy="1360.51" r="4" fill="#0068a8"/>
+<circle cx="425.00" cy="1392.66" r="4" fill="#0068a8"/>
+<circle cx="745.00" cy="1212.25" r="4" fill="#0068a8"/>
+<circle cx="1065.00" cy="1394.50" r="4" fill="#0068a8"/>
+<line x1="105.00" y1="1179.00" x2="129.00" y2="1179.00" stroke="#0068a8" stroke-width="3"/>
+<text x="136.00" y="1183.00" font-size="12">XDP_TX</text>
+<line x1="105.00" y1="1680.00" x2="1065.00" y2="1680.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1684.00" text-anchor="end" font-size="11">0</text>
+<line x1="105.00" y1="1628.75" x2="1065.00" y2="1628.75" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1632.75" text-anchor="end" font-size="11">15.8832</text>
+<line x1="105.00" y1="1577.50" x2="1065.00" y2="1577.50" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1581.50" text-anchor="end" font-size="11">31.7663</text>
+<line x1="105.00" y1="1526.25" x2="1065.00" y2="1526.25" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1530.25" text-anchor="end" font-size="11">47.6495</text>
+<line x1="105.00" y1="1475.00" x2="1065.00" y2="1475.00" stroke="#d7dce0" stroke-width="1"/>
+<text x="95.00" y="1479.00" text-anchor="end" font-size="11">63.5327</text>
+<line x1="105.00" y1="1475.00" x2="105.00" y2="1680.00" stroke="#273746"/>
+<line x1="105.00" y1="1680.00" x2="1065.00" y2="1680.00" stroke="#273746"/>
+<text x="18.00" y="1577.50" font-size="13" transform="rotate(-90 18 1577.50)" text-anchor="middle">Packet loss (%)</text>
+<text x="105.00" y="1700.00" text-anchor="middle" font-size="11">64</text>
+<text x="425.00" y="1700.00" text-anchor="middle" font-size="11">128</text>
+<text x="745.00" y="1700.00" text-anchor="middle" font-size="11">512</text>
+<text x="1065.00" y="1700.00" text-anchor="middle" font-size="11">1024</text>
+<text x="550.00" y="1722.00" text-anchor="middle" font-size="12">Ethernet frame size (bytes)</text>
+<line x1="105.00" y1="1490.19" x2="105.00" y2="1490.93" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="101.00" y1="1490.19" x2="109.00" y2="1490.19" stroke="#0068a8"/>
+<line x1="101.00" y1="1490.93" x2="109.00" y2="1490.93" stroke="#0068a8"/>
+<line x1="105.00" y1="1490.35" x2="105.00" y2="1490.72" stroke="#0068a8" stroke-width="5"/>
+<line x1="425.00" y1="1679.33" x2="425.00" y2="1679.80" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="421.00" y1="1679.33" x2="429.00" y2="1679.33" stroke="#0068a8"/>
+<line x1="421.00" y1="1679.80" x2="429.00" y2="1679.80" stroke="#0068a8"/>
+<line x1="425.00" y1="1679.51" x2="425.00" y2="1679.74" stroke="#0068a8" stroke-width="5"/>
+<line x1="745.00" y1="1496.38" x2="745.00" y2="1498.19" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="741.00" y1="1496.38" x2="749.00" y2="1496.38" stroke="#0068a8"/>
+<line x1="741.00" y1="1498.19" x2="749.00" y2="1498.19" stroke="#0068a8"/>
+<line x1="745.00" y1="1497.17" x2="745.00" y2="1498.08" stroke="#0068a8" stroke-width="5"/>
+<line x1="1065.00" y1="1680.00" x2="1065.00" y2="1680.00" stroke="#0068a8" stroke-width="1.5"/>
+<line x1="1061.00" y1="1680.00" x2="1069.00" y2="1680.00" stroke="#0068a8"/>
+<line x1="1061.00" y1="1680.00" x2="1069.00" y2="1680.00" stroke="#0068a8"/>
+<line x1="1065.00" y1="1680.00" x2="1065.00" y2="1680.00" stroke="#0068a8" stroke-width="5"/>
+<polyline points="105.00,1490.52 425.00,1679.68 745.00,1497.96 1065.00,1680.00" fill="none" stroke="#0068a8" stroke-width="2"/>
+<circle cx="105.00" cy="1490.52" r="4" fill="#0068a8"/>
+<circle cx="425.00" cy="1679.68" r="4" fill="#0068a8"/>
+<circle cx="745.00" cy="1497.96" r="4" fill="#0068a8"/>
+<circle cx="1065.00" cy="1680.00" r="4" fill="#0068a8"/>
+<line x1="105.00" y1="1459.00" x2="129.00" y2="1459.00" stroke="#0068a8" stroke-width="3"/>
+<text x="136.00" y="1463.00" font-size="12">XDP_TX</text>
+<text x="550.00" y="1822.00" text-anchor="middle" font-size="11">Point: median; thick bar: IQR; whisker: min–max; 3 independent 30s repetitions; qualified source loads; loss retained</text>
+</g>
+</svg>

@@ -1,0 +1,43 @@
+{
+  "created_utc": "2026-12-01T16:48:09.014553+00:00",
+  "endpoint_qualifications": [
+    {
+      "directory": "/home/raj.modi/Afxdp_path_manager/bench/results/capacity-nopause-20261201/qualification/combined_manager_native_only-single-queue-limit-nf2-64",
+      "frame_size": 64,
+      "point_sha256": "a777fec12563f03d4ea9329365827a0274df45fa13f8eabb50d1afc53252ce8f",
+      "stage_audit_sha256": "0911db6a41b7997d7b5e6a4500640fbf5ccca231a6acdbf19532c6719c9c28f8"
+    },
+    {
+      "directory": "/home/raj.modi/Afxdp_path_manager/bench/results/capacity-nopause-20261201/qualification/combined_manager_native_only-single-queue-limit-nf2-1024",
+      "frame_size": 1024,
+      "point_sha256": "9ec690a8fa73cc727c90270fb50d171471a9c1d88111ca374cccb5536278b5a0",
+      "stage_audit_sha256": "2a474687fba1efeb05a2c62de5bb48093b70f94122f26621d8b48346369c406f"
+    }
+  ],
+  "native_chain": "Existing simple_forward,simple_forward; RX24, manager TX25, NF26/27, manager28, IRQ31; no datapath binary changes.",
+  "nf_counts": {
+    "combined_manager_native_only": 2,
+    "combined_manager_onvm_only": 2,
+    "dpdk_l2fwd": 0,
+    "flash_vanilla": 1,
+    "kni_physical_recirculation": 4,
+    "upstream_open_netvm": 2,
+    "xdp_tx": 0
+  },
+  "old_results_policy": "Retire one-NF native records from selected matrix; retain raw evidence. All unchanged variant records retain original frozen-input provenance and are reused without rerunning.",
+  "original_manifest_sha256": "f48f6eb3349c77e26d16de031ead91e0acf22f764112a45f95cba32165cc4076",
+  "original_state_file": "/home/raj.modi/Afxdp_path_manager/bench/results/capacity-nopause-20261201/campaign-status-before-nf-count-change.json",
+  "original_state_sha256": "1a42bee106680626a817bfd1877990faa4570ac8b8a3af7f066e84a0e84fe85f",
+  "reason": "User requested two native NFs. FLASH stock-kernel baseline remains one NF because normal FLASH chaining requires its absent patched kernel.",
+  "schema_version": 1,
+  "sha256": {
+    "/home/raj.modi/Afxdp_path_manager/bench/capacity/README.md": "a9528e2700397abd620d3d13c55b3f9aed16fce290ecada0cc66c8a0c7243d79",
+    "/home/raj.modi/Afxdp_path_manager/bench/capacity/campaign.py": "c0c939753e754b217dc1ce2fd666c2f6cc03cbf4fecd5ba6c662e5c52af4325f",
+    "/home/raj.modi/Afxdp_path_manager/bench/capacity/capacity_support.py": "8f0286db7f6273cc7a5e9c22a1ddeae85160e927cbff7f8470e3f9d4fd024492",
+    "/home/raj.modi/Afxdp_path_manager/bench/manager/native_only/run.sh": "0ce00114ce19c5a830a18feeae82424f9ec116bb61a3ebf08e55e735220e4f8d",
+    "/home/raj.modi/Afxdp_path_manager/bench/paper/measure_point.py": "fcce022999cab77628f0ef4a5abecad46b96aa9f2b5ab06a004c8373c66ed829"
+  },
+  "source_archive": "nf-count-amendment-inputs.tar.gz",
+  "source_archive_sha256": "769ad83f396a29cbe09643f597ee99f7eeae2028ba356e4b445096df5599239e",
+  "user_instruction": "Measure native with 2 NFs; retain FLASH as a clearly labeled 1-NF baseline."
+}

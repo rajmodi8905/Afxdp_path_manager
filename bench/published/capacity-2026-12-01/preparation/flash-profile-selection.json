@@ -1,0 +1,19 @@
+{
+  "selected_profile": "flash-7q.env",
+  "comparison": {
+    "flash-4q.env": {
+      "rx_mpps": 18.3003662,
+      "offered_mpps": 19.999999,
+      "loss_pct": 8.498164424908222,
+      "point": "/home/raj.modi/Afxdp_path_manager/bench/results/capacity-nopause-20261201/qualification/flash-4q-20m-64"
+    },
+    "flash-7q.env": {
+      "rx_mpps": 19.978215600000002,
+      "offered_mpps": 19.999999,
+      "loss_pct": 0.10891700544585027,
+      "point": "/home/raj.modi/Afxdp_path_manager/bench/results/capacity-nopause-20261201/qualification/flash-7q-20m-64"
+    }
+  },
+  "policy": "Choose the supported resource configuration with higher delivered throughput at the same 20-Mpps offered load in a short calibration; final evidence is three independent 30-second runs per size.",
+  "eight_queue_initialization": "Failed UMEM registration with EINVAL before traffic; no datapath fix attempted."
+}

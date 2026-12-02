@@ -1,0 +1,272 @@
+{
+  "analysis_files": {
+    "analysis/RESULTS_README.txt": {
+      "bytes": 5779,
+      "sha256": "35f562555ccaea235a5d81c906b16db8c92455f2f38f4f00791f1a2424bd279f"
+    },
+    "analysis/audited-three-run-summary.csv": {
+      "bytes": 81877,
+      "sha256": "95496708916c145e023e14d2f92238940eef8fe7b6a1cc6a407bf750de26068a"
+    },
+    "analysis/combined_manager_native_only-efficiency.pdf": {
+      "bytes": 20985,
+      "sha256": "7daa7a4e0e2327206a6ad4baab376680e6c6204c99b765ff687ec5b659bad8e8"
+    },
+    "analysis/combined_manager_native_only-efficiency.png": {
+      "bytes": 60851,
+      "sha256": "6ead2ca6883384f1d7e99f44b618cac98d08d77e18064c9730ac098e8a62eb19"
+    },
+    "analysis/combined_manager_native_only-efficiency.svg": {
+      "bytes": 10516,
+      "sha256": "a76992a3afd7e36e9060f5330e8ef26532fbc3f7d124b8f3308bd876c0a6b827"
+    },
+    "analysis/combined_manager_native_only-flash_vanilla-throughput.pdf": {
+      "bytes": 24173,
+      "sha256": "7b99560f374f913ef03f42afdab058f5179fa37b4c81806b9baa7aa845ee2af0"
+    },
+    "analysis/combined_manager_native_only-flash_vanilla-throughput.png": {
+      "bytes": 104110,
+      "sha256": "42187d5cb3bc5bc5d2d1ec67ad7e0b1b785491165cb407809346beb5206ab86a"
+    },
+    "analysis/combined_manager_native_only-flash_vanilla-throughput.svg": {
+      "bytes": 21108,
+      "sha256": "11c2dac22786a1b62b6ad0af438895d94f359f8e7eb65e31e3e14e4c9d6787e5"
+    },
+    "analysis/combined_manager_native_only-latency.pdf": {
+      "bytes": 22796,
+      "sha256": "e30c87496d32a67c0e6a4ec994246c26f4419a2c2006fd2402e7bc10b00a0d47"
+    },
+    "analysis/combined_manager_native_only-latency.png": {
+      "bytes": 135258,
+      "sha256": "8039c3f42b0a3f45d3348d2fa1da80eb24726c7d9519024e2d72d3233f805a08"
+    },
+    "analysis/combined_manager_native_only-latency.svg": {
+      "bytes": 20646,
+      "sha256": "3c0fce1ff9d1ca943b043966615a3f173178aae037c89a64ce971924fd83a96b"
+    },
+    "analysis/combined_manager_onvm_only-efficiency.pdf": {
+      "bytes": 21501,
+      "sha256": "e0104d128822dd1f6732429d37650ae0cee2f04b11891687876990616f117280"
+    },
+    "analysis/combined_manager_onvm_only-efficiency.png": {
+      "bytes": 62391,
+      "sha256": "0583e7cbfb672451bc502139af50dd292f8ac293051460c7ffdf7fc76305986c"
+    },
+    "analysis/combined_manager_onvm_only-efficiency.svg": {
+      "bytes": 10541,
+      "sha256": "a03b4ddfc72ca07126cf0f6603b2d33e3869df1ac69ed8de9de3dc1253427a9f"
+    },
+    "analysis/combined_manager_onvm_only-latency.pdf": {
+      "bytes": 22359,
+      "sha256": "ea52610884b5dddfedb30bf2f81a043ebed118d71c41e465e102d0039cf2394f"
+    },
+    "analysis/combined_manager_onvm_only-latency.png": {
+      "bytes": 128837,
+      "sha256": "f578e9b2103e965aa5295027e9d04794c6d7cff31830a090a82cc9863ae6eea6"
+    },
+    "analysis/combined_manager_onvm_only-latency.svg": {
+      "bytes": 20687,
+      "sha256": "b4e2526c3d02f985eb30fcc3983e045b29a7a8356b89bee127b96530e254604d"
+    },
+    "analysis/combined_manager_onvm_only-upstream_open_netvm-throughput.pdf": {
+      "bytes": 22581,
+      "sha256": "3c90a9a1394ac12e61d1d24c09dca7f9a3a26933b86fd1f37dbadbccd1a319cf"
+    },
+    "analysis/combined_manager_onvm_only-upstream_open_netvm-throughput.png": {
+      "bytes": 99650,
+      "sha256": "7a13b6d7feb6ef8f163aa5933c3f51a894ef05680bca06f7588eb4a94a32e37e"
+    },
+    "analysis/combined_manager_onvm_only-upstream_open_netvm-throughput.svg": {
+      "bytes": 21170,
+      "sha256": "795f69065349278e9e0dc234afcf8276bb2b3f056149d97c598ed06dc82bde34"
+    },
+    "analysis/dpdk_l2fwd-efficiency.pdf": {
+      "bytes": 20332,
+      "sha256": "adecbdfc5dee039018d5c62b63c01aa275304ffb850175122b4fdc92d737e87f"
+    },
+    "analysis/dpdk_l2fwd-efficiency.png": {
+      "bytes": 61351,
+      "sha256": "26dc02b1ccedfbd64a058cb9cdc0ad7f5922ef651b52ea174fb4b85771c3a1cf"
+    },
+    "analysis/dpdk_l2fwd-efficiency.svg": {
+      "bytes": 10471,
+      "sha256": "5dce43b2c89c1c201be62ff93a5ab4ae722572498ae325988881cd7b4c18de8e"
+    },
+    "analysis/dpdk_l2fwd-latency.pdf": {
+      "bytes": 21557,
+      "sha256": "2b9d0160654c4c5cec42649d42f66c8a969225f9d3af9f0364acbea31318535b"
+    },
+    "analysis/dpdk_l2fwd-latency.png": {
+      "bytes": 115468,
+      "sha256": "8d15201372c0d760dfeb5b13a5f0204865bf8a29f5adec8a798f6235df81d3b5"
+    },
+    "analysis/dpdk_l2fwd-latency.svg": {
+      "bytes": 20571,
+      "sha256": "c13241bdd7d9e4bc93a8c51e1f561f10a2984f336bb19082f3caa9d71f015179"
+    },
+    "analysis/evidence-sha256.json": {
+      "bytes": 3780473,
+      "sha256": "cbbdb6e18c933ce533fb9913e55493baa06479ff6546337c66a64c186b1147cc"
+    },
+    "analysis/figure-artifacts.json": {
+      "bytes": 9377,
+      "sha256": "41212647dd39f2e5f043b8f47062081dd01be9b5987e092c6b685f5acd17139d"
+    },
+    "analysis/final-results.csv": {
+      "bytes": 33616,
+      "sha256": "d19ac41e33e7cd1dbb1a63f7d6812943af3fd123d8eb44c90aca3dc180a0137c"
+    },
+    "analysis/final-verification.json": {
+      "bytes": 2265,
+      "sha256": "c76d3816eba285cb9432b110ea4e5e655772d28e684bf6d86f0026259c85fb00"
+    },
+    "analysis/flash_vanilla-efficiency.pdf": {
+      "bytes": 20663,
+      "sha256": "4f860d7f064d7d4c0dfe9b1e2ab10fde8c1df75b18e8d0a792b03761b960e6e4"
+    },
+    "analysis/flash_vanilla-efficiency.png": {
+      "bytes": 59855,
+      "sha256": "22af40dc5ba17049de7183ade1a39d7013736e29eb2993ed33d3bcf0afb0fe70"
+    },
+    "analysis/flash_vanilla-efficiency.svg": {
+      "bytes": 10478,
+      "sha256": "d559d1f0984916488b560826ff6b5c49e8891523c8786c9f468a539faefedcbd"
+    },
+    "analysis/flash_vanilla-latency.pdf": {
+      "bytes": 21951,
+      "sha256": "296c0093dd5baa699e110f5331507f20dda831d234fdc7b1ef709f200604edab"
+    },
+    "analysis/flash_vanilla-latency.png": {
+      "bytes": 124505,
+      "sha256": "df0462c5a5a8f77a3d8ab649614452c91ff8d29463e1a51e2c783d540e3e216d"
+    },
+    "analysis/flash_vanilla-latency.svg": {
+      "bytes": 20576,
+      "sha256": "3bf5c36ea42ec43a3c3f6c3378d2cf8ef763bc81d09ec9f74f4b2cf8b2abb434"
+    },
+    "analysis/kni_physical_recirculation-efficiency.pdf": {
+      "bytes": 20435,
+      "sha256": "f48c2eb77d13c067ff90273b7ad29a1f340dae9c14b54b0d918de9cf2a380911"
+    },
+    "analysis/kni_physical_recirculation-efficiency.png": {
+      "bytes": 60601,
+      "sha256": "1627c6eb657bb980ce8e58b5c8e69b7e92ffa52d989fd3401b398e4cd133481f"
+    },
+    "analysis/kni_physical_recirculation-efficiency.svg": {
+      "bytes": 10498,
+      "sha256": "2bb33df6269d18053db2b2d3b0f5e6d0b9aa2495195f5c4866935a4822a331e1"
+    },
+    "analysis/kni_physical_recirculation-latency.pdf": {
+      "bytes": 21338,
+      "sha256": "10582b741f9e9ace745ce8238bbd788850f66cb41564a8d0ae8ed7db0fb220b4"
+    },
+    "analysis/kni_physical_recirculation-latency.png": {
+      "bytes": 107295,
+      "sha256": "aef389525a8692c271a8c79012812cca4668790082adb30ecef2d2de0ddc4068"
+    },
+    "analysis/kni_physical_recirculation-latency.svg": {
+      "bytes": 20585,
+      "sha256": "a5c94110afce06c80be8920a34a4c44ffd2394cad314ad36001c3fe4c10a5a0e"
+    },
+    "analysis/kni_physical_recirculation-throughput.pdf": {
+      "bytes": 20465,
+      "sha256": "73fd48cc978ae29b0ccc6e8f0d6dbd8c05bf19df9944262956fe052ab4f06934"
+    },
+    "analysis/kni_physical_recirculation-throughput.png": {
+      "bytes": 76380,
+      "sha256": "ce602e0d81a2f04569ca290d7a8f9cfddb5863ee2a0d52815001a3b0755d0433"
+    },
+    "analysis/kni_physical_recirculation-throughput.svg": {
+      "bytes": 13809,
+      "sha256": "a983361d5668a336bf862750bedc9035ad3902e5b84a7c7b42b7f11edc86383f"
+    },
+    "analysis/render_figures.py": {
+      "bytes": 2507,
+      "sha256": "7fa33f907af2830e966b2cfa59513b0908c4886f3627c36c093c68693184c351"
+    },
+    "analysis/report-status.json": {
+      "bytes": 20821,
+      "sha256": "7c167a1abb3d78897c12d3ecdfe999dcc2f9a61f7292d28b5623a03ce1d66f00"
+    },
+    "analysis/upstream_open_netvm-efficiency.pdf": {
+      "bytes": 20900,
+      "sha256": "92f1089d493ccadd9f7bea2a0aa726e0790d68d63bfaefbb7588d42c91fed0aa"
+    },
+    "analysis/upstream_open_netvm-efficiency.png": {
+      "bytes": 60816,
+      "sha256": "87bc675280b1541b4fd42ea77a806a7997e1f83c67ee7af904eea52268c70ea6"
+    },
+    "analysis/upstream_open_netvm-efficiency.svg": {
+      "bytes": 10523,
+      "sha256": "585aee49255000149a5cdc64ab6f127270d6bc057c7a11e3454c521c519f6828"
+    },
+    "analysis/upstream_open_netvm-latency.pdf": {
+      "bytes": 22038,
+      "sha256": "44f8604988d66c1f1aa0931d8e2a37ffb6b9bc6ad8f252c005fe1278bdccb75c"
+    },
+    "analysis/upstream_open_netvm-latency.png": {
+      "bytes": 126608,
+      "sha256": "0cb1269f4378d5803212c0c03b469b0c0dc700c231e797d6c45e646667bf1fcc"
+    },
+    "analysis/upstream_open_netvm-latency.svg": {
+      "bytes": 20670,
+      "sha256": "b84ed0727beb5186e93e7650c11345b4c0d6f26b693e0017776937c7e8606891"
+    },
+    "analysis/xdp_tx-dpdk_l2fwd-throughput.pdf": {
+      "bytes": 21910,
+      "sha256": "1e393edc30e13b36a139c8233b44c3f4359ac3274b99b0e1ccdb9ca826002c01"
+    },
+    "analysis/xdp_tx-dpdk_l2fwd-throughput.png": {
+      "bytes": 105739,
+      "sha256": "f4ca9fc0840c9d6b2510d862d3bd661a176a2a9690e83649e9924aaed53abeb5"
+    },
+    "analysis/xdp_tx-dpdk_l2fwd-throughput.svg": {
+      "bytes": 21061,
+      "sha256": "e67aef5478271c220f3b8369f3e64427fe2fc85cf25274f78ee6982ae2e3f221"
+    },
+    "analysis/xdp_tx-efficiency.pdf": {
+      "bytes": 19840,
+      "sha256": "79bf620b38f0237e80111b32654425ef59f756a21eb7b14fb5e9f7d4b7591b38"
+    },
+    "analysis/xdp_tx-efficiency.png": {
+      "bytes": 63654,
+      "sha256": "90664186aa0565d6d207ea86eec3924e631952914ab948788cd610ee54560f05"
+    },
+    "analysis/xdp_tx-efficiency.svg": {
+      "bytes": 10453,
+      "sha256": "7af16ba9a6e6cbd8fa48f1497c3110961a034bf9afbed469d3932efeaa371d6e"
+    },
+    "analysis/xdp_tx-latency.pdf": {
+      "bytes": 21133,
+      "sha256": "488b13d858f411737042fa2cdb799630bbfaa292e2f6b30459d6a3b30c8c4216"
+    },
+    "analysis/xdp_tx-latency.png": {
+      "bytes": 142575,
+      "sha256": "dc69667f91d7a5bbeed3ddd695c6c67e1621019cfc80522d74a0051775e0e48a"
+    },
+    "analysis/xdp_tx-latency.svg": {
+      "bytes": 20544,
+      "sha256": "2ff5582d2e0d16c2cf8a7ce27384294d0eab9209fe3ec89a2d2a93b05cb37ae8"
+    }
+  },
+  "authoritative_table": "analysis/final-results.csv",
+  "cases": 28,
+  "created_utc": "2026-12-01T17:55:37.248843+00:00",
+  "figures": 18,
+  "formats": [
+    "SVG",
+    "PDF",
+    "PNG"
+  ],
+  "host_verification": "analysis/final-verification.json",
+  "methodology": "analysis/RESULTS_README.txt",
+  "numeric_summaries_reconciled": true,
+  "selected_runs": 84,
+  "source_censor_flags_include_rejected_long_runs": true,
+  "status": "complete",
+  "variants": 7,
+  "visual_checks": [
+    "Native two-NF / FLASH one-NF throughput panel",
+    "ONVM compatibility latency panel"
+  ]
+}

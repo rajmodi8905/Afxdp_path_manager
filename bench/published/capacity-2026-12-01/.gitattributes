@@ -1,0 +1,3 @@
+# Preserve archived measurement bytes and their recorded hashes on checkout.
+* -text
+*.csv whitespace=cr-at-eol

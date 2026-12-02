@@ -10,6 +10,13 @@ bench_load_config() {
     [[ -r $config ]] || { echo "missing benchmark config: $config" >&2; return 1; }
     # shellcheck disable=SC1090
     source "$config"
+    # Keep the low-rate sender on one CPU: migration across the configured
+    # generator pool can select different NIC TX queues and reorder frames.
+    export BENCH_PROBE_CPU=${BENCH_PROBE_CPU:-${GEN_BENCH_CPUS%%[-,]*}}
+    BENCH_RUNTIME_EXTRA=${BENCH_RUNTIME_EXTRA:-0}
+    [[ $BENCH_RUNTIME_EXTRA =~ ^[0-9]+$ && $BENCH_RUNTIME_EXTRA -le 300 ]] || {
+        echo "invalid benchmark runtime allowance" >&2; return 64;
+    }
 }
 
 bench_require_root() {
@@ -17,6 +24,12 @@ bench_require_root() {
         echo "this operation requires root" >&2
         return 77
     }
+}
+
+bench_measure_paper_point() {
+    python3 "$(bench_repo_dir)/bench/paper/measure_point.py" \
+        --output "$output" --duration "$duration" --frame-size "$frame_size" \
+        --rate-pps "$rate_pps" "$@"
 }
 
 bench_validate_state_dir() {

@@ -73,6 +73,8 @@ trap cleanup EXIT INT TERM
 "$common_dir/nic.sh" snapshot "$state_dir"
 "$common_dir/cpu.sh" snapshot "$state_dir"
 "$common_dir/hugepages.sh" snapshot "$state_dir"
+"$common_dir/cpu.sh" prepare "$state_dir"
+"$common_dir/nic.sh" prepare "$state_dir"
 make -C "$baseline_dir" all
 
 BENCHMARK="$benchmark" VARIANT="$variant" BENCH_GENERATOR=raw-af-packet-correctness-probe \
@@ -84,7 +86,7 @@ BENCH_DURATION_SECONDS="$duration" python3 "$common_dir/metadata.py" \
 
 "$baseline_dir/loader" --interface "$DUT_AF_XDP" \
     --object "$baseline_dir/$object_name" \
-    --stats "$output/raw/xdp-stats.json" --duration "$((duration + 2))" \
+    --stats "$output/raw/xdp-stats.json" --duration "$((duration + 2 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/loader.log" 2>&1 &
 loader_pid=$!
 bench_register_pid "$state_dir" "$loader_pid" xdp-redirect-loader
@@ -107,12 +109,17 @@ for _ in {1..50}; do
 done
 ((attached == 1)) || { echo "XDP attach readiness timeout" >&2; exit 1; }
 
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    bench_measure_paper_point --stop-pid "$loader_pid"
+    exit 0
+fi
+
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
 
 peer_mac=$(cat "/sys/class/net/$DUT_AF_XDP/address")
-python3 "$probe_path" --interface "$GEN_AF_XDP" \
+taskset -c "$BENCH_PROBE_CPU" python3 "$probe_path" --interface "$GEN_AF_XDP" \
     --peer-mac "$peer_mac" --output "$output/probe" --count "$packet_count" \
     --rate-pps "$rate_pps" --frame-size "$frame_size" --path-id 1 \
     --timeout 3 >"$output/raw/probe.log"

@@ -27,7 +27,7 @@ case $action in
     prepare)
         bench_require_root
         [[ -s $snapshot ]] || "$0" snapshot "$state_dir"
-        for iface in "$DUT_AF_XDP" "$DUT_DPDK"; do
+        for iface in "${interfaces[@]}"; do
             current=$(bench_current_channels "$iface")
             if (( current != BENCH_QUEUE_COUNT )); then
                 ethtool -L "$iface" combined "$BENCH_QUEUE_COUNT"

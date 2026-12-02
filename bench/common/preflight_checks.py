@@ -40,7 +40,7 @@ def main() -> int:
         ethtool = interface["ethtool"]
         speed_match = re.search(r"Speed:\s*(\d+)Mb/s", ethtool["stdout"])
         speed = int(speed_match.group(1)) if speed_match else None
-        record(f"{role}.speed", speed == expected_speed, {
+        record(f"{role}.speed", ethtool["returncode"] == 0 and speed == expected_speed, {
             "expected_mbps": expected_speed, "actual_mbps": speed})
         record(f"{role}.fec_recorded", interface["fec"]["returncode"] == 0,
                interface["fec"]["stderr"])
@@ -53,7 +53,10 @@ def main() -> int:
         link_text = interface["link"]["stdout"]
         xdp_attached = bool(re.search(
             r"prog/xdp|xdp id|xdpdrv|xdpgeneric|xdpoffload", link_text))
-        record(f"{role}.xdp_clean", not xdp_attached, "attached" if xdp_attached else "none")
+        link_observed = interface["link"]["returncode"] == 0 and bool(link_text.strip())
+        record(f"{role}.xdp_clean", link_observed and not xdp_attached,
+               "inspection failed" if not link_observed else
+               "attached" if xdp_attached else "none")
 
     node = config.get("DUT_NUMA")
     hugepage_path = (f"/sys/devices/system/node/node{node}/hugepages/"

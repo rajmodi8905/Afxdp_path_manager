@@ -86,7 +86,7 @@ def evaluate_point(
     actual_load = offered_pps * 100 / line_pps
     generator_error = abs(actual_load - requested_load)
     loss_pct = ((offered - received) * 100 / offered) if offered else 100.0
-    generator_pass = generator_error <= generator_tolerance
+    generator_pass = generator_error <= generator_tolerance and raw.get("generator_rate_pass", True) is True
     correctness = raw["correctness_pass"]
     sustainable = correctness and generator_pass and loss_pct <= loss_threshold
     zero_loss = sustainable and received == offered
@@ -226,7 +226,9 @@ def summarize_frame(frame_size: int, by_load: dict[float, list[dict[str, Any]]],
         ),
         "saturation_knee_located": bool(sustainable_loads) and (
             max(sustainable_loads) == 100.0
-            or any(load > max(sustainable_loads) and not load_passes(points)
+            or any(load > max(sustainable_loads) and
+                   any(point["generator_pass"] and point["correctness_pass"] and
+                       point["loss_pct"] > loss_threshold for point in points)
                    for load, points in by_load.items())
         ),
     }

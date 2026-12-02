@@ -147,6 +147,8 @@ def interface_metadata(name: str, expected_pci: str | None) -> dict[str, Any]:
         "link": command("ip", "-details", "link", "show", "dev", name),
         "ethtool": command("ethtool", name),
         "channels": command("ethtool", "-l", name),
+        "coalescing": command("ethtool", "-c", name),
+        "ring_parameters": command("ethtool", "-g", name),
         "features": command("ethtool", "-k", name),
         "firmware": command("ethtool", "-i", name),
         "fec": command("ethtool", "--show-fec", name),
@@ -202,7 +204,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--config", type=pathlib.Path,
-                        default=ROOT / "bench/config/amma.env")
+                        default=pathlib.Path(os.environ.get(
+                            "BENCH_CONFIG", str(ROOT / "bench/config/amma.env"))))
     parser.add_argument("--checks", type=pathlib.Path)
     parser.add_argument("--benchmark", default=os.environ.get("BENCHMARK", "preflight"))
     parser.add_argument("--variant", default=os.environ.get("VARIANT", "metadata-only"))

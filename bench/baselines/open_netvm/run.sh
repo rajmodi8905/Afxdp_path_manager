@@ -124,7 +124,10 @@ ip route show default >"$output/raw/default-route-before.txt"
 file_prefix="b3_original_$(basename "$output" | tr -c '[:alnum:]' '_')"
 huge_dir="$state_dir/hugetlbfs"
 ulimit -l unlimited
-stdbuf -oL -eL "$manager" -l 27-29 -n 4 --master-lcore 27 \
+manager_cores=27-29
+manager_master=27
+if [[ ${BENCH_CAPACITY_MODE:-0} == 1 ]]; then manager_cores=24-29; manager_master=24; fi
+stdbuf -oL -eL "$manager" -l "$manager_cores" -n 4 --master-lcore "$manager_master" \
     -w "$DUT_DPDK_PCI" --proc-type=primary --file-prefix="$file_prefix" \
     --huge-dir="$huge_dir" --socket-mem=0,0,0,1024 \
     --base-virtaddr=0x7f000000000 -- \
@@ -211,12 +214,17 @@ ip -details link show dev "$DUT_DPDK" >"$output/raw/port1-link-during.txt"
 "$common_dir/xdp.sh" assert-clean "$state_dir"
 ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-ready.txt"
 
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    bench_measure_paper_point --stop-pid "$nf1_pid" --stop-pid "$nf2_pid" --stop-pid "$manager_pid"
+    exit 0
+fi
+
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
 
 peer_mac=$(cat "/sys/class/net/$DUT_DPDK/address")
-python3 "$probe" --interface "$GEN_DPDK" --peer-mac "$peer_mac" \
+taskset -c "$BENCH_PROBE_CPU" python3 "$probe" --interface "$GEN_DPDK" --peer-mac "$peer_mac" \
     --output "$output/probe" --count "$packet_count" --rate-pps "$rate_pps" \
     --frame-size "$frame_size" --path-id 8 --expected-hops 2 --timeout 3 \
     >"$output/raw/probe.log"

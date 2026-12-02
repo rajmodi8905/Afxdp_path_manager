@@ -65,6 +65,7 @@ trap cleanup EXIT INT TERM
 "$common_dir/nic.sh" snapshot "$state_dir"
 "$common_dir/cpu.sh" snapshot "$state_dir"
 "$common_dir/hugepages.sh" snapshot "$state_dir"
+"$common_dir/cpu.sh" prepare "$state_dir"
 "$common_dir/hugepages.sh" prepare "$state_dir"
 "$common_dir/nic.sh" prepare "$state_dir"
 
@@ -84,7 +85,7 @@ file_prefix="b1_dpdk_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
 "$binary" -l 24,25 -n 4 -w "$DUT_DPDK_PCI" \
     --file-prefix "$file_prefix" --huge-dir "$state_dir/hugetlbfs" -- \
-    --duration "$((duration + 2))" --stats "$output/raw/app-stats.json" \
+    --duration "$((duration + 2 + BENCH_RUNTIME_EXTRA))" --stats "$output/raw/app-stats.json" \
     >"$output/raw/app.log" 2>&1 &
 app_pid=$!
 bench_register_pid "$state_dir" "$app_pid" dpdk-l2fwd
@@ -105,12 +106,17 @@ for _ in {1..100}; do
 done
 ((ready == 1)) || { echo "DPDK l2fwd readiness timeout" >&2; exit 1; }
 
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    bench_measure_paper_point --stop-pid "$app_pid"
+    exit 0
+fi
+
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
 
 peer_mac=$(cat "/sys/class/net/$DUT_DPDK/address")
-python3 "$probe" --interface "$GEN_DPDK" --peer-mac "$peer_mac" \
+taskset -c "$BENCH_PROBE_CPU" python3 "$probe" --interface "$GEN_DPDK" --peer-mac "$peer_mac" \
     --output "$output/probe" --count "$packet_count" --rate-pps "$rate_pps" \
     --frame-size "$frame_size" --path-id 2 --timeout 3 \
     >"$output/raw/probe.log"

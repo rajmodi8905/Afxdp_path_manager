@@ -62,6 +62,12 @@ case $kind in
         ;;
     *) echo "invalid FLASH_BENCH_KIND: $kind" >&2; exit 64 ;;
 esac
+if [[ ${BENCH_CAPACITY_MODE:-0} == 1 && $kind == one ]]; then
+    desired_queues=$BENCH_QUEUE_COUNT
+    [[ $desired_queues =~ ^[1-8]$ ]] || exit 64
+    worker_range=24-31
+    if ((desired_queues == 4)); then worker_range=28-31; fi
+fi
 
 output=${output:-"$repo_dir/bench/results/$benchmark-$(date -u +%Y%m%dT%H%M%SZ)"}
 output=$(realpath -m "$output")
@@ -119,6 +125,7 @@ trap cleanup EXIT INT TERM
 "$common_dir/nic.sh" snapshot "$state_dir"
 "$common_dir/cpu.sh" snapshot "$state_dir"
 "$common_dir/hugepages.sh" snapshot "$state_dir"
+"$common_dir/cpu.sh" prepare "$state_dir"
 current_channels=$(bench_current_channels "$DUT_AF_XDP")
 if ((current_channels != desired_queues)); then
     ethtool -L "$DUT_AF_XDP" combined "$desired_queues"
@@ -131,11 +138,15 @@ import pathlib
 import sys
 
 source, output, interface, kind = sys.argv[1:]
+import os
 config = json.loads(pathlib.Path(source).read_text(encoding="utf-8"))
 config["umem"][0]["ifname"] = interface
 if kind == "afxdp-us":
     config["umem"][0]["mode"] = "b"
     config["umem"][0]["nf"][0]["thread"].append({"thread_id": 1, "queue": 1})
+elif os.environ.get('BENCH_CAPACITY_MODE')=='1':
+    count=int(os.environ['BENCH_CAPACITY_QUEUES'])
+    config['umem'][0]['nf'][0]['thread']=[{'thread_id':i,'queue':i} for i in range(count)]
 pathlib.Path(output).write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 PY
 
@@ -171,12 +182,13 @@ payload = {
 pathlib.Path(output).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
                                 encoding="utf-8")
 PY
-python3 - "$output/raw/fairness.json" "$kind" "$desired_queues" <<'PY'
+python3 - "$output/raw/fairness.json" "$kind" "$desired_queues" "$worker_range" <<'PY'
 import json
+import os
 import pathlib
 import sys
 
-output, kind, queues = sys.argv[1:]
+output, kind, queues, workers = sys.argv[1:]
 payload = {
     "schema_version": 1,
     "classification": "FLASH-vanilla" if kind == "one" else "AF_XDP-US",
@@ -192,7 +204,7 @@ payload = {
     "packet_batch": 256,
     "wait_mode": "busy-wait" if kind == "one" else "busy-poll-with-tx-kick",
     "bind_mode": "zero-copy",
-    "worker_cpus": "24" if kind == "one" else "24-25",
+    "worker_cpus": workers,
     "stats_cpu": 27,
     "manager_match": {
         "port": True, "queue": kind == "one", "frame_size": True,
@@ -206,6 +218,10 @@ payload = {
         "FLASH allocates its memfd-backed UMEM with ordinary pages; the manager uses hugetlbfs."
     ],
 }
+if os.environ.get('BENCH_CAPACITY_MODE') == '1':
+    payload['comparison_policy'] = 'maximum supported resources per implementation; no matched queue-count claim'
+    payload['manager_match']['queue'] = int(queues) == 1
+    payload['manager_match']['primary_worker_cpu'] = workers == '24'
 pathlib.Path(output).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
                                 encoding="utf-8")
 PY
@@ -275,11 +291,16 @@ path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="
 PY_KERNEL
 ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-ready.txt"
 
+if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
+    bench_measure_paper_point --stop-pid "$app_pid" --stop-pid "$monitor_pid"
+    exit 0
+fi
+
 "$common_dir/perf.sh" --output "$output/raw/perf.csv" --duration "$duration" &
 perf_pid=$!
 bench_register_pid "$state_dir" "$perf_pid" perf-stat
 peer_mac=$(cat "/sys/class/net/$DUT_AF_XDP/address")
-python3 "$probe" --interface "$GEN_AF_XDP" --peer-mac "$peer_mac" \
+taskset -c "$BENCH_PROBE_CPU" python3 "$probe" --interface "$GEN_AF_XDP" --peer-mac "$peer_mac" \
     --output "$output/probe" --count "$packet_count" --rate-pps "$rate_pps" \
     --frame-size "$frame_size" --path-id "$path_id" --expected-hops "$stages" \
     --timeout 3 >"$output/raw/probe.log"

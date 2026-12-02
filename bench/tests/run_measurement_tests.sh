@@ -7,6 +7,12 @@ trap 'rm -rf "$tmp_dir"' EXIT INT TERM
 
 bash -n "$repo_dir/bench/common/perf.sh" \
     "$repo_dir/bench/common/counters.sh" "$repo_dir/bench/common/latency.sh"
+python3 -m unittest -v "$repo_dir/bench/tests/test_preflight_checks.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_paper_point.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_capacity_campaign.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_capacity_report.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_paper_campaign.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_paper_report.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_result_writer.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_native_only_audit.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_onvm_only_audit.py"

@@ -33,6 +33,10 @@ if [[ -f $state_dir/pktgen-module.owned ]]; then
     modprobe -r pktgen 2>/dev/null || status=1
 fi
 
+if [[ -f $state_dir/capacity-steering.json ]]; then
+    python3 "$(bench_repo_dir)/bench/capacity/capacity_support.py" restore "$state_dir" || status=1
+fi
+
 for component in xdp nic cpu hugepages; do
     "$common_dir/$component.sh" restore "$state_dir" || status=1
 done
