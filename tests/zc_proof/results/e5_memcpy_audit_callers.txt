@@ -1,0 +1,4 @@
+    828 78c86eba07f0 __rte_ring_do_dequeue (inlined)
+    826 71cf1a9a07f0 __rte_ring_do_enqueue (inlined)
+    748 78c86eba07f0 __rte_ring_do_enqueue (inlined)
+    738 71cf1a9a07f0 __rte_ring_do_dequeue (inlined)

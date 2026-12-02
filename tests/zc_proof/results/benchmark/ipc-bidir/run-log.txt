@@ -1,0 +1,14 @@
+start 2026-12-02T12:35:22Z
+12:35:59 zc 60 r1 exit 0 attempt 1
+12:37:11 base 60 r1 exit 1 attempt 2
+12:37:49 zc 60 r2 exit 0 attempt 1
+12:39:01 base 60 r2 exit 1 attempt 2
+12:39:38 zc 60 r3 exit 0 attempt 1
+12:40:50 base 60 r3 exit 1 attempt 2
+12:41:27 zc 1020 r1 exit 0 attempt 1
+12:42:39 base 1020 r1 exit 1 attempt 2
+12:43:16 zc 1020 r2 exit 0 attempt 1
+12:44:28 base 1020 r2 exit 1 attempt 2
+12:45:05 zc 1020 r3 exit 0 attempt 1
+12:46:17 base 1020 r3 exit 1 attempt 2
+done 2026-12-02T12:46:17Z

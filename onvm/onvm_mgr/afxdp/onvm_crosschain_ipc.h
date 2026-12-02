@@ -14,6 +14,8 @@ enum crosschain_direction {
 
 enum crosschain_owner_slice {
         CROSSCHAIN_OWNER_SLICE_A = 0,
+        /* Zero-copy O2A may carry a Slice-B frame (received on Port 1). */
+        CROSSCHAIN_OWNER_SLICE_B = 1,
 };
 
 struct crosschain_desc {
@@ -80,6 +82,9 @@ struct crosschain_stats {
         uint64_t a2o_ring_high_water;
         uint64_t o2a_ring_high_water;
         uint64_t shutdown_desc_drained;
+        /* Mbufs that are not a UMEM frame's own mbuf (or not in a
+         * one-descriptor shape) at the O2A boundary. */
+        uint64_t unsupported_mbuf;
 };
 
 struct crosschain_ipc_ctx {

@@ -1,7 +1,7 @@
 # Final plan: remove every payload copy from the AF_XDP <-> ONVM/DPDK boundary
 
 Branch: `cross-chain-communication` @ 11c24dc. DPDK 20.05 (submodule), kernel 6.8, mlx5 (enp129s0f0np0 / enp129s0f1np1).
-Status: design plus completed feasibility gates. No manager code has been changed yet.
+Status: **implemented** (phases 1-6, commits `0e71e57`..`be49d2e`), tested and benchmarked; see `results.md`. Feasibility evidence: `tests/zc_proof/checkpoints.md`.
 Supersedes: `ipc_manager_owned_umem_implementation_plan.md` (needs a custom NF adapter; dropped). Longer rationale and the Phase 0 evidence are in `ipc_zero_copy_extbuf_plan.md` on the `benchmarking` branch (commit cf57f4b, local only until pushed).
 
 ## 1. Scope and decisions

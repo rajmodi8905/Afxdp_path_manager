@@ -1,0 +1,44 @@
+[run_dp] zc_dp ready; mode=bidir first=0 traffic 10s pps=0 count=0 drop=100000 kill_at=0
+gen0 pktgen: Result: OK: 9967809(c4987497+d4980312) usec, 241216 (60byte,0frags)   24199pps 11Mb/sec (11615520bps) errors: 0 gen1 pktgen: Result: OK: 9964882(c9963930+d952) usec, 16877536 (60byte,0frags)   1693701pps 812Mb/sec (812976480bps) errors: 0 [run_dp] pktgen stopped; waiting for zc_dp to quiesce and exit
+[run_dp] gen0: sent 241216, received back 8613893 | dut0 kernel rx_packets delta 2
+[run_dp] gen1: sent 16877536, received back 191597 | dut1 kernel rx_packets delta 2
+dut0 rx_xsk_xdp_redirect: +236743
+dut0 rx_xsk_buff_alloc_err: +4
+dut0 tx_xsk_xmit: +12124951
+dut0 tx_packets_phy: +12124971
+dut0 rx_packets_phy: +236740
+dut1 rx_xsk_xdp_drop: +17634
+dut1 rx_xsk_xdp_redirect: +16859912
+dut1 rx_xsk_buff_alloc_err: +2
+dut1 tx_xsk_xmit: +196723
+dut1 tx_packets_phy: +196743
+dut1 rx_packets_phy: +16877543
+gen0 rx_out_of_buffer: +3511062
+gen0 tx_packets_phy: +236740
+gen0 rx_packets_phy: +12124971
+gen0 rx_discards_phy: +0
+gen1 rx_out_of_buffer: +5130
+gen1 tx_packets_phy: +16877543
+gen1 rx_packets_phy: +196743
+gen1 rx_discards_phy: +0
+== zc_dp mode bidir, 14 s, NF drop 100000 ppm, NF kill at 0 s, first socket port0, mempool ops ring_mp_mc ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ok   every submitted TX descriptor completed exactly once (12321674 submitted, 12321674 completed)
+  FAIL every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  FAIL NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9081 frames still posted on port0 (expect 9081), 9032 on port1 (expect 9032)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23687 + posted 9081 = 32768, pool B 23736 + posted 9032 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  FAIL zero illegal ownership transitions (14608): first: [port1 worker] frame 60033: wanted FQ1 -> FQ1 but it was NF
+RESULT: FAIL (3 failed checks)
+[run_dp] zc_dp exit code 1
+[run_dp] cleanup done: channels restored to 32/32, XDP: 0/0

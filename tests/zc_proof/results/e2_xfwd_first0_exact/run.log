@@ -1,0 +1,40 @@
+[run_dp] zc_dp ready; mode=xfwd first=0 traffic 8s pps=500000 count=1000000 drop=0 kill_at=0
+gen0 pktgen: Result: OK: 2428872(c2404314+d24557) usec, 1000000 (60byte,0frags)   411713pps 197Mb/sec (197622240bps) errors: 0 gen1 pktgen: Result: OK: 2000196(c1912970+d87225) usec, 1000000 (60byte,0frags)   499950pps 239Mb/sec (239976000bps) errors: 0 [run_dp] pktgen stopped; waiting for zc_dp to quiesce and exit
+[run_dp] gen0: sent 1000000, received back 956525 | dut0 kernel rx_packets delta 0
+[run_dp] gen1: sent 1000000, received back 941612 | dut1 kernel rx_packets delta 0
+dut0 rx_xsk_xdp_redirect: +997810
+dut0 rx_xsk_buff_alloc_err: +1
+dut0 tx_xsk_xmit: +998334
+dut0 tx_xsk_mpwqe: +151655
+dut0 tx_xsk_cqes: +151652
+dut1 rx_xsk_xdp_redirect: +998341
+dut1 rx_xsk_buff_alloc_err: +1
+dut1 tx_xsk_xmit: +997803
+dut1 tx_xsk_mpwqe: +137628
+dut1 tx_xsk_cqes: +137624
+gen0 rx_out_of_buffer: +0
+gen0 rx_packets_phy: +998341
+gen0 rx_discards_phy: +0
+gen1 rx_out_of_buffer: +36241
+gen1 rx_packets_phy: +997810
+gen1 rx_discards_phy: +0
+  ok   wire check gen0 (xfwd): 20000 captured UDP packets, 20000 carry the DUT's in-place RX stamp, 0 carry the NF's in-place marker, 20000 without marker, 0 unstamped; 20000 distinct UMEM frames (slices B)
+  ok   wire check gen1 (xfwd): 20000 captured UDP packets, 20000 carry the DUT's in-place RX stamp, 0 carry the NF's in-place marker, 20000 without marker, 0 unstamped; 19551 distinct UMEM frames (slices A)
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   every submitted TX descriptor completed exactly once (1996137 submitted, 1996137 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp
+  ok   fill-ring accounting: 9102 frames still posted on port0 (expect 9102), 9083 on port1 (expect 9083)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23666 + posted 9102 = 32768, pool B 23685 + posted 9083 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)
+[run_dp] zc_dp exit code 0
+[run_dp] cleanup done: channels restored to 32/32, XDP: 0/0

@@ -1,0 +1,55 @@
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+  frames outstanding in the kernel capped at 1792 (RX ring 8192)
+== zc_dp mode xfwd, 16 s, NF drop 0 ppm, NF kill at 0 s, first socket port0, mempool ops ring_mp_mc ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x6ffc20b63140 cq@0x6ffc209cb140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x6ffc20990140 cq@0x6ffc2097f140
+  fault injection: port1 worker stalls 10 ms every 2 s
+  ring dbg after prefill port0: fq prod 1792 cons 0 cached p/c 1792/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 1792 cons 0 cached p/c 1792/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 18784 tx 1084128 | p1 rx 1084128 tx 18784 | nf seen 0 | violations 0
+  t=  2s p0 rx 45696 tx 2808384 | p1 rx 2808384 tx 45696 | nf seen 0 | violations 0
+  t=  3s p0 rx 100704 tx 4509856 | p1 rx 4509856 tx 89760 | nf seen 0 | violations 0
+  t=  4s p0 rx 135872 tx 6373644 | p1 rx 6373644 tx 124928 | nf seen 0 | violations 0
+  t=  5s p0 rx 228896 tx 7966592 | p1 rx 7966592 tx 206400 | nf seen 0 | violations 0
+  t=  6s p0 rx 268192 tx 9598144 | p1 rx 9598144 tx 245696 | nf seen 0 | violations 0
+  t=  7s p0 rx 330720 tx 11219936 | p1 rx 11219936 tx 297792 | nf seen 0 | violations 0
+  t=  8s p0 rx 368160 tx 12853216 | p1 rx 12853216 tx 335232 | nf seen 0 | violations 0
+  t=  9s p0 rx 431744 tx 14472300 | p1 rx 14472300 tx 388475 | nf seen 0 | violations 0
+  t= 10s p0 rx 466784 tx 16109760 | p1 rx 16109760 tx 423515 | nf seen 0 | violations 0
+  t= 11s p0 rx 534304 tx 17727902 | p1 rx 17727902 tx 472603 | nf seen 0 | violations 0
+  t= 12s p0 rx 568672 tx 19366974 | p1 rx 19366974 tx 506971 | nf seen 0 | violations 0
+  t= 13s p0 rx 608320 tx 19885723 | p1 rx 19885723 tx 535131 | nf seen 0 | violations 0
+  t= 14s p0 rx 608320 tx 19885723 | p1 rx 19885723 tx 535131 | nf seen 0 | violations 0
+  t= 15s p0 rx 608320 tx 19885723 | p1 rx 19885723 tx 535131 | nf seen 0 | violations 0
+  t= 16s p0 rx 608320 tx 19885723 | p1 rx 19885723 tx 535131 | nf seen 0 | violations 0
+== results ==
+  port0: posted 610112 rx 608329 (test 608320, other 9) to_nf 0 from_nf 0 tx 19885723 completed 19885723 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 32062812 stalls 0
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port1: posted 19887520 rx 19885732 (test 19885723, other 9) to_nf 0 from_nf 0 tx 535131 completed 535131 | drops: tx_ring_full 73189 nf_ring_full 0 alloc_fail 0 | wakeups 9658545 stalls 7
+  port1: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port0 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 0 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 15989207
+  port1 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 0 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 2182696
+  ok   every submitted TX descriptor completed exactly once (20420854 submitted, 20420854 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp
+  ok   fill-ring accounting: 1783 frames still posted on port0 (expect 1783), 1788 on port1 (expect 1788)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 30985 + posted 1783 = 32768, pool B 30980 + posted 1788 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)

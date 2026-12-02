@@ -1,0 +1,52 @@
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+zc_nf: pid 565544 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 0
+== zc_dp mode a2o, 12 s, NF drop 0 ppm, NF kill at 0 s, first socket port0 ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x7ee7ee5c3140 cq@0x7ee7ee42b140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x7ee7eb9a8140 cq@0x7ee7eb997140
+  ring dbg after prefill port0: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 0 tx 0 | p1 rx 0 tx 0 | nf seen 0 | violations 0
+  t=  2s p0 rx 327935 tx 0 | p1 rx 310082 tx 638017 | nf seen 638017 | violations 0
+  t=  3s p0 rx 827934 tx 0 | p1 rx 814900 tx 1642834 | nf seen 1642834 | violations 0
+  t=  4s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t=  5s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t=  6s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t=  7s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t=  8s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t=  9s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t= 10s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t= 11s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+  t= 12s p0 rx 999840 tx 0 | p1 rx 1000000 tx 1999840 | nf seen 1999840 | violations 0
+zc_nf: exit seen=1999840 mutated=1999840 dropped=0 returned=1999840 ring_full=0 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+== results ==
+  port0: posted 1008960 rx 999840 (test 999840, other 0) to_nf 999840 from_nf 0 tx 0 completed 0 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 29833928
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port1: posted 1009088 rx 1000001 (test 1000000, other 1) to_nf 1000000 from_nf 1999840 tx 1999840 completed 1999840 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 10952308
+  port1: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  NF: seen 1999840 mutated 1999840 dropped 0 returned 1999840 ring_full 0 bad shape/state/stamp/addr 0/0/0/0
+  ok   every submitted TX descriptor completed exactly once (1999840 submitted, 1999840 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9120 frames still posted on port0 (expect 9120), 9087 on port1 (expect 9087)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23648 + posted 9120 = 32768, pool B 23681 + posted 9087 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)

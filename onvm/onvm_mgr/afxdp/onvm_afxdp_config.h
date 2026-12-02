@@ -106,6 +106,23 @@
 #define AFXDP_COMP_RING_SIZE     8192
 #endif
 
+/*
+ * Frames outstanding in the kernel must never exceed the RX ring.
+ *
+ * Each socket bootstraps AFXDP_FILL_RING_SIZE frames, and both refill paths
+ * (afxdp_refill_fill_ring and combined_dpdk_rx) only replace frames that came
+ * back on the RX ring. So the kernel never holds more than
+ * AFXDP_FILL_RING_SIZE frames, and with the assertion below the RX ring
+ * always has room for every one of them: overload shows up as NIC
+ * rx_out_of_buffer drops, never as an XSK RX-ring overflow.
+ *
+ * Why this matters: on mlx5 zero copy (kernel 6.8), an RX-ring overflow makes
+ * the driver recycle frames that user space still owns and deliver them
+ * again (tests/zc_proof/checkpoints.md, checkpoint 3, E4 runs).
+ */
+_Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
+               "frames handed to the kernel (fill ring) must fit in the RX ring");
+
 /********************Batch Processing Configuration***************************/
 
 /* Maximum number of packets to process in a single RX batch.
@@ -284,6 +301,14 @@
 
 /* Maximum memory (MB per NUMA socket) that the DPDK EAL is permitted to claim from the hugepage pool.*/
 #define AFXDP_DPDK_SOCKET_MEM_MB     128
+
+/* Zero-copy combined mode: the UMEM memzone and the two pinned frame pools.
+ * Pool B is named PKTMBUF_POOL_NAME (onvm_common.h): it is also the ONVM
+ * packet pool, so stock NFs that allocate get a Slice-B UMEM frame. */
+#define AFXDP_UMEM_MEMZONE_NAME      "afxdp_umem"
+#define AFXDP_ZC_POOL_A_NAME         "afxdp_frames_A"
+/* EAL memory for the 2 x 32768 mbuf headers (~13 MB) plus headroom. */
+#define AFXDP_ZC_POOL_SOCKET_MEM_MB  32
 
 /* Returned by afxdp_get_nic_numa_node() when the NIC's NUMA node cannot be determined (single-socket machine or sysfs unavailable). */
 #define AFXDP_NUMA_NODE_UNKNOWN      (-1)

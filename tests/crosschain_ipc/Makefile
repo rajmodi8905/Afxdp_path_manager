@@ -11,6 +11,7 @@ SRCS-y := main.c onvm_afxdp_frames.c onvm_crosschain_ipc.c
 CFLAGS += -O1 -g3 -Wall -Wextra -Werror -DAFXDP_VALIDATION=1 -DUSE_COMBINED
 CFLAGS += -DAFXDP_IPC_RING_SIZE=8 -DAFXDP_IPC_BURST=4
 CFLAGS += -DAFXDP_IPC_DESC_POOL_SIZE=31
+CFLAGS += -DALLOW_EXPERIMENTAL_API
 CFLAGS += -DAFXDP_IPC_SLICE_A_FREE_RESERVE=2
 CFLAGS += -I$(SRCDIR)/../../onvm/onvm_mgr/afxdp
 CFLAGS += -I$(SRCDIR)/../../onvm/onvm_nflib

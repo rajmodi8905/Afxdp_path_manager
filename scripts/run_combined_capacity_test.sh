@@ -255,7 +255,8 @@ ps --ppid "$manager_pid" -o pid,ppid,psr,stat,comm,args >"$run_dir/onvm-children
 
 latest_json() {
     local marker=$1
-    grep -F "$marker" "$run_dir/manager.stdout" | tail -n 1
+    # Only complete lines: the manager's buffered stdout can be mid-write.
+    grep -F "$marker" "$run_dir/manager.stdout" | grep '}$' | tail -n 1
 }
 json_key() {
     local line=$1 key=$2
@@ -300,8 +301,11 @@ restart_onvm_service_under_load() {
         echo "cannot find service-$restart_service child for restart" >&2
         exit 1
     }
-    echo "restarting ONVM service $restart_service under active load (pid=$restart_old_pid)"
-    kill -TERM "$restart_old_pid"
+    restart_signal=${AFXDP_CAP_RESTART_SIGNAL:-TERM}
+    [[ $restart_signal == TERM || $restart_signal == KILL ]] || {
+        echo "AFXDP_CAP_RESTART_SIGNAL must be TERM or KILL" >&2; exit 64; }
+    echo "restarting ONVM service $restart_service under active load (pid=$restart_old_pid, SIG$restart_signal)"
+    kill -"$restart_signal" "$restart_old_pid"
     restart_new_pid=
     for _ in {1..200}; do
         restart_new_pid=$(find_service_child "$manager_pid" "$restart_service" || true)

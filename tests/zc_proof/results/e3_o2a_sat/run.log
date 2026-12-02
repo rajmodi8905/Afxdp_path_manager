@@ -1,0 +1,43 @@
+[run_dp] zc_dp ready; mode=o2a first=0 traffic 30s pps=0 count=0 drop=0 kill_at=0
+gen0 pktgen: Result: OK: 29964595(c15732055+d14232540) usec, 1801280 (60byte,0frags)   60113pps 28Mb/sec (28854240bps) errors: 0 gen1 pktgen: Result: OK: 29962830(c29957102+d5727) usec, 50000864 (60byte,0frags)   1668763pps 801Mb/sec (801006240bps) errors: 0 [run_dp] pktgen stopped; waiting for zc_dp to quiesce and exit
+[run_dp] gen0: sent 1801280, received back 32545251 | dut0 kernel rx_packets delta 1
+[run_dp] gen1: sent 50000864, received back 1 | dut1 kernel rx_packets delta 2
+dut0 rx_xsk_xdp_redirect: +1500780
+dut0 rx_xsk_buff_alloc_err: +1
+dut0 tx_xsk_xmit: +51446779
+dut0 rx_out_of_buffer: +49084
+dut0 tx_packets_phy: +51446791
+dut0 rx_packets_phy: +1549854
+dut1 rx_xsk_xdp_redirect: +49946023
+dut1 rx_xsk_buff_alloc_err: +1
+dut1 rx_out_of_buffer: +5005
+dut1 tx_packets_phy: +12
+dut1 rx_packets_phy: +49951019
+gen0 rx_out_of_buffer: +18897972
+gen0 tx_packets_phy: +1549854
+gen0 rx_packets_phy: +51446791
+gen0 rx_discards_phy: +0
+gen1 rx_out_of_buffer: +0
+gen1 tx_packets_phy: +49951019
+gen1 rx_packets_phy: +12
+gen1 rx_discards_phy: +0
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ok   every submitted TX descriptor completed exactly once (51446779 submitted, 51446779 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9044 frames still posted on port0 (expect 9044), 9113 on port1 (expect 9113)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23724 + posted 9044 = 32768, pool B 23655 + posted 9113 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)
+[run_dp] zc_dp exit code 0
+[run_dp] cleanup done: channels restored to 32/32, XDP: 0/0

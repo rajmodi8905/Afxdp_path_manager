@@ -128,13 +128,16 @@ def analyze(
     except ValueError as error:
         errors.append(str(error))
         socket_stats = {}
-    for field in ("rx_packets", "tx_packets", "copy_rx_packets", "copy_tx_packets"):
+    # Zero copy: every Port 1 packet crosses into ONVM and back out as its own
+    # UMEM frame; the copy counters must stay at zero.
+    for field in ("rx_packets", "tx_packets", "zc_rx_packets", "zc_tx_packets"):
         if int(socket_stats.get(field, 0)) < expected_packets:
             errors.append(f"Port 1 {field} did not cover every offered benchmark packet")
-    for left, right in (("rx_packets", "copy_rx_packets"), ("tx_packets", "copy_tx_packets")):
+    for left, right in (("rx_packets", "zc_rx_packets"), ("tx_packets", "zc_tx_packets")):
         if int(socket_stats.get(left, -1)) != int(socket_stats.get(right, -2)):
             errors.append(f"Port 1 {left} and {right} differ")
     for field in (
+        "copy_rx_packets", "copy_tx_packets", "unsupported_mbuf",
         "rx_dropped", "tx_dropped", "copy_rx_failures", "copy_tx_failures",
         "fill_exhausted", "allocator_exhausted", "mbuf_exhausted",
         "invalid_frame_returns", "duplicate_frame_returns",

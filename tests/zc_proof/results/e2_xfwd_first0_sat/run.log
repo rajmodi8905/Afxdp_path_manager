@@ -1,0 +1,40 @@
+[run_dp] zc_dp ready; mode=xfwd first=0 traffic 20s pps=0 count=0 drop=0 kill_at=0
+gen0 pktgen: Result: OK: 19964696(c10010687+d9954008) usec, 532384 (60byte,0frags)   26666pps 12Mb/sec (12799680bps) errors: 0 gen1 pktgen: Result: OK: 19962320(c19959214+d3106) usec, 34707072 (60byte,0frags)   1738629pps 834Mb/sec (834541920bps) errors: 0 [run_dp] pktgen stopped; waiting for zc_dp to quiesce and exit
+[run_dp] gen0: sent 532384, received back 17503844 | dut0 kernel rx_packets delta 0
+[run_dp] gen1: sent 34707072, received back 496414 | dut1 kernel rx_packets delta 0
+dut0 rx_xsk_xdp_redirect: +529329
+dut0 rx_xsk_buff_alloc_err: +1
+dut0 tx_xsk_xmit: +34707072
+dut0 tx_xsk_mpwqe: +1112445
+dut0 tx_xsk_inlnw: +164459
+dut0 tx_xsk_cqes: +620493
+dut1 rx_xsk_xdp_redirect: +34707089
+dut1 rx_xsk_buff_alloc_err: +1
+dut1 rx_xsk_congst_umr: +1
+dut1 tx_xsk_xmit: +529312
+dut1 tx_xsk_mpwqe: +17124
+dut1 tx_xsk_cqes: +16328
+gen0 rx_out_of_buffer: +17203238
+gen0 rx_packets_phy: +34707098
+gen0 rx_discards_phy: +0
+gen1 rx_out_of_buffer: +32659
+gen1 rx_packets_phy: +529338
+gen1 rx_discards_phy: +0
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   every submitted TX descriptor completed exactly once (35236384 submitted, 35236384 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp
+  ok   fill-ring accounting: 9103 frames still posted on port0 (expect 9103), 9135 on port1 (expect 9135)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23665 + posted 9103 = 32768, pool B 23633 + posted 9135 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)
+[run_dp] zc_dp exit code 0
+[run_dp] cleanup done: channels restored to 32/32, XDP: 0/0

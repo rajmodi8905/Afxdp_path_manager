@@ -1,0 +1,80 @@
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+zc_nf: pid 567624 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 0
+== zc_dp mode bidir, 35 s, NF drop 0 ppm, NF kill at 10 s, first socket port0 ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x7baead286140 cq@0x7baead0ee140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x7baead09b140 cq@0x7baead08a140
+  ring dbg after prefill port0: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 71328 tx 1037472 | p1 rx 1037472 tx 71328 | nf seen 1108800 | violations 0
+  t=  2s p0 rx 153152 tx 2659552 | p1 rx 2659552 tx 153152 | nf seen 2812704 | violations 0
+  t=  3s p0 rx 222240 tx 4289952 | p1 rx 4289952 tx 222240 | nf seen 4512192 | violations 0
+  t=  4s p0 rx 369824 tx 5862432 | p1 rx 5862550 tx 369824 | nf seen 6232352 | violations 0
+  t=  5s p0 rx 609536 tx 7357536 | p1 rx 7357536 tx 609440 | nf seen 7967072 | violations 0
+  t=  6s p0 rx 862624 tx 8848352 | p1 rx 8848352 tx 862624 | nf seen 9710976 | violations 0
+  t=  7s p0 rx 1095520 tx 10344320 | p1 rx 10344320 tx 1095488 | nf seen 11439840 | violations 0
+  t=  8s p0 rx 1334272 tx 11839716 | p1 rx 11839781 tx 1334272 | nf seen 13174020 | violations 0
+  t=  9s p0 rx 1508768 tx 13378592 | p1 rx 13378717 tx 1508768 | nf seen 14887424 | violations 0
+  t= 10s p0 rx 1548576 tx 15010944 | p1 rx 15010944 tx 1548576 | nf seen 16559520 | violations 0
+zc_nf: pid 567753 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 0
+  NF KILLED at t=10s (SIGKILL). Frames DPDK-owned right after: 8191 (in rings: 8191)
+  NF restarted: ok
+  ok   NF restarted after kill
+  t= 11s p0 rx 4761184 tx 15024512 | p1 rx 15211488 tx 1556797 | nf seen 16581309 | violations 0
+  t= 12s p0 rx 4815776 tx 16439136 | p1 rx 16626112 tx 1611389 | nf seen 18050525 | violations 0
+  t= 13s p0 rx 4858304 tx 18068000 | p1 rx 18254976 tx 1653917 | nf seen 19721917 | violations 0
+  t= 14s p0 rx 4899392 tx 19698650 | p1 rx 19885673 tx 1695005 | nf seen 21393687 | violations 0
+  t= 15s p0 rx 4941984 tx 21327834 | p1 rx 21514810 tx 1737597 | nf seen 23065431 | violations 0
+  t= 16s p0 rx 4980224 tx 22961306 | p1 rx 23148282 tx 1775837 | nf seen 24737143 | violations 0
+  t= 17s p0 rx 5019360 tx 24594490 | p1 rx 24781466 tx 1814973 | nf seen 26409463 | violations 0
+  t= 18s p0 rx 5067424 tx 26222040 | p1 rx 26409048 tx 1863005 | nf seen 28085109 | violations 0
+  t= 19s p0 rx 5108960 tx 27854047 | p1 rx 28041023 tx 1904573 | nf seen 29758620 | violations 0
+  t= 20s p0 rx 5154016 tx 29481784 | p1 rx 29668760 tx 1949629 | nf seen 31431413 | violations 0
+  t= 21s p0 rx 5197696 tx 31112120 | p1 rx 31299096 tx 1993277 | nf seen 33105429 | violations 0
+  t= 22s p0 rx 5238272 tx 32744856 | p1 rx 32931832 tx 2033885 | nf seen 34778741 | violations 0
+  t= 23s p0 rx 5282432 tx 34374456 | p1 rx 34561442 tx 2078045 | nf seen 36452501 | violations 0
+  t= 24s p0 rx 5325472 tx 36005880 | p1 rx 36192917 tx 2121085 | nf seen 38126965 | violations 0
+  t= 25s p0 rx 5366240 tx 37636440 | p1 rx 37823416 tx 2161853 | nf seen 39798293 | violations 0
+  t= 26s p0 rx 5410848 tx 39265656 | p1 rx 39452632 tx 2206461 | nf seen 41472117 | violations 0
+  t= 27s p0 rx 5454528 tx 40895612 | p1 rx 41082648 tx 2250141 | nf seen 43145813 | violations 0
+  t= 28s p0 rx 5496768 tx 42525208 | p1 rx 42712184 tx 2292381 | nf seen 44817589 | violations 0
+  t= 29s p0 rx 5536608 tx 44156152 | p1 rx 44343133 tx 2332221 | nf seen 46488378 | violations 0
+  t= 30s p0 rx 5576256 tx 45788248 | p1 rx 45975258 tx 2371869 | nf seen 48160149 | violations 0
+  t= 31s p0 rx 5589824 tx 46293368 | p1 rx 46480344 tx 2385437 | nf seen 48678805 | violations 0
+  t= 32s p0 rx 5589824 tx 46293368 | p1 rx 46480344 tx 2385437 | nf seen 48678805 | violations 0
+  t= 33s p0 rx 5589824 tx 46293368 | p1 rx 46480344 tx 2385437 | nf seen 48678805 | violations 0
+  t= 34s p0 rx 5589824 tx 46293368 | p1 rx 46480344 tx 2385437 | nf seen 48678805 | violations 0
+  t= 35s p0 rx 5589824 tx 46293368 | p1 rx 46480344 tx 2385437 | nf seen 48678805 | violations 0
+zc_nf: exit seen=48678805 mutated=48678805 dropped=0 returned=48678805 ring_full=0 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+== results ==
+  port0: posted 5598912 rx 5589832 (test 5589824, other 8) to_nf 2385437 from_nf 46293368 tx 46293368 completed 46293368 | drops: tx_ring_full 0 nf_ring_full 3204387 alloc_fail 0 | wakeups 64856093
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port1: posted 46489408 rx 46480352 (test 46480344, other 8) to_nf 46293368 from_nf 2385437 tx 2385437 completed 2385437 | drops: tx_ring_full 0 nf_ring_full 186976 alloc_fail 0 | wakeups 22977893
+  port1: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  NF: seen 48678805 mutated 48678805 dropped 0 returned 48678805 ring_full 0 bad shape/state/stamp/addr 0/0/0/0
+  ok   every submitted TX descriptor completed exactly once (48678805 submitted, 48678805 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 9080 frames still posted on port0 (expect 9080), 9056 on port1 (expect 9056)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  frames still DPDK-owned after quiesce (held by the killed NF): 0
+  per-slice accounting with NF leftovers: A 32768/32768, B 32768/32768
+  NF-kill recovery: reclaimed 0 frames left DPDK-owned by the dead NF; 0 frames missing from both pools after reclaim
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)

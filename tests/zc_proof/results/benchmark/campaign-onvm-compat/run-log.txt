@@ -1,0 +1,26 @@
+start 2026-12-02T12:04:41Z
+12:05:27 zc 64 r1 exit 0 76.177 4.015 94.73 True True True
+12:06:13 base 64 r1 exit 0 76.177 2.946 96.13 True True True
+12:07:00 zc 64 r2 exit 0 76.177 3.847 94.95 True True True
+12:07:46 base 64 r2 exit 0 76.177 2.952 96.13 True True True
+12:08:32 zc 64 r3 exit 0 76.177 3.771 95.05 True True True
+12:09:18 base 64 r3 exit 0 76.177 2.947 96.13 True True True
+12:10:04 zc 128 r1 exit 0 29.149 3.776 87.05 True True True
+12:10:49 base 128 r1 exit 0 29.149 2.962 89.84 True True True
+12:11:35 zc 128 r2 exit 0 29.149 3.81 86.93 True True True
+12:12:21 base 128 r2 exit 0 29.149 2.963 89.83 True True True
+12:13:06 zc 128 r3 exit 0 29.149 3.74 87.17 True True True
+12:13:52 base 128 r3 exit 0 29.149 2.955 89.86 True True True
+12:14:38 zc 512 r1 exit 0 18.084 3.842 78.76 True True True
+12:15:24 base 512 r1 exit 0 18.084 2.94 83.74 True True True
+12:16:09 zc 512 r2 exit 0 18.084 3.888 78.5 True True True
+12:16:55 base 512 r2 exit 0 18.084 2.938 83.75 True True True
+12:17:41 zc 512 r3 exit 0 18.084 3.958 78.11 True True True
+12:18:27 base 512 r3 exit 0 18.084 2.939 83.75 True True True
+12:19:12 zc 1024 r1 exit 0 11.973 3.792 68.33 True True True
+12:19:58 base 1024 r1 exit 0 11.971 2.518 78.96 True True True
+12:20:44 zc 1024 r2 exit 0 11.973 3.853 67.82 True True True
+12:21:30 base 1024 r2 exit 0 11.97 2.517 78.97 True True True
+12:22:16 zc 1024 r3 exit 0 11.973 3.899 67.44 True True True
+12:23:02 base 1024 r3 exit 0 11.971 2.517 78.98 True True True
+done 2026-12-02T12:23:02Z

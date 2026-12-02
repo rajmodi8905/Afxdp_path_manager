@@ -122,12 +122,14 @@ def analyze(
     )
     required_cross = {
         "mode": "o2a",
-        "handoff_mechanism": "single-copy",
-        "afxdp_to_dpdk_mechanism": "single-copy-umem-to-mbuf",
-        "dpdk_to_afxdp_mechanism": "single-copy-mbuf-to-umem",
+        "handoff_mechanism": "zero-copy",
+        "afxdp_to_dpdk_mechanism": "zero-copy-umem-frame-as-mbuf",
+        "dpdk_to_afxdp_mechanism": "zero-copy-mbuf-frame-as-umem",
         "handoff_descriptor_conversion": True,
         "afxdp_to_dpdk_handoffs": 0,
-        "handoff_zero_copy_packets": 0,
+        "handoff_copy_packets": 0,
+        "handoff_copy_bytes": 0,
+        "unsupported_mbuf": 0,
         "handoff_failures": 0,
         "handoff_ring_full": 0,
         "handoff_no_buffer": 0,
@@ -135,8 +137,8 @@ def analyze(
         "benchmark_afxdp_to_dpdk_handoffs": 0,
         "benchmark_handoff_packets": expected,
         "benchmark_handoff_bytes": payload_bytes,
-        "benchmark_handoff_copy_packets": expected,
-        "benchmark_handoff_copy_bytes": payload_bytes,
+        "benchmark_handoff_copy_packets": 0,
+        "benchmark_handoff_copy_bytes": 0,
         "a2o_enqueued": 0,
         "a2o_dequeued": 0,
     }
@@ -148,8 +150,7 @@ def analyze(
     aggregate_bytes = int(cross.get("handoff_bytes", -1))
     aggregate_checks = {
         "dpdk_to_afxdp_handoffs": aggregate_packets,
-        "handoff_copy_packets": aggregate_packets,
-        "handoff_copy_bytes": aggregate_bytes,
+        "handoff_zero_copy_packets": aggregate_packets,
         "handoff_batch_packets": aggregate_packets,
         "o2a_enqueued": aggregate_packets,
         "o2a_dequeued": aggregate_packets,
@@ -217,7 +218,8 @@ def analyze(
         "process_snapshots": child_sets,
         "default_route_unchanged": route_before == route_after,
         "mechanism_conclusion": (
-            "single payload copy with descriptor conversion; not zero-copy"
+            "zero copy with descriptor conversion: the packet's own UMEM "
+            "frame crosses as an mbuf; no payload copy"
         ),
     }
 

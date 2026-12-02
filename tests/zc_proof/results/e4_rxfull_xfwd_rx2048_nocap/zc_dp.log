@@ -1,0 +1,67 @@
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+== zc_dp mode xfwd, 16 s, NF drop 0 ppm, NF kill at 0 s, first socket port0, mempool ops ring_mp_mc ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x780134736140 cq@0x78013459e140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x780134563140 cq@0x780134552140
+  fault injection: port1 worker stalls 10 ms every 2 s
+  ring dbg after prefill port0: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 8192 cons 0 cached p/c 8192/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 115104 tx 1002880 | p1 rx 1002880 tx 115104 | nf seen 0 | violations 0
+  t=  2s p0 rx 142080 tx 2724288 | p1 rx 2724288 tx 142080 | nf seen 0 | violations 0
+  RX DIAG port1 frame 61568 state FREE: posted 84 times, received 84 times; us since last post 16358, last rx 116, last free 0; this desc addr 0xf080100 len 60, previous rx len 60; rx batch 30/64
+  RX DIAG port1 frame 61569 state FREE: posted 84 times, received 84 times; us since last post 16604, last rx 362, last free 0; this desc addr 0xf081100 len 60, previous rx len 60; rx batch 31/64
+  RX DIAG port1 frame 61570 state FREE: posted 84 times, received 84 times; us since last post 16620, last rx 378, last free 0; this desc addr 0xf082100 len 60, previous rx len 60; rx batch 32/64
+  RX DIAG port1 frame 61571 state FREE: posted 84 times, received 84 times; us since last post 16622, last rx 380, last free 0; this desc addr 0xf083100 len 60, previous rx len 60; rx batch 33/64
+  RX DIAG port1 frame 61572 state FREE: posted 84 times, received 84 times; us since last post 16624, last rx 381, last free 0; this desc addr 0xf084100 len 60, previous rx len 60; rx batch 34/64
+  RX DIAG port1 frame 61573 state FREE: posted 84 times, received 84 times; us since last post 16625, last rx 383, last free 0; this desc addr 0xf085100 len 60, previous rx len 60; rx batch 35/64
+  RX DIAG port1 frame 61574 state FREE: posted 84 times, received 84 times; us since last post 16627, last rx 384, last free 0; this desc addr 0xf086100 len 60, previous rx len 60; rx batch 36/64
+  RX DIAG port1 frame 61575 state FREE: posted 84 times, received 84 times; us since last post 16628, last rx 347, last free 0; this desc addr 0xf087100 len 60, previous rx len 60; rx batch 37/64
+  RX DIAG port1 frame 61576 state FREE: posted 84 times, received 84 times; us since last post 16630, last rx 349, last free 0; this desc addr 0xf088100 len 60, previous rx len 60; rx batch 38/64
+  RX DIAG port1 frame 61577 state FREE: posted 84 times, received 84 times; us since last post 16631, last rx 350, last free 0; this desc addr 0xf089100 len 60, previous rx len 60; rx batch 39/64
+  RX DIAG port1 frame 61578 state FREE: posted 84 times, received 84 times; us since last post 16646, last rx 365, last free 0; this desc addr 0xf08a100 len 60, previous rx len 60; rx batch 40/64
+  RX DIAG port1 frame 61579 state FREE: posted 84 times, received 84 times; us since last post 16655, last rx 374, last free 0; this desc addr 0xf08b100 len 60, previous rx len 60; rx batch 41/64
+  CQ DEBUG port0 first bad completion: addr 0xf0a0100 n 32 idx 2726464 | cq prod 2726496 cons 2726464 cached p/c 2726496/2726496 | tx prod 2726496 cons 2726496 | posted 177984 ntx 2726496 completed 2726464
+  t=  3s p0 rx 195776 tx 4427612 | p1 rx 4427612 tx 185664 | nf seen 0 | violations 2054
+  t=  4s p0 rx 231904 tx 6121084 | p1 rx 6121084 tx 221792 | nf seen 0 | violations 2054
+  t=  5s p0 rx 303008 tx 7732851 | p1 rx 7732851 tx 282368 | nf seen 0 | violations 3355
+  t=  6s p0 rx 333632 tx 9377267 | p1 rx 9377267 tx 312992 | nf seen 0 | violations 3355
+  t=  7s p0 rx 390784 tx 11005093 | p1 rx 11005093 tx 360094 | nf seen 0 | violations 4991
+  t=  8s p0 rx 419840 tx 12650905 | p1 rx 12650905 tx 389150 | nf seen 0 | violations 4991
+  t=  9s p0 rx 476672 tx 14278022 | p1 rx 14278067 tx 434942 | nf seen 0 | violations 6734
+  t= 10s p0 rx 506720 tx 15923718 | p1 rx 15923761 tx 464990 | nf seen 0 | violations 6734
+  t= 11s p0 rx 564768 tx 17548521 | p1 rx 17548521 tx 513214 | nf seen 0 | violations 8641
+  t= 12s p0 rx 596800 tx 19191979 | p1 rx 19192043 tx 545246 | nf seen 0 | violations 8641
+  t= 13s p0 rx 632448 tx 19672389 | p1 rx 19672389 tx 571358 | nf seen 0 | violations 10613
+  t= 14s p0 rx 632448 tx 19672389 | p1 rx 19672389 tx 571358 | nf seen 0 | violations 10613
+  t= 15s p0 rx 632448 tx 19672389 | p1 rx 19672389 tx 571358 | nf seen 0 | violations 10613
+  t= 16s p0 rx 632448 tx 19672389 | p1 rx 19672389 tx 571358 | nf seen 0 | violations 10613
+== results ==
+  port0: posted 641472 rx 632457 (test 632448, other 9) to_nf 0 from_nf 0 tx 19672389 completed 19671688 | drops: tx_ring_full 0 nf_ring_full 0 alloc_fail 0 | wakeups 32576581 stalls 0
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 701 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 1 nf_mark_bad 0
+  port1: posted 19680768 rx 19672398 (test 19672389, other 9) to_nf 0 from_nf 0 tx 571358 completed 571358 | drops: tx_ring_full 61090 nf_ring_full 0 alloc_fail 0 | wakeups 10081473 stalls 7
+  port1: violations: wrong_slice 0 not_posted_here 9211 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port0 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 0 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 16133968
+  port1 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 18688 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 2217376
+  FAIL every submitted TX descriptor completed exactly once (20243747 submitted, 20243046 completed)
+  FAIL every RX frame was one this port had posted, in its own slice
+  FAIL no unexpected completions, no guard rejects
+  FAIL identity: every transmitted packet left from its RX address, with its stamp
+  FAIL fill-ring accounting: 9015 frames still posted on port0 (expect 9015), 9071 on port1 (expect 8370)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  ok   after quiesce no frame is left DPDK-owned (0)
+  ok   per-slice conservation: pool A 23753 + posted 9015 = 32768, pool B 23697 + posted 9071 = 32768
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  FAIL zero illegal ownership transitions (10613): first: [port1 worker] frame 61568: wanted FQ1 -> FQ1 but it was FREE
+RESULT: FAIL (6 failed checks)

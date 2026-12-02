@@ -165,12 +165,13 @@ json_value() {
     local port=$1
     local key=$2
     local line
-    line=$(grep -F "\"port\":\"$port\"" "$run_dir/manager.stdout" | tail -n 1)
+    # Only complete lines: the manager's buffered stdout can be mid-write.
+    line=$(grep -F "\"port\":\"$port\"" "$run_dir/manager.stdout" | grep '}$' | tail -n 1)
     sed -E "s/.*\"$key\":([0-9]+).*/\\1/" <<<"$line"
 }
 
 crosschain_json() {
-    grep -F '"crosschain_ready":true' "$run_dir/manager.stdout" | tail -n 1
+    grep -F '"crosschain_ready":true' "$run_dir/manager.stdout" | grep '}$' | tail -n 1
 }
 
 crosschain_value() {
@@ -308,9 +309,12 @@ for _ in {1..100}; do
     baseline_port1_tx=$(json_value port1 tx_packets || true)
     baseline_port1_copy_rx=$(json_value port1 copy_rx_packets || true)
     baseline_port1_copy_tx=$(json_value port1 copy_tx_packets || true)
+    baseline_port1_zc_rx=$(json_value port1 zc_rx_packets || true)
+    baseline_port1_zc_tx=$(json_value port1 zc_tx_packets || true)
     for value in "$baseline_port0_rx" "$baseline_port0_tx" \
                  "$baseline_port1_rx" "$baseline_port1_tx" \
-                 "$baseline_port1_copy_rx" "$baseline_port1_copy_tx"; do
+                 "$baseline_port1_copy_rx" "$baseline_port1_copy_tx" \
+                 "$baseline_port1_zc_rx" "$baseline_port1_zc_tx"; do
         [[ $value =~ ^[0-9]+$ ]] || complete=0
     done
     if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
@@ -330,6 +334,8 @@ done
     echo "port1_tx=$baseline_port1_tx"
     echo "port1_copy_rx=$baseline_port1_copy_rx"
     echo "port1_copy_tx=$baseline_port1_copy_tx"
+    echo "port1_zc_rx=$baseline_port1_zc_rx"
+    echo "port1_zc_tx=$baseline_port1_zc_tx"
 } >"$run_dir/pre-traffic-counters.env"
 if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
     baseline_crosschain=$(crosschain_json)
@@ -478,18 +484,21 @@ final_port1_rx=$(json_value port1 rx_packets)
 final_port1_tx=$(json_value port1 tx_packets)
 final_port1_copy_rx=$(json_value port1 copy_rx_packets)
 final_port1_copy_tx=$(json_value port1 copy_tx_packets)
+final_port1_zc_rx=$(json_value port1 zc_rx_packets)
+final_port1_zc_tx=$(json_value port1 zc_tx_packets)
 require_increment port0_rx_delta "$baseline_port0_rx" "$final_port0_rx"
 require_increment port1_rx_delta "$baseline_port1_rx" "$final_port1_rx"
-require_increment port1_copy_rx_delta "$baseline_port1_copy_rx" "$final_port1_copy_rx"
+# Zero copy: Port-1 packets cross into ONVM as their own UMEM frames.
+require_increment port1_zc_rx_delta "$baseline_port1_zc_rx" "$final_port1_zc_rx"
 case $AFXDP_CROSSCHAIN_MODE in
     off)
         require_increment port0_tx_delta "$baseline_port0_tx" "$final_port0_tx"
         require_increment port1_tx_delta "$baseline_port1_tx" "$final_port1_tx"
-        require_increment port1_copy_tx_delta "$baseline_port1_copy_tx" "$final_port1_copy_tx"
+        require_increment port1_zc_tx_delta "$baseline_port1_zc_tx" "$final_port1_zc_tx"
         ;;
     a2o)
         require_increment port1_tx_delta "$baseline_port1_tx" "$final_port1_tx"
-        require_increment port1_copy_tx_delta "$baseline_port1_copy_tx" "$final_port1_copy_tx"
+        require_increment port1_zc_tx_delta "$baseline_port1_zc_tx" "$final_port1_zc_tx"
         ;;
     o2a)
         require_increment port0_tx_delta "$baseline_port0_tx" "$final_port0_tx"
@@ -497,9 +506,19 @@ case $AFXDP_CROSSCHAIN_MODE in
     bidir)
         require_increment port0_tx_delta "$baseline_port0_tx" "$final_port0_tx"
         require_increment port1_tx_delta "$baseline_port1_tx" "$final_port1_tx"
-        require_increment port1_copy_tx_delta "$baseline_port1_copy_tx" "$final_port1_copy_tx"
+        require_increment port1_zc_tx_delta "$baseline_port1_zc_tx" "$final_port1_zc_tx"
         ;;
 esac
+# ... and none of them was copied.
+for pair in "port1_copy_rx:$baseline_port1_copy_rx:$final_port1_copy_rx" \
+            "port1_copy_tx:$baseline_port1_copy_tx:$final_port1_copy_tx"; do
+    IFS=: read -r label before after <<<"$pair"
+    (( after - before == 0 )) || {
+        echo "zero-copy check failed: $label advanced by $((after - before))" >&2
+        exit 1
+    }
+    printf '%s_delta=0\n' "$label" >>"$run_dir/counter-verification.env"
+done
 
 if [[ $AFXDP_CROSSCHAIN_MODE != off ]]; then
     final_crosschain=$(crosschain_json)
@@ -569,7 +588,7 @@ for port in port0 port1; do
     for key in rx_dropped tx_dropped fill_exhausted allocator_exhausted \
         holder_exhausted mbuf_exhausted invalid_frame_returns \
         duplicate_frame_returns wrong_slice_returns illegal_frame_transitions \
-        copy_rx_failures copy_tx_failures kernel_rx_dropped \
+        copy_rx_failures copy_tx_failures unsupported_mbuf kernel_rx_dropped \
         kernel_rx_invalid_descs kernel_tx_invalid_descs kernel_rx_ring_full; do
         require_zero "${port}_${key}" "$(json_value "$port" "$key")"
     done
@@ -633,7 +652,7 @@ fi
 } >"$run_dir/traffic-claim-report.env"
 
 echo "traffic counter summary:"
-grep -E '^(port0_(rx|tx|physical_rx)(_delta)?|port1_(rx|tx|copy_rx|copy_tx|physical_rx)(_delta)?|native_nf_rx|onvm_nf[12]_rx)=' \
+grep -E '^(port0_(rx|tx|physical_rx)(_delta)?|port1_(rx|tx|zc_rx|zc_tx|copy_rx|copy_tx|physical_rx)(_delta)?|native_nf_rx|onvm_nf[12]_rx)=' \
     "$run_dir/counter-verification.env"
 echo "error/drop counter checks: PASS"
 echo "combined simultaneous traffic gate passed: $run_dir"

@@ -1,0 +1,117 @@
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+zc_nf: pid 584835 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+  frames outstanding in the kernel capped at 7680 (RX ring 8192)
+== zc_dp mode bidir, 35 s, NF drop 100000 ppm, NF kill at 8 s, first socket port0, mempool ops ring_mp_mc ==
+  ok   UMEM memzone 0x311d400000, 256 MiB on socket 3; 65536 pinned mbufs, bijection ok
+  ok   xsk_umem__create over the 256 MiB DPDK memzone (ok)
+  ok   port0 bound first (owns UMEM fill/completion rings)
+  ok   port1 bound with shared UMEM and its own fill/completion rings
+  ok   kernel reports XDP_OPTIONS_ZEROCOPY on both sockets (port0 1, port1 1)
+  ok   NF secondary process started on lcore 27
+  ring dbg port0: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x7c7bc4adf140 cq@0x7c7bc4947140
+  ring dbg port1: fq prod 0 cons 0 cached p/c 0/8192 size 8192 | cq prod 0 cons 0 cached p/c 0/0 size 8192 | fq@0x7c7bc48f4140 cq@0x7c7bc48e3140
+  ring dbg after prefill port0: fq prod 7680 cons 0 cached p/c 7680/8192 | cq prod 0 cons 0 cached p/c 0/0
+  ring dbg after prefill port1: fq prod 7680 cons 0 cached p/c 7680/8192 | cq prod 0 cons 0 cached p/c 0/0
+READY (port0 worker lcore 25, port1 worker lcore 26)
+  t=  1s p0 rx 14272 tx 799399 | p1 rx 1129760 tx 11251 | nf seen 900745 | violations 0
+  t=  2s p0 rx 36000 tx 2021714 | p1 rx 2879200 tx 29065 | nf seen 2278778 | violations 0
+  t=  3s p0 rx 57408 tx 3244791 | p1 rx 4631653 tx 45742 | nf seen 3656248 | violations 0
+  t=  4s p0 rx 79040 tx 4466689 | p1 rx 6383264 tx 62912 | nf seen 5033032 | violations 0
+  t=  5s p0 rx 100576 tx 5688745 | p1 rx 8067552 tx 80625 | nf seen 6410775 | violations 0
+  t=  6s p0 rx 122080 tx 6911547 | p1 rx 9740448 tx 97875 | nf seen 7788657 | violations 0
+  t=  7s p0 rx 143680 tx 8133022 | p1 rx 11416416 tx 115877 | nf seen 9165836 | violations 0
+  t=  8s p0 rx 165184 tx 9353283 | p1 rx 13093248 tx 133426 | nf seen 10541166 | violations 0
+zc_nf: pid 584964 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+  NF KILLED at t=8s (SIGKILL). Frames DPDK-owned right after: 8231 (in rings: 8191)
+  discarded the dead NF's mempool caches (622 entries)
+  ring repair: in-flight NF dequeue 0, enqueue 0/0 slots dropped
+  NF restarted: ok
+  ok   NF restarted after kill
+  t=  9s p0 rx 3162304 tx 9353832 | p1 rx 13393631 tx 133426 | nf seen 10541775 | violations 0
+  t= 10s p0 rx 3182304 tx 10483079 | p1 rx 14935328 tx 150458 | nf seen 11815465 | violations 0
+  t= 11s p0 rx 3204032 tx 11703141 | p1 rx 16608585 tx 168459 | nf seen 13191008 | violations 0
+  t= 12s p0 rx 3225746 tx 12922818 | p1 rx 18281123 tx 186388 | nf seen 14566214 | violations 0
+zc_nf: pid 584968 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+  NF KILLED at t=12s (SIGKILL). Frames DPDK-owned right after: 8281 (in rings: 8191)
+  discarded the dead NF's mempool caches (610 entries)
+  ring repair: in-flight NF dequeue 0, enqueue 0/0 slots dropped
+  NF restarted: ok
+  ok   NF restarted after kill
+  t= 13s p0 rx 6222496 tx 12930908 | p1 rx 18540320 tx 186649 | nf seen 14575532 | violations 0
+  t= 14s p0 rx 6242816 tx 14056853 | p1 rx 20085856 tx 203103 | nf seen 15844849 | violations 0
+  t= 15s p0 rx 6264640 tx 15276659 | p1 rx 21759011 tx 221141 | nf seen 17220315 | violations 0
+  t= 16s p0 rx 6286304 tx 16496475 | p1 rx 23432768 tx 238994 | nf seen 18595491 | violations 0
+zc_nf: pid 584972 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+  NF KILLED at t=16s (SIGKILL). Frames DPDK-owned right after: 8316 (in rings: 8191)
+  discarded the dead NF's mempool caches (683 entries)
+  ring repair: in-flight NF dequeue 0, enqueue 0/0 slots dropped
+  NF restarted: ok
+  ok   NF restarted after kill
+  t= 17s p0 rx 9328832 tx 16504937 | p1 rx 23785504 tx 239253 | nf seen 18605207 | violations 0
+  t= 18s p0 rx 9348320 tx 17592627 | p1 rx 25267520 tx 255512 | nf seen 19831770 | violations 0
+  t= 19s p0 rx 9369984 tx 18811419 | p1 rx 26937024 tx 273511 | nf seen 21205978 | violations 0
+  t= 20s p0 rx 9391648 tx 20030631 | p1 rx 28605510 tx 291259 | nf seen 22580323 | violations 0
+zc_nf: pid 584976 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+  NF KILLED at t=20s (SIGKILL). Frames DPDK-owned right after: 8315 (in rings: 8191)
+  discarded the dead NF's mempool caches (587 entries)
+  ring repair: in-flight NF dequeue 0, enqueue 0/0 slots dropped
+  NF restarted: ok
+  ok   NF restarted after kill
+  t= 21s p0 rx 12636480 tx 20035417 | p1 rx 28845088 tx 291345 | nf seen 22585786 | violations 0
+  t= 22s p0 rx 12654944 tx 21064742 | p1 rx 30247488 tx 306731 | nf seen 23746678 | violations 0
+  t= 23s p0 rx 12676512 tx 22283919 | p1 rx 31917010 tx 324468 | nf seen 25121023 | violations 0
+  t= 24s p0 rx 12698368 tx 23502582 | p1 rx 33587520 tx 342519 | nf seen 26495185 | violations 0
+zc_nf: pid 584980 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+  NF KILLED at t=24s (SIGKILL). Frames DPDK-owned right after: 8369 (in rings: 8191)
+  discarded the dead NF's mempool caches (698 entries)
+  ring repair: in-flight NF dequeue 0, enqueue 0/0 slots dropped
+  NF restarted: ok
+  ok   NF restarted after kill
+  t= 25s p0 rx 15747104 tx 23503272 | p1 rx 33824553 tx 342548 | nf seen 26496023 | violations 0
+  t= 26s p0 rx 15768160 tx 24613582 | p1 rx 35343712 tx 360030 | nf seen 27749206 | violations 0
+  t= 27s p0 rx 15791264 tx 25831877 | p1 rx 37012780 tx 378993 | nf seen 29123932 | violations 0
+  t= 28s p0 rx 15814368 tx 27050249 | p1 rx 38682080 tx 397969 | nf seen 30498831 | violations 0
+zc_nf: pid 584984 lcore 27, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+  NF KILLED at t=28s (SIGKILL). Frames DPDK-owned right after: 8390 (in rings: 8191)
+  discarded the dead NF's mempool caches (630 entries)
+  ring repair: in-flight NF dequeue 0, enqueue 0/0 slots dropped
+  NF restarted: ok
+  ok   NF restarted after kill
+  t= 29s p0 rx 18919392 tx 27061340 | p1 rx 38994336 tx 398196 | nf seen 30511411 | violations 0
+  t= 30s p0 rx 18939744 tx 28125781 | p1 rx 40452568 tx 415173 | nf seen 31713014 | violations 0
+  t= 31s p0 rx 18946784 tx 28505195 | p1 rx 40962848 tx 421197 | nf seen 32141258 | violations 0
+  t= 32s p0 rx 18946784 tx 28505195 | p1 rx 40962848 tx 421197 | nf seen 32141258 | violations 0
+  t= 33s p0 rx 18946784 tx 28505195 | p1 rx 40962848 tx 421197 | nf seen 32141258 | violations 0
+  t= 34s p0 rx 18946784 tx 28505195 | p1 rx 40962848 tx 421197 | nf seen 32141258 | violations 0
+  t= 35s p0 rx 18946784 tx 28505195 | p1 rx 40962848 tx 421197 | nf seen 32141258 | violations 0
+zc_nf: exit seen=32141258 mutated=32141257 dropped=3214740 returned=28926392 ring_full=0 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+== results ==
+  port0: posted 18954464 rx 18946800 (test 18946784, other 16) to_nf 468029 from_nf 28505195 tx 28505195 completed 28505195 | drops: tx_ring_full 0 nf_ring_full 18478755 alloc_fail 0 | wakeups 56492487 stalls 0
+  port0: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port1: posted 40970528 rx 40962864 (test 40962848, other 16) to_nf 31673282 from_nf 421197 tx 421197 completed 421197 | drops: tx_ring_full 0 nf_ring_full 9289566 alloc_fail 0 | wakeups 19924079 stalls 0
+  port1: violations: wrong_slice 0 not_posted_here 0 bad_completion 0 guard_reject 0 | identity: addr_mismatch 0 stamp_bad 0 nf_mark_bad 0
+  port0 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 0 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 12035089
+  port1 kernel xdp_statistics: rx_dropped 0 rx_invalid_descs 0 tx_invalid_descs 0 rx_ring_full 0 rx_fill_ring_empty_descs 0 tx_ring_empty_descs 4528873
+  NF: seen 32141258 mutated 32141257 dropped 3214740 returned 28926392 ring_full 0 bad shape/state/stamp/addr 0/0/0/0
+  ok   every submitted TX descriptor completed exactly once (28926392 submitted, 28926392 completed)
+  ok   every RX frame was one this port had posted, in its own slice
+  ok   no unexpected completions, no guard rejects
+  ok   identity: every transmitted packet left from its RX address, with its stamp and the NF's in-place marker
+  ok   NF saw every packet as its own UMEM frame's pinned mbuf, stamp intact
+  ok   fill-ring accounting: 7664 frames still posted on port0 (expect 7664), 7664 on port1 (expect 7664)
+  ok   after quiesce no frame is left in NATIVE/TX states (0)
+  frames still DPDK-owned after quiesce (held by the killed NF): 179
+  per-slice accounting with NF leftovers: A 30880/32768, B 30826/32768
+  reclaimed 3830 frames that were in no pool (NF killed mid-free)
+  NF-kill recovery: reclaimed 179 frames left DPDK-owned by the dead NF; 0 frames missing from both pools after reclaim
+  NF was killed 6 times
+  ok   final drain: every frame back in its home pool exactly once (missing 0, duplicate 0)
+  ok   zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)
