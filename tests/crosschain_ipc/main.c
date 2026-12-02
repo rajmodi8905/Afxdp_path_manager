@@ -139,17 +139,39 @@ fixture_init(struct fixture *f) {
         f->xsk.slice_frame_count = TEST_FRAMES;
         f->xsk.slice_byte_start = 0;
         f->xsk.slice_byte_end = TEST_FRAMES * AFXDP_FRAME_SIZE;
-        f->xsk.umem_frame_ring = make_ring(
-                "ipc_test_frames", TEST_FRAMES,
-                RING_F_EXACT_SZ | RING_F_SC_DEQ);
-        assert(f->xsk.umem_frame_ring != NULL);
         f->xsk.frame_validation = calloc(
                 TEST_FRAMES, sizeof(*f->xsk.frame_validation));
         assert(f->xsk.frame_validation != NULL);
-        for (uint64_t i = 1; i < TEST_FRAMES; i++)
-                assert(rte_ring_enqueue(f->xsk.umem_frame_ring,
-                                        (void *)(uintptr_t)
-                                        (i * AFXDP_FRAME_SIZE)) == 0);
+        /* Zero-copy allocator, as in the manager: one pinned mbuf per frame. */
+        {
+                struct rte_pktmbuf_extmem ext = {
+                        .buf_ptr = f->buffer, .buf_iova = RTE_BAD_IOVA,
+                        .buf_len = TEST_FRAMES * AFXDP_FRAME_SIZE,
+                        .elt_size = AFXDP_FRAME_SIZE,
+                };
+                struct rte_mbuf *all[TEST_FRAMES];
+                struct rte_mempool *pool;
+
+                unique_name(name, sizeof(name), "ipc_test_frames");
+                pool = rte_pktmbuf_pool_create_extbuf(
+                        name, TEST_FRAMES, 0, 0, AFXDP_FRAME_SIZE,
+                        rte_socket_id(), &ext, 1);
+                assert(pool != NULL);
+                f->xsk.frame_pool = pool;
+                f->xsk.frame_mbuf = calloc(TEST_FRAMES, sizeof(void *));
+                assert(f->xsk.frame_mbuf != NULL);
+                assert(rte_mempool_get_bulk(pool, (void **)all,
+                                            TEST_FRAMES) == 0);
+                for (unsigned i = 0; i < TEST_FRAMES; i++) {
+                        uint64_t frame = (uint64_t)((uint8_t *)all[i]->buf_addr -
+                                                    (uint8_t *)f->buffer);
+                        assert(frame % AFXDP_FRAME_SIZE == 0);
+                        f->xsk.frame_mbuf[frame / AFXDP_FRAME_SIZE] = all[i];
+                }
+                /* Frame 0 stays out of the allocator, as before. */
+                for (unsigned i = 1; i < TEST_FRAMES; i++)
+                        rte_mempool_put(pool, f->xsk.frame_mbuf[i]);
+        }
 
         f->chain.chain_length = 1;
         f->chain.xsk = &f->xsk;
@@ -237,7 +259,10 @@ fixture_cleanup(struct fixture *f) {
                 rte_ring_free(f->native_target_rings[i]);
         rte_mempool_free(f->mbuf_pool);
         rte_ring_free(f->chain.holder_free_ring);
-        rte_ring_free(f->xsk.umem_frame_ring);
+        rte_mempool_put(f->xsk.frame_pool, f->xsk.frame_mbuf[0]);
+        assert(rte_mempool_avail_count(f->xsk.frame_pool) == TEST_FRAMES);
+        rte_mempool_free(f->xsk.frame_pool);
+        free(f->xsk.frame_mbuf);
         free(f->xsk.frame_validation);
         rte_free(f->buffer);
         active_fixture = NULL;
@@ -303,18 +328,20 @@ test_a2o_happy(bool headroom) {
         struct afxdp_pkt_holder *holder;
         struct rte_mbuf *mbuf = NULL;
         unsigned free_frames;
+        uint64_t data_addr;
         uint8_t expected[TEST_PAYLOAD];
 
         fixture_init(&f);
         fill_pattern(expected, sizeof(expected), headroom ? 31 : 11);
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         holder = make_native_packet(&f, TEST_PAYLOAD, headroom,
                                     headroom ? 31 : 11);
         mark_benchmark_packet(expected);
         mark_benchmark_packet((uint8_t *)f.buffer + holder->desc.umem_addr);
+        data_addr = holder->desc.umem_addr;
         assert(crosschain_export_a2o(&f.ctx, 0, &holder, 1) == 1);
         assert(rte_ring_count(f.ipc->afxdp_to_onvm) == 1);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames - 1);
+        assert(afxdp_frames_available(&f.xsk) == free_frames - 1);
         assert(rte_mempool_avail_count(f.ipc->desc_pool) ==
                AFXDP_IPC_DESC_POOL_SIZE - 1);
         assert(crosschain_import_a2o(&f.ctx, 1) == 1);
@@ -325,11 +352,11 @@ test_a2o_happy(bool headroom) {
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_packets) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_bytes) == TEST_PAYLOAD);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  handoff_zero_copy_packets) == 0);
+                                  handoff_zero_copy_packets) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  handoff_copy_packets) == 1);
+                                  handoff_copy_packets) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  handoff_copy_bytes) == TEST_PAYLOAD);
+                                  handoff_copy_bytes) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_failures) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_batch_count) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_batch_packets) == 1);
@@ -344,9 +371,9 @@ test_a2o_happy(bool headroom) {
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   benchmark_handoff_bytes) == TEST_PAYLOAD);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  benchmark_handoff_copy_packets) == 1);
+                                  benchmark_handoff_copy_packets) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  benchmark_handoff_copy_bytes) == TEST_PAYLOAD);
+                                  benchmark_handoff_copy_bytes) == 0);
         assert(rte_ring_dequeue(f.service_ring, (void **)&mbuf) == 0);
         assert(last_service == 2);
         assert(mbuf->port == 0);
@@ -355,10 +382,16 @@ test_a2o_happy(bool headroom) {
         assert(rte_pktmbuf_pkt_len(mbuf) == TEST_PAYLOAD);
         assert(memcmp(rte_pktmbuf_mtod(mbuf, const void *), expected,
                       TEST_PAYLOAD) == 0);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        /* Zero copy: the ONVM mbuf IS the frame; the payload never moved. */
+        assert(mbuf == afxdp_frame_mbuf(&f.xsk, data_addr));
+        assert(rte_pktmbuf_mtod(mbuf, uint8_t *) ==
+               (uint8_t *)f.buffer + data_addr);
+        assert(mbuf->nb_segs == 1 && RTE_MBUF_HAS_PINNED_EXTBUF(mbuf));
+        assert(afxdp_frames_available(&f.xsk) == free_frames - 1);
         assert(rte_mempool_avail_count(f.ipc->desc_pool) ==
                AFXDP_IPC_DESC_POOL_SIZE);
-        rte_pktmbuf_free(mbuf);
+        rte_pktmbuf_free(mbuf); /* an NF drop returns the frame to its pool */
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         fixture_cleanup(&f);
 }
 
@@ -376,10 +409,10 @@ test_a2o_ring_full(void) {
                 assert(rte_ring_enqueue(f.ipc->afxdp_to_onvm,
                                         sentinels[i]) == 0);
         }
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         holder = make_native_packet(&f, TEST_PAYLOAD, false, 7);
         assert(crosschain_export_a2o(&f.ctx, 0, &holder, 1) == 0);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, a2o_ring_full) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_failures) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_ring_full) == 1);
@@ -393,23 +426,31 @@ test_a2o_ring_full(void) {
         fixture_cleanup(&f);
 }
 
+/* Zero copy needs no mbuf allocation; A2O backpressure comes from the
+ * target service ring only, and the descriptor waits in the IPC ring. */
 static void
-test_a2o_mbuf_backpressure(void) {
+test_a2o_service_backpressure(void) {
         struct fixture f;
         struct afxdp_pkt_holder *holder;
-        struct rte_mbuf *held[31];
+        struct rte_mbuf *fillers[8];
+        unsigned filled = 0;
 
         fixture_init(&f);
         holder = make_native_packet(&f, TEST_PAYLOAD, false, 9);
         assert(crosschain_export_a2o(&f.ctx, 0, &holder, 1) == 1);
-        for (unsigned i = 0; i < 31; i++) {
-                held[i] = rte_pktmbuf_alloc(f.mbuf_pool);
-                assert(held[i] != NULL);
+        while (rte_ring_free_count(f.service_ring) > 0) {
+                fillers[filled] = rte_pktmbuf_alloc(f.mbuf_pool);
+                assert(fillers[filled] != NULL);
+                assert(rte_ring_enqueue(f.service_ring, fillers[filled]) == 0);
+                filled++;
         }
         assert(crosschain_import_a2o(&f.ctx, 1) == 0);
         assert(rte_ring_count(f.ipc->afxdp_to_onvm) == 1);
-        for (unsigned i = 0; i < 31; i++)
-                rte_pktmbuf_free(held[i]);
+        for (unsigned i = 0; i < filled; i++) {
+                struct rte_mbuf *m = NULL;
+                assert(rte_ring_dequeue(f.service_ring, (void **)&m) == 0);
+                rte_pktmbuf_free(m);
+        }
         assert(crosschain_import_a2o(&f.ctx, 1) == 1);
         fixture_cleanup(&f);
 }
@@ -428,16 +469,16 @@ test_descriptor_exhaustion(void) {
                                       (void **)&held[i]) == 0);
         assert(rte_mempool_avail_count(f.ipc->desc_pool) == 0);
 
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         holder = make_native_packet(&f, TEST_PAYLOAD, false, 41);
         assert(crosschain_export_a2o(&f.ctx, 0, &holder, 1) == 0);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         assert(rte_ring_count(f.chain.holder_free_ring) == TEST_HOLDERS);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, a2o_desc_exhausted) == 1);
 
         mbuf = make_mbuf(&f, TEST_PAYLOAD, 42);
         assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 0);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, o2a_desc_exhausted) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_failures) == 2);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_no_buffer) == 2);
@@ -485,12 +526,12 @@ test_o2a_happy_and_midchain(void) {
         f.chain.chain_length = 3;
         f.ipc->o2a_rule.target_stage = 1;
         fill_pattern(expected, sizeof(expected), 55);
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         mbuf = make_mbuf(&f, TEST_PAYLOAD, 55);
         mark_benchmark_packet(expected);
         mark_benchmark_packet(rte_pktmbuf_mtod(mbuf, void *));
         assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 1);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames - 1);
+        assert(afxdp_frames_available(&f.xsk) == free_frames - 1);
         assert(crosschain_import_o2a(&f.ctx, 1) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   dpdk_to_afxdp_handoffs) == 1);
@@ -529,7 +570,7 @@ test_o2a_happy_and_midchain(void) {
                       expected, TEST_PAYLOAD) == 0);
         afxdp_free_umem_frame(&f.xsk, holder->desc.umem_addr);
         (void)afxdp_holder_free_burst(&f.chain, &holder, 1);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         fixture_cleanup(&f);
 }
 
@@ -549,10 +590,10 @@ test_o2a_ring_full_and_reserve(void) {
                 assert(rte_ring_enqueue(f.ipc->onvm_to_afxdp,
                                         sentinels[i]) == 0);
         }
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         mbuf = make_mbuf(&f, TEST_PAYLOAD, 3);
         assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 0);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, o2a_ring_full) == 1);
         for (unsigned i = 0; i < AFXDP_IPC_RING_SIZE; i++) {
                 struct crosschain_desc *desc = NULL;
@@ -561,7 +602,7 @@ test_o2a_ring_full_and_reserve(void) {
                 rte_mempool_put(f.ipc->desc_pool, desc);
         }
 
-        while (rte_ring_count(f.xsk.umem_frame_ring) >
+        while (afxdp_frames_available(&f.xsk) >
                AFXDP_IPC_SLICE_A_FREE_RESERVE) {
                 held[held_count] = afxdp_alloc_umem_frame(&f.xsk);
                 assert(held[held_count] != AFXDP_INVALID_UMEM_FRAME);
@@ -597,10 +638,10 @@ test_wrong_slice_and_hop_guard(void) {
                 .hop_count = 1,
                 .owner_slice = CROSSCHAIN_OWNER_SLICE_A,
         };
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         assert(rte_ring_enqueue(f.ipc->afxdp_to_onvm, desc) == 0);
         assert(crosschain_import_a2o(&f.ctx, 1) == 0);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, wrong_owner_slice) == 1);
 
         native.meta.action = AFXDP_NF_ACTION_NEXT;
@@ -621,7 +662,7 @@ test_descriptor_hop_guard(void) {
         unsigned free_frames;
 
         fixture_init(&f);
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         frame = afxdp_alloc_umem_frame(&f.xsk);
         assert(frame != AFXDP_INVALID_UMEM_FRAME);
         assert(afxdp_frame_transition(&f.xsk, frame,
@@ -643,7 +684,7 @@ test_descriptor_hop_guard(void) {
         assert(crosschain_import_a2o(&f.ctx, 1) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, malformed_desc) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, hop_guard_rejects) == 1);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         assert(rte_mempool_avail_count(f.ipc->desc_pool) ==
                AFXDP_IPC_DESC_POOL_SIZE);
         fixture_cleanup(&f);
@@ -659,7 +700,7 @@ test_shutdown_drain(void) {
         unsigned free_frames;
 
         fixture_init(&f);
-        free_frames = rte_ring_count(f.xsk.umem_frame_ring);
+        free_frames = afxdp_frames_available(&f.xsk);
         frame_a = afxdp_alloc_umem_frame(&f.xsk);
         frame_o = afxdp_alloc_umem_frame(&f.xsk);
         assert(afxdp_frame_transition(&f.xsk, frame_a,
@@ -691,7 +732,7 @@ test_shutdown_drain(void) {
         assert(rte_ring_enqueue(f.ipc->onvm_to_afxdp, o2a) == 0);
         crosschain_ipc_cleanup(&f.ctx);
         assert(f.ctx.crosschain == NULL);
-        assert(rte_ring_count(f.xsk.umem_frame_ring) == free_frames);
+        assert(afxdp_frames_available(&f.xsk) == free_frames);
         fixture_cleanup(&f);
 }
 
@@ -766,7 +807,7 @@ main(int argc, char **argv) {
         test_a2o_happy(false);
         test_a2o_happy(true);
         test_a2o_ring_full();
-        test_a2o_mbuf_backpressure();
+        test_a2o_service_backpressure();
         test_descriptor_exhaustion();
         test_o2a_holder_backpressure();
         test_o2a_happy_and_midchain();

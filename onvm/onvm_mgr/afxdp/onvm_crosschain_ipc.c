@@ -51,6 +51,32 @@ record_handoff_copy(struct crosschain_ipc_ctx *ipc, uint32_t bytes,
 }
 
 static void
+record_handoff_zero_copy(struct crosschain_ipc_ctx *ipc) {
+        CROSSCHAIN_STAT_INC(ipc, handoff_zero_copy_packets);
+}
+
+/*
+ * Zero copy: present a UMEM frame to ONVM as its own permanent pinned mbuf.
+ * Only mbuf metadata is written; the payload stays where the NIC put it.
+ */
+static struct rte_mbuf *
+frame_as_mbuf(struct afxdp_socket_info *xsk, uint64_t data_addr, uint32_t len,
+              uint16_t port) {
+        struct rte_mbuf *m = afxdp_frame_mbuf(xsk, data_addr);
+        uint64_t frame_base;
+
+        if (!m || !afxdp_umem_addr_to_frame(data_addr, &frame_base) ||
+            data_addr - frame_base + len > m->buf_len)
+                return NULL;
+        rte_pktmbuf_reset(m);
+        m->data_off = (uint16_t)(data_addr - frame_base);
+        m->data_len = (uint16_t)len;
+        m->pkt_len = len;
+        m->port = port;
+        return m;
+}
+
+static void
 record_completed_handoff(struct crosschain_ipc_ctx *ipc,
                          enum crosschain_direction direction,
                          unsigned packets, uint64_t bytes,
@@ -523,8 +549,6 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
         budget = min_unsigned(budget, rte_ring_count(ipc->afxdp_to_onvm));
         budget = min_unsigned(budget, combined_onvm_service_capacity(
                 ctx, ipc->a2o_rule.target_stage));
-        budget = min_unsigned(budget,
-                              rte_mempool_avail_count(ctx->dpdk_mempool));
         if (budget == 0)
                 return 0;
         dequeued = rte_ring_dequeue_burst(ipc->afxdp_to_onvm,
@@ -546,7 +570,7 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                 if (!afxdp_frame_transition(ctx->xsk_socket,
                                             desc->data_addr,
                                             AFXDP_FRAME_IPC_A2O,
-                                            AFXDP_FRAME_MBUF_COPY_SOURCE)) {
+                                            AFXDP_FRAME_DPDK_OWNED)) {
                         /* A failed transition means this descriptor does not
                          * currently own the named frame; do not free it. */
                         rte_mempool_put(ipc->desc_pool, desc);
@@ -554,7 +578,12 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                         record_handoff_failure(ipc, false, false);
                         continue;
                 }
-                mbuf = rte_pktmbuf_alloc(ctx->dpdk_mempool);
+                /* Zero copy: the Slice-A frame's own pinned mbuf carries the
+                 * packet into ONVM. No mbuf allocation, no payload copy, and
+                 * the frame stays in use; it returns to Pool A when an NF
+                 * frees the mbuf or after Port 1 TX completion. */
+                mbuf = frame_as_mbuf(ctx->xsk_socket, desc->data_addr,
+                                     desc->len, desc->origin_port);
                 if (!mbuf) {
                         CROSSCHAIN_STAT_INC(ipc, a2o_mbuf_exhausted);
                         record_handoff_failure(ipc, false, true);
@@ -564,22 +593,7 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                         CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
                         continue;
                 }
-                if (combined_copy_frame_to_mbuf(
-                            mbuf, xsk_umem__get_data(ctx->umem->buffer,
-                                                    desc->data_addr),
-                            desc->len) != 0) {
-                        rte_pktmbuf_free(mbuf);
-                        afxdp_free_umem_frame(ctx->xsk_socket,
-                                              desc->data_addr);
-                        rte_mempool_put(ipc->desc_pool, desc);
-                        CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
-                        record_handoff_failure(ipc, false, false);
-                        continue;
-                }
-                record_handoff_copy(
-                        ipc, desc->len,
-                        (desc->flags & CROSSCHAIN_DESC_FLAG_BENCHMARK) != 0);
-                mbuf->port = desc->origin_port;
+                record_handoff_zero_copy(ipc);
                 {
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(mbuf);
                         memset(meta, 0, sizeof(*meta));
@@ -587,9 +601,6 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                         meta->chain_index = (uint8_t)(desc->target_stage - 1);
                         meta->flags = ONVM_PKT_FLAG_CROSSCHAIN_DONE;
                 }
-                /* A2O reclaims Slice A only after the independent mbuf copy
-                 * exists. It never uses the Port1/Slice-B allocator. */
-                afxdp_free_umem_frame(ctx->xsk_socket, desc->data_addr);
                 lengths[converted] = desc->len;
                 benchmarks[converted] =
                         (desc->flags & CROSSCHAIN_DESC_FLAG_BENCHMARK) != 0;
