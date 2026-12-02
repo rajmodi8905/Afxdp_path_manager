@@ -95,3 +95,84 @@ affected. It goes in the NF contract.
 The memory mechanism the plan depends on works at production scale, across
 processes, with caches on and frees on foreign threads: no copies, no
 double ownership, no leaks.
+
+## Checkpoint 2: UMEM in DPDK memory on the real NICs, zero-copy bind, cross-slice TX (E2) — PASS
+
+Program `zc_dp` (mode `xfwd`), runner `run_dp.sh`, wire checker `check_pcap.py`.
+For each run, `run_dp.sh` sets both DUT ports to 1 combined channel (so queue 0
+gets all traffic). Afterwards it restores 32 channels and checks no XDP program
+is left. Traffic: kernel pktgen on the generator ports, 64 B wire frames, one
+UDP flow per port.
+
+Mode `xfwd`: every frame received on port 0 is transmitted on port 1 and vice
+versa. So **every** packet is a Slice-A frame sent on the port-1 socket or a
+Slice-B frame sent on the port-0 socket. This is the hardest case for the
+shared-UMEM ownership rules (plan sections 3.3 and 3.7). The frame allocator is
+the mbuf pool, as planned: fill rings are refilled with
+`rte_pktmbuf_alloc_bulk(slice pool)`, and a completion frees the frame's
+permanent mbuf to its home pool, whichever port sent it.
+
+| Run | Socket order | Traffic | Result |
+|---|---|---|---|
+| `e2_xfwd_first0_exact` | port 0 first (manager order) | 1 M packets per port, ~0.4-0.5 Mpps | PASS: 1,996,137 TX submitted = completed; wire capture 20,000 + 20,000 packets all carry the in-place RX stamp, gen0 sees only Slice-B frames, gen1 only Slice-A frames |
+| `e2_xfwd_first0_sat` | port 0 first | 20 s, max rate | PASS: 35,236,384 cross-slice TX, all completed exactly once; port 1 received 34.7 M at 1.74 Mpps with zero loss on the DUT |
+| `e2_xfwd_first1_exact` | port 1 first (swapped) | 1 M per port | PASS, wire check as above |
+| `e2_xfwd_first1_sat` | port 1 first | 20 s, max rate | PASS: 33,765,829 cross-slice TX, all completed exactly once |
+
+What every passing run checks (in `zc_dp.log`):
+
+- `xsk_umem__create` accepts the 256 MiB DPDK memzone; both sockets bind with
+  `XDP_ZEROCOPY`, and the kernel reports `XDP_OPTIONS_ZEROCOPY` on both
+  (driver-level zero copy, item 6).
+- Every RX frame is one this port posted on its own fill ring, in its own slice.
+- Every TX descriptor completed exactly once, on the socket that sent it, and
+  the frame went back to its home pool.
+- Identity: every transmitted packet left from the same UMEM address it was
+  received at, with its stamp.
+- Zero illegal ownership transitions in the global frame table. After
+  quiesce, per-slice conservation is exact
+  (pool + frames still posted = 32768 per slice). After teardown, a full
+  drain sees every frame exactly once.
+
+Packet accounting: every packet that reached the DUT PHY was redirected into
+the socket and transmitted (`rx_packets_phy` = `rx_xsk_xdp_redirect` + a few
+multicast). The ~0.2% of pktgen packets "missing" in the exact runs never left
+the **generator** (its `tx_packets_phy` < its driver `tx_packets`), and the
+generator's own RX drops (`rx_out_of_buffer`) explain why it counts fewer
+returns. Neither is a DUT loss. Saturation is generator-limited: one pktgen
+core reaches ~1.7 Mpps, and the other generator port is starved by receiving
+the forwarded traffic. The DUT dropped nothing in those runs.
+
+### Phase 0 anomaly (open item 7): explained and reproduced
+
+Root cause: **libxdp 1.6.3 does not initialise all cached ring indexes.**
+`xsk_create_umem_rings()` (xdp-tools `lib/libxdp/xsk.c:264-285`) sets
+`fill->cached_cons` but leaves `fill->cached_prod`, `comp->cached_prod` and
+`comp->cached_cons` untouched. A caller that passes `struct xsk_ring_prod` /
+`struct xsk_ring_cons` that are not zeroed (stack variables, as the Phase 0
+`xsk_gate.c` did with `ufq`/`ucq`) gets garbage indexes:
+
+- the fill-ring producer jumps by ~10^9, so the kernel consumes stale ring
+  slots (mostly address 0 = Slice-A frame 0...), and the socket that owns the
+  UMEM rings receives into frames it never posted;
+- the completion ring returns phantom completions.
+
+Reproduction (`e2_anomaly_repro_first1_dirty`, `ZC_DIRTY_RINGS=1 ZC_FIRST=1`,
+the structs filled with `0x41` before `xsk_umem__create`): port 1 (owner of the
+UMEM rings) received **321 Slice-A frames it had never posted**, which is the
+Phase 0 symptom, plus 394 M phantom completions (debug line: completion ring
+`cached_cons` = 1094795841 = 0x41414141 + 256). With the structs zeroed, both
+socket orders pass with zero violations (four runs above). My own first
+runs hit this too, before the fix (stack-allocated `ufq`/`ucq`).
+
+Manager status: safe. `afxdp_configure_umem()` and `afxdp_configure_socket()`
+allocate the ring structs with `calloc` (`onvm_afxdp.c:1237`, `:1294`). Rule
+for the implementation: ring structs passed to libxdp must be zeroed.
+
+### Checkpoint 2 verdict
+
+UMEM can live in DPDK hugepage memory. mlx5 runs true zero copy on both ports
+over it at full scale. Frames of either slice can be transmitted on either
+socket at line-rate-class load and completed exactly once, with the
+mbuf-pool frame allocator. The swapped-order anomaly was a harness bug, not a
+kernel or NIC limit.
