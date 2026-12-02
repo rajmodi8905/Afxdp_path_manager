@@ -1,0 +1,12 @@
+zc_nf: pid 551124 lcore 31, UMEM VA 0x311d400000 identical to primary, mode 2, drop_ppm 0
+zc_nf: mode 2: original freed, shinfo refcnt now 1; calling free on the clone (free_cb=0x5cc4de0aaa50)
+UMEM memzone 0x311d400000 len 256 MiB socket 3 hugepage 2048 KiB
+  ok   UMEM is 65536 frames x 4096 B on socket 3
+  ok   two pinned-extbuf pools of 32768 mbufs (header pool memory 10240 KiB each)
+  ok   frame<->mbuf bijection over all 65536 frames, each mbuf in its slice's pool (bad=0)
+setup took 0.02 s
+== clone2: NF frees the original first ==
+  NF exit: signal 11; NF seen 1, returned 0, guard-clean returns 0
+  RESULT clone2: NF CRASHED, 64 Slice-A frames not back in pool A
+  ok   clone outliving its original is unsafe in an NF process (expected: crash or lost frames)
+RESULT: PASS (0 failed checks)

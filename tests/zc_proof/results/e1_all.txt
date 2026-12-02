@@ -1,0 +1,47 @@
+zc_nf: pid 551039 lcore 31, UMEM VA 0x311d400000 identical to primary, mode 0, drop_ppm 100000
+zc_nf: exit seen=183438399 mutated=183438399 dropped=18348402 returned=165078898 ring_full=11099 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+zc_nf: pid 551064 lcore 31, UMEM VA 0x311d400000 identical to primary, mode 1, drop_ppm 0
+zc_nf: exit seen=64 mutated=64 dropped=0 returned=64 ring_full=0 bad_shape=0 bad_state=0 bad_stamp=0 bad_addr=0
+UMEM memzone 0x311d400000 len 256 MiB socket 3 hugepage 2048 KiB
+  ok   UMEM is 65536 frames x 4096 B on socket 3
+  ok   two pinned-extbuf pools of 32768 mbufs (header pool memory 10240 KiB each)
+  ok   frame<->mbuf bijection over all 65536 frames, each mbuf in its slice's pool (bad=0)
+setup took 0.02 s
+== guards ==
+  ok   fresh single-segment pinned mbufs pass (frame 256 in A, 33024 in B)
+  ok   pool A hands out Slice-A frames, pool B Slice-B frames
+  ok   prepend 14 B (encap) stays inside the frame, guard still ok
+  ok   adj + append 64 B stay inside the frame, guard still ok
+  ok   prepend beyond the 256 B headroom fails cleanly (no silent reallocation/copy)
+  ok   refcnt 2 (rte_mbuf_refcnt_update) rejected: refcnt
+  ok   original of a clone rejected while clone alive: not-pinned-extbuf (ext refcnt 2)
+  ok   the clone itself rejected: not-pinned-extbuf (clone buf_addr == frame: yes)
+  ok   after the clone is freed the original passes again
+  ok   two-segment chain rejected: nb_segs
+  ok   ordinary (non-UMEM) mbuf rejected: not-pinned-extbuf
+  ok   data running past the 4 KiB frame rejected: data-outside-frame
+  ok   data_len != pkt_len rejected: data_len!=pkt_len
+  ok   largest packet that fits a frame (3840 B) passes
+  ok   pools whole again after guard tests
+== stress 20 s, NF drop 100000 ppm, pool cache 256 ==
+  main lcore 24 monitors; producer lcore 25, consumer lcore 26, NF process lcore 31
+  t= 5s produced=46442207 nf_seen=46434047 consumed=41778694 nf_dropped=4644226 in-flight(A)=4154 (B)=4094
+  t=10s produced=92205983 nf_seen=92197806 consumed=82964770 nf_dropped=9221896 in-flight(A)=4256 (B)=4010
+  t=15s produced=137835999 nf_seen=137827812 consumed=124030591 nf_dropped=13786089 in-flight(A)=4124 (B)=4096
+  t=20s produced=183438271 nf_seen=183430072 consumed=165071356 nf_dropped=18347566 in-flight(A)=4351 (B)=3932
+  totals: produced 183438399, NF seen 183438399, NF mutated 183438399, NF freed 18348402, consumed 165078898, ring-full 90054684 (9.14 M frame handoffs/s across processes)
+  ok   NF secondary exited cleanly
+  ok   NF saw every mbuf as a pinned UMEM frame at the expected address with the producer's stamp (bad shape/stamp/state/addr = 0/0/0/0)
+  ok   every NF in-place mutation visible to the primary; accounting closes (bad mark 0, bad guard 0)
+  ok   stress: ownership table all FREE (65536 FREE, 0 NF, 0 other)
+  ok   stress: per-slice conservation: pool A 32768/32768, pool B 32768/32768 available
+  ok   stress: full drain saw every frame exactly once in its home pool (missing=0 duplicate=0 wrong=0)
+  ok   stress: zero illegal ownership transitions (0)
+== clone1: NF frees the clone first ==
+  NF exit: status 0; NF seen 64, returned 64, guard-clean returns 64
+  ok   clone freed before the original: NF survives, all 64 frames return guard-clean
+  ok   clone1: ownership table all FREE (65536 FREE, 0 NF, 0 other)
+  ok   clone1: per-slice conservation: pool A 32768/32768, pool B 32768/32768 available
+  ok   clone1: full drain saw every frame exactly once in its home pool (missing=0 duplicate=0 wrong=0)
+  ok   clone1: zero illegal ownership transitions (0)
+RESULT: PASS (0 failed checks)
