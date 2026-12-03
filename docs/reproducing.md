@@ -70,9 +70,11 @@ without enforcing the frozen release hash check.
 ## Historical hardware harness and generator
 
 ```bash
-git clone --recursive https://github.com/rajmodi8905/Afxdp_path_manager.git /tmp/afxdp-eval
+git clone https://github.com/rajmodi8905/Afxdp_path_manager.git /tmp/afxdp-eval
 cd /tmp/afxdp-eval
 git checkout --detach b9fc0be
+# The archival .gitmodules still names upstream; use the fork containing its patch.
+git config submodule.dpdk-1.8.0.url https://github.com/HarshDhru23/dpdk.git
 git submodule update --init --recursive
 # Install libxdp/libbpf and build the manager SDK as in the release README.
 make -C dpdk config T=x86_64-native-linuxapp-gcc O=x86_64-native-linuxapp-gcc

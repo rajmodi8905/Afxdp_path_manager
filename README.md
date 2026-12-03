@@ -121,9 +121,9 @@ pkg-config --modversion libxdp libbpf
 From a new checkout, initialize the pinned DPDK dependency and build its SDK:
 
 ```bash
-git clone --recursive https://github.com/rajmodi8905/Afxdp_path_manager.git
+git clone --recursive --branch final-manager-release https://github.com/rajmodi8905/Afxdp_path_manager.git
 cd Afxdp_path_manager
-# Until PR #1 merges, use: git switch final-manager-release
+# After this release merges, cloning master also contains these build scripts.
 git submodule update --init dpdk
 make -C dpdk config T=x86_64-native-linuxapp-gcc O=x86_64-native-linuxapp-gcc
 make -C dpdk O=x86_64-native-linuxapp-gcc -j2 RTE_DEVEL_BUILD=n \

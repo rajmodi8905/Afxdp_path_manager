@@ -12,7 +12,7 @@ RUN useradd --create-home builder
 USER builder
 WORKDIR /home/builder
 ARG SOURCE_REF=final-manager-release
-RUN git clone --recursive https://github.com/rajmodi8905/Afxdp_path_manager.git source \
+RUN git clone --recursive --branch final-manager-release https://github.com/rajmodi8905/Afxdp_path_manager.git source \
     && git -C source fetch origin "$SOURCE_REF" \
     && git -C source checkout --detach FETCH_HEAD \
     && git -C source submodule update --init --recursive
