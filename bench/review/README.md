@@ -29,3 +29,10 @@ no background compilation or archive packing occurs during performance runs.
 SIGINT/SIGTERM request a stop at the next point boundary after cleanup. Resume
 with the exact frozen inputs and same output path. Inspect any pre-measurement
 failure before resuming; no attempted output directory is overwritten.
+
+Offline report validation uses an isolated Python environment with
+`requirements-analysis.txt`; acquisition does not need these plotting packages.
+Run `report_ndrpdr.py OUTPUT --cdfs --hardware-lock HARDWARE_LOCK` only after a
+clean controller stop or completion. The reporter rejects plotting while the
+hardware lock is owned, validates selected point digests and raw sample
+percentiles, and labels partial campaigns with their completed case count.

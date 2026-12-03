@@ -25,6 +25,21 @@ class Summaries(unittest.TestCase):
         with self.assertRaises(ValueError):
             M.interval([1., 2., float('nan'), 4., 5.])
 
+class OfflineGuard(unittest.TestCase):
+    def test_rejects_plotting_while_hardware_lock_is_owned(self):
+        import tempfile
+        import fcntl
+        with tempfile.NamedTemporaryFile() as file:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with self.assertRaises(RuntimeError):
+                with M.offline_analysis(True, file.name):
+                    self.fail('guard should reject')
+
+    def test_requires_a_lock_for_cdf_export(self):
+        with self.assertRaises(ValueError):
+            with M.offline_analysis(True, None):
+                pass
+
 
 if __name__ == '__main__':
     unittest.main()

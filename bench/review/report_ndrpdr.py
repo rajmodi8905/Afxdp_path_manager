@@ -3,6 +3,8 @@
 
 import argparse
 import csv
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import json
 import math
@@ -190,32 +192,49 @@ def cdfs(base, directory, cases):
     return paths
 
 
+@contextmanager
+def offline_analysis(enabled, lock_path):
+    if not enabled:
+        yield
+        return
+    require(lock_path is not None, 'CDF export requires the acquisition hardware lock path')
+    with Path(lock_path).open('rb') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError('Acquisition is active; do not compute CDFs concurrently') from exc
+        yield
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base', type=Path)
-    parser.add_argument('--cdfs', action='store_true', help='run after acquisition, not concurrently with performance tests')
+    parser.add_argument('--cdfs', action='store_true', help='only at a clean stopped/completed acquisition boundary')
+    parser.add_argument('--hardware-lock', type=Path)
     args = parser.parse_args()
-    base = args.base.resolve()
-    state, rows, cases = summaries(base)
-    directory = base / 'analysis'
-    directory.mkdir(exist_ok=True)
-    fields = list(dict.fromkeys(k for row in rows for k in row))
-    if rows:
-        with (directory / 'summary.csv').open('w') as stream:
-            writer = csv.DictWriter(stream, fieldnames=fields, lineterminator='\n')
-            writer.writeheader()
-            writer.writerows(rows)
-    figures = []
-    if args.cdfs:
-        require(state['status'] == 'complete', 'Do not compute CDF figures during acquisition')
-        figures = cdfs(base, directory, cases)
-    report = {'acquisition_status': state['status'], 'completed_size_cases': len(cases),
-              'planned_size_cases': 32, 'selected_summary_rows': len(rows),
-              'ci_method': 'approximate 95% percentile bootstrap, 10000 resamples of five independent runs',
-              'cdf_method': 'mean per-run empirical delivered-packet CDF, equal run weights; 95% percentile bootstrap band',
-              'figures': figures, 'analysis_source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
-    (directory / 'report-status.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
-    print(json.dumps(report, sort_keys=True))
+    with offline_analysis(args.cdfs, args.hardware_lock):
+        base = args.base.resolve()
+        state, rows, cases = summaries(base)
+        directory = base / 'analysis'
+        directory.mkdir(exist_ok=True)
+        fields = list(dict.fromkeys(k for row in rows for k in row))
+        if rows:
+            with (directory / 'summary.csv').open('w') as stream:
+                writer = csv.DictWriter(stream, fieldnames=fields, lineterminator='\n')
+                writer.writeheader()
+                writer.writerows(rows)
+        figures = []
+        if args.cdfs:
+            require(state['status'] in ('complete', 'stopped'), 'Acquisition is not at a clean stopped/completed boundary')
+            figures = cdfs(base, directory, cases)
+        report = {'acquisition_status': state['status'], 'completed_size_cases': len(cases),
+                  'planned_size_cases': 32, 'selected_summary_rows': len(rows),
+                  'ci_method': 'approximate 95% percentile bootstrap, 10000 resamples of five independent runs',
+                  'ci_scope': 'run-level measured metrics; not a CI of true NDR/PDR capacity. Rate-search brackets are reported separately.',
+                  'cdf_method': 'mean per-run empirical delivered-packet CDF, equal run weights; 95% percentile bootstrap band',
+                  'figures': figures, 'analysis_source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+        (directory / 'report-status.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+        print(json.dumps(report, sort_keys=True))
 
 
 if __name__ == '__main__':
