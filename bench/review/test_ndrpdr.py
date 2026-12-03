@@ -86,5 +86,31 @@ class ConfirmationSearch(unittest.TestCase):
                                [{'target': '/runtime', 'old_sha256': 'old'}])
 
 
+class TeardownAmendment(unittest.TestCase):
+    def test_only_the_exact_disappearance_fix_is_allowed(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            old = Path(directory) / 'old.py'
+            new = Path(directory) / 'new.py'
+            old.write_text('    except FileNotFoundError:\n        return None\n'
+                           '        os.kill(pid, signal.SIGINT)\n')
+            new.write_text('    except (FileNotFoundError, ProcessLookupError):\n        return None\n'
+                           '        try:\n            os.kill(pid, signal.SIGINT)\n'
+                           '        except ProcessLookupError:\n            return\n')
+            amendment = {'target': '/harness', 'old_sha256': M.digest(old),
+                         'new_sha256': M.digest(new), 'old_source': str(old), 'new_source': str(new)}
+            initial = {'/harness': M.digest(old), '/runtime': 'frozen'}
+            result = M.teardown_hashes(initial, Path('/harness'), [amendment])
+            self.assertEqual(result['/harness'], M.digest(new))
+            self.assertEqual(result['/runtime'], 'frozen')
+            new.write_text(new.read_text() + 'change_packet_oracle()\n')
+            amendment['new_sha256'] = M.digest(new)
+            with self.assertRaisesRegex(ValueError, 'changes more'):
+                M.teardown_hashes(initial, Path('/harness'), [amendment])
+            amendment['target'] = '/runtime'
+            with self.assertRaisesRegex(ValueError, 'target or predecessor'):
+                M.teardown_hashes(initial, Path('/harness'), [amendment])
+
+
 if __name__ == '__main__':
     unittest.main()

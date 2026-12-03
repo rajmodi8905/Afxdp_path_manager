@@ -63,6 +63,28 @@ def effective_hashes(initial, controller, amendments):
     return hashes
 
 
+def teardown_hashes(initial, harness, amendments):
+    """Permit only the explicitly retained two-site process-disappearance fix."""
+    hashes = dict(initial)
+    for amendment in amendments:
+        name = amendment['target']
+        if name != str(harness) or hashes.get(name) != amendment['old_sha256']:
+            raise ValueError('Invalid teardown amendment target or predecessor')
+        for side in ('old', 'new'):
+            if digest(amendment[side + '_source']) != amendment[side + '_sha256']:
+                raise ValueError('Teardown amendment source digest differs')
+        old = Path(amendment['old_source']).read_text()
+        expected = old.replace('    except FileNotFoundError:\n        return None\n',
+                               '    except (FileNotFoundError, ProcessLookupError):\n        return None\n', 1)
+        expected = expected.replace('        os.kill(pid, signal.SIGINT)\n',
+                                    '        try:\n            os.kill(pid, signal.SIGINT)\n'
+                                    '        except ProcessLookupError:\n            return\n', 1)
+        if expected == old or Path(amendment['new_source']).read_text() != expected:
+            raise ValueError('Teardown amendment changes more than the declared disappearance fix')
+        hashes[name] = amendment['new_sha256']
+    return hashes
+
+
 def loss_pass(point, threshold):
     return (point.get('correctness_pass') is True
             and point.get('generator_rate_pass') is True
@@ -243,6 +265,9 @@ class Campaign:
         path = self.base / 'controller-amendments.json'
         amendments = json.loads(path.read_text()) if path.exists() else []
         hashes = effective_hashes(self.manifest['sha256'], Path(__file__).resolve(), amendments)
+        path = self.base / 'teardown-amendments.json'
+        amendments = json.loads(path.read_text()) if path.exists() else []
+        hashes = teardown_hashes(hashes, self.root / 'bench/paper/measure_point.py', amendments)
         for name, expected in hashes.items():
             if digest(name) != expected:
                 raise RuntimeError('Frozen acquisition input changed: ' + name)
@@ -271,6 +296,10 @@ class Campaign:
             if tuple(old['identity']) == identity:
                 if digest(self.base / old['relative'] / old['evidence_file']) != old['evidence_sha256']:
                     raise RuntimeError('Previously measured point changed')
+                if old['classification'] == 'acquisition_failed':
+                    # Only explicitly inspected/recorded failed attempts get
+                    # a fresh directory. They never become measurement data.
+                    continue
                 return old
         index = len(self.state['points']) + 1
         relative = f'points/{variant}/{size}/{index:05d}-{phase}-{rate}-r{rep}'

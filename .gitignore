@@ -12,3 +12,5 @@ __pycache__/
 logs/
 analysis/figures/
 config/local.env
+/bench/.build/
+/bench/results

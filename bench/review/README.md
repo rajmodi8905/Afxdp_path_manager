@@ -30,6 +30,15 @@ SIGINT/SIGTERM request a stop at the next point boundary after cleanup. Resume
 with the exact frozen inputs and same output path. Inspect any pre-measurement
 failure before resuming; no attempted output directory is overwritten.
 
+The native/128-byte campaign encountered a process-disappearance race during
+teardown. A narrowly constrained, source-retained amendment accepts ESRCH at
+the `/proc` read and at SIGINT delivery, matching the pre-existing ENOENT
+handling. Permission/I/O/ownership/nonzero-exit errors still fail. An inspected
+`acquisition_failed` attempt is preserved in its original directory with raw
+digests; its retry gets a new incremented directory. Failed attempts never
+qualify as throughput or latency measurements. Record the source amendment
+and verify frozen inputs before resuming. The original manifest stays intact.
+
 Offline report validation uses an isolated Python environment with
 `requirements-analysis.txt`; acquisition does not need these plotting packages.
 Run `report_ndrpdr.py OUTPUT --cdfs --hardware-lock HARDWARE_LOCK` only after a
