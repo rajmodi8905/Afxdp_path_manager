@@ -6,10 +6,11 @@ from chain_plan import DUT_CPUS, GEN_CPUS, all_plans, counts, plan
 class ChainPlans(unittest.TestCase):
     def test_complete_lengths_and_no_duplicate_case(self):
         plans = all_plans()
-        self.assertEqual(len(plans), 23)
-        self.assertEqual(len({(p['kind'], p['length']) for p in plans}), 23)
+        self.assertEqual(len(plans), 11)
+        self.assertEqual(len({(p['kind'], p['length']) for p in plans}), 11)
         for p in plans:
             self.assertEqual(p['native_nfs'] + p['onvm_nfs'], p['length'])
+            self.assertLessEqual(p['length'], 4)
             roles = list(p['active_roles'].values())
             self.assertEqual(len(roles), len(set(roles)))
             self.assertLessEqual(set(roles), DUT_CPUS)
@@ -18,8 +19,8 @@ class ChainPlans(unittest.TestCase):
     def test_mixed_requires_two_domains(self):
         with self.assertRaises(ValueError):
             counts('mixed-o2a', 1)
-        self.assertEqual(counts('mixed-o2a', 7), (3, 4))
-        for kind, length in [('native', 0), ('onvm', 9), ('unknown', 2)]:
+        self.assertEqual(counts('mixed-o2a', 3), (1, 2))
+        for kind, length in [('native', 0), ('onvm', 5), ('unknown', 2)]:
             with self.assertRaises(ValueError):
                 counts(kind, length)
 

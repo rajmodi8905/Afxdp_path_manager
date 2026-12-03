@@ -117,7 +117,7 @@ class Driver:
                      ROOT / 'bench/review/report_chains.py', self.second, '--plots',
                      '--hardware-lock', self.lock], env=environment)
         report = read(self.second / 'analysis/report-status.json')
-        if report['acquisition_status'] != 'complete' or report['completed_cases'] != 46:
+        if report['acquisition_status'] != 'complete' or report['completed_cases'] != 22:
             raise RuntimeError('Experiment 2 independent report is incomplete')
         second_state = read(self.second / 'campaign-status.json')
         missing_pdr = [key for key, case in second_state['cases'].items() if case['pdr']['rate_pps'] is None]
@@ -125,7 +125,7 @@ class Driver:
                           case['pdr']['survey'].get('source_limited') or
                           case['pdr'].get('confirmation_upper_kind') == 'source_censored']
         self.mark_experiment('02', 'measured-with-limitations' if missing_pdr or source_limited else 'measured',
-                             completed_cases=46, pdr_not_demonstrated=missing_pdr,
+                             completed_cases=22, pdr_not_demonstrated=missing_pdr,
                              source_limited_cases=source_limited,
                              report=str(self.second / 'analysis/report-status.json'))
         self.save(stage='experiments-1-and-2-reported', next_experiment='03',

@@ -14,8 +14,8 @@ GEN_CPUS = set(range(1, 8)) | set(range(16, 24))
 
 
 def counts(kind, length):
-    if kind not in VARIANTS or not isinstance(length, int) or not 1 <= length <= 8:
-        raise ValueError('expected native/onvm/mixed-o2a with 1..8 total NFs')
+    if kind not in VARIANTS or not isinstance(length, int) or not 1 <= length <= 4:
+        raise ValueError('expected native/onvm/mixed-o2a with 1..4 total NFs')
     if kind == 'mixed-o2a':
         if length < 2:
             raise ValueError('a crossing requires at least one NF in each domain')
@@ -61,5 +61,5 @@ def plan(kind, length):
 
 
 def all_plans():
-    return [plan(kind, length) for kind in VARIANTS for length in range(1, 9)
+    return [plan(kind, length) for kind in VARIANTS for length in range(1, 5)
             if kind != 'mixed-o2a' or length >= 2]

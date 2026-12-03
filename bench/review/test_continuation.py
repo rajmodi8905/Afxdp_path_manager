@@ -77,10 +77,10 @@ class ContinuationGates(unittest.TestCase):
                 self.write('02-chain-length/campaign-status.json', {'status': 'qualified'})
             if name == '02-validated-report':
                 self.write('02-chain-length/analysis/report-status.json',
-                           {'acquisition_status': 'complete', 'completed_cases': 46})
+                           {'acquisition_status': 'complete', 'completed_cases': 22})
                 self.write('02-chain-length/campaign-status.json', {'status': 'complete', 'cases': {
                     f'case-{i}': {'pdr': {'rate_pps': 100000, 'survey': {'source_limited': False}}}
-                    for i in range(46)}})
+                    for i in range(22)}})
         with patch.object(driver, 'command', side_effect=command), \
                 patch('continue_first_stages.subprocess.check_output', side_effect=['prepared\n', '']):
             driver.run()

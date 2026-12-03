@@ -49,10 +49,10 @@ percentiles, and labels partial campaigns with their completed case count.
 `chains.py` prepares experiment 2 after the first campaign finishes. It requires
 an expanded-service-chain ABI build of manager, nflib and both NFs together.
 The controller's `--qualify-only` mode first exercises native/ONVM lengths 1
-and 8 and mixed lengths 2 and 8 at both 64 and 1024 B. Any low-load loss,
+and 4 and mixed lengths 2 and 4 at both 64 and 1024 B. Any low-load loss,
 incorrect hop/stage identity, ownership failure or incomplete cleanup stops it.
 No scaling claim comes from these qualification runs. Full acquisition covers
-46 kind/length/size cases (native and ONVM 1..8, mixed O2A 2..8, two sizes),
+22 kind/length/size cases (native and ONVM 1..4, mixed O2A 2..4, two sizes),
 with fresh five-run 30-second PDR confirmations and latency at 50% of PDR.
 `chain_plan.py` declares fixed 16-CPU DUT and 15-CPU generator budgets, seven
 source queues and one DUT queue. NF workers are on NUMA1 while NIC/UMEM are on
