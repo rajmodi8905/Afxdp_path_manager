@@ -27,10 +27,16 @@ afxdp_simple_forward_handler(struct afxdp_pkt_holder *pkt,
         return 0;
 }
 
-/* Auto-register this NF type at program startup */
-__attribute__((constructor))
-static void afxdp_simple_forward_register(void) {
-        afxdp_nf_register_type("simple_forward",
-                                afxdp_simple_forward_handler,
-                                NULL, NULL);
+int
+afxdp_simple_forward_register(void) {
+        static bool registered;
+
+        if (registered)
+                return 0;
+        if (afxdp_nf_register_type("simple_forward",
+                                   afxdp_simple_forward_handler,
+                                   NULL, NULL) != 0)
+                return -1;
+        registered = true;
+        return 0;
 }

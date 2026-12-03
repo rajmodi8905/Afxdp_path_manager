@@ -1,0 +1,28 @@
+== ipcab2-base-1020-r1.out
+frame ownership error during 1024B phase: invalid_frame_returns  port0=1156419 port1=0
+== ipcab2-base-1020-r2.out
+frame ownership error during 1024B phase: invalid_frame_returns  port0=1210255 port1=0
+== ipcab2-base-1020-r3.out
+frame ownership error during 1024B phase: invalid_frame_returns  port0=644276 port1=0
+== ipcab2-base-60-r1.out
+frame ownership error during 64B phase: invalid_frame_returns  port0=1622985 port1=0
+== ipcab2-base-60-r2.out
+frame ownership error during 64B phase: invalid_frame_returns  port0=1589606 port1=0
+== ipcab2-base-60-r3.out
+frame ownership error during 64B phase: invalid_frame_returns  port0=1728312 port1=0
+== ipcab2-zc-1020-r1.out
+wire 1024B: P0 offered=5999638 pps RX=836581 pps TX=2020773 pps pipeline_drops=840376 nic_out_of_buffer=103110442; P1 offered=5162603 pps RX=2741198 pps TX=597424 pps manager_tx_drops=3936289 nic_out_of_buffer=48351050
+== ipcab2-zc-1020-r2.out
+wire 1024B: P0 offered=5889817 pps RX=797144 pps TX=1461915 pps pipeline_drops=574048 nic_out_of_buffer=101514344; P1 offered=5350225 pps RX=2771770 pps TX=595749 pps manager_tx_drops=3440662 nic_out_of_buffer=51220892
+== ipcab2-zc-1020-r3.out
+wire 1024B: P0 offered=5871321 pps RX=802674 pps TX=1789856 pps pipeline_drops=1035897 nic_out_of_buffer=101056392; P1 offered=5334631 pps RX=2979581 pps TX=741926 pps manager_tx_drops=0 nic_out_of_buffer=46843682
+== ipcab2-zc-60-r1.out
+wire 64B: P0 offered=6652725 pps RX=906164 pps TX=2025526 pps pipeline_drops=1879133 nic_out_of_buffer=114668281; P1 offered=4780530 pps RX=2768632 pps TX=598427 pps manager_tx_drops=4264049 nic_out_of_buffer=39923939
+== ipcab2-zc-60-r2.out
+wire 64B: P0 offered=6547110 pps RX=855567 pps TX=1859436 pps pipeline_drops=2060297 nic_out_of_buffer=113388394; P1 offered=4879461 pps RX=2921084 pps TX=740028 pps manager_tx_drops=8095 nic_out_of_buffer=38516643
+== ipcab2-zc-60-r3.out
+wire 64B: P0 offered=6695228 pps RX=903613 pps TX=1777848 pps pipeline_drops=1824874 nic_out_of_buffer=115518084; P1 offered=4810521 pps RX=2796633 pps TX=608562 pps manager_tx_drops=4060581 nic_out_of_buffer=40127420
+== ipclow-base-60.out
+frame ownership error during 64B phase: invalid_frame_returns  port0=3526926 port1=0
+== ipclow-zc-60.out
+wire 64B: P0 offered=1846863 pps RX=1508402 pps TX=1337162 pps pipeline_drops=8979368 nic_out_of_buffer=6715230; P1 offered=1721199 pps RX=1506375 pps TX=1047770 pps manager_tx_drops=0 nic_out_of_buffer=4240696

@@ -1,0 +1,24 @@
+{
+  "archive_commit": "b9fc0be",
+  "copy_invalid_reason": "Slice-A invalid_frame_returns / duplicate return ownership failure",
+  "copy_valid_runs": 0,
+  "scope": "Historical 20s bidirectional handoffs, different boundaries from final four-hop O2A/KNI; not delivered throughput.",
+  "sha256": {
+    "ipcab2-base-1020-r1-capacity.csv": "3745d26cc4293bd07ae29c325890c7ee0caa470da42428ba1677d1c9154e20f7",
+    "ipcab2-base-1020-r2-capacity.csv": "3745d26cc4293bd07ae29c325890c7ee0caa470da42428ba1677d1c9154e20f7",
+    "ipcab2-base-1020-r3-capacity.csv": "3745d26cc4293bd07ae29c325890c7ee0caa470da42428ba1677d1c9154e20f7",
+    "ipcab2-base-60-r1-capacity.csv": "3745d26cc4293bd07ae29c325890c7ee0caa470da42428ba1677d1c9154e20f7",
+    "ipcab2-base-60-r2-capacity.csv": "3745d26cc4293bd07ae29c325890c7ee0caa470da42428ba1677d1c9154e20f7",
+    "ipcab2-base-60-r3-capacity.csv": "3745d26cc4293bd07ae29c325890c7ee0caa470da42428ba1677d1c9154e20f7",
+    "ipcab2-zc-1020-r1-capacity.csv": "726fc7dd4eacf4e52d575bbd540ec01a344c621354cef56ab5344433e4db2df7",
+    "ipcab2-zc-1020-r2-capacity.csv": "1e8c74c6a1699c75d5224f64bd1c1747f721841b79c8035bc42d93b66f3e3cf4",
+    "ipcab2-zc-1020-r3-capacity.csv": "cb412d67467a7d79e9c60cc97914b06a0fe49a00ebb97154f4fbdb8d7df995b1",
+    "ipcab2-zc-60-r1-capacity.csv": "34a8ab44873feaff6bbb6ceb187c364d1e71b3418c484ca113477565eb0966da",
+    "ipcab2-zc-60-r2-capacity.csv": "9108a9d9b82c7dcd47f5b7d5cf0e15296f6928f01c2e4a03b4643cb2e09ad2a8",
+    "ipcab2-zc-60-r3-capacity.csv": "a5e5f4e283ea6fea3b3bdc483b4d0bb34eb178a18a1870be381650f4f450d293",
+    "run-outcomes.txt": "13dae087c5a8f47011c42e5495f93f1140e07a2c4a8ee1ca05915a44868719f6",
+    "zero-copy-frame-audits.txt": "f40b52fca62021013a73a8e180555ad528e7d7c91f1d2a9bc06d8cab9ebe6931"
+  },
+  "source_directory": "tests/zc_proof/results/benchmark/ipc-bidir",
+  "zero_copy_valid_runs": 6
+}

@@ -1,0 +1,7 @@
+{
+  "kernel": "6.8.0-138-generic",
+  "flash_sysfs_present": false,
+  "route_path": "/sys/kernel/flash/0/next",
+  "route_open_errno": 2,
+  "route_open_error": "No such file or directory"
+}
