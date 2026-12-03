@@ -122,6 +122,9 @@ class Chains(ndr.Campaign):
         return manifest
 
     def verify(self):
+        revision = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+        if revision != self.manifest['protocol']['git_sha']:
+            raise RuntimeError('Chain implementation checkout changed during acquisition')
         for path, expected in self.manifest['sha256'].items():
             if ndr.digest(path) != expected:
                 raise RuntimeError('Frozen chain acquisition input changed: ' + path)
