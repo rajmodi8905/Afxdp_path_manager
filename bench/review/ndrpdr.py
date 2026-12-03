@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Resumable, loss-threshold throughput and load-relative latency acquisition."""
+
+import argparse
+import csv
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import signal
+import statistics
+import subprocess
+import sys
+
+VARIANTS = (
+    'combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a',
+    'xdp_tx', 'dpdk_l2fwd', 'flash_vanilla', 'upstream_open_netvm',
+    'kni_physical_recirculation',
+)
+SIZES = (64, 128, 512, 1024)
+STOP = False
+SOURCE_ERRORS = {
+    'generator_rx_missed', 'generator_rx_nombuf', 'generator_rx_errors',
+    'generator_tx_errors', 'tx_allocation_failures', 'recirculation_tx_drops',
+    'generator_physical_tx_shortfall',
+    'physical generator TX does not cover measured controlled packets',
+}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def digest(path):
+    result = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            result.update(block)
+    return result.hexdigest()
+
+
+def save(path, value):
+    pending = path.with_suffix(path.suffix + '.pending')
+    pending.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+    pending.replace(path)
+
+
+def loss_pass(point, threshold):
+    return (point.get('correctness_pass') is True
+            and point.get('generator_rate_pass') is True
+            and point.get('cleanup_verified') is True
+            and point['offered_packets'] > 0
+            and 0 <= point['received_packets'] <= point['offered_packets']
+            and (point['offered_packets'] - point['received_packets'])
+            / point['offered_packets'] * 100 <= threshold)
+
+
+class SourceCensored(RuntimeError):
+    pass
+
+
+class StopRequested(RuntimeError):
+    pass
+
+
+def stop(signum, frame):
+    global STOP
+    STOP = True
+
+
+def search(measure, seed, maximum, threshold):
+    """Measured passing lower bound and failing/censored upper; never assume pass."""
+    rate = min(maximum, max(1000, round(seed * 0.5)))
+    low = None
+    high = None
+    source_limited = False
+    upper_censored = False
+    while low is None:
+        try:
+            point = measure(rate)
+        except SourceCensored:
+            source_limited = True
+            point = None
+        if point is not None and loss_pass(point, threshold):
+            low = rate
+            break
+        high = rate
+        upper_censored = point is None
+        if rate <= 1000:
+            return {'passing_pps': None, 'upper_pps': high,
+                    'source_limited': source_limited, 'reason': 'no passing survey down to 1000 pps'}
+        rate = max(1000, rate // 2)
+    if low == maximum:
+        return {'passing_pps': low, 'upper_pps': None, 'source_limited': False, 'wire_rate_reached': True}
+    if high is None:
+        rate = min(maximum, max(low + 1000, round(seed * 1.25)))
+        while rate > low:
+            try:
+                point = measure(rate)
+            except SourceCensored:
+                source_limited = True
+                high = rate
+                upper_censored = True
+                break
+            if not loss_pass(point, threshold):
+                high = rate
+                upper_censored = False
+                break
+            low = rate
+            if low == maximum:
+                return {'passing_pps': low, 'upper_pps': None,
+                        'source_limited': False, 'wire_rate_reached': True}
+            rate = min(maximum, rate * 2)
+    while high - low > max(1000, math.ceil(low * 0.01)):
+        rate = (low + high) // 2
+        try:
+            point = measure(rate)
+        except SourceCensored:
+            high = rate
+            source_limited = True
+            upper_censored = True
+            continue
+        if loss_pass(point, threshold):
+            low = rate
+        else:
+            high = rate
+            upper_censored = False
+    return {'passing_pps': low, 'upper_pps': high,
+            'source_limited': upper_censored, 'source_censoring_observed': source_limited,
+            'relative_resolution': 0.01}
+
+
+class Campaign:
+    def __init__(self, args):
+        self.args = args
+        self.root = args.harness_root.resolve()
+        self.base = args.output.resolve()
+        if (self.root / 'bench/results').resolve() not in self.base.parents:
+            raise ValueError('output must be under harness bench/results')
+        self.base.mkdir(parents=True, exist_ok=True)
+        self.inputs = self.base / 'inputs'
+        self.inputs.mkdir(exist_ok=True)
+        sys.path.insert(0, str(self.root / 'bench/paper'))
+        from run_point import verify_restoration
+        self.restore_check = verify_restoration
+        self.state_path = self.base / 'campaign-status.json'
+        if self.state_path.exists():
+            self.state = json.loads(self.state_path.read_text())
+        else:
+            self.state = {'started_utc': now(), 'status': 'preparing', 'current': None,
+                          'points': [], 'cases': {}, 'error': None}
+        self.manifest_path = self.base / 'acquisition-manifest.json'
+        if self.manifest_path.exists():
+            self.manifest = json.loads(self.manifest_path.read_text())
+        else:
+            self.prepare()
+        self.verify()
+        self.state.update(status='running', worker_pid=os.getpid(), error=None)
+        self.flush()
+
+    def prepare(self):
+        import shutil
+        implementation = self.args.implementation_root.resolve()
+        previous = self.root / 'bench/results/zero-copy-manager-20261202/inputs'
+        artifacts = {
+            'onvm_mgr_combined': implementation / 'onvm/onvm_mgr/build/onvm_mgr_combined',
+            'af_xdp_kern.o': implementation / 'onvm/onvm_mgr/afxdp/af_xdp_kern.o',
+            'bench_capacitygen': previous / 'bench_capacitygen',
+            'standalone.env': previous / 'standalone.env',
+            'paired.env': previous / 'paired.env',
+        }
+        for name, source in artifacts.items():
+            shutil.copy2(source, self.inputs / name)
+        text = (self.inputs / 'standalone.env').read_text()
+        (self.inputs / 'xdp.env').write_text(text.replace('BENCH_QUEUE_COUNT=1', 'BENCH_QUEUE_COUNT=8'))
+        for name in ('standalone.env', 'paired.env', 'xdp.env'):
+            path = self.inputs / name
+            path.write_text(path.read_text().replace('BENCH_REPETITIONS=3', 'BENCH_REPETITIONS=5'))
+        from campaign import freeze_files
+        hashes = freeze_files(self.inputs / 'standalone.env')
+        for directory in ('bench/capacity', 'bench/generator/capacitygen', 'bench/zerocopy'):
+            for path in (self.root / directory).rglob('*'):
+                if path.is_file() and ('__pycache__' not in path.parts) and (
+                        path.suffix in ('.py', '.c', '.h', '.sh') or path.name == 'Makefile'):
+                    hashes[str(path.resolve())] = digest(path)
+        for path in self.inputs.iterdir():
+            if path.is_file():
+                hashes[str(path)] = digest(path)
+        for name in ('simple_forward', 'bridge'):
+            path = implementation / f'examples/{name}/build/{name}'
+            hashes[str(path)] = digest(path)
+        hashes[str(Path(__file__).resolve())] = digest(Path(__file__))
+        protocol = {
+            'variants': list(VARIANTS), 'sizes_including_fcs': list(SIZES),
+            'survey_seconds': 5, 'measurement_seconds': 30, 'warmup_seconds': 5,
+            'repetitions': 5, 'ndr_loss_pct': 0, 'pdr_loss_pct': 0.1,
+            'search': 'Seed from historical stress throughput only as a starting guess. '
+                      'Find measured passing/failing bounds, expand to wire limit, bisect to 1% '
+                      'of passing pps (minimum 1000pps resolution). Source errors censor, never pass.',
+            'confirmation': 'Fresh five-run groups at 98% of passing survey pps; if a run '
+                            'exceeds threshold, retain group and reduce rate 5%; at most 12 candidates. '
+                            'Source failures back off 20%. No survey run counts as confirmation.',
+            'latency': 'Fresh five-run groups at 10/50/90% of median actual offered NDR pps; '
+                       'per-run CDF/samples and p50/p95/p99/p99.9 retained. Delivered packets only; '
+                       'loss/reordering explicit. Undefined if NDR not demonstrated.',
+            'confidence_intervals': 'Approximate 95% percentile bootstrap CI of run-level medians, '
+                                    '10000 resamples, fixed seed; five independent runs. '
+                                    'Run-level percentile medians are not pooled percentiles.',
+            'claims': 'Finite-duration observed NDR/PDR bounds, not full RFC2544 certification.',
+            'ordering': 'Reordering reported independently; identity/duplicate/path/ownership errors stop.',
+            'cpu_budgets': {'standalone_dut': '24-31', 'standalone_source': '1-23',
+                            'crossing_dut': '23-31', 'crossing_source': '1-22', 'controller': '0'},
+            'measurement_isolation': 'No background compilation/packaging; serial hardware lock across stage.',
+            'implementation_git_sha': subprocess.check_output(
+                ['git', '-C', str(implementation), 'rev-parse', 'HEAD'], text=True).strip(),
+            'harness_git_sha': subprocess.check_output(
+                ['git', '-C', str(self.root), 'rev-parse', 'HEAD'], text=True).strip(),
+        }
+        save(self.inputs / 'protocol.json', protocol)
+        self.manifest = {'created_utc': now(), 'protocol': protocol,
+                         'implementation_root': str(implementation), 'sha256': hashes}
+        save(self.manifest_path, self.manifest)
+
+    def verify(self):
+        for name, expected in self.manifest['sha256'].items():
+            if digest(name) != expected:
+                raise RuntimeError('Frozen acquisition input changed: ' + name)
+
+    def flush(self):
+        self.state['updated_utc'] = now()
+        save(self.state_path, self.state)
+        cases = self.state['cases']
+        lines = ['# PR review experiment 1: NDR/PDR and latency vs load', '',
+                 f"Status: {self.state['status']}. Completed full-matrix cases: {len(cases)}/32.",
+                 f"Current selection: {list(self.args.variants)} / sizes {list(self.args.sizes)}.",
+                 f"Current: {self.state['current']}", f"Error: {self.state['error']}", '',
+                 '| Variant | Bytes | Confirmed NDR pps | Confirmed PDR pps |',
+                 '|---|---:|---:|---:|']
+        for key, case in cases.items():
+            lines.append(f"| {case['variant']} | {case['frame_size']} | "
+                         f"{case['ndr'].get('rate_pps')} | {case['pdr'].get('rate_pps')} |")
+        (self.base / 'progress.md').write_text('\n'.join(lines) + '\n')
+
+    def point(self, variant, size, rate, duration, phase, rep):
+        if STOP:
+            raise StopRequested('stop requested; last point cleanup completed')
+        self.verify()
+        identity = (variant, size, rate, duration, phase, rep)
+        for old in self.state['points']:
+            if tuple(old['identity']) == identity:
+                if digest(self.base / old['relative'] / old['evidence_file']) != old['evidence_sha256']:
+                    raise RuntimeError('Previously measured point changed')
+                return old
+        index = len(self.state['points']) + 1
+        relative = f'points/{variant}/{size}/{index:05d}-{phase}-{rate}-r{rep}'
+        output = self.base / relative
+        output.parent.mkdir(parents=True, exist_ok=True)
+        if output.exists():
+            raise RuntimeError('Unrecorded attempted point exists; inspect it before resuming: ' + str(output))
+        paired = variant in ('zero_copy_ipc_o2a', 'kni_physical_recirculation')
+        profile = 'paired.env' if paired else ('xdp.env' if variant == 'xdp_tx' else 'standalone.env')
+        environment = {k: v for k, v in os.environ.items() if not k.startswith('BENCH_')}
+        environment.update({
+            'BENCH_CAPACITY_MODE': '1', 'BENCH_NATIVE_NFS': '2',
+            'BENCH_IMPLEMENTATION_ROOT': self.manifest['implementation_root'],
+            'BENCH_MANAGER_BINARY': str(self.inputs / 'onvm_mgr_combined'),
+            'BENCH_BPF_OBJECT': str(self.inputs / 'af_xdp_kern.o'),
+            'BENCH_CAPACITY_GENERATOR': str(self.inputs / 'bench_capacitygen'),
+            'BENCH_CONFIG': str(self.inputs / profile),
+            'BENCH_FLASH_SINGLE_QUEUE_IRQ_CPU': '31',
+        })
+        if paired:
+            environment['BENCH_PAIRED_IRQ_CPU'] = '23'
+        if variant in ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a'):
+            environment['BENCH_REQUIRE_ZERO_COPY_AUDIT'] = '1'
+        self.state['current'] = dict(variant=variant, frame_size=size, requested_pps=rate,
+                                     duration=duration, phase=phase, repetition=rep, directory=relative)
+        self.flush()
+        print(now(), 'START', relative, flush=True)
+        with output.with_suffix('.log').open('w') as stream:
+            completed = subprocess.run([
+                sys.executable, str(self.root / 'bench/paper/run_point.py'),
+                '--variant', variant, '--frame-size', str(size), '--offered-pps', str(rate),
+                '--duration', str(duration), '--repetition', str(rep), '--load-label', phase,
+                '--output', str(output),
+            ], env=environment, stdout=stream, stderr=subprocess.STDOUT)
+        self.restore_check(output, variant)
+        self.verify()
+        path = output / ('point.json' if completed.returncode == 0 else 'measurement-summary.json')
+        if not path.exists():
+            self.state['error'] = 'Point failed before producing audited measurements: ' + relative
+            self.flush()
+            raise RuntimeError(self.state['error'])
+        point = json.loads(path.read_text())
+        errors = set(point.get('errors', []))
+        if errors and not errors <= SOURCE_ERRORS:
+            raise RuntimeError(f'Packet/ownership/measurement integrity failed: {relative}: {sorted(errors)}')
+        kind = 'source_censored' if errors or not point['generator_rate_pass'] else 'valid'
+        if kind == 'valid' and (completed.returncode or point.get('correctness_pass') is not True
+                                or point.get('cleanup_verified') is not True):
+            raise RuntimeError('Unqualified point: ' + relative)
+        record = dict(identity=list(identity), relative=relative, classification=kind,
+                      evidence_file=path.name, evidence_sha256=digest(path),
+                      result=point, returncode=completed.returncode)
+        self.state['points'].append(record)
+        self.flush()
+        print(now(), 'DONE', relative, kind, 'loss_pct', point['loss_pct'], flush=True)
+        return record
+
+    def survey(self, variant, size, rate, threshold):
+        record = self.point(variant, size, rate, 5, 'survey', 1)
+        if record['classification'] == 'source_censored':
+            raise SourceCensored(record['relative'])
+        return record['result']
+
+    def confirm(self, variant, size, result, threshold, name):
+        rate = result['passing_pps']
+        if rate is None:
+            return {'rate_pps': None, 'reason': result['reason'], 'survey': result}
+        rate = max(1000, int(rate * 0.98))
+        attempts = []
+        for candidate in range(12):
+            group = []
+            source_error = False
+            for rep in range(1, 6):
+                record = self.point(variant, size, rate, 30, name, rep)
+                group.append(record)
+                if record['classification'] == 'source_censored':
+                    source_error = True
+                    break
+                if not loss_pass(record['result'], threshold):
+                    break
+            attempts.append({'rate_pps': rate, 'records': [r['relative'] for r in group]})
+            if len(group) == 5 and all(loss_pass(r['result'], threshold) for r in group):
+                return {'rate_pps': rate, 'actual_offered_pps_median': statistics.median(
+                    r['result']['offered_mpps'] * 1e6 for r in group),
+                    'records': [r['relative'] for r in group], 'survey': result, 'attempts': attempts}
+            if rate == 1000:
+                break
+            rate = max(1000, int(rate * (0.8 if source_error else 0.95)))
+        return {'rate_pps': None, 'reason': 'No complete five-run group within declared candidate bound',
+                'survey': result, 'attempts': attempts}
+
+    def run(self):
+        # Qualify both size endpoints for every architecture before any search.
+        for variant in self.args.variants:
+            for size in (64, 1024):
+                record = self.point(variant, size, 56000, 5, 'qualification', 1)
+                if record['classification'] != 'valid':
+                    raise RuntimeError('Endpoint qualification failed: ' + record['relative'])
+        with (self.root / 'results/final_results.csv').open() if (self.root / 'results/final_results.csv').exists() else (
+                self.args.implementation_root / 'results/final_results.csv').open() as stream:
+            seeds = {(r['variant'], int(r['frame_size'])): float(r['rx_mpps_median']) * 1e6
+                     for r in csv.DictReader(stream)}
+        for variant in self.args.variants:
+            for size in self.args.sizes:
+                key = f'{variant}/{size}'
+                if key in self.state['cases']:
+                    continue
+                maximum = math.floor(1e11 / ((size + 20) * 8))
+                surveys = {}
+                confirmations = {}
+                for name, threshold in (('ndr', 0.0), ('pdr', 0.1)):
+                    surveys[name] = search(lambda rate: self.survey(variant, size, rate, threshold),
+                                           seeds[variant, size], maximum, threshold)
+                    confirmations[name] = self.confirm(variant, size, surveys[name], threshold, name)
+                latency = {}
+                ndr = confirmations['ndr']
+                if ndr['rate_pps'] is not None:
+                    for fraction in (0.1, 0.5, 0.9):
+                        rate = max(1, round(ndr['actual_offered_pps_median'] * fraction))
+                        group = [self.point(variant, size, rate, 30, f'latency-{fraction}', rep)
+                                 for rep in range(1, 6)]
+                        if any(r['classification'] != 'valid' for r in group):
+                            raise RuntimeError('Latency source rate/collector failed; review preserved group')
+                        latency[str(fraction)] = [r['relative'] for r in group]
+                self.state['cases'][key] = dict(variant=variant, frame_size=size,
+                                               **confirmations, latency=latency)
+                self.flush()
+        self.state.update(status='complete', current=None, completed_utc=now())
+        self.flush()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--harness-root', type=Path, required=True)
+    parser.add_argument('--implementation-root', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--variants', nargs='+', choices=VARIANTS, default=list(VARIANTS))
+    parser.add_argument('--sizes', nargs='+', type=int, choices=SIZES, default=list(SIZES))
+    args = parser.parse_args()
+    if os.geteuid() != 0:
+        parser.error('root required for hardware acquisition')
+    os.sched_setaffinity(0, {0})
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, stop)
+    campaign = None
+    with (args.harness_root / 'bench/results/.paper-hardware.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            campaign = Campaign(args)
+            campaign.run()
+        except Exception as exc:
+            if campaign is not None:
+                campaign.state.update(status='stopped', error=str(exc))
+                campaign.flush()
+            raise
+
+
+if __name__ == '__main__':
+    main()
