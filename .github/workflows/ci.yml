@@ -1,0 +1,22 @@
+name: Build and validate
+on:
+  pull_request:
+  push:
+    branches: [master, final-manager-release]
+permissions:
+  contents: read
+jobs:
+  scalar-and-scripts:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - run: make analysis
+      - run: python3 -O analysis/results.py --check && python3 -O analysis/ab_results.py --check
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: bash scripts/check_combined_forbidden_paths.sh && shellcheck -x -P SCRIPTDIR scripts/*.sh
+  clean-sdk-build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --progress plain --build-arg SOURCE_REF=${{ github.sha }} -f scripts/ci/Dockerfile .

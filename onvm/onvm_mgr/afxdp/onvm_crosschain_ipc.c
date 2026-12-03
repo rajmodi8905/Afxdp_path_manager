@@ -3,7 +3,7 @@
 #include "onvm_afxdp.h"
 #include "onvm_afxdp_chain.h"
 #include "onvm_combined_control.h"
-#include "../../../bench/common/bench_packet.h"
+#include "../../../include/bench_packet.h"
 
 #include <errno.h>
 #include <limits.h>

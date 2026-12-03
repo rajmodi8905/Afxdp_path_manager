@@ -16,6 +16,6 @@ CFLAGS += -DAFXDP_IPC_SLICE_A_FREE_RESERVE=2
 CFLAGS += -I$(SRCDIR)/../../onvm/onvm_mgr/afxdp
 CFLAGS += -I$(SRCDIR)/../../onvm/onvm_nflib
 CFLAGS += -I$(SRCDIR)/../../onvm/lib
-CFLAGS += -I$(SRCDIR)/../../bench/common
+CFLAGS += -I$(SRCDIR)/../../include
 
 include $(RTE_SDK)/mk/rte.extapp.mk

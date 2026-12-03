@@ -80,7 +80,7 @@ afxdp_frame_mbuf(struct afxdp_socket_info *xsk, uint64_t data_addr) {
  * frame's permanent pinned mbuf, in a shape one AF_XDP descriptor can carry:
  * one segment, sole reference, no live clone, data inside the frame. Returns
  * 0 and the descriptor address (frame + data_off), or a negative reason. It
- * never copies; callers drop (or, until phase 6, copy) what it refuses.
+ * never copies; callers drop what it refuses.
  */
 int
 afxdp_zc_mbuf_to_frame(struct afxdp_socket_info *xsk, const void *mbuf,

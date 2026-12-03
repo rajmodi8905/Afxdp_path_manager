@@ -84,7 +84,7 @@
 #include <dirent.h>      /* opendir, readdir, closedir                  */
 #include <stdarg.h>
 
-#include "../../../bench/common/bench_packet.h"
+#include "../../../include/bench_packet.h"
 
 /* MAP_HUGE_2MB: request 2 MiB pages when combined with MAP_HUGETLB.
  * Defined in <linux/mman.h> on modern kernels; provide fallback. */

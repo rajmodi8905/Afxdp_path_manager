@@ -15,6 +15,7 @@
     },
     "flash-one-queue-20261202": {
       "full_data_path": "/home/raj.modi/Afxdp_path_manager/bench/results/flash-one-queue-20261202",
+      "release_verification_path": "results/verification/flash-one-queue-20261202.json",
       "selected_runs": 12,
       "used_variants": [
         "flash_vanilla"
@@ -45,30 +46,30 @@
     "Original XDP/DPDK/OpenNetVM and FLASH baselines are retained; historical native/ONVM/KNI and seven-queue FLASH results are superseded here."
   ],
   "manager_source_sha256": {
-    "bench/common/bench_packet.h": "2cf12313c8d83a2944eaba544696c8e0fd9a7a5ac5bf84a2ea8d6ddc7914d8ad",
-    "bench/common/onvm_bench_packet.h": "c55c1eecf30f5d22bd898a24852da09ceca29d25c7116aea942c3f7a4aa24c10",
     "examples/bridge/bridge.c": "2500e27e5fca54d1304ed3d571ad1b696ae46c4bf898da6f484f3c4237ec6d70",
     "examples/simple_forward/forward.c": "7d23e5ed6fb3b33eac9531d207a54844930e44a07759a81fb4019074f2ea27fd",
+    "include/bench_packet.h": "2cf12313c8d83a2944eaba544696c8e0fd9a7a5ac5bf84a2ea8d6ddc7914d8ad",
+    "include/onvm_bench_packet.h": "c55c1eecf30f5d22bd898a24852da09ceca29d25c7116aea942c3f7a4aa24c10",
     "onvm/lib/cJSON.c": "f5e77e3f11f9d9dc0a5f25f0517c1d643dddb4f437d9ad7e87f96aaa091cafac",
     "onvm/lib/cJSON.h": "42775342bd0cf687de0c35d34b4190d3ed5ad990946db6b63152a6247d8b3e1f",
     "onvm/onvm_mgr/afxdp/af_xdp_kern.c": "1181dfe2d351dc94a1a271f51583bbe0309f4412361886f437a1e4f3839966bb",
     "onvm/onvm_mgr/afxdp/nfs/afxdp_simple_forward.c": "aa1ddedefca95dbe820b5c4048f770a7dfb1ed9b6acb3312f09e02564d254dad",
     "onvm/onvm_mgr/afxdp/nfs/afxdp_simple_forward.h": "98764f585dd31ed85cad20595e67710f274d1005bb45770c5f12ae1f6bcb2739",
-    "onvm/onvm_mgr/afxdp/onvm_afxdp.c": "b79c149db144975bb72cb821e29eb62003d3d2d9502016fc31ad803bdf084b4c",
+    "onvm/onvm_mgr/afxdp/onvm_afxdp.c": "7cc838708b96c93c9697e0dd6f86e232431fcb82c390399fcd269dc68b58a36c",
     "onvm/onvm_mgr/afxdp/onvm_afxdp.h": "f8679bddc8cade7a654c897d36304165e1520c403055d989521ee1d4ca5687e4",
     "onvm/onvm_mgr/afxdp/onvm_afxdp_chain.c": "2e22118e32b3c2e231aeed066b2ac2d7bf87c8a7334c45d68b1e6fa620e5e535",
     "onvm/onvm_mgr/afxdp/onvm_afxdp_chain.h": "73f547101cb06b5b3097c812d54cf5a8b1a8812eb7ea2855c2b82d64aca81b53",
     "onvm/onvm_mgr/afxdp/onvm_afxdp_config.h": "90d5dda0f2b5659daf401b6dec0590de8551c67771e73e6163926f4dc187a976",
-    "onvm/onvm_mgr/afxdp/onvm_afxdp_frames.c": "76726c81d06d3ea7e3df5a061a5eb492c45cfd7c6f21b56a6032a0bab6fa13ba",
+    "onvm/onvm_mgr/afxdp/onvm_afxdp_frames.c": "a5283472c61f508847667841bfa7d3be2419d24a2de5949e88ee089d6ddae4a0",
     "onvm/onvm_mgr/afxdp/onvm_afxdp_nf_registry.c": "dcdf56bb609fc6cd253b00233f4dd867df6ee4013c7ef905434ddc89eaed2842",
     "onvm/onvm_mgr/afxdp/onvm_afxdp_nf_registry.h": "e412f21a5a64bc53293b64164383dedd24615f1abc22f7a44308df2f8d1683b9",
     "onvm/onvm_mgr/afxdp/onvm_afxdp_pkt_helper.h": "5f0a28b81d0c89071c4487b037f8d7673c178eb317dff909d0fd44753c4aa1b3",
     "onvm/onvm_mgr/afxdp/onvm_afxdp_types.h": "52b450199d480f2943ed51240dc1462575c536f583aebda4fd6485b949e27d2d",
     "onvm/onvm_mgr/afxdp/onvm_combined_control.c": "b3777075e514f2c822ab53715a9b388bc6b68459ee1001e6e7cebdf7c55d3e34",
     "onvm/onvm_mgr/afxdp/onvm_combined_control.h": "c091aad4eeb9f9c4bfd03dd0c9c6ba187e040d1cf96f44171ad80b5c07685419",
-    "onvm/onvm_mgr/afxdp/onvm_combined_dpdk.c": "fdf66930e0f0439a7487326a90ffac83e7f89c973212566f20df9a452ced3e8c",
+    "onvm/onvm_mgr/afxdp/onvm_combined_dpdk.c": "a57c9b2b1529124c8d9753be9afcafb5ef878f553ec24748e27fcb164e25870e",
     "onvm/onvm_mgr/afxdp/onvm_combined_dpdk.h": "427fc8b9558444d840654fc9e39044d4a184dea2193a2ccbae7a03e412b1a068",
-    "onvm/onvm_mgr/afxdp/onvm_crosschain_ipc.c": "57460dc26f06d0483a45dd6753e103b52662c3675cf9bec717877d74e444c103",
+    "onvm/onvm_mgr/afxdp/onvm_crosschain_ipc.c": "9f5ce1175648cf7ceba2b09dfca9999d04b9fa3980d89cf5bd121c160d04852c",
     "onvm/onvm_mgr/afxdp/onvm_crosschain_ipc.h": "f87834c21aa22eb2dff68558f9c35e8025208d2bbece928fb86c6c529dbdfd5a",
     "onvm/onvm_mgr/main.c": "05c12ba2c1cc726e3d5eeaa4922693afbaf3ea1c640d8e3a321324042bfa1245",
     "onvm/onvm_nflib/onvm_common.h": "5f10b0cecbed58912ee72447c4aa2474bb9605fe8dfcfcecc9254276c3373eb2",
@@ -96,7 +97,8 @@
   "metrics_scope": "Three independent 30-second stress runs after five-second warmups. Loss retained; latency describes delivered packets.",
   "packaging_changes": [
     "Default build selects MODE=COMBINED; unused traditional-manager build sources removed.",
-    "Build and launch scripts consolidated; measured packet-processing C/H files are unchanged."
+    "Build and launch scripts consolidated; measured packet-processing C/H files are unchanged.",
+    "Review revision: moved bench/common to include, updating two relative C includes and three Makefile include paths; measured-source-sha256.json retains original acquisition hashes. Also correct two obsolete copy-path comments; no runtime behavior changes."
   ],
   "runtime_source_revision": "be49d2e4dc75ae4f81c9fae53ecd123c04c1b728",
   "schema_version": 1

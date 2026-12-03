@@ -46,18 +46,18 @@
     This module bridges the gap between our AF_XDP-managed Socket 1 and
     the DPDK rte_mbuf world used by openNetVM NF processes.  It does NOT
     use DPDK's AF_XDP PMD.  Instead, it directly dequeues from the AF_XDP
-    RX ring, copies payloads into rte_mbufs (allocated from a standard
-    rte_mempool), and hands them to NFs via rte_ring.  The reverse path
-    copies rte_mbuf payloads into Slice B UMEM frames and submits them
-    to the AF_XDP TX ring.
+    RX ring, exposes each frame through its permanent pinned rte_mbuf,
+    and hands it to NFs via rte_ring. The reverse path guards the mbuf
+    and submits its original UMEM data address to the AF_XDP TX ring.
+    Both paths transfer ownership without copying packet payloads.
 
     Data flow:
       RX: NIC Port 1 -> XDP -> AF_XDP Socket 1 RX Ring
-              -> combined_dpdk_rx() copies to rte_mbuf
+              -> combined_dpdk_rx() exposes the frame's pinned rte_mbuf
               -> rte_ring enqueue to NF rx_q
 
       TX: NF tx_q -> rte_ring dequeue
-              -> combined_dpdk_tx() copies to UMEM Slice B frame
+              -> combined_dpdk_tx() submits the mbuf's UMEM frame
               -> AF_XDP Socket 1 TX Ring -> XDP -> NIC Port 1
 
 ******************************************************************************/

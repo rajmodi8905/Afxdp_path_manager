@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := build
 
-.PHONY: build test analysis clean
+.PHONY: build test analysis verify-release clean
 build:
 	./scripts/build.sh
 
@@ -10,6 +10,11 @@ test:
 
 analysis:
 	python3 analysis/results.py --check
+	python3 analysis/ab_results.py --check
+
+# Opt-in check of the frozen release sources; ordinary fixes may change them.
+verify-release:
+	python3 analysis/results.py --check --verify-release
 
 clean:
 	$(MAKE) -C onvm/onvm_mgr/afxdp clean

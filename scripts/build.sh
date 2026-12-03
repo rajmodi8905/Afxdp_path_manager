@@ -7,7 +7,10 @@ export RTE_TARGET=${RTE_TARGET:-x86_64-native-linuxapp-gcc}
 [[ -f $RTE_SDK/$RTE_TARGET/.config ]] || {
     echo "Build the pinned DPDK SDK first; see README.md (Building)." >&2; exit 1;
 }
-for package in libxdp libbpf libelf; do
+for command in make gcc clang pkg-config; do
+    command -v "$command" >/dev/null || { echo "Missing build tool: $command" >&2; exit 1; }
+done
+for package in libxdp libbpf libelf zlib; do
     pkg-config --exists "$package" || { echo "Missing development dependency: $package" >&2; exit 1; }
 done
 "$repo_dir/scripts/check_combined_forbidden_paths.sh"
