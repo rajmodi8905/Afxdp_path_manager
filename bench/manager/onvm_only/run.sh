@@ -110,6 +110,7 @@ env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CHILD_LOG_DIR="$output/raw" \
     AFXDP_CROSSCHAIN_MODE=off AFXDP_ONVM_NF_CORES="${BENCH_ONVM_NF_CORES:-30,31}" \
     AFXDP_MANAGER_CORE="${BENCH_MANAGER_CORE:-27}" \
+    AFXDP_PORT1_RX_CORE="${BENCH_PORT1_RX_CORE:-}" AFXDP_PORT1_TX_CORE="${BENCH_PORT1_TX_CORE:-}" \
     stdbuf -oL -eL "$manager" -l "${BENCH_DUT_LCORES:-27-31}" -n 4 --master-lcore "${BENCH_EAL_MASTER_CORE:-27}" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -D "$DUT_DPDK" -Q 0 -N -z \

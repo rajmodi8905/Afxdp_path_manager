@@ -1,0 +1,67 @@
+# Matched OpenNetVM and OpenNetVM-over-AF_XDP baselines
+
+This baseline builds pristine OpenNetVM `61ce33a4ca6d3d7662bb091bdd8bcfc9a61c792d`
+with its pristine DPDK 20.05 revision `e2a234488854fdeee267a2aa582aa082fce01d6e`.
+It uses local cached clones, installs no packages and patches no upstream source.
+The external benchmark NF increments the sequenced packet's hop counter before
+executing the requested next-service/output action. Each NF is a separate
+secondary process. A single NF is also a secondary process.
+
+`setup.sh` acquires the same exclusive hardware lock used by the measurement
+controllers. Run it as the repository user during an offline build boundary:
+
+```sh
+bash bench/baselines/onvm_af_xdp/setup.sh
+```
+
+The external linker adapters change initialization and teardown only:
+
+* Disable the stock manager's RSS request for the single-queue AF_XDP PMD.
+* Supply the existing 40-byte RSS-key length to the mlx5 PMD.
+* Request 8192 RX/TX descriptors and record the actual adjusted sizes. Reject
+  fewer than 2048 RX descriptors, which cannot cover the pinned AF_XDP PMD's
+  initial FILL-ring population.
+* Require `XDP_ZEROCOPY` at the NIC socket. Query `XDP_OPTIONS` and
+  `XDP_STATISTICS` at creation and teardown, rejecting missing zero-copy
+  support and invalid descriptors in the measurement audit.
+
+There is no change to the upstream PMD's packet path. DPDK's AF_XDP PMD may
+copy between NIC UMEM and DPDK mbufs; a NIC socket's zero-copy binding does not
+prove that this entire pipeline has no copies. That distinction is part of
+the comparison.
+
+The C adapter tests compile against the pinned SDK headers and use mocked
+sockets. They do not establish that a real NIC is qualified. The build
+manifest records binary/configuration/source digests and keeps hardware
+qualification explicitly `not_run`.
+
+`launch.py` requires root, point mode, a dedicated-port configuration and the
+CPU budgets in `bench/review/matched_plan.py`. Use it through
+`bench/paper/run_point.py`, setting `BENCH_MATCHED_BASELINES=1` and selecting `upstream_open_netvm` for physical mlx5
+or `upstream_onvm_af_xdp` for `net_af_xdp`. A campaign controller must hold the
+hardware lock for the entire point. The runner snapshots and restores host
+state and refuses a DUT/generator interface used by the default route.
+
+The matched resource profile has eight DUT CPUs, all on the NIC's NUMA node:
+manager 24, TX 25, RX 28, IRQ 29 and up to four NFs on 26,27,30,31.
+The generator has CPUs 1–23 and eleven queues. All DUT variants use one RX
+queue and one TX queue. Three manager EAL lcores (24,25,28) give the pinned
+stock manager exactly one TX worker/queue; its launch order assigns TX to 25
+and RX to 28. The native one-NF implementation combines RX/NF/TX on 28;
+this optimization must remain visible in comparisons.
+
+Use only 1, 2, 3 and 4 total NFs, as requested by the user. Qualification must
+check the shortest and longest chain at both endpoint frame sizes before
+rate searches. Main acquisition needs five independent 30-second passing
+PDR confirmations and five fresh latency repetitions at 50% of that PDR,
+with source-censored attempts retained separately. Every point must validate
+each actual NF's hop/packet evidence, queue configuration, socket health,
+packet identity and host restoration before it contributes a result.
+
+This NIC-local eight-CPU resource profile differs from experiment 2's fixed
+sixteen-CPU profile, whose NF workers run on NUMA1. Results from those two
+profiles cannot be substituted for one another in a matched comparison.
+
+Real FLASH chains remain a separate prerequisite: the stock kernel does not
+provide FLASH's routing sysfs API, including its copy fallback. This baseline
+does not substitute for FLASH or establish AF_XDP-US results.

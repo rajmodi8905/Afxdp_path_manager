@@ -63,6 +63,7 @@
 ******************************************************************************/
 
 #include "onvm_afxdp.h"
+#include "onvm_afxdp_core_plan.h"
 #include "onvm_afxdp_chain.h"
 #include "onvm_afxdp_pkt_helper.h"
 #include "nfs/afxdp_simple_forward.h"
@@ -580,6 +581,14 @@ afxdp_configure_core_plan(struct afxdp_manager_ctx *ctx) {
         for (unsigned i = 0; i < AFXDP_MAX_CHAIN_LENGTH; i++) {
                 ctx->native_nf_cores[i] = ctx->core_base + 2 + (int)i;
                 ctx->onvm_nf_cores[i] = ctx->core_base + 6 + (int)i;
+        }
+
+        if (afxdp_override_core("AFXDP_PORT0_RX_CORE", &ctx->port0_rx_core) ||
+            afxdp_override_core("AFXDP_PORT0_TX_CORE", &ctx->port0_tx_core) ||
+            afxdp_override_core("AFXDP_PORT1_RX_CORE", &ctx->port1_rx_core) ||
+            afxdp_override_core("AFXDP_PORT1_TX_CORE", &ctx->port1_tx_core)) {
+                AFXDP_LOG_ERR("invalid RX/TX worker core override");
+                return -EINVAL;
         }
 
         manager_env = getenv("AFXDP_MANAGER_CORE");

@@ -21,7 +21,15 @@ RUNNERS = {
     "upstream_open_netvm":"baselines/open_netvm/run.sh",
     "kni_physical_recirculation":"baselines/kni_nic/run.sh",
 }
-EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh"}
+EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh",
+                 "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh"}
+
+
+def point_runners(environment):
+    runners = {**RUNNERS, **EXTRA_RUNNERS}
+    if environment.get('BENCH_MATCHED_BASELINES') == '1':
+        runners['upstream_open_netvm'] = 'baselines/onvm_af_xdp/run.sh'
+    return runners
 
 
 def verify_restoration(output, variant):
@@ -56,7 +64,7 @@ def verify_restoration(output, variant):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    runners={**RUNNERS,**EXTRA_RUNNERS}
+    runners=point_runners(os.environ)
     parser.add_argument("--variant",choices=runners,default=os.environ.get("BENCH_PAPER_VARIANT"))
     parser.add_argument("--frame-size",type=int,required=True)
     rate=parser.add_mutually_exclusive_group(required=True)
@@ -90,6 +98,8 @@ def main():
     config_path=Path(os.environ.get("BENCH_CONFIG",ROOT/"bench/config/amma.env"))
     config=parse_env(config_path)
     environment=os.environ.copy()
+    if args.variant in ('upstream_open_netvm', 'upstream_onvm_af_xdp'):
+        environment['BENCH_ONVM_PORT_MODE'] = 'af_xdp' if args.variant == 'upstream_onvm_af_xdp' else 'mlx5'
     if args.variant=='zero_copy_ipc_o2a':environment['BENCH_ZERO_COPY_O2A']='1'
     environment.update(BENCH_POINT_MODE="1",BENCH_RUNTIME_EXTRA="150" if environment.get('BENCH_CAPACITY_MODE')=='1' else "45",
         BENCH_REQUESTED_LOAD_PERCENT=str(load),BENCH_PAPER_REPETITION=str(args.repetition))

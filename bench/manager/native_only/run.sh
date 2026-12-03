@@ -110,6 +110,7 @@ ulimit -l unlimited
 env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CROSSCHAIN_MODE=off \
     AFXDP_MANAGER_CORE="$manager_core" AFXDP_NATIVE_NF_CORES="${BENCH_NATIVE_NF_CORES:-26,27}" \
+    AFXDP_PORT0_RX_CORE="${BENCH_PORT0_RX_CORE:-}" AFXDP_PORT0_TX_CORE="${BENCH_PORT0_TX_CORE:-}" \
     stdbuf -oL -eL "$manager" -l "$native_lcores" -n 4 --master-lcore "${BENCH_EAL_MASTER_CORE:-$manager_core}" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -Q 0 -N -z \

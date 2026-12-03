@@ -9,6 +9,7 @@ export CONFIG_RTE_LIBRTE_MLX5_PMD=n
 "$repo_dir/scripts/check_combined_forbidden_paths.sh"
 "$repo_dir/scripts/test_afxdp_units.sh"
 bash "$repo_dir/scripts/test_chain_layout.sh"
+bash "$repo_dir/scripts/test_core_plan.sh"
 "$repo_dir/scripts/test_combined_mbuf.sh"
 "$repo_dir/scripts/test_crosschain_ipc.sh"
 python3 "$repo_dir/analysis/results.py" --check

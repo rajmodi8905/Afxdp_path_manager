@@ -35,6 +35,7 @@ VARIANTS = {
     "flash_vanilla": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 5, 5, 1),
     "combined_manager_onvm_only": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 7, 7, 2),
     "upstream_open_netvm": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 8, 8, 2),
+    "upstream_onvm_af_xdp": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 12, 12, 2),
     "kni_physical_recirculation": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 10, 11, 4),
     "zero_copy_ipc_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 4, 4, 4),
 }
@@ -275,6 +276,10 @@ def main():
     if not 1 <= native_nfs <= 8 or not 1 <= onvm_nfs <= 8:
         raise RuntimeError('declared NF counts must be 1..8')
     if variant == 'combined_manager_onvm_only':
+        hops = onvm_nfs
+    if variant in ('upstream_open_netvm', 'upstream_onvm_af_xdp'):
+        if not 1 <= onvm_nfs <= 4:
+            raise RuntimeError('matched baseline chain lengths are limited to 1..4')
         hops = onvm_nfs
     if variant == 'zero_copy_ipc_o2a':
         hops = native_nfs + onvm_nfs
@@ -538,6 +543,14 @@ def main():
             audit_errors, audit_evidence = copy_audit_records(records, received_all, args.frame_size)
             errors += audit_errors
             save(raw / 'copy-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
+        if variant == 'upstream_onvm_af_xdp' or (variant == 'upstream_open_netvm'
+                and os.environ.get('BENCH_MATCHED_BASELINES') == '1'):
+            sys.path.insert(0, str(ROOT / 'bench/review'))
+            from matched_baseline_audit import audit_records as matched_audit_records
+            audit_errors, audit_evidence = matched_audit_records(
+                records, raw, onvm_nfs, received_all, variant == 'upstream_onvm_af_xdp')
+            errors += audit_errors
+            save(raw / 'matched-baseline-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
         save(raw/"paper-physical-accounting.json",{
             "controlled_offered_measured":result["offered_packets"],
             "controlled_received_measured":result["received_packets"],
