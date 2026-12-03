@@ -12,7 +12,9 @@
 #include <limits.h>
 #include <sys/wait.h>
 
-#define COMBINED_ONVM_MAX_NFS 4
+#define COMBINED_ONVM_MAX_NFS AFXDP_MAX_CHAIN_LENGTH
+_Static_assert(COMBINED_ONVM_MAX_NFS <= ONVM_MAX_CHAIN_LENGTH,
+               "ONVM service-chain storage must cover every supervised stage");
 #define COMBINED_NF_MSG_QUEUE_SIZE 128
 #define ONVM_STAT_ADD(nf, field, value) \
         __atomic_fetch_add(&(nf)->stats.field, (uint64_t)(value), \
@@ -224,7 +226,7 @@ combined_onvm_control_init(struct afxdp_manager_ctx *ctx) {
                 return -ENOMEM;
         ctl->next_instance = 1;
         ctl->expected_nfs = ctx->cfg.onvm_chain_length;
-        if (ctl->expected_nfs < 2 || ctl->expected_nfs > COMBINED_ONVM_MAX_NFS) {
+        if (ctl->expected_nfs < 1 || ctl->expected_nfs > COMBINED_ONVM_MAX_NFS) {
                 free(ctl);
                 return -EINVAL;
         }

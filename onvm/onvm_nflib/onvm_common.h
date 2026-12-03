@@ -62,7 +62,7 @@
 #define ONVM_NF_HANDLE_TX 1                   // should be true if NFs primarily pass packets to each other
 #define ONVM_NF_SHUTDOWN_CORE_REASSIGNMENT 0  // should be true if on NF shutdown onvm_mgr tries to reallocate cores
 
-#define ONVM_MAX_CHAIN_LENGTH 4  // the maximum chain length
+#define ONVM_MAX_CHAIN_LENGTH 8  // logical stages; service-chain slot zero is reserved
 #define MAX_NFS 128              // total number of concurrent NFs allowed (-1 because ID 0 is reserved)
 #define MAX_SERVICES 32          // total number of unique services allowed
 #define MAX_NFS_PER_SERVICE 32   // max number of NFs per service.
@@ -354,7 +354,7 @@ struct onvm_service_chain_entry {
 };
 
 struct onvm_service_chain {
-        struct onvm_service_chain_entry sc[ONVM_MAX_CHAIN_LENGTH];
+        struct onvm_service_chain_entry sc[ONVM_MAX_CHAIN_LENGTH + 1];
         uint8_t chain_length;
         int ref_cnt;
 };

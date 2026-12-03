@@ -255,7 +255,7 @@ afxdp_print_usage(const char *prog) {
                 "  -C <chain>      NF chain spec (comma-separated, e.g. \"simple_forward,simple_forward\")\n"
                 "  --bench-native-only  Run Port 0 native chain with all ONVM/Port 1 work disabled\n"
                 "  --bench-onvm-only    Run Port 1 ONVM chain with all native/Port 0 work disabled\n"
-                "  -L <count>      Number of supervised ONVM NFs (2..4, default: 2)\n"
+                "  -L <count>      Number of supervised ONVM NFs (1..8, default: 2)\n"
                 "  -W              Diagnostic mode: wait without launching ONVM NFs\n"
                 "  -R <seconds>    ONVM NF readiness timeout (default: 10)\n"
                 "  -v              Verbose output (enable stats)\n"
@@ -366,8 +366,8 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                         char *end = NULL;
                         unsigned long count = strtoul(optarg, &end, 10);
                         if (!optarg[0] || !end || *end != '\0' ||
-                            count < 2 || count > 4) {
-                                AFXDP_LOG_ERR("ONVM chain length must be 2..4");
+                            count < 1 || count > AFXDP_MAX_CHAIN_LENGTH) {
+                                AFXDP_LOG_ERR("ONVM chain length must be 1..8");
                                 exit(EXIT_FAILURE);
                         }
                         cfg->onvm_chain_length = (uint16_t)count;
