@@ -96,7 +96,7 @@ def plot(rows, output):
                 ax.errorbar([r['total_nfs'] for r in selected], y, yerr=error,
                             marker='o', markersize=3, capsize=2, label=kind)
             ax.set(xlabel='Total NF count', ylabel=ylabel, title=f'{size} B including FCS',
-                   xticks=range(1, 9), xlim=(.8, 8.2))
+                   xticks=range(1, 5), xlim=(.8, 4.2))
             ax.grid(alpha=.2)
             handles, labels = ax.get_legend_handles_labels()
             if handles:
@@ -130,7 +130,7 @@ def main():
             require(state['status'] in ('complete', 'stopped'), 'Acquisition is not at a clean boundary')
             figures = plot(rows, output)
         report = {'acquisition_status': state['status'], 'completed_cases': len(state['cases']),
-                  'planned_cases': 46, 'summary_rows': len(rows), 'figures': figures,
+                  'planned_cases': 22, 'summary_rows': len(rows), 'figures': figures,
                   'latency_scope': 'Delivered-packet RTT at 50% of confirmed PDR. Loss stays in summary.csv.',
                   'ci_scope': 'Approximate percentile-bootstrap 95% intervals for run-level medians, not true PDR capacity.',
                   'analysis_source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}

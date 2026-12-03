@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review experiment 2: qualified 1..8-NF chains, PDR and relative-load latency.
+"""Review experiment 2: qualified 1..4-NF chains, PDR and relative-load latency.
 
 Run only after experiment 1 has stopped/completed and after rebuilding the
 manager, nflib and NFs together. The expanded service-chain structure changes
@@ -133,7 +133,7 @@ class Chains(ndr.Campaign):
         self.state['updated_utc'] = ndr.now()
         ndr.save(self.state_path, self.state)
         lines = ['# Review experiment 2: chain lengths', '',
-                 f"Status: {self.state['status']}; completed cases {len(self.state['cases'])}/46.",
+                 f"Status: {self.state['status']}; completed cases {len(self.state['cases'])}/22.",
                  f"Current: {self.state['current']}", f"Error: {self.state['error']}", '',
                  'Mixed length 1 is inapplicable. A crossing needs two domains.', '',
                  '| Kind | Total NFs | Frame bytes | Confirmed PDR pps |',
@@ -197,7 +197,7 @@ class Chains(ndr.Campaign):
     def run(self):
         plans = self.manifest['protocol']['plans']
         for plan in plans:
-            if plan['length'] not in ((2, 8) if plan['kind'] == 'mixed-o2a' else (1, 8)):
+            if plan['length'] not in ((2, 4) if plan['kind'] == 'mixed-o2a' else (1, 4)):
                 continue
             self.active_plan = plan
             for size in (64, 1024):
