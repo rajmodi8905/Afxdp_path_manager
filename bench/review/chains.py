@@ -143,6 +143,16 @@ class Chains(ndr.Campaign):
             lines.append(f"| {p['kind']} | {p['length']} | {case['frame_size']} | {case['pdr']['rate_pps']} |")
         (self.base / 'progress.md').write_text('\n'.join(lines) + '\n')
 
+    def environment(self, plan):
+        return point_environment(plan, self.inputs, ROOT)
+
+    def validate_execution(self, output, plan):
+        """Additional experiment-specific checks before recording a point."""
+        return {}
+
+    def validate_cached(self, record):
+        """Additional experiment-specific checks before reusing a point."""
+
     def point(self, variant, size, rate, duration, phase, rep):
         if ndr.STOP:
             raise ndr.StopRequested('stop requested; last point cleanup completed')
@@ -153,6 +163,7 @@ class Chains(ndr.Campaign):
             if record['identity'] == identity:
                 if ndr.digest(self.base / record['relative'] / record['evidence_file']) != record['evidence_sha256']:
                     raise RuntimeError('Previously measured chain point changed')
+                self.validate_cached(record)
                 return record
         index = len(self.state['points']) + 1
         relative = f"points/{plan['kind']}/{plan['length']}/{size}/{index:05d}-{phase}-{rate}-r{rep}"
@@ -171,13 +182,14 @@ class Chains(ndr.Campaign):
                 '--variant', variant, '--frame-size', str(size), '--offered-pps', str(rate),
                 '--duration', str(duration), '--repetition', str(rep), '--load-label', phase,
                 '--output', str(output),
-            ], env=point_environment(plan, self.inputs, ROOT), stdout=log, stderr=subprocess.STDOUT)
+            ], env=self.environment(plan), stdout=log, stderr=subprocess.STDOUT)
         self.restore_check(output, variant)
         self.verify()
         path = output / ('point.json' if result.returncode == 0 else 'measurement-summary.json')
         if not path.exists():
             raise RuntimeError('Chain point failed before audited measurement: ' + relative)
         point = json.loads(path.read_text())
+        related = self.validate_execution(output, plan)
         errors = set(point.get('errors', []))
         if errors and not errors <= ndr.SOURCE_ERRORS:
             raise RuntimeError(f'Chain integrity failed: {relative}: {sorted(errors)}')
@@ -188,7 +200,8 @@ class Chains(ndr.Campaign):
             raise RuntimeError('Unqualified chain point: ' + relative)
         record = {'identity': identity, 'relative': relative, 'classification': kind,
                   'evidence_file': path.name, 'evidence_sha256': ndr.digest(path),
-                  'result': point, 'returncode': result.returncode}
+                  'result': point, 'returncode': result.returncode,
+                  'related_evidence_sha256': related}
         self.state['points'].append(record)
         self.flush()
         print(ndr.now(), 'DONE', relative, kind, 'loss_pct', point['loss_pct'], flush=True)

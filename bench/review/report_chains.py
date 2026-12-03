@@ -28,11 +28,11 @@ def verified_group(base, members, records, plan, size, rate, threshold=None):
     return points
 
 
-def summaries(base):
+def summaries(base, declared_plans=None):
     state = json.loads((base / 'campaign-status.json').read_text())
     records = {r['relative']: r for r in state['points']}
     require(len(records) == len(state['points']), 'Duplicate chain acquisition paths')
-    plans = {(p['kind'], p['length']): p for p in all_plans()}
+    plans = {(p['kind'], p['length']): p for p in (all_plans() if declared_plans is None else declared_plans)}
     rows = []
     for key, case in sorted(state['cases'].items()):
         p, size = case['plan'], case['frame_size']
@@ -72,7 +72,8 @@ def summaries(base):
     return state, rows
 
 
-def plot(rows, output):
+def plot(rows, output, kinds=('native', 'onvm', 'mixed-o2a'), prefix='chain',
+         title='Five independent runs; median with approximate 95% bootstrap intervals'):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -82,9 +83,10 @@ def plot(rows, output):
         ('latency-0.5-pdr', 'latency_p99_us', 'p99 RTT at 50% PDR (µs)', 'chain-latency-p99'),
         ('latency-0.5-pdr', 'latency_p999_us', 'p99.9 RTT at 50% PDR (µs)', 'chain-latency-p999'),
     ):
+        stem = stem.replace('chain', prefix, 1)
         fig, axes = plt.subplots(1, 2, figsize=(9, 3.8), constrained_layout=True)
         for ax, size in zip(axes, (64, 1024)):
-            for kind in ('native', 'onvm', 'mixed-o2a'):
+            for kind in kinds:
                 selected = sorted((r for r in rows if r['phase'] == phase and r['frame_size'] == size
                                    and r['kind'] == kind and r['status'] != 'not_demonstrated'),
                                   key=lambda r: r['total_nfs'])
@@ -101,7 +103,7 @@ def plot(rows, output):
             handles, labels = ax.get_legend_handles_labels()
             if handles:
                 ax.legend(handles, labels, fontsize=8)
-        fig.suptitle('Five independent runs; median with approximate 95% bootstrap intervals', fontsize=10)
+        fig.suptitle(title, fontsize=10)
         for extension in ('svg', 'pdf'):
             path = output / f'{stem}.{extension}'
             fig.savefig(path)

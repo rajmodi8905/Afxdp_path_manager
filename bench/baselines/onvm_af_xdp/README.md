@@ -65,3 +65,26 @@ profiles cannot be substituted for one another in a matched comparison.
 Real FLASH chains remain a separate prerequisite: the stock kernel does not
 provide FLASH's routing sysfs API, including its copy fallback. This baseline
 does not substitute for FLASH or establish AF_XDP-US results.
+
+The acquisition controller is `bench/review/matched_baselines.py`. Its fixed
+matrix contains native, ONVM, stock ONVM and ONVM over AF_XDP at 1–4 NFs and
+64/1024 bytes (32 cases). It runs sixteen shortest/longest endpoint
+qualifications before any searches. A point records exact executable paths,
+binary digests and process multiplicities, verifies each NF's actual CPU,
+source/DUT budgets, active queue IRQ placement, and hashes the raw evidence.
+Resume checks these hashes before reusing a point.
+
+`bench/review/report_matched_baselines.py` independently replays selected
+NF/socket audits and validates those resource and binary identities. It
+exports median/95%-interval CSVs and throughput/p99/p99.9 plots only after
+acquiring the offline hardware lock. It retains undefined/source-limited PDR
+cases and explicitly excludes real FLASH and AF_XDP-US.
+
+For the ordered review campaign, use `bench/review/continue_matched_baselines.py`.
+The driver requires root and the exact committed checkout SHA. It waits for
+all 24 experiment-3 cases and validated perf attribution, then performs the
+offline builds/tests, endpoint acquisition/audit, full subset and report.
+It stops if qualification fails. Completion marks review item4 only
+`partially-measured`; the two excluded systems remain outstanding. The
+already-running experiment1/2/3 controllers use their own frozen worktrees;
+this controller does not modify them or bypass their completion gates.
