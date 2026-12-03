@@ -8,7 +8,7 @@ Software fixes do not turn missing experiments into measured results.
 
 | Concern | Change / validation |
 |---|---|
-| B1: clean SDK build directory | Both README legacy-make commands now specify `O=x86_64-native-linuxapp-gcc`. Fresh SDK build on amma also exposed GCC 11 warnings-as-errors; `RTE_DEVEL_BUILD=n` fixes the old SDK's development warning policy. Clean-container log is recorded with the final validation evidence. |
+| B1: clean SDK build directory | Both README legacy-make commands now specify `O=x86_64-native-linuxapp-gcc`. Fresh SDK build on amma also exposed GCC 11 warnings-as-errors; `RTE_DEVEL_BUILD=n` fixes the old SDK's development warning policy. The [complete clean-container log](../results/validation/clean-container-build.log) records the tested revision, 19 passing regressions, result checks and shellcheck. |
 | B2: scanner can pass without rg | Switched to GNU grep with explicit match/no-match/error handling. Missing scanner, missing input and failed `nm` stop the check. Regressions inject `rte_memcpy` in a temporary tree and test each failure mode with a PATH containing no rg. |
 | B3: missing design | `zero-copy.md` covers memory, pinned mapping, routes, guard, debt refill, ring initialization, NF contract, shutdown, historical verification and trust; includes data-path and lifecycle diagrams. |
 | Fresh-start README | Exact packages and libxdp build, host preparation/restoration, NUMA/core examples, bounded pktgen traffic, expected stats and troubleshooting. Commands are host-specific where marked. |
@@ -73,6 +73,12 @@ drivers, kernels, live clones or malicious shared-memory participants.
 | 14 P2: kernel coexistence | Kernel-owned driver claim clarified. **Open.** | Current XDP program redirects queue traffic while its XSK is active. Kernel NIC ownership alone does not prove simultaneous ARP/SSH/TCP service on that queue; classification/pass rules and coexistence tests are needed. |
 | 15 P2: isolation/trust | **Discussion added:** shared UMEM trusts all NFs; representation guards do not prevent malicious memory corruption. | A measured hardening mode remains open and would require new protection domains or copying. |
 | 16 P2: memory/startup | 256 MiB UMEM plus metadata/EAL reservations documented. **Partly addressed.** | Need measured total footprint, setup time and NF attach/restart distributions. Historical prototype setup timing is not release startup evidence. |
+
+The final [host restoration record](../results/hardware-review/restoration.json)
+checks all 11 preliminary/failed/qualified point attempts after the eight gates.
+Both DUT ports have no remaining XDP attachment, and the management route is
+unchanged. [SDK reconstruction](../results/validation/dpdk-reconstruction.log)
+records the identical upstream-plus-patch Git tree.
 
 The release correction resolves packaging, documentation and scalar evidence
 issues. It does not claim the full top-tier paper campaign is complete. Each

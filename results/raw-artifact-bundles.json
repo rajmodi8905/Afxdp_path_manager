@@ -2,7 +2,7 @@
   "bundles": [
     {
       "bytes": 10062906170,
-      "path": "/tmp/pr1-paper-artifact/raw-evidence.tar.zst",
+      "path": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-review-artifact/raw-evidence.tar.zst",
       "sha256": "340766d3f17b008e7aa0956436964d0ef5e41666589fa01897f4f7fe48ac9147",
       "source_directories": [
         "bench/results/capacity-nopause-20261201",
@@ -14,11 +14,22 @@
     },
     {
       "bytes": 1380481145,
-      "path": "/tmp/pr1-paper-artifact/ab-raw-evidence.tar.zst",
+      "path": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-review-artifact/ab-raw-evidence.tar.zst",
       "sha256": "95988fb81820bae7d64ee44fb048845ebc38ba08f99910457eba2566adba83dd",
       "source_directories": [
         "zc_bench/bench/results/zc-ab",
         "zc_bench_base/bench/results/zc-ab"
+      ],
+      "zstd_integrity": "pass"
+    },
+    {
+      "bytes": 46626049,
+      "path": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-review-artifact/review-hardware-evidence.tar.zst",
+      "scope": "All new raw qualification records, preliminary and failed attempts, frozen binaries/inputs, and eight gate logs.",
+      "sha256": "d734d901abcac6fe07dc9674e5a7fd3a2c2978c9e3b3f12aee9208c268018418",
+      "source_directories": [
+        "/tmp/pr1-hardware/bench/results/pr1-review",
+        "/tmp/pr1-hardware/logs/stage-9/pr1-review-{release,validation}-{off,a2o,o2a,bidir}-traffic"
       ],
       "zstd_integrity": "pass"
     }

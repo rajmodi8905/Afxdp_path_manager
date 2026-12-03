@@ -158,7 +158,9 @@ restoration records; selected points and compact archival snapshots exist in
 Git. The three complete campaign directories and the full raw A/B runs have been
 packaged locally, zstd-integrity checked and SHA-256 recorded in
 `results/raw-artifact-bundles.json`. The bundles are staged under
-`/tmp/pr1-paper-artifact/`; move them to durable storage before clearing `/tmp`.
+`/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-review-artifact/`
+(ignored by Git). A third bundle retains all new hardware records, including
+preliminary and failed attempts, frozen inputs and eight gate logs.
 A DOI archive has **not** been published. A Zenodo deposit requires an
 account, dataset license/metadata and an immutable deposit; no DOI is fabricated
 and no scalar-only archive is presented as the full artifact. Until a complete

@@ -66,9 +66,10 @@ Cross-chain IPC tests: PASS
 Verified 96 final runs, 32 cases, eight variants and 12 matched IPC/KNI pairs.
 Full raw-identity audits are referenced in results/provenance.json.
 Verified 24 historical A/B points and four size summaries.
-................
+Verified eight route gates and six low-load correctness points; no NDR claim.
+...................
 ----------------------------------------------------------------------
-Ran 16 tests in 1.584s
+Ran 19 tests in 1.979s
 
 OK
 All local tests passed; no hardware traffic was generated.
