@@ -49,6 +49,20 @@ def save(path, value):
     pending.replace(path)
 
 
+def effective_hashes(initial, controller, amendments):
+    """Allow only explicit, hash-chained controller amendments; runtime stays frozen."""
+    hashes = dict(initial)
+    for amendment in amendments:
+        name = amendment['target']
+        if name != str(controller) or hashes.get(name) != amendment['old_sha256']:
+            raise ValueError('Invalid controller amendment target or predecessor')
+        for side in ('old', 'new'):
+            if digest(amendment[side + '_source']) != amendment[side + '_sha256']:
+                raise ValueError('Controller amendment source digest differs')
+        hashes[name] = amendment['new_sha256']
+    return hashes
+
+
 def loss_pass(point, threshold):
     return (point.get('correctness_pass') is True
             and point.get('generator_rate_pass') is True
@@ -226,7 +240,10 @@ class Campaign:
         save(self.manifest_path, self.manifest)
 
     def verify(self):
-        for name, expected in self.manifest['sha256'].items():
+        path = self.base / 'controller-amendments.json'
+        amendments = json.loads(path.read_text()) if path.exists() else []
+        hashes = effective_hashes(self.manifest['sha256'], Path(__file__).resolve(), amendments)
+        for name, expected in hashes.items():
             if digest(name) != expected:
                 raise RuntimeError('Frozen acquisition input changed: ' + name)
 
@@ -323,27 +340,59 @@ class Campaign:
             return {'rate_pps': None, 'reason': result['reason'], 'survey': result}
         rate = max(1000, int(rate * 0.98))
         attempts = []
-        for candidate in range(12):
+        failed_rates = []
+
+        def group_at(candidate, phase):
             group = []
             source_error = False
             for rep in range(1, 6):
-                record = self.point(variant, size, rate, 30, name, rep)
+                record = self.point(variant, size, candidate, 30, phase, rep)
                 group.append(record)
                 if record['classification'] == 'source_censored':
                     source_error = True
                     break
                 if not loss_pass(record['result'], threshold):
                     break
-            attempts.append({'rate_pps': rate, 'records': [r['relative'] for r in group]})
-            if len(group) == 5 and all(loss_pass(r['result'], threshold) for r in group):
-                return {'rate_pps': rate, 'actual_offered_pps_median': statistics.median(
-                    r['result']['offered_mpps'] * 1e6 for r in group),
-                    'records': [r['relative'] for r in group], 'survey': result, 'attempts': attempts}
+            passed = len(group) == 5 and all(loss_pass(r['result'], threshold) for r in group)
+            attempts.append({'rate_pps': candidate, 'phase': phase,
+                             'classification': 'pass' if passed else ('source_censored' if source_error else 'loss'),
+                             'records': [r['relative'] for r in group]})
+            return group, passed, source_error
+
+        selected = None
+        for candidate in range(64):
+            group, passed, source_error = group_at(rate, name)
+            if passed:
+                selected = group
+                break
+            if not source_error:
+                failed_rates.append(rate)
             if rate == 1000:
                 break
-            rate = max(1000, int(rate * (0.8 if source_error else 0.95)))
-        return {'rate_pps': None, 'reason': 'No complete five-run group within declared candidate bound',
-                'survey': result, 'attempts': attempts}
+            # Small backoff near the survey estimate, then reach genuinely low
+            # rates if sporadic long-run loss invalidates the short survey.
+            factor = 0.8 if source_error else (0.95 if candidate < 11 else 0.75)
+            rate = max(1000, int(rate * factor))
+        if selected is None:
+            return {'rate_pps': None, 'reason': 'No complete five-run group down to the 1000pps floor',
+                    'survey': result, 'attempts': attempts}
+        higher_failed = [r for r in failed_rates if r > rate]
+        upper = min(higher_failed) if higher_failed else None
+        upper_kind = 'loss' if upper is not None else None
+        while upper is not None and upper - rate > max(1000, math.ceil(rate * 0.01)):
+            candidate = (rate + upper) // 2
+            group, passed, source_error = group_at(candidate, name + '-refine')
+            if passed:
+                rate, selected = candidate, group
+            else:
+                upper = candidate
+                upper_kind = 'source_censored' if source_error else 'loss'
+        return {'rate_pps': rate, 'actual_offered_pps_median': statistics.median(
+                    r['result']['offered_mpps'] * 1e6 for r in selected),
+                'records': [r['relative'] for r in selected], 'survey': result,
+                'attempts': attempts, 'confirmation_upper_pps': upper,
+                'confirmation_upper_kind': upper_kind,
+                'confirmation_relative_resolution': 0.01 if upper is not None else None}
 
     def run(self):
         # Qualify both size endpoints for every architecture before any search.

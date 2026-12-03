@@ -93,7 +93,9 @@ def summaries(base):
                        requested_pps=group['rate_pps'], repetitions=5,
                        source_limited=group['survey']['source_limited'],
                        survey_passing_pps=group['survey']['passing_pps'],
-                       survey_upper_pps=group['survey']['upper_pps'])
+                       survey_upper_pps=group['survey']['upper_pps'],
+                       confirmation_upper_pps=group.get('confirmation_upper_pps'),
+                       confirmation_upper_kind=group.get('confirmation_upper_kind'))
             for metric in METRICS:
                 values = [p[metric] for p in points]
                 require(all(isinstance(v, (int, float)) and math.isfinite(v) for v in values),
@@ -103,8 +105,16 @@ def summaries(base):
                             metric + '_ci95_upper': upper,
                             metric + '_minimum': min(values), metric + '_maximum': max(values)})
             rows.append(row)
+        if case['ndr']['rate_pps'] is not None:
+            require(set(case['latency']) == {'0.1', '0.5', '0.9'}, 'Missing NDR-relative latency group')
+            ndr_points = verify_group(base, case['ndr']['records'], records, variant, size, 0)
+            actual_ndr = statistics.median(p['offered_mpps'] * 1e6 for p in ndr_points)
+        else:
+            require(not case['latency'], 'Undefined NDR cannot define relative latency loads')
         for fraction, paths in case['latency'].items():
             points = verify_group(base, paths, records, variant, size)
+            require(records[paths[0]]['identity'][2] == max(1, round(actual_ndr * float(fraction))),
+                    'Latency requested rate is not the declared fraction of actual NDR')
             row = dict(variant=variant, frame_size=size, phase='latency-' + fraction,
                        status='measured', requested_pps=records[paths[0]]['identity'][2], repetitions=5)
             for metric in METRICS:

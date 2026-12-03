@@ -14,6 +14,9 @@ or confirmation point. Historical medians only seed the bounded search.
 - Both endpoint sizes first qualified at 56 kpps for each variant.
 - Five-second survey, 1% relative passing-rate resolution (minimum 1000 pps).
 - Zero-loss NDR and ≤0.1%-loss PDR; independent five-run 30-second confirmations.
+- Controller amendment 1 extends descending confirmations to 1000 pps and
+  refines a long-run passing/failing bracket to 1%. Both controller sources and
+  the original manifest are retained; packet/generator inputs remain frozen.
 - Fresh five-run latency measurements at 10/50/90% of actual confirmed NDR.
 - Packet identity, path/hops, ownership, source rate and restoration remain gates.
 - Preserve every failed/censored candidate and incomplete group.

@@ -55,6 +55,36 @@ class ThresholdSearch(unittest.TestCase):
             self.assertFalse(M.loss_pass(changed, 100))
         self.assertFalse(M.loss_pass(dict(clean, received_packets=1_000_001), 100))
 
+class ConfirmationSearch(unittest.TestCase):
+    def test_deep_descent_and_long_group_refinement(self):
+        class Fake(M.Campaign):
+            def point(self, variant, size, rate, duration, phase, rep):
+                data = point(rate, 100_000)
+                data['offered_mpps'] = rate / 1e6
+                return {'relative': f'{phase}/{rate}/{rep}', 'classification': 'valid', 'result': data}
+        result = Fake.__new__(Fake).confirm('native', 64, {'passing_pps': 4_000_000}, 0, 'ndr')
+        self.assertIsNotNone(result['rate_pps'])
+        self.assertLessEqual(result['rate_pps'], 100_000)
+        self.assertGreaterEqual(result['rate_pps'], 99_000)
+        self.assertEqual(len(result['records']), 5)
+        self.assertGreater(result['confirmation_upper_pps'], 100_000)
+        self.assertLessEqual(result['confirmation_upper_pps'] - result['rate_pps'], 1000)
+
+    def test_no_false_ndr_when_even_lowest_rate_loses_packets(self):
+        class Fake(M.Campaign):
+            def point(self, variant, size, rate, duration, phase, rep):
+                data = point(rate, rate, loss=1)
+                data['offered_mpps'] = rate / 1e6
+                return {'relative': f'{phase}/{rate}/{rep}', 'classification': 'valid', 'result': data}
+        result = Fake.__new__(Fake).confirm('native', 64, {'passing_pps': 1_000_000}, 0, 'ndr')
+        self.assertIsNone(result['rate_pps'])
+        self.assertEqual(result['attempts'][-1]['rate_pps'], 1000)
+
+    def test_amendments_cannot_replace_packet_processing_inputs(self):
+        with self.assertRaises(ValueError):
+            M.effective_hashes({'/runtime': 'old'}, Path('/controller'),
+                               [{'target': '/runtime', 'old_sha256': 'old'}])
+
 
 if __name__ == '__main__':
     unittest.main()
