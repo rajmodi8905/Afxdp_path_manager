@@ -424,8 +424,8 @@ make test
 ```
 
 `make analysis` validates the 96 rows in [results/runs.csv](results/runs.csv),
-their scalar provenance, the A/B evidence, and verifies that the final table
-is reproducible. `python3 analysis/results.py` regenerates that table.
+their scalar provenance, the A/B evidence and the eight new route gates/six
+low-load correctness points, and verifies that the final table is reproducible. `python3 analysis/results.py` regenerates that table.
 The scalar files preserve original selected-point hashes and dataset origins.
 Full packet bitmaps, raw latency samples, source archives and hardware audit
 logs stay on the benchmark server and the `cross-chain-communication` archival

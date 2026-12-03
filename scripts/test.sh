@@ -12,5 +12,6 @@ export CONFIG_RTE_LIBRTE_MLX5_PMD=n
 "$repo_dir/scripts/test_crosschain_ipc.sh"
 python3 "$repo_dir/analysis/results.py" --check
 python3 "$repo_dir/analysis/ab_results.py" --check
+python3 "$repo_dir/analysis/review_evidence.py"
 python3 -m unittest discover -s "$repo_dir/tests" -p 'test_*.py'
 echo 'All local tests passed; no hardware traffic was generated.'

@@ -1,0 +1,28 @@
+{
+  "bundles": [
+    {
+      "bytes": 10062906170,
+      "path": "/tmp/pr1-paper-artifact/raw-evidence.tar.zst",
+      "sha256": "340766d3f17b008e7aa0956436964d0ef5e41666589fa01897f4f7fe48ac9147",
+      "source_directories": [
+        "bench/results/capacity-nopause-20261201",
+        "bench/results/flash-one-queue-20261202",
+        "bench/results/zero-copy-manager-20261202",
+        "tests/zc_proof/results/benchmark"
+      ],
+      "zstd_integrity": "pass"
+    },
+    {
+      "bytes": 1380481145,
+      "path": "/tmp/pr1-paper-artifact/ab-raw-evidence.tar.zst",
+      "sha256": "95988fb81820bae7d64ee44fb048845ebc38ba08f99910457eba2566adba83dd",
+      "source_directories": [
+        "zc_bench/bench/results/zc-ab",
+        "zc_bench_base/bench/results/zc-ab"
+      ],
+      "zstd_integrity": "pass"
+    }
+  ],
+  "prepared_date": "2026-12-03",
+  "publication_status": "Local staging only; no DOI deposit or public raw-data URL yet."
+}

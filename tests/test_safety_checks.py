@@ -111,6 +111,51 @@ class SafetyChecks(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Frozen release source changed", result.stderr)
 
+    def test_hardware_audit_failure_rejects_under_optimized_python(self):
+        import hashlib
+        directory = self.root / "results/hardware-review"
+        manifest_path = directory / "gates.json"
+        manifest = json.loads(manifest_path.read_text())
+        entry = manifest["gates"][0]
+        path = directory / entry["file"]
+        record = json.loads(path.read_text())
+        record["frame_audit"]["unaccounted"] = 1
+        path.write_text(json.dumps(record))
+        entry["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        manifest_path.write_text(json.dumps(manifest))
+        result = subprocess.run(
+            [sys.executable, "-O", str(self.root / "analysis/review_evidence.py")],
+            text=True, capture_output=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Frame audit failed", result.stderr)
+
+    def build_preflight(self, missing):
+        sdk = self.root / "dpdk/x86_64-native-linuxapp-gcc"
+        sdk.mkdir(parents=True)
+        (sdk / ".config").touch()
+        for name in ("make", "gcc", "clang", "pkg-config"):
+            if name != missing:
+                (self.bin / name).symlink_to(shutil.which(name))
+        return subprocess.run(
+            [str(self.root / "scripts/build.sh")],
+            env=dict(self.env, RTE_SDK=str(sdk.parent)), text=True, capture_output=True,
+        )
+
+    def test_build_rejects_missing_clang(self):
+        result = self.build_preflight("clang")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Missing build tool: clang", result.stderr)
+
+    def test_build_rejects_missing_zlib(self):
+        # Replace pkg-config with a probe that has every dependency except zlib.
+        probe = self.bin / "pkg-config"
+        probe.write_text('#!/bin/bash\n[[ $2 != zlib ]]\n')
+        probe.chmod(0o755)
+        result = self.build_preflight("pkg-config")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Missing development dependency: zlib", result.stderr)
+
     def test_flash_artifact_checksum_is_validated(self):
         artifact = self.root / "results/verification/flash-one-queue-20261202.json"
         artifact.write_text("{}")

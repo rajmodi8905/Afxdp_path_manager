@@ -34,12 +34,17 @@ The dedicated mlx5 DUT ports are separate from the management/default-route
 interface. Hardware tests use the original single hardware lock and cleanup
 logic. The release manager and both NF binaries are rebuilt from this revision.
 
-- Four simultaneous-traffic correctness gates (`off`, `a2o`, `o2a`, `bidir`)
-  passed with full two-native/two-ONVM boundaries. Zero payload-copy counters,
-  no ownership/path errors and final 65,536-frame conservation in every gate.
-- Sequenced low-load requalification is retained separately under
-  `results/hardware-review/`. These are correctness points, not a lossless
-  throughput search or a statistically repeated performance campaign.
+- Eight simultaneous-traffic correctness gates (`off`, `a2o`, `o2a`, `bidir`
+  in both release and `VALIDATION=1` builds) passed with full two-native/two-ONVM
+  boundaries. Zero payload-copy counters and illegal transitions, no ownership/path
+  errors and final 65,536-frame conservation in every gate.
+- Six sequenced 30-second low-load qualifications (native/ONVM/O2A × 64/1024 B,
+  100 kpps, two/two/four NFs) received all 17,999,984 offered packets, with packet
+  identity, zero-copy checks and restoration passing. They are retained under
+  `results/hardware-review/`. Background build/packaging was active: these are
+  correctness points, not controlled latency/resource results, an NDR search or
+  a statistically repeated performance campaign. Preliminary one-NF native smoke
+  checks and the first O2A generator-plan failure are preserved separately.
 - FLASH copy-chain feasibility: exact upstream commit `5bb8c147...`, monitor
   route call path, and privileged host probe establish that even its copy
   fallback needs `/sys/kernel/flash`, absent here. See `flash-two-nf.md`.

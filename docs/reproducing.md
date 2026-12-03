@@ -9,7 +9,7 @@ Use a separate checkout so it cannot switch or overwrite your release tree.
 ## Local reanalysis
 
 ```bash
-make analysis                     # 96 final runs + separate 24-run A/B
+make analysis                     # final matrix, A/B, new hardware records
 make test                         # C ownership tests, Python regressions
 make verify-release               # opt-in frozen release source manifest
 python3 -O analysis/results.py --check
@@ -155,7 +155,11 @@ they must remain failed evidence rather than performance baselines.
 `results/provenance.json` records the server directories and verification hashes.
 The server has the original raw generator bitmaps, latency samples, perf and
 restoration records; selected points and compact archival snapshots exist in
-Git. A DOI archive has **not** been published. A Zenodo deposit requires an
+Git. The three complete campaign directories and the full raw A/B runs have been
+packaged locally, zstd-integrity checked and SHA-256 recorded in
+`results/raw-artifact-bundles.json`. The bundles are staged under
+`/tmp/pr1-paper-artifact/`; move them to durable storage before clearing `/tmp`.
+A DOI archive has **not** been published. A Zenodo deposit requires an
 account, dataset license/metadata and an immutable deposit; no DOI is fabricated
 and no scalar-only archive is presented as the full artifact. Until a complete
 raw bundle is uploaded, verified and linked, paper artifact reproducibility

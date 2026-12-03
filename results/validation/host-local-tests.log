@@ -1,0 +1,74 @@
+./scripts/test.sh
+combined forbidden-path and zero-copy check: PASS
+AF_XDP helper tests: PASS
+make[1]: Entering directory '/tmp/afxdp-pr1-review/tests/combined_mbuf'
+make[2]: Entering directory '/tmp/afxdp-pr1-review/tests/combined_mbuf/build'
+make[2]: Leaving directory '/tmp/afxdp-pr1-review/tests/combined_mbuf/build'
+make[1]: Leaving directory '/tmp/afxdp-pr1-review/tests/combined_mbuf'
+make[1]: Entering directory '/tmp/afxdp-pr1-review/tests/combined_mbuf'
+make[2]: Entering directory '/tmp/afxdp-pr1-review/tests/combined_mbuf/build'
+  CC main.o
+  CC onvm_afxdp_frames.o
+  LD combined_mbuf_test
+  INSTALL-APP combined_mbuf_test
+  INSTALL-MAP combined_mbuf_test.map
+make[2]: Leaving directory '/tmp/afxdp-pr1-review/tests/combined_mbuf/build'
+make[1]: Leaving directory '/tmp/afxdp-pr1-review/tests/combined_mbuf'
+EAL: Detected 32 lcore(s)
+EAL: Detected 4 NUMA nodes
+EAL: Static memory layout is selected, amount of reserved memory can be adjusted with -m or --socket-mem
+EAL: Selected IOVA mode 'VA'
+EAL: Probing VFIO support...
+EAL:   cannot open VFIO container, error 2 (No such file or directory)
+EAL: VFIO support could not be initialized
+[AFXDP ERROR] zc_unit_slice_a rejected duplicate frame return 0x2000 (occurrence=1)
+[AFXDP ERROR] zc_unit_slice_a rejected wrong-slice frame address 0x10000 (occurrence=1)
+[AFXDP ERROR] unit/Slice B rejected duplicate frame return 0x8000000 (occurrence=1)
+[AFXDP ERROR] unit/Slice B rejected wrong-slice frame address 0x7fff000 (occurrence=1)
+[AFXDP ERROR] unit/Slice B rejected invalid frame address 0x10000001 (occurrence=1)
+[AFXDP ERROR] unit/Slice B rejected return of in-flight frame 0x8001000 in state 2 (occurrence=1)
+combined frame allocator tests (zero copy and ring): PASS
+make[1]: Entering directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc'
+make[2]: Entering directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc/build'
+make[2]: Leaving directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc/build'
+make[1]: Leaving directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc'
+make[1]: Entering directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc'
+make[2]: Entering directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc/build'
+  CC main.o
+  CC onvm_afxdp_frames.o
+  CC onvm_crosschain_ipc.o
+  LD crosschain_ipc_test
+  INSTALL-APP crosschain_ipc_test
+  INSTALL-MAP crosschain_ipc_test.map
+make[2]: Leaving directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc/build'
+make[1]: Leaving directory '/tmp/afxdp-pr1-review/tests/crosschain_ipc'
+EAL: Detected 32 lcore(s)
+EAL: Detected 4 NUMA nodes
+EAL: Static memory layout is selected, amount of reserved memory can be adjusted with -m or --socket-mem
+EAL: Selected IOVA mode 'VA'
+EAL: Probing VFIO support...
+EAL:   cannot open VFIO container, error 2 (No such file or directory)
+EAL: VFIO support could not be initialized
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=1 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=1 benchmark_packets=1 benchmark_bytes=128 benchmark_copied=0 benchmark_copy_bytes=0; A2O=1/1 bytes=128 depth=0 high=1 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=1 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=1 benchmark_packets=1 benchmark_bytes=128 benchmark_copied=0 benchmark_copy_bytes=0; A2O=1/1 bytes=128 depth=0 high=1 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=1 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=1 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=1 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=1/1 bytes=128 depth=0 high=1 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=2 ring_full=0 no_buffer=2 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=1 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=1 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=1 AF_XDP->DPDK=0 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=1/1 bytes=128 depth=0 high=1 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=1 AF_XDP->DPDK=0 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=1 benchmark_AF_XDP->DPDK=0 benchmark_packets=1 benchmark_bytes=128 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=1/1 bytes=128 depth=0 high=1 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=1 AF_XDP->DPDK=0 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=1 ring_full=1 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=1/1 bytes=128 depth=0 high=1 full=1 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=1; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/1 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=1; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=1 hop_reject=0 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/1 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=1; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=1 wrong_slice=0 hop_reject=1 shutdown_drained=0
+Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=2
+Cross-chain IPC tests: PASS
+Verified 96 final runs, 32 cases, eight variants and 12 matched IPC/KNI pairs.
+Full raw-identity audits are referenced in results/provenance.json.
+Verified 24 historical A/B points and four size summaries.
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.584s
+
+OK
+All local tests passed; no hardware traffic was generated.

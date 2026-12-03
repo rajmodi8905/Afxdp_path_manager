@@ -1,0 +1,3028 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.46kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:22.04
+#2 DONE 0.8s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/9] FROM docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#4 resolve docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb 0.0s done
+#4 DONE 0.0s
+
+#5 [2/9] RUN apt-get update && apt-get install -y --no-install-recommends     build-essential ca-certificates git clang llvm pkg-config libelf-dev     zlib1g-dev libpcap-dev libbpf-dev libnuma-dev python3 m4 shellcheck     && rm -rf /var/lib/apt/lists/*
+#5 CACHED
+
+#6 [3/9] RUN git clone --branch v1.6.3 --depth 1 https://github.com/xdp-project/xdp-tools.git /tmp/xdp-tools     && make -C /tmp/xdp-tools -j2 libxdp PREFIX=/usr     && make -C /tmp/xdp-tools libxdp_install PREFIX=/usr     && ldconfig
+#6 CACHED
+
+#7 [4/9] RUN useradd --create-home builder
+#7 CACHED
+
+#8 [5/9] WORKDIR /home/builder
+#8 CACHED
+
+#9 [6/9] RUN git clone --recursive --branch final-manager-release https://github.com/rajmodi8905/Afxdp_path_manager.git source     && git -C source fetch origin "bf7d82dd06214d9047c52dfaa21d3e00cc5d1efd"     && git -C source checkout --detach FETCH_HEAD     && git -C source submodule update --init --recursive
+#9 0.059 Cloning into 'source'...
+#9 4.151 Submodule 'dpdk' (https://github.com/HarshDhru23/dpdk.git) registered for path 'dpdk'
+#9 4.155 Cloning into '/home/builder/source/dpdk'...
+#9 24.97 Submodule path 'dpdk': checked out '51e83370924aca9b912c521500a3e6f06e4b7f71'
+#9 25.58 From https://github.com/rajmodi8905/Afxdp_path_manager
+#9 25.58  * branch            bf7d82dd06214d9047c52dfaa21d3e00cc5d1efd -> FETCH_HEAD
+#9 25.86 HEAD is now at bf7d82d Clone the release branch before initializing its pinned SDK
+#9 DONE 26.0s
+
+#10 [7/9] WORKDIR /home/builder/source
+#10 DONE 0.0s
+
+#11 [8/9] RUN make -C dpdk config T=x86_64-native-linuxapp-gcc O=x86_64-native-linuxapp-gcc     && make -C dpdk O=x86_64-native-linuxapp-gcc -j4 RTE_DEVEL_BUILD=n        CONFIG_RTE_KNI_KMOD=n CONFIG_RTE_EAL_IGB_UIO=n        CONFIG_RTE_LIBRTE_MLX5_PMD=n CONFIG_RTE_LIBRTE_PMD_AF_XDP=n     && make build && make test && make analysis
+#11 0.058 make: Entering directory '/home/builder/source/dpdk'
+#11 0.084 Configuration done using x86_64-native-linuxapp-gcc
+#11 0.085 ==== NOTE ====
+#11 0.085 It is recommended to build DPDK using 'meson' and 'ninja'
+#11 0.086 See https://doc.dpdk.org/guides/linux_gsg/build_dpdk.html for instructions
+#11 0.086 Building DPDK with 'make' will be deprecated in a future release
+#11 0.087 ==============
+#11 0.087 make: Leaving directory '/home/builder/source/dpdk'
+#11 0.088 make: Entering directory '/home/builder/source/dpdk'
+#11 0.281 == Build lib
+#11 0.471 == Build lib/librte_kvargs
+#11 0.471 == Build lib/librte_telemetry
+#11 0.704   SYMLINK-FILE include/rte_kvargs.h
+#11 0.705   CC rte_kvargs.o
+#11 0.720   SYMLINK-FILE include/rte_telemetry.h
+#11 0.721   CC telemetry.o
+#11 0.723   CC telemetry_data.o
+#11 0.732   CC telemetry_legacy.o
+#11 0.836   AR librte_kvargs.a
+#11 0.860   INSTALL-LIB librte_kvargs.a
+#11 0.904   AR librte_telemetry.a
+#11 0.925   INSTALL-LIB librte_telemetry.a
+#11 0.930 == Build lib/librte_eal
+#11 1.156 == Build lib/librte_eal/include
+#11 1.373   SYMLINK-FILE include/generic/rte_atomic.h
+#11 1.373   SYMLINK-FILE include/generic/rte_byteorder.h
+#11 1.373   SYMLINK-FILE include/generic/rte_cpuflags.h
+#11 1.375   SYMLINK-FILE include/generic/rte_cycles.h
+#11 1.383   SYMLINK-FILE include/generic/rte_io.h
+#11 1.385   SYMLINK-FILE include/generic/rte_mcslock.h
+#11 1.387   SYMLINK-FILE include/generic/rte_memcpy.h
+#11 1.388   SYMLINK-FILE include/generic/rte_pause.h
+#11 1.392   SYMLINK-FILE include/generic/rte_prefetch.h
+#11 1.394   SYMLINK-FILE include/generic/rte_rwlock.h
+#11 1.397   SYMLINK-FILE include/generic/rte_spinlock.h
+#11 1.397   SYMLINK-FILE include/generic/rte_ticketlock.h
+#11 1.401   SYMLINK-FILE include/generic/rte_vect.h
+#11 1.406   SYMLINK-FILE include/rte_alarm.h
+#11 1.406   SYMLINK-FILE include/rte_bitmap.h
+#11 1.410   SYMLINK-FILE include/rte_branch_prediction.h
+#11 1.410   SYMLINK-FILE include/rte_bus.h
+#11 1.415   SYMLINK-FILE include/rte_class.h
+#11 1.416   SYMLINK-FILE include/rte_common.h
+#11 1.420   SYMLINK-FILE include/rte_compat.h
+#11 1.424   SYMLINK-FILE include/rte_debug.h
+#11 1.424   SYMLINK-FILE include/rte_dev.h
+#11 1.431   SYMLINK-FILE include/rte_devargs.h
+#11 1.431   SYMLINK-FILE include/rte_eal.h
+#11 1.437   SYMLINK-FILE include/rte_eal_interrupts.h
+#11 1.439   SYMLINK-FILE include/rte_eal_memconfig.h
+#11 1.441   SYMLINK-FILE include/rte_eal_trace.h
+#11 1.441   SYMLINK-FILE include/rte_errno.h
+#11 1.447   SYMLINK-FILE include/rte_fbarray.h
+#11 1.448   SYMLINK-FILE include/rte_function_versioning.h
+#11 1.451   SYMLINK-FILE include/rte_hexdump.h
+#11 1.453   SYMLINK-FILE include/rte_hypervisor.h
+#11 1.458   SYMLINK-FILE include/rte_interrupts.h
+#11 1.459   SYMLINK-FILE include/rte_keepalive.h
+#11 1.460   SYMLINK-FILE include/rte_launch.h
+#11 1.463   SYMLINK-FILE include/rte_lcore.h
+#11 1.468   SYMLINK-FILE include/rte_log.h
+#11 1.469   SYMLINK-FILE include/rte_malloc.h
+#11 1.470   SYMLINK-FILE include/rte_memory.h
+#11 1.475   SYMLINK-FILE include/rte_memzone.h
+#11 1.478   SYMLINK-FILE include/rte_pci_dev_feature_defs.h
+#11 1.478   SYMLINK-FILE include/rte_pci_dev_features.h
+#11 1.483   SYMLINK-FILE include/rte_per_lcore.h
+#11 1.484   SYMLINK-FILE include/rte_random.h
+#11 1.486   SYMLINK-FILE include/rte_reciprocal.h
+#11 1.488   SYMLINK-FILE include/rte_service.h
+#11 1.492   SYMLINK-FILE include/rte_service_component.h
+#11 1.496   SYMLINK-FILE include/rte_string_fns.h
+#11 1.497   SYMLINK-FILE include/rte_tailq.h
+#11 1.499   SYMLINK-FILE include/rte_test.h
+#11 1.504   SYMLINK-FILE include/rte_time.h
+#11 1.506   SYMLINK-FILE include/rte_trace.h
+#11 1.508   SYMLINK-FILE include/rte_trace_point.h
+#11 1.509   SYMLINK-FILE include/rte_trace_point_register.h
+#11 1.514   SYMLINK-FILE include/rte_uuid.h
+#11 1.514   SYMLINK-FILE include/rte_version.h
+#11 1.517   SYMLINK-FILE include/rte_vfio.h
+#11 1.520   SYMLINK-FILE include/rte_atomic.h
+#11 1.524   SYMLINK-FILE include/rte_atomic_32.h
+#11 1.526   SYMLINK-FILE include/rte_atomic_64.h
+#11 1.527   SYMLINK-FILE include/rte_byteorder.h
+#11 1.529   SYMLINK-FILE include/rte_byteorder_32.h
+#11 1.533   SYMLINK-FILE include/rte_byteorder_64.h
+#11 1.535   SYMLINK-FILE include/rte_cpuflags.h
+#11 1.536   SYMLINK-FILE include/rte_cycles.h
+#11 1.540   SYMLINK-FILE include/rte_io.h
+#11 1.540   SYMLINK-FILE include/rte_mcslock.h
+#11 1.543   SYMLINK-FILE include/rte_memcpy.h
+#11 1.546   SYMLINK-FILE include/rte_pause.h
+#11 1.549   SYMLINK-FILE include/rte_prefetch.h
+#11 1.550   SYMLINK-FILE include/rte_rtm.h
+#11 1.553   SYMLINK-FILE include/rte_rwlock.h
+#11 1.555   SYMLINK-FILE include/rte_spinlock.h
+#11 1.558   SYMLINK-FILE include/rte_ticketlock.h
+#11 1.558   SYMLINK-FILE include/rte_vect.h
+#11 1.573 == Build lib/librte_eal/linux
+#11 1.825   SYMLINK-FILE include/rte_kni_common.h
+#11 1.826   SYMLINK-FILE include/rte_os.h
+#11 1.827   CC eal.o
+#11 1.829   CC eal_cpuflags.o
+#11 1.837   CC eal_hugepage_info.o
+#11 1.838   CC eal_memory.o
+#11 2.018   CC eal_thread.o
+#11 2.147   CC eal_log.o
+#11 2.185   CC eal_vfio.o
+#11 2.313   CC eal_vfio_mp_sync.o
+#11 2.351   CC eal_memalloc.o
+#11 2.389   CC eal_debug.o
+#11 2.509   CC eal_lcore.o
+#11 2.577   CC eal_timer.o
+#11 2.695   CC eal_interrupts.o
+#11 2.791   CC eal_alarm.o
+#11 2.813   CC eal_dev.o
+#11 2.878   CC eal_common_lcore.o
+#11 3.105   CC eal_common_timer.o
+#11 3.114   CC eal_common_memzone.o
+#11 3.157   CC eal_common_log.o
+#11 3.159   CC eal_common_launch.o
+#11 3.322   CC eal_common_mcfg.o
+#11 3.377   CC eal_common_memalloc.o
+#11 3.427   CC eal_common_memory.o
+#11 3.468   CC eal_common_tailqs.o
+#11 3.568   CC eal_common_errno.o
+#11 3.625   CC eal_common_cpuflags.o
+#11 3.759   CC eal_common_hypervisor.o
+#11 3.771   CC eal_common_string_fns.o
+#11 3.845   CC eal_common_hexdump.o
+#11 3.896   CC eal_common_devargs.o
+#11 3.951   CC eal_common_class.o
+#11 3.990   CC eal_common_bus.o
+#11 4.044   CC eal_common_dev.o
+#11 4.156   CC eal_common_options.o
+#11 4.156   CC eal_common_thread.o
+#11 4.264   CC eal_common_proc.o
+#11 4.376   CC eal_common_fbarray.o
+#11 4.419   CC eal_common_uuid.o
+#11 4.676   CC eal_common_trace.o
+#11 4.691   CC eal_common_trace_ctf.o
+#11 4.869   CC eal_common_trace_points.o
+#11 4.888   CC eal_common_trace_utils.o
+#11 4.974   CC rte_malloc.o
+#11 5.014   CC hotplug_mp.o
+#11 5.085   CC malloc_elem.o
+#11 5.229   CC malloc_heap.o
+#11 5.243   CC malloc_mp.o
+#11 5.359   CC rte_keepalive.o
+#11 5.591   CC rte_service.o
+#11 5.608   CC rte_random.o
+#11 5.621   CC rte_reciprocal.o
+#11 5.828   CC rte_cpuflags.o
+#11 5.841   CC rte_hypervisor.o
+#11 6.029   CC rte_spinlock.o
+#11 6.031   CC rte_cycles.o
+#11 6.242   AR librte_eal.a
+#11 6.285   INSTALL-LIB librte_eal.a
+#11 6.295 == Build lib/librte_pci
+#11 6.295 == Build lib/librte_stack
+#11 6.295 == Build lib/librte_ring
+#11 6.295 == Build lib/librte_timer
+#11 6.578   SYMLINK-FILE include/rte_pci.h
+#11 6.580   SYMLINK-FILE include/rte_ring.h
+#11 6.584   SYMLINK-FILE include/rte_stack.h
+#11 6.587   CC rte_pci.o
+#11 6.590   SYMLINK-FILE include/rte_ring_core.h
+#11 6.593   SYMLINK-FILE include/rte_stack_std.h
+#11 6.601   SYMLINK-FILE include/rte_ring_elem.h
+#11 6.601   SYMLINK-FILE include/rte_timer.h
+#11 6.605   SYMLINK-FILE include/rte_stack_lf.h
+#11 6.611   SYMLINK-FILE include/rte_ring_generic.h
+#11 6.612   CC rte_timer.o
+#11 6.613   SYMLINK-FILE include/rte_stack_lf_generic.h
+#11 6.621   SYMLINK-FILE include/rte_stack_lf_c11.h
+#11 6.622   SYMLINK-FILE include/rte_ring_c11_mem.h
+#11 6.631   SYMLINK-FILE include/rte_ring_hts.h
+#11 6.632   SYMLINK-FILE include/rte_stack_lf_stubs.h
+#11 6.640   SYMLINK-FILE include/rte_ring_hts_c11_mem.h
+#11 6.644   CC rte_stack.o
+#11 6.647   SYMLINK-FILE include/rte_ring_peek.h
+#11 6.655   SYMLINK-FILE include/rte_ring_peek_c11_mem.h
+#11 6.660   SYMLINK-FILE include/rte_ring_rts.h
+#11 6.670   SYMLINK-FILE include/rte_ring_rts_c11_mem.h
+#11 6.678   CC rte_ring.o
+#11 6.694   AR librte_pci.a
+#11 6.718   INSTALL-LIB librte_pci.a
+#11 6.723   CC rte_stack_std.o
+#11 6.744   CC rte_stack_lf.o
+#11 6.798 == Build lib/librte_cfgfile
+#11 6.822   AR librte_stack.a
+#11 6.823   AR librte_ring.a
+#11 6.842   INSTALL-LIB librte_ring.a
+#11 6.847 == Build lib/librte_meter
+#11 6.850   INSTALL-LIB librte_stack.a
+#11 6.856 == Build lib/librte_hash
+#11 7.047   AR librte_timer.a
+#11 7.066   INSTALL-LIB librte_timer.a
+#11 7.075 == Build lib/librte_acl
+#11 7.078   SYMLINK-FILE include/rte_cfgfile.h
+#11 7.087   CC rte_cfgfile.o
+#11 7.122   SYMLINK-FILE include/rte_hash.h
+#11 7.130   SYMLINK-FILE include/rte_meter.h
+#11 7.131   SYMLINK-FILE include/rte_hash_crc.h
+#11 7.141   SYMLINK-FILE include/rte_jhash.h
+#11 7.142   CC rte_meter.o
+#11 7.150   SYMLINK-FILE include/rte_thash.h
+#11 7.157   SYMLINK-FILE include/rte_fbk_hash.h
+#11 7.169   CC rte_cuckoo_hash.o
+#11 7.297   AR librte_cfgfile.a
+#11 7.304   AR librte_meter.a
+#11 7.319   INSTALL-LIB librte_cfgfile.a
+#11 7.323   INSTALL-LIB librte_meter.a
+#11 7.324   CC rte_fbk_hash.o
+#11 7.332 == Build lib/librte_jobstats
+#11 7.389   SYMLINK-FILE include/rte_acl_osdep.h
+#11 7.398   SYMLINK-FILE include/rte_acl.h
+#11 7.406   CC tb_mem.o
+#11 7.457   CC rte_acl.o
+#11 7.587   SYMLINK-FILE include/rte_jobstats.h
+#11 7.594   CC rte_jobstats.o
+#11 7.751   CC acl_bld.o
+#11 7.795   CC acl_gen.o
+#11 7.897   AR librte_jobstats.a
+#11 7.917   INSTALL-LIB librte_jobstats.a
+#11 7.921   CC acl_run_scalar.o
+#11 8.336   CC acl_run_sse.o
+#11 8.372   CC acl_run_avx2.o
+#11 8.413 == Build lib/librte_power
+#11 8.472   AR librte_hash.a
+#11 8.496   INSTALL-LIB librte_hash.a
+#11 8.503 == Build lib/librte_rcu
+#11 8.669   SYMLINK-FILE include/rte_power.h
+#11 8.678   SYMLINK-FILE include/rte_power_empty_poll.h
+#11 8.688   CC rte_power.o
+#11 8.776   CC power_acpi_cpufreq.o
+#11 8.783   SYMLINK-FILE include/rte_rcu_qsbr.h
+#11 8.790   CC rte_rcu_qsbr.o
+#11 9.110   AR librte_rcu.a
+#11 9.137   INSTALL-LIB librte_rcu.a
+#11 9.146   CC power_kvm_vm.o
+#11 9.173 == Build lib/librte_graph
+#11 9.236   CC guest_channel.o
+#11 9.238   CC rte_power_empty_poll.o
+#11 9.359   CC power_pstate_cpufreq.o
+#11 9.421   SYMLINK-FILE include/rte_graph.h
+#11 9.425   SYMLINK-FILE include/rte_graph_worker.h
+#11 9.428   CC node.o
+#11 9.433   CC graph.o
+#11 9.778   AR librte_power.a
+#11 9.800   INSTALL-LIB librte_power.a
+#11 9.807 == Build lib/librte_mempool
+#11 9.862 == Build lib/librte_efd
+#11 9.881   CC graph_ops.o
+#11 10.01   AR librte_acl.a
+#11 10.04   INSTALL-LIB librte_acl.a
+#11 10.05 == Build lib/librte_lpm
+#11 10.07   SYMLINK-FILE include/rte_mempool.h
+#11 10.08   SYMLINK-FILE include/rte_mempool_trace.h
+#11 10.08   SYMLINK-FILE include/rte_mempool_trace_fp.h
+#11 10.09   CC rte_mempool.o
+#11 10.17   SYMLINK-FILE include/rte_efd.h
+#11 10.18   CC rte_efd.o
+#11 10.22   CC graph_debug.o
+#11 10.33   SYMLINK-FILE include/rte_lpm.h
+#11 10.34   SYMLINK-FILE include/rte_lpm6.h
+#11 10.35   SYMLINK-FILE include/rte_lpm_sse.h
+#11 10.35   CC rte_lpm.o
+#11 10.64   CC rte_mempool_ops.o
+#11 10.70   CC graph_stats.o
+#11 10.74   CC rte_lpm6.o
+#11 10.89   AR librte_efd.a
+#11 10.91   INSTALL-LIB librte_efd.a
+#11 10.91   CC graph_populate.o
+#11 10.99   CC rte_mempool_ops_default.o
+#11 11.23 == Build lib/librte_member
+#11 11.26   AR librte_graph.a
+#11 11.28   INSTALL-LIB librte_graph.a
+#11 11.29   CC mempool_trace_points.o
+#11 11.36   AR librte_lpm.a
+#11 11.38   INSTALL-LIB librte_lpm.a
+#11 11.46   SYMLINK-FILE include/rte_member.h
+#11 11.47   CC rte_member.o
+#11 11.47   CC rte_member_ht.o
+#11 11.47   CC rte_member_vbf.o
+#11 11.74   AR librte_mempool.a
+#11 11.76   INSTALL-LIB librte_mempool.a
+#11 11.76 == Build lib/librte_mbuf
+#11 11.76 == Build lib/librte_rib
+#11 12.02   SYMLINK-FILE include/rte_rib.h
+#11 12.02   SYMLINK-FILE include/rte_rib6.h
+#11 12.02   SYMLINK-FILE include/rte_mbuf.h
+#11 12.03   SYMLINK-FILE include/rte_mbuf_core.h
+#11 12.03   AR librte_member.a
+#11 12.03   CC rte_rib.o
+#11 12.03   CC rte_rib6.o
+#11 12.04   SYMLINK-FILE include/rte_mbuf_ptype.h
+#11 12.04   SYMLINK-FILE include/rte_mbuf_pool_ops.h
+#11 12.05   SYMLINK-FILE include/rte_mbuf_dyn.h
+#11 12.05   INSTALL-LIB librte_member.a
+#11 12.06   CC rte_mbuf.o
+#11 12.06   CC rte_mbuf_ptype.o
+#11 12.38   CC rte_mbuf_pool_ops.o
+#11 12.49   CC rte_mbuf_dyn.o
+#11 12.62   AR librte_rib.a
+#11 12.64   INSTALL-LIB librte_rib.a
+#11 12.64 == Build lib/librte_fib
+#11 12.86   SYMLINK-FILE include/rte_fib.h
+#11 12.86   SYMLINK-FILE include/rte_fib6.h
+#11 12.87   CC rte_fib.o
+#11 12.88   CC rte_fib6.o
+#11 12.89   CC dir24_8.o
+#11 13.03   AR librte_mbuf.a
+#11 13.04   CC trie.o
+#11 13.06   INSTALL-LIB librte_mbuf.a
+#11 13.07 == Build lib/librte_net
+#11 13.22 == Build lib/librte_bbdev
+#11 13.34 == Build lib/librte_cryptodev
+#11 13.39   SYMLINK-FILE include/rte_ip.h
+#11 13.40   SYMLINK-FILE include/rte_tcp.h
+#11 13.41   SYMLINK-FILE include/rte_udp.h
+#11 13.42   SYMLINK-FILE include/rte_esp.h
+#11 13.43   SYMLINK-FILE include/rte_sctp.h
+#11 13.43   SYMLINK-FILE include/rte_icmp.h
+#11 13.44   SYMLINK-FILE include/rte_arp.h
+#11 13.45   SYMLINK-FILE include/rte_ether.h
+#11 13.46   SYMLINK-FILE include/rte_gre.h
+#11 13.47   SYMLINK-FILE include/rte_net.h
+#11 13.48   SYMLINK-FILE include/rte_net_crc.h
+#11 13.49   SYMLINK-FILE include/rte_mpls.h
+#11 13.50   SYMLINK-FILE include/rte_higig.h
+#11 13.51   SYMLINK-FILE include/rte_gtp.h
+#11 13.52   SYMLINK-FILE include/rte_vxlan.h
+#11 13.52   CC rte_net.o
+#11 13.53   SYMLINK-FILE include/rte_bbdev_op.h
+#11 13.54   SYMLINK-FILE include/rte_bbdev.h
+#11 13.55   SYMLINK-FILE include/rte_bbdev_pmd.h
+#11 13.56   CC rte_bbdev.o
+#11 13.60   AR librte_fib.a
+#11 13.63   INSTALL-LIB librte_fib.a
+#11 13.63   SYMLINK-FILE include/rte_crypto.h
+#11 13.64   SYMLINK-FILE include/rte_crypto_asym.h
+#11 13.64   SYMLINK-FILE include/rte_crypto_sym.h
+#11 13.65   SYMLINK-FILE include/rte_cryptodev.h
+#11 13.65   SYMLINK-FILE include/rte_cryptodev_pmd.h
+#11 13.65   SYMLINK-FILE include/rte_cryptodev_trace.h
+#11 13.66   SYMLINK-FILE include/rte_cryptodev_trace_fp.h
+#11 13.66   CC rte_cryptodev.o
+#11 13.67   CC rte_cryptodev_pmd.o
+#11 13.88   CC rte_net_crc.o
+#11 14.12   AR librte_bbdev.a
+#11 14.13   CC cryptodev_trace_points.o
+#11 14.15   INSTALL-LIB librte_bbdev.a
+#11 14.15 == Build lib/librte_compressdev
+#11 14.18   CC rte_ether.o
+#11 14.47   SYMLINK-FILE include/rte_comp.h
+#11 14.48   SYMLINK-FILE include/rte_compressdev.h
+#11 14.48 == Build lib/librte_reorder
+#11 14.49   CC rte_arp.o
+#11 14.49   SYMLINK-FILE include/rte_compressdev_pmd.h
+#11 14.50   SYMLINK-FILE include/rte_compressdev_internal.h
+#11 14.51   CC rte_compressdev.o
+#11 14.57   AR librte_cryptodev.a
+#11 14.60   INSTALL-LIB librte_cryptodev.a
+#11 14.61   CC rte_compressdev_pmd.o
+#11 14.73   SYMLINK-FILE include/rte_reorder.h
+#11 14.73   CC rte_reorder.o
+#11 14.85   AR librte_net.a
+#11 14.87   INSTALL-LIB librte_net.a
+#11 14.88 == Build lib/librte_cmdline
+#11 15.03 == Build lib/librte_ethdev
+#11 15.07   CC rte_comp.o
+#11 15.16   AR librte_reorder.a
+#11 15.18   SYMLINK-FILE include/cmdline.h
+#11 15.18   INSTALL-LIB librte_reorder.a
+#11 15.19 == Build lib/librte_sched
+#11 15.19   SYMLINK-FILE include/cmdline_parse.h
+#11 15.20   SYMLINK-FILE include/cmdline_parse_num.h
+#11 15.20   SYMLINK-FILE include/cmdline_parse_ipaddr.h
+#11 15.21   SYMLINK-FILE include/cmdline_parse_etheraddr.h
+#11 15.22   SYMLINK-FILE include/cmdline_parse_string.h
+#11 15.23   SYMLINK-FILE include/cmdline_rdline.h
+#11 15.23   SYMLINK-FILE include/cmdline_vt100.h
+#11 15.24   SYMLINK-FILE include/cmdline_socket.h
+#11 15.25   SYMLINK-FILE include/cmdline_cirbuf.h
+#11 15.26   SYMLINK-FILE include/cmdline_parse_portlist.h
+#11 15.27   CC cmdline.o
+#11 15.33   SYMLINK-FILE include/rte_ethdev.h
+#11 15.34   SYMLINK-FILE include/rte_ethdev_driver.h
+#11 15.35   SYMLINK-FILE include/rte_ethdev_core.h
+#11 15.36   SYMLINK-FILE include/rte_ethdev_pci.h
+#11 15.37   SYMLINK-FILE include/rte_ethdev_trace.h
+#11 15.38   SYMLINK-FILE include/rte_ethdev_trace_fp.h
+#11 15.39   SYMLINK-FILE include/rte_ethdev_vdev.h
+#11 15.40   SYMLINK-FILE include/rte_eth_ctrl.h
+#11 15.40   SYMLINK-FILE include/rte_dev_info.h
+#11 15.41   CC cmdline_cirbuf.o
+#11 15.42   SYMLINK-FILE include/rte_flow.h
+#11 15.43   SYMLINK-FILE include/rte_flow_driver.h
+#11 15.43   SYMLINK-FILE include/rte_tm.h
+#11 15.44   SYMLINK-FILE include/rte_tm_driver.h
+#11 15.45   SYMLINK-FILE include/rte_mtr.h
+#11 15.46   SYMLINK-FILE include/rte_mtr_driver.h
+#11 15.47   CC ethdev_private.o
+#11 15.47   AR librte_compressdev.a
+#11 15.47   SYMLINK-FILE include/rte_sched.h
+#11 15.47   SYMLINK-FILE include/rte_sched_common.h
+#11 15.48   SYMLINK-FILE include/rte_red.h
+#11 15.49   SYMLINK-FILE include/rte_approx.h
+#11 15.49   INSTALL-LIB librte_compressdev.a
+#11 15.50   CC rte_sched.o
+#11 15.50   CC cmdline_parse.o
+#11 15.53   CC cmdline_parse_etheraddr.o
+#11 15.65   CC cmdline_parse_ipaddr.o
+#11 15.72   CC cmdline_parse_num.o
+#11 15.81   CC rte_ethdev.o
+#11 15.82   CC rte_class_eth.o
+#11 15.83   CC cmdline_parse_string.o
+#11 15.91   CC cmdline_rdline.o
+#11 16.08   CC cmdline_vt100.o
+#11 16.14   CC cmdline_socket.o
+#11 16.16   CC rte_red.o
+#11 16.22   CC cmdline_parse_portlist.o
+#11 16.26   CC rte_approx.o
+#11 16.30   AR librte_cmdline.a
+#11 16.32   INSTALL-LIB librte_cmdline.a
+#11 16.32   CC rte_flow.o
+#11 16.38   CC rte_tm.o
+#11 16.59   AR librte_sched.a
+#11 16.61   INSTALL-LIB librte_sched.a
+#11 16.62   CC rte_mtr.o
+#11 17.05   CC ethdev_profile.o
+#11 17.13   CC ethdev_trace_points.o
+#11 17.58   AR librte_ethdev.a
+#11 17.61   INSTALL-LIB librte_ethdev.a
+#11 17.61 == Build lib/librte_security
+#11 17.61 == Build lib/librte_rawdev
+#11 17.61 == Build lib/librte_eventdev
+#11 17.61 == Build lib/librte_vhost
+#11 17.89   SYMLINK-FILE include/rte_security.h
+#11 17.90   SYMLINK-FILE include/rte_security_driver.h
+#11 17.91   SYMLINK-FILE include/rte_eventdev.h
+#11 17.91   SYMLINK-FILE include/rte_rawdev.h
+#11 17.92   SYMLINK-FILE include/rte_eventdev_pmd.h
+#11 17.92   CC rte_security.o
+#11 17.92   SYMLINK-FILE include/rte_rawdev_pmd.h
+#11 17.92   SYMLINK-FILE include/rte_eventdev_pmd_pci.h
+#11 17.93   SYMLINK-FILE include/rte_vhost.h
+#11 17.93   SYMLINK-FILE include/rte_eventdev_pmd_vdev.h
+#11 17.93   CC rte_rawdev.o
+#11 17.94   SYMLINK-FILE include/rte_vdpa.h
+#11 17.94   SYMLINK-FILE include/rte_eventdev_trace.h
+#11 17.95   SYMLINK-FILE include/rte_eventdev_trace_fp.h
+#11 17.95   SYMLINK-FILE include/rte_vhost_crypto.h
+#11 17.96   SYMLINK-FILE include/rte_event_ring.h
+#11 17.96   SYMLINK-FILE include/rte_event_eth_rx_adapter.h
+#11 17.96   CC fd_man.o
+#11 17.97   SYMLINK-FILE include/rte_event_timer_adapter.h
+#11 17.98   SYMLINK-FILE include/rte_event_timer_adapter_pmd.h
+#11 17.98   SYMLINK-FILE include/rte_event_crypto_adapter.h
+#11 18.00   SYMLINK-FILE include/rte_event_eth_tx_adapter.h
+#11 18.01   CC rte_eventdev.o
+#11 18.16   CC iotlb.o
+#11 18.28   AR librte_security.a
+#11 18.31   INSTALL-LIB librte_security.a
+#11 18.31   CC rte_event_ring.o
+#11 18.33   AR librte_rawdev.a
+#11 18.36   INSTALL-LIB librte_rawdev.a
+#11 18.36   CC eventdev_trace_points.o
+#11 18.43   CC rte_event_eth_rx_adapter.o
+#11 18.52   CC rte_event_timer_adapter.o
+#11 18.68   CC rte_event_crypto_adapter.o
+#11 18.77   CC socket.o
+#11 19.13 == Build lib/librte_ip_frag
+#11 19.34   CC rte_event_eth_tx_adapter.o
+#11 19.40   SYMLINK-FILE include/rte_ip_frag.h
+#11 19.42   CC rte_ipv4_fragmentation.o
+#11 19.49   CC vhost.o
+#11 19.63   CC vhost_user.o
+#11 19.80   CC rte_ipv6_fragmentation.o
+#11 19.99   AR librte_eventdev.a
+#11 20.02   INSTALL-LIB librte_eventdev.a
+#11 20.02   CC virtio_net.o
+#11 20.18   CC rte_ipv4_reassembly.o
+#11 20.44   CC vdpa.o
+#11 20.48   CC vhost_crypto.o
+#11 20.49   CC rte_ipv6_reassembly.o
+#11 20.83   CC rte_ip_frag_common.o
+#11 20.94   CC ip_frag_internal.o
+#11 21.20 == Build lib/librte_gro
+#11 21.43   SYMLINK-FILE include/rte_gro.h
+#11 21.44   AR librte_ip_frag.a
+#11 21.45   CC rte_gro.o
+#11 21.47   INSTALL-LIB librte_ip_frag.a
+#11 21.47   CC gro_tcp4.o
+#11 21.61 == Build lib/librte_metrics
+#11 21.83   CC gro_vxlan_tcp4.o
+#11 21.88 == Build lib/librte_kni
+#11 21.91   SYMLINK-FILE include/rte_metrics.h
+#11 21.92   CC rte_metrics.o
+#11 22.08   AR librte_metrics.a
+#11 22.11   INSTALL-LIB librte_metrics.a
+#11 22.12 == Build lib/librte_distributor
+#11 22.17   SYMLINK-FILE include/rte_kni.h
+#11 22.18   CC rte_kni.o
+#11 22.25   AR librte_gro.a
+#11 22.28   INSTALL-LIB librte_gro.a
+#11 22.29 == Build lib/librte_pdump
+#11 22.42   SYMLINK-FILE include/rte_distributor.h
+#11 22.43   CC rte_distributor_single.o
+#11 22.61   SYMLINK-FILE include/rte_pdump.h
+#11 22.62   CC rte_pdump.o
+#11 22.65   AR librte_vhost.a
+#11 22.68   INSTALL-LIB librte_vhost.a
+#11 22.69   CC rte_distributor.o
+#11 22.72   AR librte_kni.a
+#11 22.74   INSTALL-LIB librte_kni.a
+#11 22.75 == Build lib/librte_gso
+#11 22.82   CC rte_distributor_match_sse.o
+#11 23.07   SYMLINK-FILE include/rte_gso.h
+#11 23.08   CC rte_gso.o
+#11 23.17   CC gso_common.o
+#11 23.18   AR librte_pdump.a
+#11 23.20   INSTALL-LIB librte_pdump.a
+#11 23.20   AR librte_distributor.a
+#11 23.21 == Build lib/librte_bpf
+#11 23.23   INSTALL-LIB librte_distributor.a
+#11 23.24 == Build lib/librte_ipsec
+#11 23.42   CC gso_tcp4.o
+#11 23.49   SYMLINK-FILE include/rte_ipsec.h
+#11 23.50   SYMLINK-FILE include/rte_ipsec_group.h
+#11 23.50   SYMLINK-FILE include/rte_ipsec_sa.h
+#11 23.51   SYMLINK-FILE include/rte_ipsec_sad.h
+#11 23.52   CC esp_inb.o
+#11 23.57   SYMLINK-FILE include/bpf_def.h
+#11 23.58   SYMLINK-FILE include/rte_bpf.h
+#11 23.58   SYMLINK-FILE include/rte_bpf_ethdev.h
+#11 23.59   CC bpf.o
+#11 23.73   CC gso_tunnel_tcp4.o
+#11 23.74   CC esp_outb.o
+#11 23.90   CC bpf_exec.o
+#11 24.11   CC gso_udp4.o
+#11 24.27   CC bpf_load.o
+#11 24.39 == Build lib/librte_node
+#11 24.47   AR librte_gso.a
+#11 24.49   INSTALL-LIB librte_gso.a
+#11 24.50   CC bpf_pkt.o
+#11 24.57   CC bpf_validate.o
+#11 24.64   CC sa.o
+#11 24.67   SYMLINK-FILE include/rte_node_ip4_api.h
+#11 24.68   SYMLINK-FILE include/rte_node_eth_api.h
+#11 24.69   CC null.o
+#11 24.76   CC log.o
+#11 25.06   CC ses.o
+#11 25.08   CC ethdev_rx.o
+#11 25.15   CC ipsec_sad.o
+#11 25.18   CC bpf_jit_x86.o
+#11 25.35   CC ethdev_tx.o
+#11 25.43   CC ethdev_ctrl.o
+#11 25.67   CC ip4_lookup.o
+#11 25.74   AR librte_ipsec.a
+#11 25.76   INSTALL-LIB librte_ipsec.a
+#11 25.76   CC ip4_rewrite.o
+#11 25.77 == Build lib/librte_bitratestats
+#11 25.78   AR librte_bpf.a
+#11 25.80   INSTALL-LIB librte_bpf.a
+#11 25.81 == Build lib/librte_latencystats
+#11 26.08   SYMLINK-FILE include/rte_bitrate.h
+#11 26.10   CC rte_bitrate.o
+#11 26.13   SYMLINK-FILE include/rte_latencystats.h
+#11 26.14   CC rte_latencystats.o
+#11 26.17   CC pkt_drop.o
+#11 26.41 == Build lib/librte_port
+#11 26.47   AR librte_node.a
+#11 26.50   INSTALL-LIB librte_node.a
+#11 26.53   AR librte_latencystats.a
+#11 26.54   AR librte_bitratestats.a
+#11 26.56   INSTALL-LIB librte_latencystats.a
+#11 26.56   INSTALL-LIB librte_bitratestats.a
+#11 26.68   SYMLINK-FILE include/rte_port.h
+#11 26.68   SYMLINK-FILE include/rte_port_ethdev.h
+#11 26.69   SYMLINK-FILE include/rte_port_ring.h
+#11 26.69   SYMLINK-FILE include/rte_port_frag.h
+#11 26.69   SYMLINK-FILE include/rte_port_ras.h
+#11 26.70   SYMLINK-FILE include/rte_port_sched.h
+#11 26.70   SYMLINK-FILE include/rte_port_fd.h
+#11 26.70   SYMLINK-FILE include/rte_port_kni.h
+#11 26.70   SYMLINK-FILE include/rte_port_source_sink.h
+#11 26.71   SYMLINK-FILE include/rte_port_sym_crypto.h
+#11 26.71   SYMLINK-FILE include/rte_port_eventdev.h
+#11 26.71   CC rte_port_ethdev.o
+#11 26.71   CC rte_port_ring.o
+#11 26.72   CC rte_port_frag.o
+#11 26.72   CC rte_port_ras.o
+#11 27.17   CC rte_port_sched.o
+#11 27.20   CC rte_port_fd.o
+#11 27.33   CC rte_port_kni.o
+#11 27.47   CC rte_port_source_sink.o
+#11 27.62   CC rte_port_sym_crypto.o
+#11 27.65   CC rte_port_eventdev.o
+#11 28.17   AR librte_port.a
+#11 28.19   INSTALL-LIB librte_port.a
+#11 28.19 == Build lib/librte_table
+#11 28.41   SYMLINK-FILE include/rte_table.h
+#11 28.42   SYMLINK-FILE include/rte_table_lpm.h
+#11 28.42   SYMLINK-FILE include/rte_table_lpm_ipv6.h
+#11 28.42   SYMLINK-FILE include/rte_table_acl.h
+#11 28.42   SYMLINK-FILE include/rte_table_hash.h
+#11 28.43   SYMLINK-FILE include/rte_table_hash_cuckoo.h
+#11 28.43   SYMLINK-FILE include/rte_table_hash_func.h
+#11 28.43   SYMLINK-FILE include/rte_table_hash_func_arm64.h
+#11 28.43   SYMLINK-FILE include/rte_lru.h
+#11 28.44   SYMLINK-FILE include/rte_lru_x86.h
+#11 28.44   SYMLINK-FILE include/rte_table_array.h
+#11 28.44   SYMLINK-FILE include/rte_table_stub.h
+#11 28.44   CC rte_table_lpm.o
+#11 28.45   CC rte_table_lpm_ipv6.o
+#11 28.45   CC rte_table_acl.o
+#11 28.46   CC rte_table_hash_cuckoo.o
+#11 28.77   CC rte_table_hash_key8.o
+#11 28.80   CC rte_table_hash_key16.o
+#11 28.85   CC rte_table_hash_key32.o
+#11 28.92   CC rte_table_hash_ext.o
+#11 29.28   CC rte_table_hash_lru.o
+#11 29.35   CC rte_table_array.o
+#11 29.43   CC rte_table_stub.o
+#11 29.86   AR librte_table.a
+#11 29.88   INSTALL-LIB librte_table.a
+#11 29.89 == Build lib/librte_flow_classify
+#11 29.89 == Build lib/librte_pipeline
+#11 30.14   SYMLINK-FILE include/rte_flow_classify.h
+#11 30.14   CC rte_flow_classify.o
+#11 30.14   CC rte_flow_classify_parse.o
+#11 30.16   SYMLINK-FILE include/rte_pipeline.h
+#11 30.16   SYMLINK-FILE include/rte_port_in_action.h
+#11 30.17   SYMLINK-FILE include/rte_table_action.h
+#11 30.17   CC rte_pipeline.o
+#11 30.18   CC rte_port_in_action.o
+#11 30.52   CC rte_table_action.o
+#11 30.67   AR librte_flow_classify.a
+#11 30.69   INSTALL-LIB librte_flow_classify.a
+#11 37.27   AR librte_pipeline.a
+#11 37.29   INSTALL-LIB librte_pipeline.a
+#11 37.30 == Build buildtools
+#11 37.30 == Build kernel
+#11 37.51 == Build kernel/linux
+#11 37.51 == Build buildtools/pmdinfogen
+#11 37.72   HOSTCC pmdinfogen.o
+#11 37.74 In file included from /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:17:
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c: In function 'parse_elf':
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:152:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   152 |         hdr->e_type      = TO_NATIVE(endian, 16, hdr->e_type);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:152:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   152 |         hdr->e_type      = TO_NATIVE(endian, 16, hdr->e_type);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:153:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   153 |         hdr->e_machine   = TO_NATIVE(endian, 16, hdr->e_machine);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:153:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   153 |         hdr->e_machine   = TO_NATIVE(endian, 16, hdr->e_machine);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:154:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   154 |         hdr->e_version   = TO_NATIVE(endian, 32, hdr->e_version);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:154:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   154 |         hdr->e_version   = TO_NATIVE(endian, 32, hdr->e_version);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:155:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   155 |         hdr->e_entry     = TO_NATIVE(endian, ADDR_SIZE, hdr->e_entry);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:155:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   155 |         hdr->e_entry     = TO_NATIVE(endian, ADDR_SIZE, hdr->e_entry);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:156:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   156 |         hdr->e_phoff     = TO_NATIVE(endian, ADDR_SIZE, hdr->e_phoff);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:156:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   156 |         hdr->e_phoff     = TO_NATIVE(endian, ADDR_SIZE, hdr->e_phoff);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:157:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   157 |         hdr->e_shoff     = TO_NATIVE(endian, ADDR_SIZE, hdr->e_shoff);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:157:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   157 |         hdr->e_shoff     = TO_NATIVE(endian, ADDR_SIZE, hdr->e_shoff);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:158:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   158 |         hdr->e_flags     = TO_NATIVE(endian, 32, hdr->e_flags);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:158:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   158 |         hdr->e_flags     = TO_NATIVE(endian, 32, hdr->e_flags);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:159:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   159 |         hdr->e_ehsize    = TO_NATIVE(endian, 16, hdr->e_ehsize);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:159:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   159 |         hdr->e_ehsize    = TO_NATIVE(endian, 16, hdr->e_ehsize);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:160:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   160 |         hdr->e_phentsize = TO_NATIVE(endian, 16, hdr->e_phentsize);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:160:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   160 |         hdr->e_phentsize = TO_NATIVE(endian, 16, hdr->e_phentsize);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:161:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   161 |         hdr->e_phnum     = TO_NATIVE(endian, 16, hdr->e_phnum);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:161:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   161 |         hdr->e_phnum     = TO_NATIVE(endian, 16, hdr->e_phnum);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:162:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   162 |         hdr->e_shentsize = TO_NATIVE(endian, 16, hdr->e_shentsize);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:162:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   162 |         hdr->e_shentsize = TO_NATIVE(endian, 16, hdr->e_shentsize);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:163:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   163 |         hdr->e_shnum     = TO_NATIVE(endian, 16, hdr->e_shnum);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:163:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   163 |         hdr->e_shnum     = TO_NATIVE(endian, 16, hdr->e_shnum);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:164:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   164 |         hdr->e_shstrndx  = TO_NATIVE(endian, 16, hdr->e_shstrndx);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:164:28: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   164 |         hdr->e_shstrndx  = TO_NATIVE(endian, 16, hdr->e_shstrndx);
+#11 37.74       |                            ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:184:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   184 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[0].sh_size);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:184:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   184 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[0].sh_size);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:190:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   190 |                         TO_NATIVE(endian, 32, sechdrs[0].sh_link);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:190:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   190 |                         TO_NATIVE(endian, 32, sechdrs[0].sh_link);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:197:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   197 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_name);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:197:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   197 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_name);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:199:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   199 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_type);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:199:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   199 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_type);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:201:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   201 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_flags);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:201:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   201 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_flags);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:203:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   203 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_addr);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:203:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   203 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_addr);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:205:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   205 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_offset);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:205:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   205 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_offset);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:207:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   207 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_size);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:207:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   207 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_size);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:209:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   209 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_link);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:209:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   209 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_link);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.74    78 | else \
+#11 37.74       | ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:211:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   211 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_info);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.74    80 |         ___x; \
+#11 37.74       |         ^~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.74    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.74       |                                   ^~~~~~~~~~~~~~
+#11 37.74 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:211:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.74   211 |                         TO_NATIVE(endian, 32, sechdrs[i].sh_info);
+#11 37.74       |                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.75    78 | else \
+#11 37.75       | ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:213:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   213 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_addralign);
+#11 37.75       |                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.75    80 |         ___x; \
+#11 37.75       |         ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:213:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   213 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_addralign);
+#11 37.75       |                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.75    78 | else \
+#11 37.75       | ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:215:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   215 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_entsize);
+#11 37.75       |                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.75    80 |         ___x; \
+#11 37.75       |         ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:215:25: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   215 |                         TO_NATIVE(endian, ADDR_SIZE, sechdrs[i].sh_entsize);
+#11 37.75       |                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.75    78 | else \
+#11 37.75       | ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:255:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   255 |                         sym->st_shndx = TO_NATIVE(endian, 16, sym->st_shndx);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.75    80 |         ___x; \
+#11 37.75       |         ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:255:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   255 |                         sym->st_shndx = TO_NATIVE(endian, 16, sym->st_shndx);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.75    78 | else \
+#11 37.75       | ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:256:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   256 |                         sym->st_name  = TO_NATIVE(endian, 32, sym->st_name);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.75    80 |         ___x; \
+#11 37.75       |         ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:256:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   256 |                         sym->st_name  = TO_NATIVE(endian, 32, sym->st_name);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.75    78 | else \
+#11 37.75       | ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:257:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   257 |                         sym->st_value = TO_NATIVE(endian, ADDR_SIZE, sym->st_value);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.75    80 |         ___x; \
+#11 37.75       |         ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:257:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   257 |                         sym->st_value = TO_NATIVE(endian, ADDR_SIZE, sym->st_value);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.75    78 | else \
+#11 37.75       | ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:258:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   258 |                         sym->st_size  = TO_NATIVE(endian, ADDR_SIZE, sym->st_size);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.75    80 |         ___x; \
+#11 37.75       |         ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:258:41: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   258 |                         sym->st_size  = TO_NATIVE(endian, ADDR_SIZE, sym->st_size);
+#11 37.75       |                                         ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:78:1: warning: this 'else' clause does not guard... [-Wmisleading-indentation]
+#11 37.75    78 | else \
+#11 37.75       | ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:272:30: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   272 |                         *p = TO_NATIVE(endian, 32, *p);
+#11 37.75       |                              ^~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:80:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'else'
+#11 37.75    80 |         ___x; \
+#11 37.75       |         ^~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.h:83:35: note: in expansion of macro 'CONVERT_NATIVE'
+#11 37.75    83 | #define TO_NATIVE(fend, width, x) CONVERT_NATIVE(fend, width, x)
+#11 37.75       |                                   ^~~~~~~~~~~~~~
+#11 37.75 /home/builder/source/dpdk/buildtools/pmdinfogen/pmdinfogen.c:272:30: note: in expansion of macro 'TO_NATIVE'
+#11 37.75   272 |                         *p = TO_NATIVE(endian, 32, *p);
+#11 37.75       |                              ^~~~~~~~~
+#11 37.78   HOSTLD dpdk-pmdinfogen
+#11 37.80   INSTALL-HOSTAPP dpdk-pmdinfogen
+#11 37.81 == Build drivers
+#11 38.00 == Build drivers/common
+#11 38.19 == Build drivers/common/cpt
+#11 38.19 == Build drivers/common/octeontx
+#11 38.19 == Build drivers/common/dpaax
+#11 38.19 == Build drivers/common/octeontx2
+#11 38.40   CC cpt_fpm_tables.o
+#11 38.40   CC octeontx_mbox.o
+#11 38.41   CC dpaax_iova_table.o
+#11 38.41   CC otx2_dev.o
+#11 38.47   AR librte_common_octeontx.a
+#11 38.49   INSTALL-LIB librte_common_octeontx.a
+#11 38.49   CC otx2_irq.o
+#11 38.57   CC dpaa_of.o
+#11 38.59   CC caamflib.o
+#11 38.64   CC cpt_pmd_ops_helper.o
+#11 38.68   CC otx2_mbox.o
+#11 38.72   CC otx2_common.o
+#11 38.81   AR librte_common_dpaax.a
+#11 38.82   INSTALL-LIB librte_common_dpaax.a
+#11 38.83 == Build drivers/common/iavf
+#11 38.86   AR librte_common_cpt.a
+#11 38.88   INSTALL-LIB librte_common_cpt.a
+#11 38.89   CC otx2_sec_idev.o
+#11 39.04   CC iavf_adminq.o
+#11 39.04   CC iavf_common.o
+#11 39.04   CC iavf_impl.o
+#11 39.17   AR librte_common_octeontx2.a
+#11 39.19   INSTALL-LIB librte_common_octeontx2.a
+#11 39.47   AR librte_common_iavf.a
+#11 39.49   INSTALL-LIB librte_common_iavf.a
+#11 39.50 == Build drivers/bus
+#11 39.69 == Build drivers/bus/dpaa
+#11 39.69 == Build drivers/bus/fslmc
+#11 39.69 == Build drivers/bus/pci
+#11 39.69 == Build drivers/bus/ifpga
+#11 39.92   SYMLINK-FILE include/rte_bus_ifpga.h
+#11 39.92   SYMLINK-FILE include/rte_bus_pci.h
+#11 39.92   CC dpaa_bus.o
+#11 39.93   CC qbman/qbman_portal.o
+#11 39.93   CC ifpga_bus.o
+#11 39.93   CC linux/pci.o
+#11 40.07   CC ifpga_common.o
+#11 40.15   AR librte_bus_ifpga.a
+#11 40.17   INSTALL-LIB librte_bus_ifpga.a
+#11 40.17 == Build drivers/bus/vdev
+#11 40.28   CC linux/pci_uio.o
+#11 40.37   SYMLINK-FILE include/rte_bus_vdev.h
+#11 40.38   CC vdev.o
+#11 40.39   CC base/fman/fman.o
+#11 40.42   CC linux/pci_vfio.o
+#11 40.49   CC qbman/qbman_debug.o
+#11 40.53   CC vdev_params.o
+#11 40.58   AR librte_bus_vdev.a
+#11 40.60   INSTALL-LIB librte_bus_vdev.a
+#11 40.61 == Build drivers/bus/vmbus
+#11 40.63   CC pci_params.o
+#11 40.64   CC mc/dpmng.o
+#11 40.69   CC pci_common.o
+#11 40.79   CC mc/dpbp.o
+#11 40.82   SYMLINK-FILE include/rte_bus_vmbus.h
+#11 40.83   SYMLINK-FILE include/rte_vmbus_reg.h
+#11 40.84   CC linux/vmbus_bus.o
+#11 40.85   CC base/fman/fman_hw.o
+#11 40.87   CC pci_common_uio.o
+#11 40.96   CC mc/dpio.o
+#11 40.96   CC linux/vmbus_uio.o
+#11 40.98   AR librte_bus_pci.a
+#11 41.00   INSTALL-LIB librte_bus_pci.a
+#11 41.00   CC vmbus_common.o
+#11 41.10   CC vmbus_channel.o
+#11 41.12   CC vmbus_bufring.o
+#11 41.16   CC mc/mc_sys.o
+#11 41.22   CC vmbus_common_uio.o
+#11 41.24   CC mc/dpcon.o
+#11 41.31   CC mc/dpci.o
+#11 41.33   AR librte_bus_vmbus.a
+#11 41.35   INSTALL-LIB librte_bus_vmbus.a
+#11 41.36   CC mc/dpdmai.o
+#11 41.36   CC base/fman/netcfg_layer.o
+#11 41.40   CC portal/dpaa2_hw_dpio.o
+#11 41.51   CC portal/dpaa2_hw_dpbp.o
+#11 41.55   CC base/qbman/process.o
+#11 41.73   CC portal/dpaa2_hw_dpci.o
+#11 41.74   CC base/qbman/bman.o
+#11 41.76   PMDINFO portal/dpaa2_hw_dpio.o.pmd.c
+#11 41.76   CC portal/dpaa2_hw_dpio.o.pmd.o
+#11 41.77   LD portal/dpaa2_hw_dpio.o
+#11 41.79   PMDINFO portal/dpaa2_hw_dpbp.o.pmd.c
+#11 41.79   CC portal/dpaa2_hw_dpbp.o.pmd.o
+#11 41.80   LD portal/dpaa2_hw_dpbp.o
+#11 41.88   CC fslmc_vfio.o
+#11 41.91   CC base/qbman/bman_driver.o
+#11 41.97   CC fslmc_bus.o
+#11 42.03   PMDINFO portal/dpaa2_hw_dpci.o.pmd.c
+#11 42.03   CC portal/dpaa2_hw_dpci.o.pmd.o
+#11 42.04   LD portal/dpaa2_hw_dpci.o
+#11 42.10   CC base/qbman/qman.o
+#11 42.14   CC base/qbman/qman_driver.o
+#11 42.34   CC base/qbman/dpaa_alloc.o
+#11 42.38   CC base/qbman/dpaa_sys.o
+#11 42.41   AR librte_bus_fslmc.a
+#11 42.43   INSTALL-LIB librte_bus_fslmc.a
+#11 43.14   AR librte_bus_dpaa.a
+#11 43.16   INSTALL-LIB librte_bus_dpaa.a
+#11 43.17 == Build drivers/mempool
+#11 43.36 == Build drivers/mempool/bucket
+#11 43.36 == Build drivers/mempool/dpaa
+#11 43.36 == Build drivers/mempool/ring
+#11 43.36 == Build drivers/mempool/dpaa2
+#11 43.59   CC rte_mempool_bucket.o
+#11 43.59   SYMLINK-FILE include/rte_dpaa2_mempool.h
+#11 43.59   CC rte_mempool_ring.o
+#11 43.59   CC dpaa_mempool.o
+#11 43.59   CC dpaa2_hw_mempool.o
+#11 43.96   AR librte_mempool_ring.a
+#11 43.97   AR librte_mempool_dpaa.a
+#11 43.97   AR librte_mempool_dpaa2.a
+#11 43.98   INSTALL-LIB librte_mempool_ring.a
+#11 43.99 == Build drivers/mempool/stack
+#11 43.99   INSTALL-LIB librte_mempool_dpaa.a
+#11 43.99   INSTALL-LIB librte_mempool_dpaa2.a
+#11 44.00 == Build drivers/mempool/octeontx
+#11 44.00 == Build drivers/mempool/octeontx2
+#11 44.24   CC rte_mempool_stack.o
+#11 44.24   CC otx2_mempool_ops.o
+#11 44.26   CC octeontx_fpavf.o
+#11 44.51   PMDINFO octeontx_fpavf.o.pmd.c
+#11 44.51   CC octeontx_fpavf.o.pmd.o
+#11 44.52   LD octeontx_fpavf.o
+#11 44.54   CC rte_mempool_octeontx.o
+#11 44.56   AR librte_mempool_stack.a
+#11 44.56   AR librte_mempool_bucket.a
+#11 44.58   INSTALL-LIB librte_mempool_stack.a
+#11 44.58   INSTALL-LIB librte_mempool_bucket.a
+#11 44.58   CC otx2_mempool.o
+#11 44.58   CC otx2_mempool_irq.o
+#11 44.63   CC otx2_mempool_debug.o
+#11 44.83   AR librte_mempool_octeontx.a
+#11 44.85   INSTALL-LIB librte_mempool_octeontx.a
+#11 44.91   PMDINFO otx2_mempool.o.pmd.c
+#11 44.91   CC otx2_mempool.o.pmd.o
+#11 44.93   LD otx2_mempool.o
+#11 44.96   AR librte_mempool_octeontx2.a
+#11 44.97   INSTALL-LIB librte_mempool_octeontx2.a
+#11 44.98 == Build drivers/net
+#11 44.98 == Build drivers/baseband
+#11 44.98 == Build drivers/crypto
+#11 44.98 == Build drivers/common/qat
+#11 45.23   CC qat_comp.o
+#11 45.23 == Build drivers/net/af_packet
+#11 45.23 == Build drivers/baseband/null
+#11 45.23 == Build drivers/crypto/octeontx
+#11 45.47   CC rte_eth_af_packet.o
+#11 45.47   CC bbdev_null.o
+#11 45.48   CC otx_cryptodev.o
+#11 45.74   CC qat_comp_pmd.o
+#11 45.74   PMDINFO otx_cryptodev.o.pmd.c
+#11 45.74   CC otx_cryptodev.o.pmd.o
+#11 45.75   LD otx_cryptodev.o
+#11 45.77   CC otx_cryptodev_capabilities.o
+#11 45.98   PMDINFO rte_eth_af_packet.o.pmd.c
+#11 45.98   CC rte_eth_af_packet.o.pmd.o
+#11 45.99   LD rte_eth_af_packet.o
+#11 46.01   AR librte_pmd_af_packet.a
+#11 46.03   PMDINFO bbdev_null.o.pmd.c
+#11 46.03   CC bbdev_null.o.pmd.o
+#11 46.04   INSTALL-LIB librte_pmd_af_packet.a
+#11 46.04 == Build drivers/net/ark
+#11 46.04   LD bbdev_null.o
+#11 46.05   CC otx_cryptodev_hw_access.o
+#11 46.07   AR librte_pmd_bbdev_null.a
+#11 46.09   INSTALL-LIB librte_pmd_bbdev_null.a
+#11 46.09 == Build drivers/baseband/turbo_sw
+#11 46.10   CC qat_device.o
+#11 46.29   CC ark_ddm.o
+#11 46.33   CC bbdev_turbo_software.o
+#11 46.37   CC ark_ethdev.o
+#11 46.38   CC otx_cryptodev_mbox.o
+#11 46.40   PMDINFO qat_device.o.pmd.c
+#11 46.40   CC qat_device.o.pmd.o
+#11 46.41   LD qat_device.o
+#11 46.43   CC qat_common.o
+#11 46.68   CC otx_cryptodev_ops.o
+#11 46.71   CC qat_logs.o
+#11 46.76   PMDINFO ark_ethdev.o.pmd.c
+#11 46.77   CC ark_ethdev.o.pmd.o
+#11 46.77   CC qat_qp.o
+#11 46.78   LD ark_ethdev.o
+#11 46.80   CC ark_ethdev_rx.o
+#11 47.18   AR librte_pmd_qat.a
+#11 47.20   PMDINFO bbdev_turbo_software.o.pmd.c
+#11 47.21   CC bbdev_turbo_software.o.pmd.o
+#11 47.21   INSTALL-LIB librte_pmd_qat.a
+#11 47.21 == Build drivers/compress
+#11 47.22   LD bbdev_turbo_software.o
+#11 47.24   AR librte_pmd_bbdev_turbo_sw.a
+#11 47.24   CC ark_ethdev_tx.o
+#11 47.26   INSTALL-LIB librte_pmd_bbdev_turbo_sw.a
+#11 47.26 == Build drivers/baseband/fpga_lte_fec
+#11 47.45 == Build drivers/compress/octeontx
+#11 47.52   SYMLINK-FILE include/fpga_lte_fec.h
+#11 47.53   CC fpga_lte_fec.o
+#11 47.63   CC ark_mpu.o
+#11 47.69   CC otx_zip_pmd.o
+#11 47.71   CC ark_pktchkr.o
+#11 48.08   PMDINFO fpga_lte_fec.o.pmd.c
+#11 48.09   CC fpga_lte_fec.o.pmd.o
+#11 48.09   CC ark_pktdir.o
+#11 48.10   LD fpga_lte_fec.o
+#11 48.12   AR librte_pmd_bbdev_fpga_lte_fec.a
+#11 48.14   INSTALL-LIB librte_pmd_bbdev_fpga_lte_fec.a
+#11 48.14 == Build drivers/baseband/fpga_5gnr_fec
+#11 48.25   PMDINFO otx_zip_pmd.o.pmd.c
+#11 48.26   CC otx_zip_pmd.o.pmd.o
+#11 48.27   LD otx_zip_pmd.o
+#11 48.29   CC otx_zip.o
+#11 48.37   CC ark_pktgen.o
+#11 48.40   SYMLINK-FILE include/rte_pmd_fpga_5gnr_fec.h
+#11 48.41   CC rte_fpga_5gnr_fec.o
+#11 48.58   AR librte_pmd_octeontx_zip.a
+#11 48.59   INSTALL-LIB librte_pmd_octeontx_zip.a
+#11 48.60   CC ark_rqp.o
+#11 48.67   CC ark_udm.o
+#11 48.75 == Build drivers/vdpa
+#11 48.76   AR librte_pmd_ark.a
+#11 48.78   INSTALL-LIB librte_pmd_ark.a
+#11 48.79 == Build drivers/net/atlantic
+#11 48.94   PMDINFO rte_fpga_5gnr_fec.o.pmd.c
+#11 48.95   CC rte_fpga_5gnr_fec.o.pmd.o
+#11 48.96   LD rte_fpga_5gnr_fec.o
+#11 48.99   AR librte_pmd_bbdev_fpga_5gnr_fec.a
+#11 49.01 == Build drivers/vdpa/ifc
+#11 49.01   INSTALL-LIB librte_pmd_bbdev_fpga_5gnr_fec.a
+#11 49.02 == Build drivers/net/avp
+#11 49.04   CC atl_rxtx.o
+#11 49.25   CC ifcvf_vdpa.o
+#11 49.26   SYMLINK-FILE include/rte_avp_common.h
+#11 49.26   SYMLINK-FILE include/rte_avp_fifo.h
+#11 49.27   CC avp_ethdev.o
+#11 49.49 In file included from /home/builder/source/dpdk/drivers/vdpa/ifc/ifcvf_vdpa.c:25:
+#11 49.49 /home/builder/source/dpdk/drivers/vdpa/ifc/base/ifcvf.h:16: warning: "VIRTIO_F_IOMMU_PLATFORM" redefined
+#11 49.49    16 | #define VIRTIO_F_IOMMU_PLATFORM         33
+#11 49.49       | 
+#11 49.49 In file included from /usr/include/linux/virtio_net.h:30,
+#11 49.49                  from /home/builder/source/dpdk/drivers/vdpa/ifc/ifcvf_vdpa.c:11:
+#11 49.49 /usr/include/linux/virtio_config.h:78: note: this is the location of the previous definition
+#11 49.49    78 | #define VIRTIO_F_IOMMU_PLATFORM         VIRTIO_F_ACCESS_PLATFORM
+#11 49.49       | 
+#11 49.68   CC atl_ethdev.o
+#11 49.71   PMDINFO ifcvf_vdpa.o.pmd.c
+#11 49.72   CC ifcvf_vdpa.o.pmd.o
+#11 49.73   LD ifcvf_vdpa.o
+#11 49.75   CC ifcvf.o
+#11 49.81   AR librte_pmd_octeontx_crypto.a
+#11 49.83   INSTALL-LIB librte_pmd_octeontx_crypto.a
+#11 49.84 == Build drivers/crypto/octeontx2
+#11 49.86   AR librte_pmd_ifc.a
+#11 49.88   INSTALL-LIB librte_pmd_ifc.a
+#11 49.88 == Build drivers/net/axgbe
+#11 50.06   PMDINFO avp_ethdev.o.pmd.c
+#11 50.06   CC avp_ethdev.o.pmd.o
+#11 50.07   LD avp_ethdev.o
+#11 50.08   CC otx2_cryptodev.o
+#11 50.09   AR librte_pmd_avp.a
+#11 50.11   INSTALL-LIB librte_pmd_avp.a
+#11 50.12   CC axgbe_ethdev.o
+#11 50.12   CC axgbe_dev.o
+#11 50.16   PMDINFO atl_ethdev.o.pmd.c
+#11 50.17   CC atl_ethdev.o.pmd.o
+#11 50.18   LD atl_ethdev.o
+#11 50.20   CC atl_hw_regs.o
+#11 50.28   CC hw_atl_utils.o
+#11 50.37   PMDINFO otx2_cryptodev.o.pmd.c
+#11 50.37   CC otx2_cryptodev.o.pmd.o
+#11 50.38   LD otx2_cryptodev.o
+#11 50.40   CC otx2_cryptodev_capabilities.o
+#11 50.61   CC axgbe_mdio.o
+#11 50.65   PMDINFO axgbe_ethdev.o.pmd.c
+#11 50.65   CC axgbe_ethdev.o.pmd.o
+#11 50.67   LD axgbe_ethdev.o
+#11 50.68   CC otx2_cryptodev_hw_access.o
+#11 50.69   CC otx2_cryptodev_mbox.o
+#11 50.70   CC hw_atl_llh.o
+#11 50.90   CC hw_atl_utils_fw2x.o
+#11 50.99   CC hw_atl_b0.o
+#11 51.05   CC axgbe_phy_impl.o
+#11 51.06   CC otx2_cryptodev_ops.o
+#11 51.11   CC axgbe_i2c.o
+#11 51.27   CC rte_pmd_atlantic.o
+#11 51.44   CC axgbe_rxtx.o
+#11 51.56   CC axgbe_rxtx_vec_sse.o
+#11 51.59   AR librte_pmd_atlantic.a
+#11 51.61   INSTALL-LIB librte_pmd_atlantic.a
+#11 51.62 == Build drivers/net/bonding
+#11 51.85   SYMLINK-FILE include/rte_eth_bond.h
+#11 51.86   SYMLINK-FILE include/rte_eth_bond_8023ad.h
+#11 51.86   CC rte_eth_bond_api.o
+#11 51.93   CC rte_eth_bond_pmd.o
+#11 51.98   AR librte_pmd_axgbe.a
+#11 52.00   INSTALL-LIB librte_pmd_axgbe.a
+#11 52.01 == Build drivers/net/cxgbe
+#11 52.27   CC cxgbe_ethdev.o
+#11 52.35   CC rte_eth_bond_args.o
+#11 52.67   CC rte_eth_bond_8023ad.o
+#11 52.81   PMDINFO cxgbe_ethdev.o.pmd.c
+#11 52.81   CC cxgbe_ethdev.o.pmd.o
+#11 52.82   LD cxgbe_ethdev.o
+#11 52.84   CC cxgbevf_ethdev.o
+#11 53.16   PMDINFO cxgbevf_ethdev.o.pmd.c
+#11 53.16   CC cxgbevf_ethdev.o.pmd.o
+#11 53.17   PMDINFO rte_eth_bond_pmd.o.pmd.c
+#11 53.17   CC rte_eth_bond_pmd.o.pmd.o
+#11 53.17   LD cxgbevf_ethdev.o
+#11 53.18   LD rte_eth_bond_pmd.o
+#11 53.19   CC cxgbe_main.o
+#11 53.20   CC cxgbevf_main.o
+#11 53.52   CC rte_eth_bond_alb.o
+#11 53.61   CC rte_eth_bond_flow.o
+#11 53.73   AR librte_pmd_octeontx2_crypto.a
+#11 53.75   INSTALL-LIB librte_pmd_octeontx2_crypto.a
+#11 53.76 == Build drivers/crypto/scheduler
+#11 53.82   CC sge.o
+#11 53.84   CC cxgbe_filter.o
+#11 53.94   AR librte_pmd_bond.a
+#11 53.96   INSTALL-LIB librte_pmd_bond.a
+#11 53.97 == Build drivers/net/dpaa
+#11 54.00   SYMLINK-FILE include/rte_cryptodev_scheduler_operations.h
+#11 54.01   SYMLINK-FILE include/rte_cryptodev_scheduler.h
+#11 54.02   CC scheduler_pmd.o
+#11 54.20   SYMLINK-FILE include/rte_pmd_dpaa.h
+#11 54.20   CC dpaa_ethdev.o
+#11 54.37   CC scheduler_pmd_ops.o
+#11 54.43   CC rte_cryptodev_scheduler.o
+#11 54.71   CC scheduler_roundrobin.o
+#11 54.71   CC cxgbe_flow.o
+#11 54.72   PMDINFO dpaa_ethdev.o.pmd.c
+#11 54.72   CC dpaa_ethdev.o.pmd.o
+#11 54.73   LD dpaa_ethdev.o
+#11 54.76   CC dpaa_rxtx.o
+#11 54.84 == Build drivers/crypto/null
+#11 55.06   CC scheduler_pkt_size_distr.o
+#11 55.08   CC null_crypto_pmd.o
+#11 55.20   CC t4_hw.o
+#11 55.44   CC scheduler_failover.o
+#11 55.61   PMDINFO null_crypto_pmd.o.pmd.c
+#11 55.61   CC null_crypto_pmd.o.pmd.o
+#11 55.62   LD null_crypto_pmd.o
+#11 55.64   CC null_crypto_pmd_ops.o
+#11 55.76   AR librte_pmd_dpaa.a
+#11 55.78   INSTALL-LIB librte_pmd_dpaa.a
+#11 55.79 == Build drivers/net/dpaa2
+#11 55.81   CC scheduler_multicore.o
+#11 55.98   AR librte_pmd_null_crypto.a
+#11 55.99   INSTALL-LIB librte_pmd_null_crypto.a
+#11 56.00 == Build drivers/crypto/dpaa2_sec
+#11 56.01   SYMLINK-FILE include/rte_pmd_dpaa2.h
+#11 56.02   CC base/dpaa2_hw_dpni.o
+#11 56.24   CC dpaa2_sec_dpseci.o
+#11 56.33   CC clip_tbl.o
+#11 56.37   CC dpaa2_rxtx.o
+#11 56.65   CC mps_tcam.o
+#11 56.89   AR librte_pmd_crypto_scheduler.a
+#11 56.91   INSTALL-LIB librte_pmd_crypto_scheduler.a
+#11 56.92 == Build drivers/net/e1000
+#11 56.97   CC l2t.o
+#11 57.17   CC e1000_80003es2lan.o
+#11 57.31   CC smt.o
+#11 57.36   CC e1000_82540.o
+#11 57.39   CC dpaa2_ethdev.o
+#11 57.48   CC e1000_82541.o
+#11 57.65   CC e1000_82542.o
+#11 57.65   CC t4vf_hw.o
+#11 57.76   CC e1000_82543.o
+#11 57.94   CC e1000_82571.o
+#11 58.02   PMDINFO dpaa2_ethdev.o.pmd.c
+#11 58.02   CC dpaa2_ethdev.o.pmd.o
+#11 58.03   LD dpaa2_ethdev.o
+#11 58.07   CC dpaa2_flow.o
+#11 58.15   AR librte_pmd_cxgbe.a
+#11 58.17   CC e1000_82575.o
+#11 58.17   INSTALL-LIB librte_pmd_cxgbe.a
+#11 58.18   CC e1000_i210.o
+#11 58.34   CC e1000_api.o
+#11 58.40   PMDINFO dpaa2_sec_dpseci.o.pmd.c
+#11 58.40   CC dpaa2_sec_dpseci.o.pmd.o
+#11 58.41   LD dpaa2_sec_dpseci.o
+#11 58.45   CC mc/dpseci.o
+#11 58.49 == Build drivers/net/ena
+#11 58.57   CC e1000_ich8lan.o
+#11 58.59   AR librte_pmd_dpaa2_sec.a
+#11 58.60   INSTALL-LIB librte_pmd_dpaa2_sec.a
+#11 58.61 == Build drivers/crypto/dpaa_sec
+#11 58.72   CC dpaa2_mux.o
+#11 58.74   CC ena_ethdev.o
+#11 58.85   CC dpaa_sec.o
+#11 59.03   PMDINFO dpaa2_mux.o.pmd.c
+#11 59.04   CC dpaa2_mux.o.pmd.o
+#11 59.05   LD dpaa2_mux.o
+#11 59.08   CC dpaa2_sparser.o
+#11 59.19   CC e1000_logs.o
+#11 59.24   CC e1000_mac.o
+#11 59.40   CC mc/dpni.o
+#11 59.51   CC e1000_manage.o
+#11 59.54   PMDINFO ena_ethdev.o.pmd.c
+#11 59.54   CC ena_ethdev.o.pmd.o
+#11 59.55   LD ena_ethdev.o
+#11 59.57   CC ena_com.o
+#11 59.63   CC e1000_mbx.o
+#11 59.74   CC mc/dpkg.o
+#11 59.77   CC e1000_nvm.o
+#11 59.82   CC mc/dpdmux.o
+#11 59.94   CC ena_eth_com.o
+#11 59.98   AR librte_pmd_dpaa2.a
+#11 59.99   CC e1000_osdep.o
+#11 60.01   INSTALL-LIB librte_pmd_dpaa2.a
+#11 60.01 == Build drivers/net/enetc
+#11 60.06   CC e1000_phy.o
+#11 60.09   AR librte_pmd_ena.a
+#11 60.11   INSTALL-LIB librte_pmd_ena.a
+#11 60.12 == Build drivers/net/enic
+#11 60.26   CC enetc_ethdev.o
+#11 60.35   CC enic_ethdev.o
+#11 60.49   CC e1000_vf.o
+#11 60.61   CC igb_ethdev.o
+#11 60.71   PMDINFO enetc_ethdev.o.pmd.c
+#11 60.71   CC enetc_ethdev.o.pmd.o
+#11 60.72   LD enetc_ethdev.o
+#11 60.74   CC enetc_rxtx.o
+#11 60.80   PMDINFO enic_ethdev.o.pmd.c
+#11 60.80   CC enic_ethdev.o.pmd.o
+#11 60.81   LD enic_ethdev.o
+#11 60.83   CC enic_main.o
+#11 61.05   PMDINFO dpaa_sec.o.pmd.c
+#11 61.05   CC dpaa_sec.o.pmd.o
+#11 61.06   LD dpaa_sec.o
+#11 61.09   AR librte_pmd_enetc.a
+#11 61.09   AR librte_pmd_dpaa_sec.a
+#11 61.11   INSTALL-LIB librte_pmd_enetc.a
+#11 61.11   INSTALL-LIB librte_pmd_dpaa_sec.a
+#11 61.12   CC enic_rxtx.o
+#11 61.12 == Build drivers/crypto/caam_jr
+#11 61.34   CC caam_jr.o
+#11 61.60   CC enic_clsf.o
+#11 61.64   PMDINFO igb_ethdev.o.pmd.c
+#11 61.64   CC igb_ethdev.o.pmd.o
+#11 61.65   LD igb_ethdev.o
+#11 61.68   CC igb_rxtx.o
+#11 61.72   CC igb_pf.o
+#11 61.96   CC enic_res.o
+#11 62.10   CC enic_flow.o
+#11 62.30   CC igb_flow.o
+#11 62.55   CC enic_fm_flow.o
+#11 62.65   CC base/vnic_cq.o
+#11 62.82   CC em_ethdev.o
+#11 62.84   PMDINFO caam_jr.o.pmd.c
+#11 62.84   CC caam_jr.o.pmd.o
+#11 62.85   LD caam_jr.o
+#11 62.87   CC caam_jr_capabilities.o
+#11 62.94   CC caam_jr_hw.o
+#11 63.13   CC base/vnic_wq.o
+#11 63.15   CC base/vnic_dev.o
+#11 63.26   PMDINFO em_ethdev.o.pmd.c
+#11 63.26   CC em_ethdev.o.pmd.o
+#11 63.27   LD em_ethdev.o
+#11 63.28   CC caam_jr_uio.o
+#11 63.29   CC em_rxtx.o
+#11 63.44   CC base/vnic_intr.o
+#11 63.53   CC base/vnic_rq.o
+#11 63.63   AR librte_pmd_caam_jr.a
+#11 63.65   INSTALL-LIB librte_pmd_caam_jr.a
+#11 63.66 == Build drivers/crypto/virtio
+#11 63.83 == Build drivers/crypto/nitrox
+#11 63.90   CC virtqueue.o
+#11 63.91   CC enic_rxtx_vec_avx2.o
+#11 64.08   CC nitrox_device.o
+#11 64.10   AR librte_pmd_e1000.a
+#11 64.13   INSTALL-LIB librte_pmd_e1000.a
+#11 64.13 == Build drivers/net/failsafe
+#11 64.25   CC virtio_pci.o
+#11 64.33   AR librte_pmd_enic.a
+#11 64.35   PMDINFO nitrox_device.o.pmd.c
+#11 64.35   CC nitrox_device.o.pmd.o
+#11 64.36   LD nitrox_device.o
+#11 64.36   INSTALL-LIB librte_pmd_enic.a
+#11 64.36   CC failsafe.o
+#11 64.36 == Build drivers/net/fm10k
+#11 64.38   CC nitrox_hal.o
+#11 64.48   CC nitrox_logs.o
+#11 64.54   CC nitrox_sym.o
+#11 64.57   CC virtio_rxtx.o
+#11 64.62   CC fm10k_ethdev.o
+#11 64.70   PMDINFO failsafe.o.pmd.c
+#11 64.70   CC failsafe.o.pmd.o
+#11 64.71   LD failsafe.o
+#11 64.73   CC failsafe_args.o
+#11 64.95   CC nitrox_sym_capabilities.o
+#11 64.97   CC virtio_cryptodev.o
+#11 65.12   CC failsafe_eal.o
+#11 65.21   CC nitrox_sym_reqmgr.o
+#11 65.40   PMDINFO fm10k_ethdev.o.pmd.c
+#11 65.40   CC fm10k_ethdev.o.pmd.o
+#11 65.42   LD fm10k_ethdev.o
+#11 65.44   PMDINFO virtio_cryptodev.o.pmd.c
+#11 65.44   CC virtio_cryptodev.o.pmd.o
+#11 65.44   CC fm10k_rxtx.o
+#11 65.45   CC failsafe_ops.o
+#11 65.45   LD virtio_cryptodev.o
+#11 65.47   AR librte_pmd_virtio_crypto.a
+#11 65.49   INSTALL-LIB librte_pmd_virtio_crypto.a
+#11 65.50   CC failsafe_rxtx.o
+#11 65.56   CC nitrox_qp.o
+#11 65.82   CC failsafe_ether.o
+#11 65.84   AR librte_pmd_nitrox.a
+#11 65.86   INSTALL-LIB librte_pmd_nitrox.a
+#11 65.87   CC fm10k_pf.o
+#11 66.05   CC fm10k_tlv.o
+#11 66.20   CC failsafe_flow.o
+#11 66.22   CC fm10k_common.o
+#11 66.25   CC failsafe_intr.o
+#11 66.33   CC fm10k_mbx.o
+#11 66.35   CC fm10k_vf.o
+#11 66.48   CC fm10k_api.o
+#11 66.56   CC fm10k_rxtx_vec.o
+#11 66.58 == Build drivers/net/hinic
+#11 66.59   AR librte_pmd_failsafe.a
+#11 66.60 == Build drivers/net/hns3
+#11 66.62   INSTALL-LIB librte_pmd_failsafe.a
+#11 66.62 == Build drivers/net/i40e
+#11 66.84   CC hinic_pmd_api_cmd.o
+#11 66.86   CC hns3_ethdev.o
+#11 66.88   SYMLINK-FILE include/rte_pmd_i40e.h
+#11 66.88   CC i40e_adminq.o
+#11 67.18   AR librte_pmd_fm10k.a
+#11 67.20   CC hinic_pmd_cfg.o
+#11 67.21   INSTALL-LIB librte_pmd_fm10k.a
+#11 67.21   CC hinic_pmd_cmdq.o
+#11 67.36   CC i40e_common.o
+#11 67.48   CC hinic_pmd_eqs.o
+#11 67.55   CC hinic_pmd_hwdev.o
+#11 67.81   CC hinic_pmd_hwif.o
+#11 67.90   PMDINFO hns3_ethdev.o.pmd.c
+#11 67.90   CC hns3_ethdev.o.pmd.o
+#11 67.91   LD hns3_ethdev.o
+#11 67.93   CC hns3_ethdev_vf.o
+#11 68.06   CC hinic_pmd_mgmt.o
+#11 68.14   CC i40e_diag.o
+#11 68.41   CC hinic_pmd_niccfg.o
+#11 68.42   CC hinic_pmd_nicio.o
+#11 68.54   PMDINFO hns3_ethdev_vf.o.pmd.c
+#11 68.54   CC hns3_ethdev_vf.o.pmd.o
+#11 68.55   CC i40e_hmc.o
+#11 68.55   LD hns3_ethdev_vf.o
+#11 68.58   CC hns3_cmd.o
+#11 68.77   CC hinic_pmd_wq.o
+#11 68.85   CC i40e_lan_hmc.o
+#11 68.93   CC hns3_mbx.o
+#11 68.96   CC hinic_pmd_mbox.o
+#11 69.07   CC hinic_pmd_flow.o
+#11 69.27   CC i40e_nvm.o
+#11 69.28   CC hns3_rxtx.o
+#11 69.33   CC hns3_rss.o
+#11 69.70   CC hinic_pmd_ethdev.o
+#11 69.72   CC hns3_flow.o
+#11 69.82   CC i40e_dcb.o
+#11 70.17   CC hns3_fdir.o
+#11 70.23   CC hinic_pmd_rx.o
+#11 70.23   CC i40e_ethdev.o
+#11 70.35   PMDINFO hinic_pmd_ethdev.o.pmd.c
+#11 70.35   CC hinic_pmd_ethdev.o.pmd.o
+#11 70.37   LD hinic_pmd_ethdev.o
+#11 70.39   CC i40e_rxtx.o
+#11 70.64   CC hns3_intr.o
+#11 70.73   CC hinic_pmd_tx.o
+#11 71.07   CC hns3_stats.o
+#11 71.42   AR librte_pmd_hinic.a
+#11 71.44   INSTALL-LIB librte_pmd_hinic.a
+#11 71.44 == Build drivers/net/iavf
+#11 71.47   CC hns3_regs.o
+#11 71.70   CC iavf_ethdev.o
+#11 71.77   CC i40e_rxtx_vec_sse.o
+#11 71.81   CC hns3_dcb.o
+#11 71.98 /home/builder/source/dpdk/drivers/net/iavf/iavf_ethdev.c: In function 'iavf_dev_link_update':
+#11 71.98 /home/builder/source/dpdk/drivers/net/iavf/iavf_ethdev.c:641:13: warning: 'new_link' is used uninitialized [-Wuninitialized]
+#11 71.98   641 |         if (rte_atomic64_cmpset((uint64_t *)&dev->data->dev_link,
+#11 71.98       |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 71.98   642 |                                 *(uint64_t *)&dev->data->dev_link,
+#11 71.98       |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 71.98   643 |                                 *(uint64_t *)&new_link) == 0)
+#11 71.98       |                                 ~~~~~~~~~~~~~~~~~~~~~~~
+#11 71.98 /home/builder/source/dpdk/drivers/net/iavf/iavf_ethdev.c:596:29: note: 'new_link' declared here
+#11 71.98   596 |         struct rte_eth_link new_link;
+#11 71.98       |                             ^~~~~~~~
+#11 72.28   PMDINFO iavf_ethdev.o.pmd.c
+#11 72.28   CC iavf_ethdev.o.pmd.o
+#11 72.29   LD iavf_ethdev.o
+#11 72.31   CC iavf_vchnl.o
+#11 72.42   CC hns3_mp.o
+#11 72.46   CC i40e_ethdev_vf.o
+#11 72.67   PMDINFO i40e_ethdev.o.pmd.c
+#11 72.67   CC i40e_ethdev.o.pmd.o
+#11 72.68   LD i40e_ethdev.o
+#11 72.71   CC i40e_pf.o
+#11 72.73   AR librte_pmd_hns3.a
+#11 72.75   INSTALL-LIB librte_pmd_hns3.a
+#11 72.75 == Build drivers/net/ice
+#11 72.86   CC iavf_rxtx.o
+#11 73.00   SYMLINK-FILE include/rte_pmd_ice.h
+#11 73.01   CC ice_controlq.o
+#11 73.18   PMDINFO i40e_ethdev_vf.o.pmd.c
+#11 73.18   CC i40e_ethdev_vf.o.pmd.o
+#11 73.19   LD i40e_ethdev_vf.o
+#11 73.22   CC i40e_fdir.o
+#11 73.27   CC i40e_flow.o
+#11 73.53   CC ice_common.o
+#11 73.89   CC iavf_generic_flow.o
+#11 73.99   CC rte_pmd_i40e.o
+#11 74.14   CC i40e_tm.o
+#11 74.29   CC iavf_fdir.o
+#11 74.46   CC ice_sched.o
+#11 74.55   CC ice_switch.o
+#11 74.73   CC iavf_hash.o
+#11 74.88   CC i40e_vf_representor.o
+#11 75.07   CC iavf_rxtx_vec_sse.o
+#11 75.09 In file included from /home/builder/source/dpdk/drivers/net/ice/base/ice_type.h:44,
+#11 75.09                  from /home/builder/source/dpdk/drivers/net/ice/base/ice_common.h:8,
+#11 75.09                  from /home/builder/source/dpdk/drivers/net/ice/base/ice_switch.h:8,
+#11 75.09                  from /home/builder/source/dpdk/drivers/net/ice/base/ice_switch.c:5:
+#11 75.09 In function 'ice_is_bit_set_internal',
+#11 75.09     inlined from 'ice_is_bit_set' at /home/builder/source/dpdk/drivers/net/ice/base/ice_bitops.h:85:9,
+#11 75.09     inlined from 'ice_get_recp_to_prof_map' at /home/builder/source/dpdk/drivers/net/ice/base/ice_switch.c:1023:8,
+#11 75.09     inlined from 'ice_get_recp_frm_fw' at /home/builder/source/dpdk/drivers/net/ice/base/ice_switch.c:887:3,
+#11 75.09     inlined from 'ice_find_recp' at /home/builder/source/dpdk/drivers/net/ice/base/ice_switch.c:5246:8:
+#11 75.09 /home/builder/source/dpdk/drivers/net/ice/base/ice_bitops.h:30:19: warning: 'r_bitmap' may be used uninitialized [-Wmaybe-uninitialized]
+#11 75.09    30 |         return !!(*bitmap & BIT(nr));
+#11 75.09       |                   ^~~~~~~
+#11 75.09 /home/builder/source/dpdk/drivers/net/ice/base/ice_switch.c: In function 'ice_find_recp':
+#11 75.09 /home/builder/source/dpdk/drivers/net/ice/base/ice_switch.c:1010:28: note: 'r_bitmap' declared here
+#11 75.09  1010 |         ice_declare_bitmap(r_bitmap, ICE_MAX_NUM_RECIPES);
+#11 75.09       |                            ^~~~~~~~
+#11 75.09 /home/builder/source/dpdk/drivers/net/ice/base/ice_bitops.h:26:22: note: in definition of macro 'ice_declare_bitmap'
+#11 75.09    26 |         ice_bitmap_t A[BITS_TO_CHUNKS(sz)]
+#11 75.09       |                      ^
+#11 75.24   CC i40e_rxtx_vec_avx2.o
+#11 75.90   CC iavf_rxtx_vec_avx2.o
+#11 75.91   CC ice_nvm.o
+#11 76.01   CC ice_flex_pipe.o
+#11 76.01   AR librte_pmd_i40e.a
+#11 76.04   INSTALL-LIB librte_pmd_i40e.a
+#11 76.05 == Build drivers/net/igc
+#11 76.29   CC igc_api.o
+#11 76.32   CC ice_flow.o
+#11 76.49   CC igc_base.o
+#11 76.59   CC igc_i225.o
+#11 76.78   CC igc_mac.o
+#11 76.78   AR librte_pmd_iavf.a
+#11 76.80   INSTALL-LIB librte_pmd_iavf.a
+#11 76.81   CC igc_manage.o
+#11 76.94 == Build drivers/net/ionic
+#11 77.04   CC igc_nvm.o
+#11 77.16   CC ionic_mac_api.o
+#11 77.25   CC ionic_rx_filter.o
+#11 77.26   CC igc_osdep.o
+#11 77.33   CC ionic_rxtx.o
+#11 77.33   CC igc_phy.o
+#11 77.34   CC ice_dcb.o
+#11 77.55   CC ice_fdir.o
+#11 77.79   CC ice_acl.o
+#11 77.82   CC igc_logs.o
+#11 77.87   CC igc_ethdev.o
+#11 77.87   CC ionic_dev.o
+#11 77.99   CC ice_acl_ctrl.o
+#11 78.13   CC ionic_ethdev.o
+#11 78.29   CC ice_ethdev.o
+#11 78.46   PMDINFO igc_ethdev.o.pmd.c
+#11 78.46   CC igc_ethdev.o.pmd.o
+#11 78.47   LD igc_ethdev.o
+#11 78.49   CC igc_txrx.o
+#11 78.49   CC igc_filter.o
+#11 78.53   PMDINFO ionic_ethdev.o.pmd.c
+#11 78.53   CC ionic_ethdev.o.pmd.o
+#11 78.55   LD ionic_ethdev.o
+#11 78.57   CC ionic_lif.o
+#11 78.83   CC igc_flow.o
+#11 79.15   CC ionic_main.o
+#11 79.20   CC ice_rxtx.o
+#11 79.31   PMDINFO ice_ethdev.o.pmd.c
+#11 79.31   CC ice_ethdev.o.pmd.o
+#11 79.32   LD ice_ethdev.o
+#11 79.35 == Build drivers/net/ixgbe
+#11 79.36   AR librte_pmd_igc.a
+#11 79.38   INSTALL-LIB librte_pmd_igc.a
+#11 79.39 == Build drivers/net/liquidio
+#11 79.48   AR librte_pmd_ionic.a
+#11 79.50   INSTALL-LIB librte_pmd_ionic.a
+#11 79.51   CC ice_rxtx_vec_sse.o
+#11 79.60   CC lio_ethdev.o
+#11 79.62   SYMLINK-FILE include/rte_pmd_ixgbe.h
+#11 79.62   CC ixgbe_common.o
+#11 80.14   PMDINFO lio_ethdev.o.pmd.c
+#11 80.14   CC lio_ethdev.o.pmd.o
+#11 80.16   LD lio_ethdev.o
+#11 80.18   CC lio_rxtx.o
+#11 80.29   CC ixgbe_82598.o
+#11 80.35   CC ixgbe_82599.o
+#11 80.47   CC ice_switch_filter.o
+#11 80.49   CC ice_fdir_filter.o
+#11 80.68   CC ixgbe_x540.o
+#11 80.85   CC ixgbe_x550.o
+#11 80.86   CC lio_23xx_vf.o
+#11 81.12   CC lio_mbox.o
+#11 81.13   CC ice_hash.o
+#11 81.20   CC ice_rxtx_vec_avx2.o
+#11 81.39   CC ixgbe_phy.o
+#11 81.45   AR librte_pmd_lio.a
+#11 81.47   INSTALL-LIB librte_pmd_lio.a
+#11 81.48 == Build drivers/net/memif
+#11 81.48 == Build drivers/net/netvsc
+#11 81.69   CC rte_eth_memif.o
+#11 81.70   CC hn_ethdev.o
+#11 81.72   CC ixgbe_api.o
+#11 81.92   CC ice_generic_flow.o
+#11 81.93   CC ixgbe_vf.o
+#11 82.07   CC ixgbe_hv_vf.o
+#11 82.11   PMDINFO hn_ethdev.o.pmd.c
+#11 82.11   CC hn_ethdev.o.pmd.o
+#11 82.12   LD hn_ethdev.o
+#11 82.14   CC hn_rxtx.o
+#11 82.16   CC ixgbe_dcb.o
+#11 82.34   CC ice_dcf.o
+#11 82.43   CC ixgbe_dcb_82599.o
+#11 82.47   PMDINFO rte_eth_memif.o.pmd.c
+#11 82.47   CC rte_eth_memif.o.pmd.o
+#11 82.48   LD rte_eth_memif.o
+#11 82.50   CC memif_socket.o
+#11 82.59   CC ixgbe_dcb_82598.o
+#11 82.72   CC ixgbe_mbx.o
+#11 82.78   CC ice_dcf_ethdev.o
+#11 82.87   CC ixgbe_rxtx.o
+#11 82.87   CC hn_rndis.o
+#11 82.96   AR librte_pmd_memif.a
+#11 82.98   INSTALL-LIB librte_pmd_memif.a
+#11 82.98 == Build drivers/net/nfp
+#11 83.12   PMDINFO ice_dcf_ethdev.o.pmd.c
+#11 83.12   CC ice_dcf_ethdev.o.pmd.o
+#11 83.13   LD ice_dcf_ethdev.o
+#11 83.15   CC ice_dcf_parent.o
+#11 83.21   CC nfp_cppcore.o
+#11 83.26   CC hn_nvs.o
+#11 83.52   AR librte_pmd_ice.a
+#11 83.55   INSTALL-LIB librte_pmd_ice.a
+#11 83.55   CC hn_vf.o
+#11 83.61 == Build drivers/net/bnxt
+#11 83.68   CC nfp_cpp_pcie_ops.o
+#11 83.84   SYMLINK-FILE include/rte_pmd_bnxt.h
+#11 83.85   CC bnxt_cpr.o
+#11 83.97   AR librte_pmd_netvsc.a
+#11 83.98   INSTALL-LIB librte_pmd_netvsc.a
+#11 83.99   CC bnxt_ethdev.o
+#11 84.18   CC nfp_mutex.o
+#11 84.18   CC bnxt_filter.o
+#11 84.44   CC ixgbe_ethdev.o
+#11 84.51   CC nfp_resource.o
+#11 84.52   CC bnxt_flow.o
+#11 84.81   CC nfp_crc.o
+#11 84.86   CC nfp_mip.o
+#11 85.08   PMDINFO bnxt_ethdev.o.pmd.c
+#11 85.08   CC bnxt_ethdev.o.pmd.o
+#11 85.09   LD bnxt_ethdev.o
+#11 85.11   CC bnxt_hwrm.o
+#11 85.12   CC nfp_nffw.o
+#11 85.16   CC nfp_hwinfo.o
+#11 85.42   CC bnxt_ring.o
+#11 85.45   CC nfp_rtsym.o
+#11 85.77   CC nfp_nsp.o
+#11 85.86   CC bnxt_rxq.o
+#11 85.92   PMDINFO ixgbe_ethdev.o.pmd.c
+#11 85.92   CC ixgbe_ethdev.o.pmd.o
+#11 85.93   LD ixgbe_ethdev.o
+#11 85.96   CC ixgbe_fdir.o
+#11 86.13   CC nfp_nsp_cmds.o
+#11 86.37   CC bnxt_rxr.o
+#11 86.42   CC nfp_nsp_eth.o
+#11 86.43   CC ixgbe_pf.o
+#11 86.79   CC nfp_net.o
+#11 86.87   CC ixgbe_flow.o
+#11 86.88   CC ixgbe_rxtx_vec_sse.o
+#11 86.98   CC bnxt_stats.o
+#11 87.39   CC bnxt_txq.o
+#11 87.61   CC ixgbe_ipsec.o
+#11 87.62   CC rte_pmd_ixgbe.o
+#11 87.69   PMDINFO nfp_net.o.pmd.c
+#11 87.69   CC nfp_net.o.pmd.o
+#11 87.70   LD nfp_net.o
+#11 87.72   AR librte_pmd_nfp.a
+#11 87.75   INSTALL-LIB librte_pmd_nfp.a
+#11 87.75   CC ixgbe_tm.o
+#11 87.76   CC bnxt_txr.o
+#11 88.04   CC ixgbe_vf_representor.o
+#11 88.08   CC bnxt_vnic.o
+#11 88.15   CC bnxt_irq.o
+#11 88.26   CC bnxt_util.o
+#11 88.35   AR librte_pmd_ixgbe.a
+#11 88.38   INSTALL-LIB librte_pmd_ixgbe.a
+#11 88.39 == Build drivers/net/null
+#11 88.42   CC rte_pmd_bnxt.o
+#11 88.47 == Build drivers/net/octeontx
+#11 88.53   CC bnxt_rxtx_vec_sse.o
+#11 88.60   CC rte_eth_null.o
+#11 88.71   CC octeontx_rxtx.o
+#11 88.87   CC octeontx_pkovf.o
+#11 88.94   PMDINFO octeontx_pkovf.o.pmd.c
+#11 88.94   CC octeontx_pkovf.o.pmd.o
+#11 88.95   LD octeontx_pkovf.o
+#11 88.98   CC tf_core/tf_core.o
+#11 89.02   CC tf_core/bitalloc.o
+#11 89.11   PMDINFO rte_eth_null.o.pmd.c
+#11 89.11   CC rte_eth_null.o.pmd.o
+#11 89.12   LD rte_eth_null.o
+#11 89.14   AR librte_pmd_null.a
+#11 89.15   INSTALL-LIB librte_pmd_null.a
+#11 89.16 == Build drivers/net/octeontx2
+#11 89.23   CC tf_core/tf_msg.o
+#11 89.30   CC octeontx_pkivf.o
+#11 89.33   CC tf_core/rand.o
+#11 89.35   PMDINFO octeontx_pkivf.o.pmd.c
+#11 89.35   CC octeontx_pkivf.o.pmd.o
+#11 89.36   LD octeontx_pkivf.o
+#11 89.38   CC octeontx_bgx.o
+#11 89.38   CC octeontx_ethdev.o
+#11 89.38   CC otx2_rx.o
+#11 89.45   CC octeontx_ethdev_ops.o
+#11 89.66   CC tf_core/stack.o
+#11 89.67   PMDINFO octeontx_ethdev.o.pmd.c
+#11 89.67   CC octeontx_ethdev.o.pmd.o
+#11 89.68   LD octeontx_ethdev.o
+#11 89.70   CC tf_core/tf_em.o
+#11 89.70   AR librte_pmd_octeontx.a
+#11 89.72   CC tf_core/tf_rm.o
+#11 89.72   INSTALL-LIB librte_pmd_octeontx.a
+#11 89.72   CC tf_core/tf_tbl.o
+#11 90.05   CC tf_core/tfp.o
+#11 90.30   CC tf_ulp/bnxt_ulp.o
+#11 90.37   CC tf_ulp/ulp_mark_mgr.o
+#11 90.48   CC tf_ulp/ulp_flow_db.o
+#11 90.66   CC tf_ulp/ulp_template_db.o
+#11 90.68   CC tf_ulp/ulp_utils.o
+#11 90.87   CC tf_ulp/ulp_mapper.o
+#11 90.94   CC tf_ulp/ulp_matcher.o
+#11 91.05   CC tf_ulp/ulp_rte_parser.o
+#11 91.24   CC tf_ulp/bnxt_ulp_flow.o
+#11 91.41   CC tf_ulp/ulp_port_db.o
+#11 91.49 == Build drivers/net/qede
+#11 91.55 == Build drivers/net/ring
+#11 91.71   AR librte_pmd_bnxt.a
+#11 91.74   INSTALL-LIB librte_pmd_bnxt.a
+#11 91.75   CC otx2_tx.o
+#11 91.77   SYMLINK-FILE include/rte_eth_ring.h
+#11 91.77   CC rte_eth_ring.o
+#11 91.79   CC ecore_dev.o
+#11 92.38   PMDINFO rte_eth_ring.o.pmd.c
+#11 92.38   CC rte_eth_ring.o.pmd.o
+#11 92.39   LD rte_eth_ring.o
+#11 92.41   AR librte_pmd_ring.a
+#11 92.43   INSTALL-LIB librte_pmd_ring.a
+#11 92.43 == Build drivers/net/sfc
+#11 92.68   CC sfc_ethdev.o
+#11 93.23   CC ecore_hw.o
+#11 93.33   PMDINFO sfc_ethdev.o.pmd.c
+#11 93.34   CC sfc_ethdev.o.pmd.o
+#11 93.35   LD sfc_ethdev.o
+#11 93.37   CC sfc_kvargs.o
+#11 93.67   CC sfc.o
+#11 93.79   CC ecore_cxt.o
+#11 93.95   CC ecore_l2.o
+#11 94.13   CC sfc_mcdi.o
+#11 94.47   CC sfc_intr.o
+#11 94.49   CC ecore_sp_commands.o
+#11 94.64 == Build drivers/net/tap
+#11 94.82   CC sfc_ev.o
+#11 94.88   CC ecore_init_fw_funcs.o
+#11 94.94   CC rte_eth_tap.o
+#11 95.23   CC sfc_port.o
+#11 95.49   CC ecore_spq.o
+#11 95.59   CC sfc_rx.o
+#11 95.94   PMDINFO rte_eth_tap.o.pmd.c
+#11 95.94   CC rte_eth_tap.o.pmd.o
+#11 95.95   LD rte_eth_tap.o
+#11 95.97   CC tap_flow.o
+#11 95.97   CC ecore_init_ops.o
+#11 96.21   CC sfc_tx.o
+#11 96.28   CC otx2_tm.o
+#11 96.35   CC ecore_mcp.o
+#11 96.49   CC tap_netlink.o
+#11 96.62   CC tap_tcmsgs.o
+#11 96.73   CC sfc_tso.o
+#11 96.92   CC tap_bpf_api.o
+#11 97.07   CC sfc_filter.o
+#11 97.17   CC otx2_rss.o
+#11 97.23   CC tap_intr.o
+#11 97.37   CC ecore_int.o
+#11 97.37   CC sfc_flow.o
+#11 97.52   AR librte_pmd_tap.a
+#11 97.55   INSTALL-LIB librte_pmd_tap.a
+#11 97.55   CC otx2_mac.o
+#11 97.55   CC otx2_ptp.o
+#11 97.91   CC sfc_dp.o
+#11 97.95   CC otx2_flow.o
+#11 97.97   CC otx2_link.o
+#11 98.01   CC ecore_dcbx.o
+#11 98.07   CC sfc_ef10_rx.o
+#11 98.33   CC otx2_vlan.o
+#11 98.55   CC otx2_stats.o
+#11 98.56   CC sfc_ef10_essb_rx.o
+#11 98.67   CC bcm_osal.o
+#11 98.82   CC otx2_mcast.o
+#11 98.95   CC otx2_lookup.o
+#11 98.98   CC sfc_ef10_tx.o
+#11 99.01   CC ecore_sriov.o
+#11 99.22   CC ecore_vf.o
+#11 99.30   CC otx2_ethdev.o
+#11 99.72   CC efx_bootcfg.o
+#11 99.82   CC qede_ethdev.o
+#11 99.99   CC efx_crc32.o
+#11 100.1   PMDINFO otx2_ethdev.o.pmd.c
+#11 100.1   CC otx2_ethdev.o.pmd.o
+#11 100.1   LD otx2_ethdev.o
+#11 100.1   CC otx2_flow_ctrl.o
+#11 100.2   CC qede_main.o
+#11 100.3   CC efx_ev.o
+#11 100.5   CC otx2_flow_parse.o
+#11 100.5 /home/builder/source/dpdk/drivers/net/qede/qede_main.c: In function 'qed_get_current_link':
+#11 100.5 /home/builder/source/dpdk/drivers/net/qede/qede_main.c:581:17: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+#11 100.5   581 |                 if (!ptt)
+#11 100.5       |                 ^~
+#11 100.5 /home/builder/source/dpdk/drivers/net/qede/qede_main.c:584:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+#11 100.5   584 |                         qed_fill_link(hwfn, ptt, if_link);
+#11 100.5       |                         ^~~~~~~~~~~~~
+#11 100.5   PMDINFO qede_ethdev.o.pmd.c
+#11 100.5   CC qede_ethdev.o.pmd.o
+#11 100.6   LD qede_ethdev.o
+#11 100.6   CC efx_evb.o
+#11 100.6   CC qede_rxtx.o
+#11 100.6   CC efx_filter.o
+#11 100.8   CC qede_filter.o
+#11 100.9   CC otx2_flow_utils.o
+#11 100.9   CC efx_hash.o
+#11 101.2   CC efx_intr.o
+#11 101.3   CC otx2_ethdev_irq.o
+#11 101.4   CC otx2_ethdev_ops.o
+#11 101.5   CC efx_lic.o
+#11 101.7   AR librte_pmd_qede.a
+#11 101.7   INSTALL-LIB librte_pmd_qede.a
+#11 101.7 == Build drivers/net/thunderx
+#11 101.7   CC otx2_ethdev_sec.o
+#11 101.8   CC efx_mac.o
+#11 101.8   CC efx_mcdi.o
+#11 101.9   CC nicvf_rxtx.o
+#11 102.1   CC nicvf_hw.o
+#11 102.2   CC otx2_ethdev_debug.o
+#11 102.3   CC efx_mon.o
+#11 102.4   CC efx_nic.o
+#11 102.5   CC nicvf_mbox.o
+#11 102.6   CC nicvf_ethdev.o
+#11 102.7   CC otx2_ethdev_devargs.o
+#11 102.7   CC efx_nvram.o
+#11 102.8   CC efx_phy.o
+#11 103.0   CC efx_port.o
+#11 103.0   PMDINFO nicvf_ethdev.o.pmd.c
+#11 103.0   CC nicvf_ethdev.o.pmd.o
+#11 103.0   LD nicvf_ethdev.o
+#11 103.0   CC nicvf_bsvf.o
+#11 103.1   CC efx_proxy.o
+#11 103.1   AR librte_pmd_octeontx2.a
+#11 103.1   INSTALL-LIB librte_pmd_octeontx2.a
+#11 103.1 == Build drivers/net/vdev_netvsc
+#11 103.3 == Build drivers/net/virtio
+#11 103.3   CC nicvf_svf.o
+#11 103.3   CC efx_rx.o
+#11 103.3   CC vdev_netvsc.o
+#11 103.3   AR librte_pmd_thunderx_nicvf.a
+#11 103.4   INSTALL-LIB librte_pmd_thunderx_nicvf.a
+#11 103.4 == Build drivers/net/vmxnet3
+#11 103.5   CC virtqueue.o
+#11 103.6   CC vmxnet3_rxtx.o
+#11 103.6   CC efx_sram.o
+#11 103.8   PMDINFO vdev_netvsc.o.pmd.c
+#11 103.8   CC vdev_netvsc.o.pmd.o
+#11 103.8   LD vdev_netvsc.o
+#11 103.8   AR librte_pmd_vdev_netvsc.a
+#11 103.8   INSTALL-LIB librte_pmd_vdev_netvsc.a
+#11 103.8   CC efx_tunnel.o
+#11 103.9   CC efx_tx.o
+#11 104.0   CC virtio_pci.o
+#11 104.1   CC efx_vpd.o
+#11 104.2   CC virtio_rxtx.o
+#11 104.3   CC virtio_ethdev.o
+#11 104.4   CC vmxnet3_ethdev.o
+#11 104.4   CC mcdi_mon.o
+#11 104.7   CC siena_mac.o
+#11 104.9   PMDINFO vmxnet3_ethdev.o.pmd.c
+#11 104.9   CC vmxnet3_ethdev.o.pmd.o
+#11 104.9   LD vmxnet3_ethdev.o
+#11 104.9   AR librte_pmd_vmxnet3_uio.a
+#11 104.9   INSTALL-LIB librte_pmd_vmxnet3_uio.a
+#11 104.9   CC siena_mcdi.o
+#11 104.9   CC siena_nic.o
+#11 105.1   PMDINFO virtio_ethdev.o.pmd.c
+#11 105.1   CC virtio_ethdev.o.pmd.o
+#11 105.1   LD virtio_ethdev.o
+#11 105.2   CC virtio_rxtx_simple.o
+#11 105.2   CC siena_nvram.o
+#11 105.2   CC siena_phy.o
+#11 105.5   CC siena_sram.o
+#11 105.5   CC siena_vpd.o
+#11 105.5   CC virtio_rxtx_simple_sse.o
+#11 105.7   CC ef10_ev.o
+#11 105.7   CC ef10_evb.o
+#11 105.8   CC virtio_user/vhost_user.o
+#11 105.8   CC virtio_user/vhost_kernel.o
+#11 106.0   CC ef10_filter.o
+#11 106.1   CC ef10_intr.o
+#11 106.2   CC virtio_user/vhost_kernel_tap.o
+#11 106.2   CC virtio_user/virtio_user_dev.o
+#11 106.4   CC ef10_image.o
+#11 106.5   CC ef10_mac.o
+#11 106.5   CC ef10_mcdi.o
+#11 106.6   CC virtio_user_ethdev.o
+#11 106.7   CC ef10_nic.o
+#11 106.8 == Build drivers/net/kni
+#11 106.8   CC ef10_nvram.o
+#11 106.9   PMDINFO virtio_user_ethdev.o.pmd.c
+#11 106.9   CC virtio_user_ethdev.o.pmd.o
+#11 107.0   LD virtio_user_ethdev.o
+#11 107.0   AR librte_pmd_virtio.a
+#11 107.0   CC rte_eth_kni.o
+#11 107.0   INSTALL-LIB librte_pmd_virtio.a
+#11 107.0 == Build drivers/net/softnic
+#11 107.1 == Build drivers/net/vhost
+#11 107.1   CC ef10_phy.o
+#11 107.2   SYMLINK-FILE include/rte_eth_softnic.h
+#11 107.2   CC rte_eth_softnic.o
+#11 107.3   SYMLINK-FILE include/rte_eth_vhost.h
+#11 107.3   CC rte_eth_vhost.o
+#11 107.3   PMDINFO rte_eth_kni.o.pmd.c
+#11 107.3   CC rte_eth_kni.o.pmd.o
+#11 107.3   LD rte_eth_kni.o
+#11 107.4   AR librte_pmd_kni.a
+#11 107.4   INSTALL-LIB librte_pmd_kni.a
+#11 107.4   CC rte_eth_softnic_mempool.o
+#11 107.5   CC ef10_proxy.o
+#11 107.6   PMDINFO rte_eth_softnic.o.pmd.c
+#11 107.6   CC rte_eth_softnic.o.pmd.o
+#11 107.6   LD rte_eth_softnic.o
+#11 107.6   CC rte_eth_softnic_swq.o
+#11 107.7   CC ef10_rx.o
+#11 107.7   CC ef10_tx.o
+#11 107.9   PMDINFO rte_eth_vhost.o.pmd.c
+#11 107.9   CC rte_eth_vhost.o.pmd.o
+#11 107.9   LD rte_eth_vhost.o
+#11 107.9   AR librte_pmd_vhost.a
+#11 107.9   INSTALL-LIB librte_pmd_vhost.a
+#11 107.9   CC ef10_vpd.o
+#11 107.9   CC rte_eth_softnic_link.o
+#11 108.0   CC hunt_nic.o
+#11 108.0   CC medford_nic.o
+#11 108.2   CC medford2_nic.o
+#11 108.2   CC rte_eth_softnic_tm.o
+#11 108.3   CC rte_eth_softnic_tap.o
+#11 108.3   CC rte_eth_softnic_action.o
+#11 108.5   AR librte_pmd_sfc_efx.a
+#11 108.5   INSTALL-LIB librte_pmd_sfc_efx.a
+#11 108.5   CC rte_eth_softnic_pipeline.o
+#11 108.6   CC rte_eth_softnic_thread.o
+#11 108.7   CC rte_eth_softnic_cli.o
+#11 108.9   CC rte_eth_softnic_flow.o
+#11 109.0   CC rte_eth_softnic_meter.o
+#11 109.3   CC rte_eth_softnic_cryptodev.o
+#11 109.3   CC parser.o
+#11 109.5   CC conn.o
+#11 109.8   AR librte_pmd_softnic.a
+#11 109.8   INSTALL-LIB librte_pmd_softnic.a
+#11 109.8 == Build drivers/event
+#11 110.0 == Build drivers/event/skeleton
+#11 110.0 == Build drivers/event/sw
+#11 110.0 == Build drivers/event/dsw
+#11 110.0 == Build drivers/event/octeontx
+#11 110.3   CC sw_evdev.o
+#11 110.3   CC skeleton_eventdev.o
+#11 110.3   CC dsw_evdev.o
+#11 110.3   CC ssovf_worker.o
+#11 110.3   PMDINFO skeleton_eventdev.o.pmd.c
+#11 110.3   CC skeleton_eventdev.o.pmd.o
+#11 110.3   LD skeleton_eventdev.o
+#11 110.3   AR librte_pmd_skeleton_event.a
+#11 110.4   INSTALL-LIB librte_pmd_skeleton_event.a
+#11 110.4 == Build drivers/event/octeontx2
+#11 110.5   PMDINFO dsw_evdev.o.pmd.c
+#11 110.5   CC dsw_evdev.o.pmd.o
+#11 110.5   LD dsw_evdev.o
+#11 110.5   CC dsw_event.o
+#11 110.5   PMDINFO sw_evdev.o.pmd.c
+#11 110.5   CC sw_evdev.o.pmd.o
+#11 110.5   LD sw_evdev.o
+#11 110.6   CC sw_evdev_worker.o
+#11 110.6   CC otx2_worker_dual.o
+#11 111.0   CC sw_evdev_scheduler.o
+#11 111.4   CC ssovf_evdev.o
+#11 111.5   CC dsw_xstats.o
+#11 111.6   PMDINFO ssovf_evdev.o.pmd.c
+#11 111.6   CC ssovf_evdev.o.pmd.o
+#11 111.7   LD ssovf_evdev.o
+#11 111.7   AR librte_pmd_dsw_event.a
+#11 111.7   CC ssovf_evdev_selftest.o
+#11 111.7   INSTALL-LIB librte_pmd_dsw_event.a
+#11 111.7 == Build drivers/event/dpaa
+#11 111.7   CC sw_evdev_xstats.o
+#11 111.9   CC dpaa_eventdev.o
+#11 111.9   CC sw_evdev_selftest.o
+#11 112.0   CC ssovf_probe.o
+#11 112.3   PMDINFO ssovf_probe.o.pmd.c
+#11 112.3   CC ssovf_probe.o.pmd.o
+#11 112.3   LD ssovf_probe.o
+#11 112.3   CC timvf_worker.o
+#11 112.3   PMDINFO dpaa_eventdev.o.pmd.c
+#11 112.3   CC dpaa_eventdev.o.pmd.o
+#11 112.4   LD dpaa_eventdev.o
+#11 112.4   AR librte_pmd_dpaa_event.a
+#11 112.4   INSTALL-LIB librte_pmd_dpaa_event.a
+#11 112.4   CC timvf_evdev.o
+#11 112.7   CC timvf_probe.o
+#11 112.7 == Build drivers/event/dpaa2
+#11 112.9   PMDINFO timvf_probe.o.pmd.c
+#11 112.9   CC timvf_probe.o.pmd.o
+#11 112.9   LD timvf_probe.o
+#11 112.9   AR librte_pmd_octeontx_ssovf.a
+#11 112.9   CC dpaa2_hw_dpcon.o
+#11 113.0   INSTALL-LIB librte_pmd_octeontx_ssovf.a
+#11 113.0 == Build drivers/event/opdl
+#11 113.2   CC opdl_ring.o
+#11 113.2   AR librte_pmd_sw_event.a
+#11 113.2   PMDINFO dpaa2_hw_dpcon.o.pmd.c
+#11 113.2   INSTALL-LIB librte_pmd_sw_event.a
+#11 113.2   CC dpaa2_hw_dpcon.o.pmd.o
+#11 113.2   CC opdl_evdev.o
+#11 113.2   LD dpaa2_hw_dpcon.o
+#11 113.2   CC dpaa2_eventdev.o
+#11 113.3   PMDINFO opdl_evdev.o.pmd.c
+#11 113.3   CC opdl_evdev.o.pmd.o
+#11 113.3   LD opdl_evdev.o
+#11 113.4   CC dpaa2_eventdev_selftest.o
+#11 113.5   PMDINFO dpaa2_eventdev.o.pmd.c
+#11 113.5   CC dpaa2_eventdev.o.pmd.o
+#11 113.6   LD dpaa2_eventdev.o
+#11 113.6   CC opdl_evdev_init.o
+#11 113.7   AR librte_pmd_dpaa2_event.a
+#11 113.7   INSTALL-LIB librte_pmd_dpaa2_event.a
+#11 113.8   CC opdl_evdev_xstats.o
+#11 113.8   CC opdl_test.o
+#11 113.8   CC otx2_worker.o
+#11 114.2   CC otx2_tim_worker.o
+#11 114.3   AR librte_pmd_opdl_event.a
+#11 114.3   INSTALL-LIB librte_pmd_opdl_event.a
+#11 114.3   CC otx2_evdev.o
+#11 115.3   CC otx2_evdev_adptr.o
+#11 115.8   CC otx2_tim_evdev.o
+#11 116.3   CC otx2_evdev_selftest.o
+#11 116.5   PMDINFO otx2_evdev.o.pmd.c
+#11 116.5   CC otx2_evdev.o.pmd.o
+#11 116.5   LD otx2_evdev.o
+#11 116.6   CC otx2_evdev_irq.o
+#11 134.5   AR librte_pmd_octeontx2_event.a
+#11 134.5   INSTALL-LIB librte_pmd_octeontx2_event.a
+#11 134.6 == Build drivers/raw
+#11 134.8 == Build drivers/raw/skeleton
+#11 134.8 == Build drivers/raw/dpaa2_cmdif
+#11 134.8 == Build drivers/raw/ioat
+#11 134.8 == Build drivers/raw/dpaa2_qdma
+#11 135.0   SYMLINK-FILE include/rte_ioat_rawdev.h
+#11 135.0   SYMLINK-FILE include/rte_pmd_dpaa2_qdma.h
+#11 135.0   CC skeleton_rawdev.o
+#11 135.0   SYMLINK-FILE include/rte_pmd_dpaa2_cmdif.h
+#11 135.0   SYMLINK-FILE include/rte_ioat_spec.h
+#11 135.0   CC dpaa2_qdma.o
+#11 135.0   CC dpaa2_cmdif.o
+#11 135.0   CC ioat_rawdev.o
+#11 135.1   PMDINFO dpaa2_cmdif.o.pmd.c
+#11 135.1   CC dpaa2_cmdif.o.pmd.o
+#11 135.1   LD dpaa2_cmdif.o
+#11 135.1   AR librte_rawdev_dpaa2_cmdif.a
+#11 135.2   INSTALL-LIB librte_rawdev_dpaa2_cmdif.a
+#11 135.2 == Build drivers/raw/ntb
+#11 135.2 /home/builder/source/dpdk/drivers/raw/dpaa2_qdma/dpaa2_qdma.c: In function 'rte_qdma_reset':
+#11 135.2 /home/builder/source/dpdk/drivers/raw/dpaa2_qdma/dpaa2_qdma.c:457:17: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+#11 135.2   457 |                 if (qdma_vqs[i].in_use && (qdma_vqs[i].num_enqueues !=
+#11 135.2       |                 ^~
+#11 135.2 /home/builder/source/dpdk/drivers/raw/dpaa2_qdma/dpaa2_qdma.c:460:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+#11 135.2   460 |                         return -EBUSY;
+#11 135.2       |                         ^~~~~~
+#11 135.3   PMDINFO ioat_rawdev.o.pmd.c
+#11 135.3   CC ioat_rawdev.o.pmd.o
+#11 135.3   LD ioat_rawdev.o
+#11 135.3   PMDINFO skeleton_rawdev.o.pmd.c
+#11 135.3   CC skeleton_rawdev.o.pmd.o
+#11 135.3   CC ioat_rawdev_test.o
+#11 135.3   LD skeleton_rawdev.o
+#11 135.3   CC skeleton_rawdev_test.o
+#11 135.4   SYMLINK-FILE include/rte_pmd_ntb.h
+#11 135.4   CC ntb.o
+#11 135.7   AR librte_rawdev_skeleton.a
+#11 135.7   INSTALL-LIB librte_rawdev_skeleton.a
+#11 135.7 == Build drivers/raw/octeontx2_dma
+#11 135.7   PMDINFO dpaa2_qdma.o.pmd.c
+#11 135.7   CC dpaa2_qdma.o.pmd.o
+#11 135.7   AR librte_rawdev_ioat.a
+#11 135.7   LD dpaa2_qdma.o
+#11 135.8   INSTALL-LIB librte_rawdev_ioat.a
+#11 135.8 == Build drivers/raw/octeontx2_ep
+#11 135.8   AR librte_rawdev_dpaa2_qdma.a
+#11 135.8   INSTALL-LIB librte_rawdev_dpaa2_qdma.a
+#11 135.8   CC ntb_hw_intel.o
+#11 135.9   CC otx2_dpi_rawdev.o
+#11 135.9   CC otx2_dpi_msg.o
+#11 136.0   CC otx2_ep_rawdev.o
+#11 136.2   PMDINFO ntb.o.pmd.c
+#11 136.2   CC ntb.o.pmd.o
+#11 136.2   LD ntb.o
+#11 136.2   AR librte_rawdev_ntb.a
+#11 136.2   INSTALL-LIB librte_rawdev_ntb.a
+#11 136.2   CC otx2_ep_enqdeq.o
+#11 136.2   CC otx2_dpi_test.o
+#11 136.3   PMDINFO otx2_ep_rawdev.o.pmd.c
+#11 136.3   CC otx2_ep_rawdev.o.pmd.o
+#11 136.3   LD otx2_ep_rawdev.o
+#11 136.3   CC otx2_ep_test.o
+#11 136.4   PMDINFO otx2_dpi_rawdev.o.pmd.c
+#11 136.4   CC otx2_dpi_rawdev.o.pmd.o
+#11 136.4   LD otx2_dpi_rawdev.o
+#11 136.4   CC otx2_ep_vf.o
+#11 136.5   AR librte_rawdev_octeontx2_dma.a
+#11 136.5   INSTALL-LIB librte_rawdev_octeontx2_dma.a
+#11 136.6   AR librte_rawdev_octeontx2_ep.a
+#11 136.6   INSTALL-LIB librte_rawdev_octeontx2_ep.a
+#11 136.9 == Build app
+#11 137.1 == Build app/test-pmd
+#11 137.1 == Build app/test
+#11 137.1 == Build app/pdump
+#11 137.1 == Build app/proc-info
+#11 137.3   CC main.o
+#11 137.3   CC testpmd.o
+#11 137.3   CC main.o
+#11 137.4   CC commands.o
+#11 137.6   LD dpdk-procinfo
+#11 137.7   LD dpdk-pdump
+#11 137.7   CC test.o
+#11 137.8   CC resource.o
+#11 137.8   CC test_resource.o
+#11 137.9   CC test_prefetch.o
+#11 137.9   CC test_byteorder.o
+#11 138.0   CC test_per_lcore.o
+#11 138.0   INSTALL-APP dpdk-procinfo
+#11 138.0   INSTALL-MAP dpdk-procinfo.map
+#11 138.0 == Build app/test-acl
+#11 138.0   CC test_atomic.o
+#11 138.1   INSTALL-APP dpdk-pdump
+#11 138.1   INSTALL-MAP dpdk-pdump.map
+#11 138.1 == Build app/test-cmdline
+#11 138.2   CC test_barrier.o
+#11 138.3   CC main.o
+#11 138.3   CC cmdline_test.o
+#11 138.3   CC commands.o
+#11 138.4   CC parameters.o
+#11 138.4   LD cmdline_test
+#11 138.5   CC test_malloc.o
+#11 138.5   LD testacl
+#11 138.6   CC test_cycles.o
+#11 138.7   CC test_mcslock.o
+#11 138.8   INSTALL-APP cmdline_test
+#11 138.8   INSTALL-MAP cmdline_test.map
+#11 138.8 == Build app/test-fib
+#11 138.8   CC test_spinlock.o
+#11 138.9   CC cmdline.o
+#11 138.9   INSTALL-APP testacl
+#11 138.9   INSTALL-MAP testacl.map
+#11 138.9 == Build app/test-pipeline
+#11 138.9   CC test_ticketlock.o
+#11 139.0   CC main.o
+#11 139.0   CC test_memory.o
+#11 139.1   CC test_memzone.o
+#11 139.1   CC main.o
+#11 139.3   CC test_bitmap.o
+#11 139.4   CC config.o
+#11 139.4   CC test_reciprocal_division.o
+#11 139.5   CC test_reciprocal_division_perf.o
+#11 139.6   LD testfib
+#11 139.6   CC test_fbarray.o
+#11 139.7   CC init.o
+#11 139.8   CC test_external_mem.o
+#11 140.0   CC test_rand_perf.o
+#11 140.0   CC runtime.o
+#11 140.0   INSTALL-APP testfib
+#11 140.0   INSTALL-MAP testfib.map
+#11 140.0 == Build app/test-sad
+#11 140.0   CC test_ring.o
+#11 140.2   CC main.o
+#11 140.4   CC pipeline_stub.o
+#11 140.5   LD testsad
+#11 140.6   CC cmdline_flow.o
+#11 140.7   CC pipeline_hash.o
+#11 140.8   INSTALL-APP testsad
+#11 140.9   INSTALL-MAP testsad.map
+#11 140.9 == Build app/test-bbdev
+#11 141.0   CC pipeline_lpm.o
+#11 141.1   CC main.o
+#11 141.2   CC test_bbdev.o
+#11 141.3   CC pipeline_lpm_ipv6.o
+#11 141.5   CC cmdline_mtr.o
+#11 141.6   CC pipeline_acl.o
+#11 141.7   CC test_bbdev_perf.o
+#11 141.9   LD testpipeline
+#11 141.9   CC cmdline_tm.o
+#11 142.2   INSTALL-APP testpipeline
+#11 142.3   INSTALL-MAP testpipeline.map
+#11 142.3   CC config.o
+#11 142.4   CC iofwd.o
+#11 142.5 /home/builder/source/dpdk/app/test-pmd/config.c:1685:61: warning: argument 3 of type 'const uint32_t[n]' {aka 'const unsigned int[n]'} declared as a variable length array [-Wvla-parameter]
+#11 142.5  1685 | port_flow_list(portid_t port_id, uint32_t n, const uint32_t group[n])
+#11 142.5       |                                              ~~~~~~~~~~~~~~~^~~~~~~~
+#11 142.5 In file included from /home/builder/source/dpdk/app/test-pmd/config.c:53:
+#11 142.5 /home/builder/source/dpdk/app/test-pmd/testpmd.h:759:67: note: previously declared as a pointer 'const uint32_t *' {aka 'const unsigned int *'}
+#11 142.5   759 | void port_flow_list(portid_t port_id, uint32_t n, const uint32_t *group);
+#11 142.5       |                                                   ~~~~~~~~~~~~~~~~^~~~~
+#11 142.7   CC macfwd.o
+#11 143.1   CC macswap.o
+#11 143.4   CC flowgen.o
+#11 143.5   CC test_bbdev_vector.o
+#11 143.8   CC rxonly.o
+#11 144.0 == Build app/test-compress-perf
+#11 144.2   LD testbbdev
+#11 144.2   CC txonly.o
+#11 144.2   CC main.o
+#11 144.5   CC comp_perf_options_parse.o
+#11 144.6   INSTALL-APP testbbdev
+#11 144.6   INSTALL-MAP testbbdev.map
+#11 144.6   CC comp_perf_test_verify.o
+#11 144.7   CC csumonly.o
+#11 144.9   CC comp_perf_test_throughput.o
+#11 145.1   CC icmpecho.o
+#11 145.3   CC comp_perf_test_cyclecount.o
+#11 145.5   CC noisy_vnf.o
+#11 145.5   CC bpf_cmd.o
+#11 145.8   CC comp_perf_test_common.o
+#11 145.8   CC util.o
+#11 146.2   CC softnicfwd.o
+#11 146.3   LD dpdk-test-compress-perf
+#11 146.4 == Build app/test-crypto-perf
+#11 146.6   LD testpmd
+#11 146.6   CC main.o
+#11 146.7   INSTALL-APP dpdk-test-compress-perf
+#11 146.7   INSTALL-MAP dpdk-test-compress-perf.map
+#11 146.7 == Build app/test-eventdev
+#11 147.0   CC evt_main.o
+#11 147.0   INSTALL-APP testpmd
+#11 147.0   INSTALL-MAP testpmd.map
+#11 147.0   CC test_ring_mpmc_stress.o
+#11 147.0   CC cperf_ops.o
+#11 147.3   CC evt_options.o
+#11 147.3   CC test_ring_hts_stress.o
+#11 147.4   CC cperf_options_parsing.o
+#11 147.6   CC test_ring_perf.o
+#11 147.6   CC evt_test.o
+#11 147.6   CC parser.o
+#11 147.8   CC test_order_common.o
+#11 147.9   CC cperf_test_vectors.o
+#11 148.1   CC test_order_queue.o
+#11 148.2   CC cperf_test_throughput.o
+#11 148.5   CC test_order_atq.o
+#11 148.6   CC cperf_test_latency.o
+#11 148.9   CC test_perf_common.o
+#11 149.0   CC cperf_test_pmd_cyclecount.o
+#11 149.4   CC cperf_test_verify.o
+#11 149.5   CC test_perf_queue.o
+#11 149.8   CC cperf_test_vector_parsing.o
+#11 149.9   CC test_perf_atq.o
+#11 150.2   CC cperf_test_common.o
+#11 150.4   CC test_pipeline_common.o
+#11 150.5   LD dpdk-test-crypto-perf
+#11 150.8   CC test_pipeline_queue.o
+#11 150.9   INSTALL-APP dpdk-test-crypto-perf
+#11 150.9   INSTALL-MAP dpdk-test-crypto-perf.map
+#11 150.9   CC test_pipeline_atq.o
+#11 151.2   CC test_ring_peek_stress.o
+#11 151.3   LD dpdk-test-eventdev
+#11 151.4   CC test_ring_rts_stress.o
+#11 151.5   CC test_ring_stress.o
+#11 151.6   CC test_pmd_perf.o
+#11 151.7   INSTALL-APP dpdk-test-eventdev
+#11 151.7   CC test_table.o
+#11 151.7   INSTALL-MAP dpdk-test-eventdev.map
+#11 151.7   CC test_table_pipeline.o
+#11 152.0   CC test_table_tables.o
+#11 152.1   CC test_table_ports.o
+#11 152.2   CC test_table_combined.o
+#11 152.3 In file included from /usr/include/string.h:535,
+#11 152.3                  from /home/builder/source/dpdk/app/test/test_table_tables.c:5:
+#11 152.3 In function 'memset',
+#11 152.3     inlined from 'test_table_stub' at /home/builder/source/dpdk/app/test/test_table_tables.c:151:4:
+#11 152.3 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.3    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.3       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.3    60 |                                  __glibc_objsize0 (__dest));
+#11 152.3       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.3 In function 'memset',
+#11 152.3     inlined from 'test_table_stub' at /home/builder/source/dpdk/app/test/test_table_tables.c:153:4:
+#11 152.3 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.3    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.3       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.3    60 |                                  __glibc_objsize0 (__dest));
+#11 152.3       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.3 In function 'memset',
+#11 152.3     inlined from 'test_table_hash_lru_generic' at /home/builder/source/dpdk/app/test/test_table_tables.c:714:4:
+#11 152.3 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.3    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.3       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.3    60 |                                  __glibc_objsize0 (__dest));
+#11 152.3       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.3 In function 'memset',
+#11 152.3     inlined from 'test_table_hash_lru_generic' at /home/builder/source/dpdk/app/test/test_table_tables.c:716:4:
+#11 152.3 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.3    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.3       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.3    60 |                                  __glibc_objsize0 (__dest));
+#11 152.3       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4 In function 'memset',
+#11 152.4     inlined from 'test_table_hash_ext_generic' at /home/builder/source/dpdk/app/test/test_table_tables.c:824:4:
+#11 152.4 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.4    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.4       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4    60 |                                  __glibc_objsize0 (__dest));
+#11 152.4       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4 In function 'memset',
+#11 152.4     inlined from 'test_table_hash_ext_generic' at /home/builder/source/dpdk/app/test/test_table_tables.c:826:4:
+#11 152.4 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.4    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.4       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4    60 |                                  __glibc_objsize0 (__dest));
+#11 152.4       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4 In function 'memset',
+#11 152.4     inlined from 'test_table_array' at /home/builder/source/dpdk/app/test/test_table_tables.c:261:4:
+#11 152.4 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.4    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.4       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4    60 |                                  __glibc_objsize0 (__dest));
+#11 152.4       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4 In function 'memset',
+#11 152.4     inlined from 'test_table_array' at /home/builder/source/dpdk/app/test/test_table_tables.c:263:4:
+#11 152.4 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.4    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.4       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4    60 |                                  __glibc_objsize0 (__dest));
+#11 152.4       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4 In function 'memset',
+#11 152.4     inlined from 'test_table_lpm_ipv6' at /home/builder/source/dpdk/app/test/test_table_tables.c:610:4:
+#11 152.4 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.4    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.4       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4    60 |                                  __glibc_objsize0 (__dest));
+#11 152.4       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4 In function 'memset',
+#11 152.4     inlined from 'test_table_lpm_ipv6' at /home/builder/source/dpdk/app/test/test_table_tables.c:612:4:
+#11 152.4 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.4    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.4       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.4    60 |                                  __glibc_objsize0 (__dest));
+#11 152.4       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5 In function 'memset',
+#11 152.5     inlined from 'test_table_hash_cuckoo' at /home/builder/source/dpdk/app/test/test_table_tables.c:1037:4:
+#11 152.5 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.5    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.5       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5    60 |                                  __glibc_objsize0 (__dest));
+#11 152.5       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5 In function 'memset',
+#11 152.5     inlined from 'test_table_hash_cuckoo' at /home/builder/source/dpdk/app/test/test_table_tables.c:1039:4:
+#11 152.5 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.5    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.5       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5    60 |                                  __glibc_objsize0 (__dest));
+#11 152.5       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5 In function 'memset',
+#11 152.5     inlined from 'test_table_lpm' at /home/builder/source/dpdk/app/test/test_table_tables.c:432:4:
+#11 152.5 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.5    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.5       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5    60 |                                  __glibc_objsize0 (__dest));
+#11 152.5       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5 In function 'memset',
+#11 152.5     inlined from 'test_table_lpm' at /home/builder/source/dpdk/app/test/test_table_tables.c:434:4:
+#11 152.5 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59:10: warning: '__builtin_memset' offset [0, 31] is out of the bounds [0, 0] [-Warray-bounds]
+#11 152.5    59 |   return __builtin___memset_chk (__dest, __ch, __len,
+#11 152.5       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5    60 |                                  __glibc_objsize0 (__dest));
+#11 152.5       |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~
+#11 152.5   CC test_table_acl.o
+#11 152.6   CC test_flow_classify.o
+#11 152.9   CC test_rwlock.o
+#11 153.1   CC test_stack.o
+#11 153.1   CC test_stack_perf.o
+#11 153.2   CC test_timer.o
+#11 153.3   CC test_timer_perf.o
+#11 153.3   CC test_timer_racecond.o
+#11 153.4   CC test_timer_secondary.o
+#11 153.4   CC test_mempool.o
+#11 153.4   CC test_mempool_perf.o
+#11 153.7   CC test_mbuf.o
+#11 153.8   CC test_logs.o
+#11 153.8   CC test_memcpy.o
+#11 153.9   CC test_memcpy_perf.o
+#11 154.1   CC test_member.o
+#11 154.5   CC test_member_perf.o
+#11 154.9   CC test_efd.o
+#11 155.2   CC test_efd_perf.o
+#11 155.2   CC test_hash.o
+#11 155.6   CC test_thash.o
+#11 155.9   CC test_hash_perf.o
+#11 155.9   CC test_hash_functions.o
+#11 156.1   CC test_hash_multiwriter.o
+#11 156.2   CC test_hash_readwrite.o
+#11 156.2   CC test_hash_readwrite_lf_perf.o
+#11 156.4   CC test_rib.o
+#11 156.6   CC test_rib6.o
+#11 156.7   CC test_fib.o
+#11 156.9   CC test_fib6.o
+#11 157.0   CC test_fib_perf.o
+#11 157.1   CC test_fib6_perf.o
+#11 157.2   CC test_lpm.o
+#11 157.2   CC test_lpm_perf.o
+#11 157.4   CC test_lpm6.o
+#11 157.6   CC test_lpm6_perf.o
+#11 157.7   CC test_debug.o
+#11 157.7   CC test_errno.o
+#11 157.8   CC test_tailq.o
+#11 157.8   CC test_string_fns.o
+#11 157.8   CC test_cpuflags.o
+#11 157.8   CC test_mp_secondary.o
+#11 157.8   CC test_eal_flags.o
+#11 157.8   CC test_eal_fs.o
+#11 157.9   CC test_alarm.o
+#11 158.0   CC test_interrupts.o
+#11 158.1   CC test_version.o
+#11 158.1   CC test_func_reentrancy.o
+#11 158.2   CC test_trace.o
+#11 158.3   CC test_trace_register.o
+#11 158.4   CC test_trace_perf.o
+#11 158.5   CC test_service_cores.o
+#11 158.9   CC sample_packet_forward.o
+#11 158.9   CC test_bitratestats.o
+#11 159.0   CC test_latencystats.o
+#11 159.3   CC test_pdump.o
+#11 159.3   CC test_cmdline.o
+#11 159.3   CC test_cmdline_num.o
+#11 159.4   CC test_cmdline_etheraddr.o
+#11 159.6   CC test_cmdline_portlist.o
+#11 159.7   CC test_cmdline_ipaddr.o
+#11 159.7   CC test_cmdline_cirbuf.o
+#11 159.8   CC test_cmdline_string.o
+#11 159.9   CC test_cmdline_lib.o
+#11 159.9   CC test_crc.o
+#11 159.9   CC test_red.o
+#11 160.1   CC test_sched.o
+#11 160.3   CC test_meter.o
+#11 160.4   CC test_kni.o
+#11 160.6   CC test_power.o
+#11 160.6   CC test_power_cpufreq.o
+#11 160.7   CC test_power_kvm_vm.o
+#11 160.8   CC test_common.o
+#11 160.8   CC test_distributor.o
+#11 160.9   CC test_distributor_perf.o
+#11 161.3   CC test_reorder.o
+#11 161.4   CC virtual_pmd.o
+#11 161.7   CC packet_burst_generator.o
+#11 161.8   CC test_acl.o
+#11 162.2   CC test_link_bonding.o
+#11 162.3   CC test_link_bonding_mode4.o
+#11 162.3   CC test_link_bonding_rssconf.o
+#11 162.8   CC test_pmd_ring.o
+#11 163.2   CC test_pmd_ring_perf.o
+#11 163.4   CC test_cryptodev_blockcipher.o
+#11 163.7   CC test_cryptodev.o
+#11 163.7   CC test_cryptodev_asym.o
+#11 164.2   CC test_cryptodev_security_pdcp.o
+#11 164.4   CC test_metrics.o
+#11 164.5   CC test_eventdev.o
+#11 164.8   CC test_event_ring.o
+#11 165.0   CC test_event_eth_rx_adapter.o
+#11 165.3   CC test_event_eth_tx_adapter.o
+#11 165.5   CC test_event_timer_adapter.o
+#11 165.7   CC test_event_crypto_adapter.o
+#11 166.2   CC test_graph.o
+#11 166.8   CC test_graph_perf.o
+#11 166.8   CC test_rawdev.o
+#11 167.1   CC test_kvargs.o
+#11 167.2   CC test_bpf.o
+#11 167.4   CC test_rcu_qsbr.o
+#11 167.4   CC test_rcu_qsbr_perf.o
+#11 167.5   CC test_security.o
+#11 167.7   CC test_ipsec.o
+#11 167.9   CC test_ipsec_perf.o
+#11 168.2   CC test_ipsec_sad.o
+#11 168.3   MKRES test_resource_c.res.o
+#11 195.5   LD test
+#11 195.9   INSTALL-APP test
+#11 195.9   INSTALL-MAP test.map
+#11 196.0 Build complete [x86_64-native-linuxapp-gcc]
+#11 196.0 ==== NOTE ====
+#11 196.0 It is recommended to build DPDK using 'meson' and 'ninja'
+#11 196.0 See https://doc.dpdk.org/guides/linux_gsg/build_dpdk.html for instructions
+#11 196.0 Building DPDK with 'make' will be deprecated in a future release
+#11 196.0 ==============
+#11 196.0 make: Leaving directory '/home/builder/source/dpdk'
+#11 196.0 ./scripts/build.sh
+#11 196.0 combined forbidden-path and zero-copy check: PASS
+#11 196.0 make[1]: Entering directory '/home/builder/source/onvm/lib'
+#11 196.2 make[2]: Entering directory '/home/builder/source/onvm/lib/build'
+#11 196.5 cat: /home/builder/source/onvm/lib/ABI_VERSION: No such file or directory
+#11 196.5 cat: /home/builder/source/onvm/lib/ABI_VERSION: No such file or directory
+#11 196.5   CC cJSON.o
+#11 197.0   AR libonvmhelper.a
+#11 197.0   INSTALL-LIB libonvmhelper.a
+#11 197.0 make[2]: Leaving directory '/home/builder/source/onvm/lib/build'
+#11 197.0 make[1]: Leaving directory '/home/builder/source/onvm/lib'
+#11 197.0 make[1]: Entering directory '/home/builder/source/onvm/onvm_nflib'
+#11 197.2 make[2]: Entering directory '/home/builder/source/onvm/onvm_nflib/build'
+#11 197.4 cat: /home/builder/source/onvm/onvm_nflib/ABI_VERSION: No such file or directory
+#11 197.4 cat: /home/builder/source/onvm/onvm_nflib/ABI_VERSION: No such file or directory
+#11 197.5   CC onvm_pkt_helper.o
+#11 197.5   CC onvm_sc_common.o
+#11 197.8   CC onvm_sc_mgr.o
+#11 198.0   CC onvm_flow_table.o
+#11 198.0   CC onvm_flow_dir.o
+#11 198.3   CC onvm_nflib.o
+#11 198.3   CC onvm_pkt_common.o
+#11 198.8   CC onvm_config_common.o
+#11 199.2   CC onvm_threading.o
+#11 199.5   AR libonvm.a
+#11 199.5   INSTALL-LIB libonvm.a
+#11 199.5 make[2]: Leaving directory '/home/builder/source/onvm/onvm_nflib/build'
+#11 199.5 make[1]: Leaving directory '/home/builder/source/onvm/onvm_nflib'
+#11 199.5 make[1]: Entering directory '/home/builder/source/examples/simple_forward'
+#11 199.7 make[2]: Entering directory '/home/builder/source/examples/simple_forward/build'
+#11 200.0   CC forward.o
+#11 200.3   LD simple_forward
+#11 200.7   INSTALL-APP simple_forward
+#11 200.7   INSTALL-MAP simple_forward.map
+#11 200.7 make[2]: Leaving directory '/home/builder/source/examples/simple_forward/build'
+#11 200.7 make[1]: Leaving directory '/home/builder/source/examples/simple_forward'
+#11 200.7 make[1]: Entering directory '/home/builder/source/examples/bridge'
+#11 200.9 make[2]: Entering directory '/home/builder/source/examples/bridge/build'
+#11 201.2   CC bridge.o
+#11 201.5   LD bridge
+#11 201.9   INSTALL-APP bridge
+#11 201.9   INSTALL-MAP bridge.map
+#11 201.9 make[2]: Leaving directory '/home/builder/source/examples/bridge/build'
+#11 201.9 make[1]: Leaving directory '/home/builder/source/examples/bridge'
+#11 201.9 make[1]: Entering directory '/home/builder/source/onvm/onvm_mgr/afxdp'
+#11 201.9 clang -O2 -g -target bpf -D__BPF_TRACING__ -I/usr/include/x86_64-linux-gnu -c af_xdp_kern.c -o af_xdp_kern.o
+#11 202.0   BPF     af_xdp_kern.o
+#11 202.0 make[1]: Leaving directory '/home/builder/source/onvm/onvm_mgr/afxdp'
+#11 202.0 make[1]: Entering directory '/home/builder/source/onvm/onvm_mgr'
+#11 202.2 make -C /home/builder/source/onvm/onvm_mgr/afxdp
+#11 202.2 make[2]: Entering directory '/home/builder/source/onvm/onvm_mgr/afxdp'
+#11 202.2 make[2]: Nothing to be done for 'all'.
+#11 202.2 make[2]: Leaving directory '/home/builder/source/onvm/onvm_mgr/afxdp'
+#11 202.2 make[2]: Entering directory '/home/builder/source/onvm/onvm_mgr/build'
+#11 202.5 make -C /home/builder/source/onvm/onvm_mgr/afxdp
+#11 202.5 make[3]: Entering directory '/home/builder/source/onvm/onvm_mgr/afxdp'
+#11 202.5 make[3]: Nothing to be done for 'all'.
+#11 202.5 make[3]: Leaving directory '/home/builder/source/onvm/onvm_mgr/afxdp'
+#11 202.5   CC main.o
+#11 202.5   CC afxdp/onvm_afxdp.o
+#11 202.8   CC afxdp/onvm_afxdp_frames.o
+#11 203.5   CC afxdp/onvm_afxdp_chain.o
+#11 204.0   CC afxdp/onvm_afxdp_nf_registry.o
+#11 204.0   CC afxdp/nfs/afxdp_simple_forward.o
+#11 204.1   CC afxdp/onvm_combined_dpdk.o
+#11 204.3   CC afxdp/onvm_combined_control.o
+#11 204.5   CC afxdp/onvm_crosschain_ipc.o
+#11 205.4   LD onvm_mgr_combined
+#11 205.8   INSTALL-APP onvm_mgr_combined
+#11 205.8   INSTALL-MAP onvm_mgr_combined.map
+#11 205.8 make[2]: Leaving directory '/home/builder/source/onvm/onvm_mgr/build'
+#11 205.8 make[1]: Leaving directory '/home/builder/source/onvm/onvm_mgr'
+#11 205.8 Built /home/builder/source/onvm/onvm_mgr/build/onvm_mgr_combined
+#11 205.8 ./scripts/test.sh
+#11 205.9 combined forbidden-path and zero-copy check: PASS
+#11 206.0 AF_XDP helper tests: PASS
+#11 206.0 make[1]: Entering directory '/home/builder/source/tests/combined_mbuf'
+#11 206.2 make[2]: Entering directory '/home/builder/source/tests/combined_mbuf/build'
+#11 206.4 make[2]: Leaving directory '/home/builder/source/tests/combined_mbuf/build'
+#11 206.4 make[1]: Leaving directory '/home/builder/source/tests/combined_mbuf'
+#11 206.4 make[1]: Entering directory '/home/builder/source/tests/combined_mbuf'
+#11 206.7 make[2]: Entering directory '/home/builder/source/tests/combined_mbuf/build'
+#11 206.9   CC main.o
+#11 206.9   CC onvm_afxdp_frames.o
+#11 207.5   LD combined_mbuf_test
+#11 207.9   INSTALL-APP combined_mbuf_test
+#11 207.9   INSTALL-MAP combined_mbuf_test.map
+#11 207.9 make[2]: Leaving directory '/home/builder/source/tests/combined_mbuf/build'
+#11 207.9 make[1]: Leaving directory '/home/builder/source/tests/combined_mbuf'
+#11 207.9 EAL: Detected 32 lcore(s)
+#11 207.9 EAL: Detected 4 NUMA nodes
+#11 207.9 EAL: Static memory layout is selected, amount of reserved memory can be adjusted with -m or --socket-mem
+#11 207.9 EAL: Selected IOVA mode 'VA'
+#11 207.9 EAL: Probing VFIO support...
+#11 207.9 EAL:   cannot open VFIO container, error 2 (No such file or directory)
+#11 207.9 EAL: VFIO support could not be initialized
+#11 208.0 [AFXDP ERROR] zc_unit_slice_a rejected duplicate frame return 0x2000 (occurrence=1)
+#11 208.0 [AFXDP ERROR] zc_unit_slice_a rejected wrong-slice frame address 0x10000 (occurrence=1)
+#11 208.0 [AFXDP ERROR] unit/Slice B rejected duplicate frame return 0x8000000 (occurrence=1)
+#11 208.0 [AFXDP ERROR] unit/Slice B rejected wrong-slice frame address 0x7fff000 (occurrence=1)
+#11 208.0 [AFXDP ERROR] unit/Slice B rejected invalid frame address 0x10000001 (occurrence=1)
+#11 208.0 [AFXDP ERROR] unit/Slice B rejected return of in-flight frame 0x8001000 in state 2 (occurrence=1)
+#11 208.0 combined frame allocator tests (zero copy and ring): PASS
+#11 208.1 make[1]: Entering directory '/home/builder/source/tests/crosschain_ipc'
+#11 208.3 make[2]: Entering directory '/home/builder/source/tests/crosschain_ipc/build'
+#11 208.5 make[2]: Leaving directory '/home/builder/source/tests/crosschain_ipc/build'
+#11 208.5 make[1]: Leaving directory '/home/builder/source/tests/crosschain_ipc'
+#11 208.5 make[1]: Entering directory '/home/builder/source/tests/crosschain_ipc'
+#11 208.7 make[2]: Entering directory '/home/builder/source/tests/crosschain_ipc/build'
+#11 209.0   CC main.o
+#11 209.0   CC onvm_afxdp_frames.o
+#11 209.6   CC onvm_crosschain_ipc.o
+#11 210.5   LD crosschain_ipc_test
+#11 210.9   INSTALL-APP crosschain_ipc_test
+#11 210.9   INSTALL-MAP crosschain_ipc_test.map
+#11 210.9 make[2]: Leaving directory '/home/builder/source/tests/crosschain_ipc/build'
+#11 210.9 make[1]: Leaving directory '/home/builder/source/tests/crosschain_ipc'
+#11 210.9 EAL: Detected 32 lcore(s)
+#11 210.9 EAL: Detected 4 NUMA nodes
+#11 210.9 EAL: Static memory layout is selected, amount of reserved memory can be adjusted with -m or --socket-mem
+#11 210.9 EAL: Selected IOVA mode 'VA'
+#11 210.9 EAL: Probing VFIO support...
+#11 210.9 EAL:   cannot open VFIO container, error 2 (No such file or directory)
+#11 210.9 EAL: VFIO support could not be initialized
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=1 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=1 benchmark_packets=1 benchmark_bytes=128 benchmark_copied=0 benchmark_copy_bytes=0; A2O=1/1 bytes=128 depth=0 high=1 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=1 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=1 benchmark_packets=1 benchmark_bytes=128 benchmark_copied=0 benchmark_copy_bytes=0; A2O=1/1 bytes=128 depth=0 high=1 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=1 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=1 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=1 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=1/1 bytes=128 depth=0 high=1 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=2 ring_full=0 no_buffer=2 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=1 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=1 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=1 AF_XDP->DPDK=0 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=1/1 bytes=128 depth=0 high=1 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=1 AF_XDP->DPDK=0 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=1 benchmark_AF_XDP->DPDK=0 benchmark_packets=1 benchmark_bytes=128 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=1/1 bytes=128 depth=0 high=1 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 211.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=1 AF_XDP->DPDK=0 packets=1 bytes=128 zero_copy=1 copied=0 copy_bytes=0 failures=1 ring_full=1 no_buffer=0 batches=1 batch_packets=1; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=1/1 bytes=128 depth=0 high=1 full=1 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 226.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 226.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=1; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+#11 226.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/1 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=1; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=1 hop_reject=0 shutdown_drained=0
+#11 226.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=1 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/1 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=1; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=1 wrong_slice=0 hop_reject=1 shutdown_drained=0
+#11 226.0 Cross-chain [bidir]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=2
+#11 226.0 Cross-chain IPC tests: PASS
+#11 226.1 Verified 96 final runs, 32 cases, eight variants and 12 matched IPC/KNI pairs.
+#11 226.1 Full raw-identity audits are referenced in results/provenance.json.
+#11 226.1 Verified 24 historical A/B points and four size summaries.
+#11 226.2 ................
+#11 227.1 ----------------------------------------------------------------------
+#11 227.1 Ran 16 tests in 0.899s
+#11 227.1 
+#11 227.1 OK
+#11 227.1 All local tests passed; no hardware traffic was generated.
+#11 227.1 python3 analysis/results.py --check
+#11 227.1 Verified 96 final runs, 32 cases, eight variants and 12 matched IPC/KNI pairs.
+#11 227.1 Full raw-identity audits are referenced in results/provenance.json.
+#11 227.1 python3 analysis/ab_results.py --check
+#11 227.2 Verified 24 historical A/B points and four size summaries.
+#11 DONE 227.5s
+
+#12 [9/9] RUN python3 -O analysis/results.py --check     && python3 -O analysis/ab_results.py --check     && shellcheck -x -P SCRIPTDIR scripts/*.sh
+#12 0.244 Verified 96 final runs, 32 cases, eight variants and 12 matched IPC/KNI pairs.
+#12 0.244 Full raw-identity audits are referenced in results/provenance.json.
+#12 0.390 Verified 24 historical A/B points and four size summaries.
+#12 DONE 0.5s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 34.3s done
+#13 exporting manifest sha256:5497eaeba07a9aba0b0fe8028167700e510ac00cd1b456164f0eb64051072d07 done
+#13 exporting config sha256:70a36a8b11725090008f17704382757ab0408f9da7a8f30053e49623cc238428 done
+#13 exporting attestation manifest sha256:391e9aa7a0e635b2d17f0286982dce0c8e067d9b5338e38a1730308167d89b77 done
+#13 exporting manifest list sha256:7e72bb98f6fdfa7899560962a475f58698fd240520cecc07c9cde146bede1224 done
+#13 naming to moby-dangling@sha256:7e72bb98f6fdfa7899560962a475f58698fd240520cecc07c9cde146bede1224 done
+#13 unpacking to moby-dangling@sha256:7e72bb98f6fdfa7899560962a475f58698fd240520cecc07c9cde146bede1224
+#13 unpacking to moby-dangling@sha256:7e72bb98f6fdfa7899560962a475f58698fd240520cecc07c9cde146bede1224 10.1s done
+#13 DONE 44.5s
+WARNING: current commit information was not captured by the build: failed to read current commit information with git rev-parse --is-inside-work-tree

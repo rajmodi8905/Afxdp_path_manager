@@ -11,6 +11,7 @@ test:
 analysis:
 	python3 analysis/results.py --check
 	python3 analysis/ab_results.py --check
+	python3 analysis/review_evidence.py
 
 # Opt-in check of the frozen release sources; ordinary fixes may change them.
 verify-release:
