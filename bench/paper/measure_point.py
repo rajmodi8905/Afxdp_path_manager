@@ -347,7 +347,7 @@ def main():
              "--interfaces",*[config[role] for role in ("DUT_AF_XDP","DUT_DPDK","GEN_AF_XDP","GEN_DPDK")]],
             stdout=(raw/"paper-nic-before.log").open("w"))
     errors = []
-    generator = perf = None
+    generator = perf = profiler = None
     ctl_read, ctl_write = os.pipe()
     ack_read, ack_write = os.pipe()
     try:
@@ -377,6 +377,16 @@ def main():
         events = "cycles,instructions,cache-references,cache-misses,context-switches,cpu-migrations,task-clock"
         if capacity:
             events += ',msr/mperf/,msr/tsc/'
+        if os.environ.get('BENCH_PROFILE_EVENT'):
+            sys.path.insert(0, str(ROOT / 'bench/review'))
+            from perf_profile import Profile
+            profiler = Profile(os.environ['BENCH_PROFILE_EVENT'], config['DUT_BENCH_CPUS'],
+                               raw / 'function-profile')
+            with (raw / 'state/pids.tsv').open('a') as stream:
+                state = proc_stat(profiler.process.pid)
+                if state is None:
+                    raise RuntimeError('profiler exited during setup')
+                stream.write(f"{profiler.process.pid}\t{state['start']}\tfunction-profiler\n")
         perf = subprocess.Popen(["perf", "stat", "-a", "-C", config["DUT_BENCH_CPUS"],
             "-x", ";", "-e", events, "-o", str(raw/"paper-perf.csv"), "-D", "-1",
             "--control", f"fd:{ctl_read},{ack_write}"], pass_fds=(ctl_read,ack_write),
@@ -388,6 +398,8 @@ def main():
             acknowledgement = os.read(ack_read,4096) if select.select([ack_read],[],[],10)[0] else b""
             if not perf_acknowledged(acknowledgement):
                 raise RuntimeError(f"perf did not acknowledge {message}: {acknowledgement!r}")
+        if profiler is not None:
+            profiler.control('enable')
         perf_control("enable")
         enabled_ns = time.monotonic_ns()
         # Perf initialization can take tens of milliseconds under load. Take
@@ -409,6 +421,14 @@ def main():
         disabled_ns = time.monotonic_ns()
         after_cpu, after_softirq = cpu_snapshot(), softirq_snapshot()
         cpu_ended_ns=time.monotonic_ns()
+        if profiler is not None:
+            profiler.control('disable')
+            profiler.stop()
+            profile = profiler.metadata()
+            if abs(profile['duration_seconds'] - args.duration) > args.duration * .01:
+                raise RuntimeError('profiling window differs from generator interval by more than 1%')
+            profile['perf_data_sha256'] = hashlib.sha256((raw / 'function-profile/perf.data').read_bytes()).hexdigest()
+            save(raw / 'function-profile/metadata.json', profile)
         tasks_after = {pid: task_snapshot(pid) for pid in processes}
         kernel_after={pid:task_snapshot(pid) for pid in kernel_pids}
         if descendants(args.stop_pid)!=processes:
@@ -512,6 +532,12 @@ def main():
             audit_errors,audit_evidence=audit_records(records,variant,received_all,native_nfs,onvm_nfs)
             errors+=audit_errors
             save(raw/'zero-copy-audit.json',dict(**audit_evidence,errors=audit_errors,passed=not audit_errors))
+        if os.environ.get('BENCH_REQUIRE_COPY_AUDIT') == '1':
+            sys.path.insert(0, str(ROOT / 'bench/review'))
+            from copy_audit import audit_records as copy_audit_records
+            audit_errors, audit_evidence = copy_audit_records(records, received_all, args.frame_size)
+            errors += audit_errors
+            save(raw / 'copy-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
         save(raw/"paper-physical-accounting.json",{
             "controlled_offered_measured":result["offered_packets"],
             "controlled_received_measured":result["received_packets"],
@@ -588,19 +614,30 @@ def main():
             point.update(ethernet_pause_disabled=True,
                          pause_control_frames=sum(value for counters in pause_deltas.values() for value in counters.values()))
             point['sustainable']=point['sustainable'] and point['ordering_preserved']
+        point['instrumented_profile_run'] = profiler is not None
+        if profiler is not None:
+            point['profile_event'] = profiler.event
+            point['profile_interval_seconds'] = profiler.metadata()['duration_seconds']
+            point['profile_perf_data_sha256'] = profile['perf_data_sha256']
         save(output/"measurement-summary.json",point)
         print(json.dumps(point,sort_keys=True))
         return 0 if not errors else 1
     finally:
-        for process in (perf,generator):
-            if process is not None and process.poll() is None:
-                process.send_signal(signal.SIGINT)
-                try: process.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    process.terminate()
-                    process.wait(timeout=10)
-        for descriptor in (ctl_read,ctl_write,ack_read,ack_write):
-            os.close(descriptor)
+        try:
+            if profiler is not None:
+                profiler.stop()
+        finally:
+            try:
+                for process in (perf,generator):
+                    if process is not None and process.poll() is None:
+                        process.send_signal(signal.SIGINT)
+                        try: process.wait(timeout=10)
+                        except subprocess.TimeoutExpired:
+                            process.terminate()
+                            process.wait(timeout=10)
+            finally:
+                for descriptor in (ctl_read,ctl_write,ack_read,ack_write):
+                    os.close(descriptor)
 
 
 if __name__ == "__main__":

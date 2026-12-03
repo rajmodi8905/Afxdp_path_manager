@@ -54,8 +54,9 @@ mkdir -p "$state_dir" "$output/raw" "$output/probe"
     echo "missing release manager; run $script_dir/build.sh as the repository user" >&2
     exit 1
 }
-for nf in "$repo_dir/examples/simple_forward/build/simple_forward" \
-          "$repo_dir/examples/bridge/build/bridge"; do
+implementation=${BENCH_IMPLEMENTATION_ROOT:-$repo_dir}
+for nf in "$implementation/examples/simple_forward/build/simple_forward" \
+          "$implementation/examples/bridge/build/bridge"; do
     [[ -x $nf ]] || { echo "missing ONVM NF build: $nf" >&2; exit 1; }
 done
 grep -Fqx 'AFXDP_BUILD_MODE=release' < <(strings "$manager") || {

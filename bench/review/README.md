@@ -61,3 +61,27 @@ resource profile from experiment 1. Source ceilings stay censored, and loss
 remains visible in latency results. `report_chains.py` checks selected point
 hashes, NF counts, repetition identities, rates and thresholds before exporting
 CSV and median/95% interval figures. Hardware qualification is still pending.
+
+Experiment 3 is prepared in the separate `review-copy-profiling` checkout.
+`copy_profiles.py` keeps the copy manager at cc8b53a and the release manager at
+341ee4b, each with its own compatible two secondary NF binaries. Positive copy
+packet/byte coverage, real NF counters, executable digests and socket ownership
+are gates for the copy side. The zero-copy side retains pinned-frame audits.
+The 12 historical copy runs replay successfully through the new mechanism
+audit; that replay is software validation, not new performance data.
+
+Fresh A/B groups use five 30-second repetitions, alternating copy/zero order,
+at 1 and 8 Mpps for 64/128/512/1024 B. They are offered-load comparisons, not
+NDR searches. Five fresh runs per event and configuration collect flat cycles
+and cache-miss samples separately; sampling runs never enter the primary
+throughput table. `report_copy_profiles.py` retains kernel and unresolved
+samples, rejects lost/throttled streams, reconciles flat histogram counts with
+raw PERF_RECORD_SAMPLE records, checks immutable perf.data digests, and exports
+per-function fractions and estimated event costs with the PMU-skid/inlining
+scope stated. Matched paired gains preserve repetition identity.
+
+`continue_profiles.py` waits for the independently reported 22-case four-NF
+sweep. It first runs software checks and 12 hardware endpoint qualifications,
+then validates their eight sampled profiles before starting full acquisition.
+Hardware qualification remains pending. It cannot mark the remaining review
+experiments complete.
