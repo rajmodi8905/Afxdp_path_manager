@@ -36,3 +36,19 @@ Run `report_ndrpdr.py OUTPUT --cdfs --hardware-lock HARDWARE_LOCK` only after a
 clean controller stop or completion. The reporter rejects plotting while the
 hardware lock is owned, validates selected point digests and raw sample
 percentiles, and labels partial campaigns with their completed case count.
+
+`chains.py` prepares experiment 2 after the first campaign finishes. It requires
+an expanded-service-chain ABI build of manager, nflib and both NFs together.
+The controller's `--qualify-only` mode first exercises native/ONVM lengths 1
+and 8 and mixed lengths 2 and 8 at both 64 and 1024 B. Any low-load loss,
+incorrect hop/stage identity, ownership failure or incomplete cleanup stops it.
+No scaling claim comes from these qualification runs. Full acquisition covers
+46 kind/length/size cases (native and ONVM 1..8, mixed O2A 2..8, two sizes),
+with fresh five-run 30-second PDR confirmations and latency at 50% of PDR.
+`chain_plan.py` declares fixed 16-CPU DUT and 15-CPU generator budgets, seven
+source queues and one DUT queue. NF workers are on NUMA1 while NIC/UMEM are on
+NUMA3. The integrated one-NF native path stays on CPU24. This is a separate
+resource profile from experiment 1. Source ceilings stay censored, and loss
+remains visible in latency results. `report_chains.py` checks selected point
+hashes, NF counts, repetition identities, rates and thresholds before exporting
+CSV and median/95% interval figures. Hardware qualification is still pending.
