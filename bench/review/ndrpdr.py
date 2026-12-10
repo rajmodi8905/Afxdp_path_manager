@@ -262,6 +262,11 @@ class Campaign:
         save(self.manifest_path, self.manifest)
 
     def verify(self):
+        # Housekeeping implementation is part of the controller amendment,
+        # without changing the frozen packet-processing harness or binaries.
+        helper = Path(__file__).with_name('runtime_cleanup.py')
+        if digest(helper) != '9810c0e6da12bc5a33e7a3a4c97e9e6c9855e3b1f25b66df1ddb20aff1b05526':
+            raise RuntimeError('Frozen runtime cleanup helper changed')
         path = self.base / 'controller-amendments.json'
         amendments = json.loads(path.read_text()) if path.exists() else []
         hashes = effective_hashes(self.manifest['sha256'], Path(__file__).resolve(), amendments)
@@ -307,6 +312,8 @@ class Campaign:
         output.parent.mkdir(parents=True, exist_ok=True)
         if output.exists():
             raise RuntimeError('Unrecorded attempted point exists; inspect it before resuming: ' + str(output))
+        from runtime_cleanup import ensure_capacity
+        ensure_capacity()
         paired = variant in ('zero_copy_ipc_o2a', 'kni_physical_recirculation')
         profile = 'paired.env' if paired else ('xdp.env' if variant == 'xdp_tx' else 'standalone.env')
         environment = {k: v for k, v in os.environ.items() if not k.startswith('BENCH_')}
@@ -335,6 +342,11 @@ class Campaign:
                 '--output', str(output),
             ], env=environment, stdout=stream, stderr=subprocess.STDOUT)
         self.restore_check(output, variant)
+        from runtime_cleanup import clean_point
+        cleanup = clean_point(output, self.root / 'bench/results')
+        save(output / 'raw/runtime-cleanup.json', cleanup)
+        if any(entry['status'] not in ('removed', 'absent') for entry in cleanup):
+            raise RuntimeError('Runtime state is still active, locked or unsafe; inspect cleanup evidence')
         self.verify()
         path = output / ('point.json' if completed.returncode == 0 else 'measurement-summary.json')
         if not path.exists():
