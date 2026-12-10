@@ -76,7 +76,7 @@ class Campaign:
                 shutil.copy2(source, directory / name)
         shutil.copy2(self.args.generator, self.inputs / 'bench_capacitygen')
         shutil.copy2(self.args.config, self.inputs / 'standalone.env')
-        paths = set()
+        paths = {Path(__file__).with_name('runtime_cleanup.py').resolve()}
         for directory in ('bench/common', 'bench/paper', 'bench/capacity', 'bench/efficiency',
                           'bench/manager/onvm_only', 'bench/zerocopy', 'bench/review',
                           'bench/generator/capacitygen'):
@@ -148,6 +148,8 @@ class Campaign:
         output = self.base / relative
         if output.exists():
             raise RuntimeError('Inspect unrecorded A/B attempt before retry: ' + relative)
+        from runtime_cleanup import clean_point, ensure_capacity
+        ensure_capacity()
         output.parent.mkdir(parents=True, exist_ok=True)
         environment = {k: v for k, v in os.environ.items() if not k.startswith(('BENCH_', 'AFXDP_'))}
         environment.update({
@@ -172,6 +174,10 @@ class Campaign:
                 '--repetition', str(repetition), '--load-label', phase, '--output', str(output),
             ], env=environment, stdout=log, stderr=subprocess.STDOUT)
         self.restore_check(output, VARIANT)
+        cleanup = clean_point(output, ROOT / 'bench/results')
+        ndr.save(output / 'raw/runtime-cleanup.json', cleanup)
+        if any(entry['status'] not in ('removed', 'absent') for entry in cleanup):
+            raise RuntimeError('Runtime cleanup refused an active, locked or unsafe prefix')
         self.verify()
         path = output / ('point.json' if result.returncode == 0 else 'measurement-summary.json')
         if not path.exists():
