@@ -90,7 +90,8 @@ class Chains(ndr.Campaign):
         config = '\n'.join(lines) + '\n' + ''.join(f'{k}={v}\n' for k, v in overrides.items())
         (self.inputs / 'chains.env').write_text(config)
         paths = {Path(__file__).resolve(), Path(ndr.__file__).resolve(),
-                 Path(__file__).with_name('chain_plan.py').resolve()}
+                 Path(__file__).with_name('chain_plan.py').resolve(),
+                 Path(__file__).with_name('runtime_cleanup.py').resolve()}
         for directory in ('bench/common', 'bench/paper', 'bench/capacity',
                           'bench/manager', 'bench/zerocopy', 'bench/generator/capacitygen',
                           'onvm/onvm_mgr/afxdp', 'onvm/onvm_nflib',
@@ -160,6 +161,8 @@ class Chains(ndr.Campaign):
         output.parent.mkdir(parents=True, exist_ok=True)
         if output.exists():
             raise RuntimeError('Inspect unrecorded attempted chain point before resuming: ' + str(output))
+        from runtime_cleanup import clean_point, ensure_capacity
+        ensure_capacity()
         self.state['current'] = {'plan': plan, 'frame_size': size, 'rate_pps': rate,
                                  'duration': duration, 'phase': phase, 'repetition': rep,
                                  'directory': relative}
@@ -173,6 +176,10 @@ class Chains(ndr.Campaign):
                 '--output', str(output),
             ], env=point_environment(plan, self.inputs, ROOT), stdout=log, stderr=subprocess.STDOUT)
         self.restore_check(output, variant)
+        cleanup = clean_point(output, ROOT / 'bench/results')
+        ndr.save(output / 'raw/runtime-cleanup.json', cleanup)
+        if any(entry['status'] not in ('removed', 'absent') for entry in cleanup):
+            raise RuntimeError('Runtime cleanup refused an active, locked or unsafe prefix')
         self.verify()
         path = output / ('point.json' if result.returncode == 0 else 'measurement-summary.json')
         if not path.exists():
