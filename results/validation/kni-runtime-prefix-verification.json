@@ -1,0 +1,11 @@
+{
+  "completed_cases": 29,
+  "freed_allocated_bytes": 1606074368,
+  "frozen_inputs_verified": true,
+  "helper_sha256": "edd8fd30d15b377e2ec93758611f983228e73ce980f5cf1864eb3713f7f0a0fe",
+  "recorded_utc": "2026-12-11T06:13:21.055916+00:00",
+  "removed_directories": 244,
+  "retained_evidence_verified": 2023,
+  "skipped_active_locked_or_unsafe": [],
+  "source_amendment_sha256": "d7342307e0185bc7ee3d1c1546d4610218e637b1fc39bacf442a39f18403f6b9"
+}

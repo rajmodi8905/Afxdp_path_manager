@@ -1,0 +1,42 @@
+{
+  "point": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/points/kni_physical_recirculation/128/02024-survey-328086-r1",
+  "point_sha256": "c8b68c230945999d9b52280d4ac65728058a000c4c3525c2bec36e49fb91ce83",
+  "correctness_pass": true,
+  "cleanup_verified": true,
+  "generator_rate_pass": true,
+  "loss_pct": 0.0,
+  "duration_seconds": 5.0,
+  "classification": "survey; not a confirmed 30-second result",
+  "runtime_cleanup": [
+    {
+      "allocated_bytes": 6582272,
+      "directory": "/run/dpdk/paper_gen_3396551",
+      "evidence": [
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/points/kni_physical_recirculation/128/02024-survey-328086-r1/metadata.json",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/points/kni_physical_recirculation/128/02024-survey-328086-r1/raw/pointgen.log"
+      ],
+      "prefix": "paper_gen_3396551",
+      "status": "removed"
+    },
+    {
+      "allocated_bytes": 6582272,
+      "directory": "/run/dpdk/stage14_kni_02024_survey_328086_r1_",
+      "evidence": [
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/points/kni_physical_recirculation/128/02024-survey-328086-r1/metadata.json:launcher-prefix-layout",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/points/kni_physical_recirculation/128/02024-survey-328086-r1/raw/dpdk-kni.log"
+      ],
+      "prefix": "stage14_kni_02024_survey_328086_r1_",
+      "status": "removed"
+    },
+    {
+      "allocated_bytes": 6582272,
+      "directory": "/run/dpdk/stage14_native_02024_survey_328086_r1_",
+      "evidence": [
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/points/kni_physical_recirculation/128/02024-survey-328086-r1/metadata.json:launcher-prefix-layout",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/points/kni_physical_recirculation/128/02024-survey-328086-r1/raw/manager.log"
+      ],
+      "prefix": "stage14_native_02024_survey_328086_r1_",
+      "status": "removed"
+    }
+  ]
+}

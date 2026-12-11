@@ -113,9 +113,9 @@ established.
 The completed source work is now published separately from the measured
 release runtime:
 
-- [NDR/PDR controller, independent reporting, chain preparation and scoped runtime cleanup](https://github.com/rajmodi8905/Afxdp_path_manager/tree/ad0327a08c577c2a023ed4645f6d69104467b765/bench/review).
-- [Copy profiling acquisition and attribution tools](https://github.com/rajmodi8905/Afxdp_path_manager/tree/65dd98d62a5599512ad09148a42a4c6c3da3d4a5/bench/review).
-- [Matched baseline preparation and independent audits](https://github.com/rajmodi8905/Afxdp_path_manager/tree/0c9df0ab7cd5cee6a45df3707436c55c6248b613/bench/review).
+- [NDR/PDR controller, independent reporting, chain preparation and scoped runtime cleanup](https://github.com/rajmodi8905/Afxdp_path_manager/tree/fed9db83c72dc66ec50e5857aa44d409f82cd9d6/bench/review).
+- [Copy profiling acquisition and attribution tools](https://github.com/rajmodi8905/Afxdp_path_manager/tree/3d63b6f1ebd159dbf3b57705be14664d43766181/bench/review).
+- [Matched baseline preparation and independent audits](https://github.com/rajmodi8905/Afxdp_path_manager/tree/14a2f9773d1344c79f7ad85669c39108f7e89390/bench/review).
 - [Archival harness teardown fix and process-lifecycle regressions](https://github.com/rajmodi8905/Afxdp_path_manager/commit/c94cf96).
 
 The preparation branches pass their software tests; pending hardware stages
@@ -131,6 +131,23 @@ Runtime cleanup now checks available space before a point and reclaims only
 proven inactive benchmark EAL state after restoration, outside measurement.
 The recorded cleanup reclaimed 24,946,900,992 bytes from 2,578 inactive runtime
 directories. Active or locked directories, symlinks, unproven prefixes and
-benchmark results are preserved. Seven regressions cover scope, active state,
+benchmark results are preserved. Nine regressions cover scope, KNI namespace provenance, active state,
 both lock types, symlinks and insufficient space. The teardown fix separately
 passes five process-lifecycle regressions and nine measurement-integrity tests.
+
+
+A follow-up found that KNI's `stage14_native_` and `stage14_kni_` runtime
+namespaces were missing from the first cleanup allowlist. Exact KNI
+benchmark/variant/point metadata is now required for those names, including
+startup failure before an EAL socket log. Unrelated or mismatched names remain
+ineligible. At a clean point boundary, all 2,023 recorded evidence digests and
+host restoration passed before the housekeeping-only source amendment.
+[The cleanup receipt](../results/validation/kni-runtime-prefix-verification.json)
+records 244 inactive directories reclaimed (1,606,074,368 bytes). The three
+prepared checkouts pass 45, 53 and 76 review tests respectively, and their
+handoff drivers have been restarted with the new exact commit pins.
+[The first fresh integration point](../results/validation/kni-runtime-prefix-integration.json)
+passed correctness/source/restoration and removed all three of its runtime
+directories. It is a five-second survey, not a confirmed NDR/PDR result.
+The ongoing measurements use unchanged packet-processing sources, generator,
+placement, intervals and thresholds.
