@@ -106,9 +106,9 @@ independently. This should distinguish manager loss, late delivery, steering
 or RX-queue losses, and software collector accounting.
 
 No manager fix, environment change or new hardware measurement is claimed by
-this investigation. Existing acquisition inputs remain frozen. The current
-chain sweep continues independently; this issue remains open pending the
-focused hardware diagnosis.
+this investigation. Acquisition inputs remain frozen. The user subsequently
+stopped the chain sweep at 11/22 cases for handover; no new hardware run is
+queued. This issue remains open pending the focused hardware diagnosis.
 
 ## Search history and methodology
 

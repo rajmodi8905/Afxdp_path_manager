@@ -1,0 +1,159 @@
+{
+  "auto_continuation_enabled": false,
+  "execution_status": "stopped-by-user",
+  "max_benchmark_chain_nfs": 4,
+  "output_root": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203",
+  "request": "Run the 16 review experiments step by step. Results are reported only after validation.",
+  "resumed_utc": "2026-12-11T06:14:22.415864+00:00",
+  "runtime_housekeeping_fix": {
+    "freed_bytes": 24946900992,
+    "minimum_free_runtime_bytes": 536870912,
+    "phase1_runtime_oracle_unchanged": true,
+    "removed_directories": 2578
+  },
+  "runtime_kni_prefix_fix": {
+    "freed_bytes": 1606074368,
+    "helper_sha256": "edd8fd30d15b377e2ec93758611f983228e73ce980f5cf1864eb3713f7f0a0fe",
+    "removed_directories": 244,
+    "timed_inputs_unchanged": true
+  },
+  "stages": [
+    {
+      "acquisition_error": null,
+      "completed_cases": 32,
+      "experiment": "NDR/PDR and 10/50/90%-NDR latency",
+      "id": "01",
+      "ndr_not_demonstrated": [],
+      "pdr_not_demonstrated": [],
+      "previous_status": "active",
+      "report": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/analysis/report-status.json",
+      "source_limited_cases": [
+        "dpdk_l2fwd/1024",
+        "dpdk_l2fwd/512"
+      ],
+      "status": "measured-with-limitations",
+      "stop_requested_by_user": false
+    },
+    {
+      "acquisition_error": null,
+      "completed_cases": 11,
+      "experiment": "Native/ONVM/mixed chain lengths up to 4 total NFs",
+      "id": "02",
+      "mixed_total_lengths": [
+        2,
+        3,
+        4
+      ],
+      "native_lengths": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "note": "User limited variable chain length to 1,2,3,4; no benchmark chains above four NFs.",
+      "onvm_lengths": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "planned_cases": 22,
+      "previous_status": "active",
+      "software_preparation": {
+        "controller_pid": 3396676,
+        "controller_queued": false,
+        "controller_stopped_utc": "2026-12-11T11:25:28.875672+00:00",
+        "git_sha": "fed9db83c72dc66ec50e5857aa44d409f82cd9d6"
+      },
+      "status": "stopped-by-user",
+      "stop_requested_by_user": true
+    },
+    {
+      "experiment": "Copy A/B and per-function cycles/cache misses",
+      "id": "03",
+      "software_preparation": {
+        "controller_pid": 3396677,
+        "controller_queued": false,
+        "controller_stopped_utc": "2026-12-11T11:25:28.875672+00:00",
+        "git_sha": "3d63b6f1ebd159dbf3b57705be14664d43766181"
+      },
+      "status": "pending"
+    },
+    {
+      "experiment": "Matched FLASH/OpenNetVM/net_af_xdp/AF_XDP-US baselines",
+      "id": "04",
+      "software_preparation": {
+        "controller_pid": 3396678,
+        "controller_queued": false,
+        "controller_stopped_utc": "2026-12-11T11:25:28.875672+00:00",
+        "controller_validation": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/00-preflight/matched-controller/validation.json",
+        "git_sha": "14a2f9773d1344c79f7ad85669c39108f7e89390",
+        "hardware_qualification": "not_run",
+        "matched_baseline_build_validation": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/00-preflight/matched-baseline-build/validation.json"
+      },
+      "status": "pending"
+    },
+    {
+      "experiment": "Multi-queue/RSS scaling and larger frames",
+      "id": "05",
+      "status": "pending"
+    },
+    {
+      "experiment": "A2O/O2A/bidir and alternative crossings",
+      "id": "06",
+      "status": "pending"
+    },
+    {
+      "experiment": "Dual-port interference/isolation",
+      "id": "07",
+      "status": "pending"
+    },
+    {
+      "experiment": "Real NFs, heterogeneous costs, IMIX/traces",
+      "id": "08",
+      "status": "pending"
+    },
+    {
+      "experiment": "CPU/load, wasted work, drop location",
+      "id": "09",
+      "status": "pending"
+    },
+    {
+      "experiment": "Ablations",
+      "id": "10",
+      "status": "pending"
+    },
+    {
+      "experiment": "Crash/restart timelines and recovery/reclaim",
+      "id": "11",
+      "status": "pending"
+    },
+    {
+      "experiment": "Second NIC/driver",
+      "id": "12",
+      "reason": "No separate cabled E810/ice link; user explicitly directed hardware-blocked on 2026-12-03.",
+      "status": "hardware-blocked"
+    },
+    {
+      "experiment": "Five-run 95% intervals and platform disclosure",
+      "id": "13",
+      "status": "pending"
+    },
+    {
+      "experiment": "Kernel coexistence",
+      "id": "14",
+      "status": "pending"
+    },
+    {
+      "experiment": "Trust/isolation discussion and evidence",
+      "id": "15",
+      "status": "pending"
+    },
+    {
+      "experiment": "Memory and startup/attach/restart timing",
+      "id": "16",
+      "status": "pending"
+    }
+  ],
+  "stop_requested_utc": "2026-12-11T11:25:28.875672+00:00"
+}

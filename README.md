@@ -1,5 +1,10 @@
 # AF_XDP / ONVM zero-copy path manager
 
+**Benchmark work stopped at the user's request on 11 December 2026.**
+The [handover](docs/handover-2026-12-11.md) records the verified shutdown,
+completed results, open concerns and continuation steps. The loss/load matrix
+is complete; the 1–4 NF sweep is stopped at 11/22 cases. Nothing is queued.
+
 One manager runs a native AF_XDP NF chain and an ONVM-compatible NF chain on
 separate physical ports. The chains can operate independently or exchange
 packets through zero-copy interprocess communication (IPC).
@@ -443,6 +448,7 @@ matrix is the completed IPC comparison.
 ```bash
 make analysis
 make analysis-review  # new 32-case loss/load campaign, separate from historical runs
+make analysis-handover  # stopped 11-case chain checkpoint; read-only
 make test
 ```
 

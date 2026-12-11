@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := build
 
-.PHONY: build test analysis analysis-review verify-release clean
+.PHONY: build test analysis analysis-review analysis-handover verify-release clean
 build:
 	./scripts/build.sh
 
@@ -16,6 +16,9 @@ analysis:
 # Partial new acquisition; separate from the historical 96-run release matrix.
 analysis-review:
 	python3 analysis/review_ndrpdr.py results/review-progress
+
+analysis-handover:
+	python3 analysis/chain_checkpoint.py results/chain-sweep-handover --check
 
 # Opt-in check of the frozen release sources; ordinary fixes may change them.
 verify-release:
