@@ -132,7 +132,7 @@ def command(arguments, **kwargs):
 def proc_stat(pid):
     try:
         text = Path(f"/proc/{pid}/stat").read_text()
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
         return None
     fields = text[text.rfind(")")+2:].split()
     return {"state": fields[0], "start": fields[19],
@@ -146,7 +146,10 @@ def stop_owned(pid, registry):
     if str(pid) not in registry or current["start"] != registry[str(pid)]:
         raise RuntimeError(f"refusing to signal unowned PID {pid}")
     if current["state"] != "Z":
-        os.kill(pid, signal.SIGINT)
+        try:
+            os.kill(pid, signal.SIGINT)
+        except ProcessLookupError:
+            return
     deadline = time.monotonic()+10
     while time.monotonic() < deadline:
         current = proc_stat(pid)
