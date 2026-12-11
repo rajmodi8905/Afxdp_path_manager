@@ -18,6 +18,7 @@ import stat
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = Path('/run/dpdk')
 PREFIX = re.compile(r'(?:paper_gen_[0-9]+|b[1-4]_[A-Za-z0-9_]+|matched_onvm_[0-9]+|'
+                    r'stage14_(?:native|kni)_[A-Za-z0-9_]+|'
                     r'(?:zc|afxdp|kni|onvm|flash|probe|bench)_[A-Za-z0-9_-]+)\Z')
 SOCKET = re.compile(r'/(?:var/)?run/dpdk/([A-Za-z0-9_-]+)/mp_socket')
 
@@ -27,10 +28,13 @@ def point_prefixes(output, results):
     if results not in output.parents:
         raise ValueError('Point must be strictly inside the benchmark results root')
     evidence = {}
+    kni_prefixes = set()
     metadata = output / 'metadata.json'
     if not metadata.is_file():
         return evidence
     def add(prefix, source):
+        if prefix.startswith('stage14_') and prefix not in kni_prefixes:
+            return
         if PREFIX.fullmatch(prefix):
             evidence.setdefault(prefix, []).append(str(source))
     def arguments(value):
@@ -46,6 +50,12 @@ def point_prefixes(output, results):
                 elif isinstance(item, (dict, list)):
                     arguments(item)
     data = json.loads(metadata.read_text())
+    if (data.get('variant') == 'kni_physical_recirculation'
+            and data.get('benchmark') == 'b4-kni-nic'):
+        suffix = re.sub(r'[^A-Za-z0-9]', '_', output.name + '\n')
+        kni_prefixes = {role + suffix for role in ('stage14_native_', 'stage14_kni_')}
+        for prefix in kni_prefixes:
+            add(prefix, str(metadata) + ':launcher-prefix-layout')
     arguments(data)
     # These launchers record metadata before EAL startup. A full tmpfs can
     # SIGBUS EAL before it prints the mp_socket path, so also recognize the

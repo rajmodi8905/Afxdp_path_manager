@@ -265,7 +265,7 @@ class Campaign:
         # Housekeeping implementation is part of the controller amendment,
         # without changing the frozen packet-processing harness or binaries.
         helper = Path(__file__).with_name('runtime_cleanup.py')
-        if digest(helper) != '9810c0e6da12bc5a33e7a3a4c97e9e6c9855e3b1f25b66df1ddb20aff1b05526':
+        if digest(helper) != 'edd8fd30d15b377e2ec93758611f983228e73ce980f5cf1864eb3713f7f0a0fe':
             raise RuntimeError('Frozen runtime cleanup helper changed')
         path = self.base / 'controller-amendments.json'
         amendments = json.loads(path.read_text()) if path.exists() else []
