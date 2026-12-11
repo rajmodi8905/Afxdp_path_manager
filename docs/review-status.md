@@ -84,3 +84,46 @@ The release correction resolves packaging, documentation and scalar evidence
 issues. It does not claim the full top-tier paper campaign is complete. Each
 open row needs the specified experiment or implementation, not a fabricated
 result or an overload latency number relabeled as low-load latency.
+
+
+## Ongoing acquisition and published source (11 December 2026)
+
+The new loss/load campaign has 29 of 32 complete variant/size cases at this
+checkpoint. Each complete case has five independent 30-second NDR and PDR
+confirmations and five latency runs at each of 10/50/90% of confirmed NDR.
+These are finite-duration observed bounds. A latency group can still lose
+packets; its losses remain explicit and its percentiles describe delivery.
+The complete 32-case CDF report has not yet been exported.
+
+The 128-byte KNI survey stopped at the existing 1% collector-window gate
+(5.052-second collector against a 5-second generator interval). That attempt
+is retained as ineligible acquisition evidence. All 2,007 preceding evidence
+digests and host restoration were checked before resuming with unchanged
+sources, interval, placement and timing tolerance. The fresh same-identity
+survey passed, and collection continued. The timing failure's cause is not
+established.
+
+The completed source work is now published separately from the measured
+release runtime:
+
+- [NDR/PDR controller, independent reporting, chain preparation and scoped runtime cleanup](https://github.com/rajmodi8905/Afxdp_path_manager/tree/ad0327a08c577c2a023ed4645f6d69104467b765/bench/review).
+- [Copy profiling acquisition and attribution tools](https://github.com/rajmodi8905/Afxdp_path_manager/tree/65dd98d62a5599512ad09148a42a4c6c3da3d4a5/bench/review).
+- [Matched baseline preparation and independent audits](https://github.com/rajmodi8905/Afxdp_path_manager/tree/0c9df0ab7cd5cee6a45df3707436c55c6248b613/bench/review).
+- [Archival harness teardown fix and process-lifecycle regressions](https://github.com/rajmodi8905/Afxdp_path_manager/commit/c94cf96).
+
+The preparation branches pass their software tests; pending hardware stages
+are not claimed complete. Chain length remains limited to 1–4 total NFs by
+the user's instruction. Chain qualification, copy profiling and matched stock
+kernel baselines follow serially after the loss/load campaign validates.
+Real FLASH chaining still needs its kernel extension; this is separate from
+the measured single-NF vanilla-kernel baseline. The second NIC remains
+hardware-blocked as explicitly accepted by the user. Other open rows above
+remain open until acquired and independently validated.
+
+Runtime cleanup now checks available space before a point and reclaims only
+proven inactive benchmark EAL state after restoration, outside measurement.
+The recorded cleanup reclaimed 24,946,900,992 bytes from 2,578 inactive runtime
+directories. Active or locked directories, symlinks, unproven prefixes and
+benchmark results are preserved. Seven regressions cover scope, active state,
+both lock types, symlinks and insufficient space. The teardown fix separately
+passes five process-lifecycle regressions and nine measurement-integrity tests.
