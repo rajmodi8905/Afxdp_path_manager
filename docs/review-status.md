@@ -57,10 +57,10 @@ drivers, kernels, live clones or malicious shared-memory participants.
 
 | # / priority | Status and evidence | Remaining work / reason it cannot be closed by this release correction |
 |---|---|---|
-| 1 P0: NDR/PDR, latency vs load | Existing overload results relabeled clearly; new low-load correctness checks supplement them. **Open.** | Need per-variant/size zero-loss and ≤0.1%-loss searches plus repeated 10/50/90%-NDR latency CDF/p99/p99.9. A passing 100 kpps point is not maximum NDR. |
-| 2 P0: 1–8 NF chains | Current matrix explicitly two NFs / four crossing hops. **Open.** | Longer ONVM/mixed chains need core-placement/supervisor/harness extensions; current host profile and measured library do not supply a validated 1–8 sweep. |
+| 1 P0: NDR/PDR, latency vs load | **29/32 cases measured and scalar-validated** in the new partial checkpoint, with five independent runs per selected group. | Finish remaining KNI sizes, validate all 32 cases and export full latency CDFs. Finite-duration bounds are not RFC 2544 certification. |
+| 2 P0: chain lengths | **Prepared; hardware pending.** User explicitly limited this sweep to 1–4 total NFs. | Qualify rebuilt manager/nflib/NFs together, then measure 22 native/ONVM/mixed kind/length/size cases. No measurements above four NFs. |
 | 3 P0: controlled copy A/B | **Scalar evidence restored:** all 24 original points, four size summaries, cycles/cache misses and gains. | Per-function PMU attribution (where cycles go) remains open; aggregate cycles/cache misses do not provide that breakdown. |
-| 4 P0: fair baselines | Resource/queue/NF differences stated; two-NF FLASH copy feasibility investigated. **Open.** | Real FLASH routing needs a different booted kernel. ONVM `net_af_xdp` and stable AF_XDP-US competitors need new integrations and qualification. No same-core/chain claim is made for the current table. |
+| 4 P0: fair baselines | **Prepared matched stock-kernel subset; hardware pending.** Two-NF FLASH copy feasibility investigated separately. | Qualify stock ONVM and ONVM `net_af_xdp` at matched budgets/chains/queues. Real FLASH routing needs a different booted kernel; AF_XDP-US remains unqualified. Overall concern stays open. |
 | 5 P0: 1/2/4/8 queue scaling | Single queue explicitly declared, softirq bottleneck discussed. **Open.** | Manager currently binds one XSK queue per port; multi-queue/RSS requires new socket/worker/ownership design and tests before measurements can exist. |
 | 6 P0: crossing matrices | Four route correctness gates rerun; historical bidirectional handoffs and final O2A/KNI kept distinct. **Open.** | Full size/load A2O/O2A/bidir matrices, copy comparator qualification and memif/virtio-user/TAP implementations remain absent. Copy bidir attempts have ownership failures and cannot be used as valid throughput. |
 | 7 P1: dual-port interference/isolation | Both ports carry traffic in new correctness gates. **Open.** | Simultaneous gate success is not a per-port saturation/interference/isolation matrix; needs paired alone/together measurements and overload of one chain. |
@@ -68,8 +68,8 @@ drivers, kernels, live clones or malicious shared-memory participants.
 | 9 P1: CPU/load, wasted work | Current cores/cycles disclosed and overload handoff drops explained. **Open.** | Full idle→saturation sweep and per-stage drop/wasted-work attribution remain; low-load correctness CPU samples are not this experiment. |
 | 10 P1: ablations | Refill/cache/memzone invariants documented. **Open.** | Need controlled builds and measurements; unsafe alternatives (uncapped refill, nonzero caches) require validation before performance comparison. |
 | 11 P1: crash/restart timeline | Historical six real-NF restarts and 30 prototype kills described with proper scope. **Partly addressed.** | Need repeated recovery-time distributions, per-event reclaim and throughput timelines in the paper dataset; historical pass/fail accounting is not a recovery latency measurement. |
-| 12 P1: second NIC | Existing mlx5 hazard and exact stack documented. **Open.** | This host's benchmark topology is mlx5; an available, separately cabled ice/E810 test topology is not present. Management NICs are not a substitute. |
-| 13 P1: repeats/CIs/environment | Three-run limitations retained; historical point provenance preserved. **Open.** | Need ≥5–10 independent repetitions for new configurations, 95% CIs and full BIOS/turbo/C-state/HT/kernel configuration records. No confidence intervals are inferred from just three selected runs. |
+| 12 P1: second NIC | **Hardware-blocked, explicitly accepted by the user.** Existing mlx5 hazard and exact stack documented. | No separately cabled ice/E810 topology is available on this server. Management NICs are not a substitute. |
+| 13 P1: repeats/CIs/environment | **Partly addressed:** new selected groups use five independent repetitions and approximate 95% run-level intervals; platform/kernel disclosure is published with the checkpoint. | Apply the same protocol to the remaining new experiments. Historical three-run observations stay separate; these intervals do not estimate uncertainty in true NDR/PDR capacity. |
 | 14 P2: kernel coexistence | Kernel-owned driver claim clarified. **Open.** | Current XDP program redirects queue traffic while its XSK is active. Kernel NIC ownership alone does not prove simultaneous ARP/SSH/TCP service on that queue; classification/pass rules and coexistence tests are needed. |
 | 15 P2: isolation/trust | **Discussion added:** shared UMEM trusts all NFs; representation guards do not prevent malicious memory corruption. | A measured hardening mode remains open and would require new protection domains or copying. |
 | 16 P2: memory/startup | 256 MiB UMEM plus metadata/EAL reservations documented. **Partly addressed.** | Need measured total footprint, setup time and NF attach/restart distributions. Historical prototype setup timing is not release startup evidence. |
@@ -94,6 +94,13 @@ confirmations and five latency runs at each of 10/50/90% of confirmed NDR.
 These are finite-duration observed bounds. A latency group can still lose
 packets; its losses remain explicit and its percentiles describe delivery.
 The complete 32-case CDF report has not yet been exported.
+
+The [frozen scalar checkpoint](../results/review-progress/README.md) publishes
+725 selected point records and 145 five-run summaries for these 29 cases,
+including approximate 95% intervals and explicit latency-group losses.
+`make analysis-review` independently validates the selected evidence and
+recomputes the summaries. Full raw latency/sequence data remains on the server;
+this checkpoint is not a complete raw-data artifact or DOI deposit.
 
 The 128-byte KNI survey stopped at the existing 1% collector-window gate
 (5.052-second collector against a 5-second generator interval). That attempt
