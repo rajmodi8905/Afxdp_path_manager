@@ -155,3 +155,18 @@ passed correctness/source/restoration and removed all three of its runtime
 directories. It is a five-second survey, not a confirmed NDR/PDR result.
 The ongoing measurements use unchanged packet-processing sources, generator,
 placement, intervals and thresholds.
+
+## Follow-up review of the O2A/KNI comparison
+
+The [recent review](https://github.com/rajmodi8905/Afxdp_path_manager/pull/1#pullrequestreview-6295316820)
+is checked separately in [the investigation](o2a-kni-investigation.md).
+
+| Finding | Current disposition |
+|---|---|
+| F1: O2A loss-bound below KNI | Confirmed as recorded end-to-end observations. Offline reconstruction adds a physical/stage-counter versus collector mismatch; the manager-loss location and root cause remain open. Focused synchronized counters and header/receiver qualification are required. |
+| F2: throughput/CPU/latency framing | README now explicitly separates overload and loss-bounded comparisons. Pipeline costs and unequal NDR-relative loads cannot establish a matched-load latency or isolated IPC-cost win. |
+| F3: rare-loss NDR / extra reference loads | NDR remains a finite-duration observed bound. Supplemental PDR-relative and common-absolute-rate latency acquisitions remain open; no old load label is silently changed. |
+| F4: omitted search history | All 2,193 attempt identities, per-run losses/classes and complete rejected confirmation lists are now published in `results/review-progress/search-history.json`, with source evidence hashes verified. |
+| F5: interval coverage at five runs | Open: existing approximate bootstrap outputs do not have a proven exact 95% coverage guarantee. The requested interval/reporting correction must be made consistently across scalar and CDF exports at an offline reporting boundary. |
+| F6: boost/C-states/IRQs/services | Open: settings are disclosed; historical unrelated services are not assumed idle. No active measurement source or machine-wide setting was changed during this investigation. Controlled sensitivity/isolation checks are required. |
+| F7: missing loss-bound README comparison | Added the four-size O2A/KNI PDR table and explicitly qualified the historical 4.5–13.8-times overload ratio. |

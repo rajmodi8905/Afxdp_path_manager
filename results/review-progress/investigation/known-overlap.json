@@ -1,0 +1,8 @@
+{
+  "point": "points/kni_physical_recirculation/1024/02174-pdr-305628-r1",
+  "source_review": "https://github.com/rajmodi8905/Afxdp_path_manager/pull/1#pullrequestreview-6295316820",
+  "disclosure": "Reviewer reports an approximately one-second nice-19 hash pass pinned to CPU3, inside the generator CPU budget, overlapping this run.",
+  "measured_loss_pct": 0.03249049988253686,
+  "generator_rate_pass": true,
+  "treatment": "Retained with original acquisition classification and a disclosed interference caveat. No claim the overlap was harmless. A clean repeated confirmation group is still needed."
+}

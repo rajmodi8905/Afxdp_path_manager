@@ -41,6 +41,18 @@ does not complete the other 15 review experiments.
 
 The earlier immutable 29-case checkpoint remains available at commit `5006ef7`.
 
+The [complete search history](search-history.json) now retains all 2,193 attempt
+identities, acquisition classifications, per-run losses and rejected confirmation
+groups, including the 800 selected points. Acquisition-valid is distinct from
+passing an NDR/PDR threshold. Unselected raw files remain on the server.
+
+The [O2A/KNI investigation](../../docs/o2a-kni-investigation.md) confirms that
+the recorded end-to-end KNI PDR exceeds O2A's. Lifetime stage/physical counters
+and collector receipt do not reconcile sufficiently to locate the loss. A
+manager defect, collector loss, steering/header damage or late delivery has
+not been established as its cause. The observations retain their original
+protocol; they do not establish the O2A conversion's intrinsic capacity.
+
 | Variant | Bytes | CDF plot | CDF data |
 |---|---:|---|---|
 | combined_manager_native_only | 1024 | [SVG](analysis/combined_manager_native_only-1024.svg), [PDF](analysis/combined_manager_native_only-1024.pdf) | [CSV](analysis/combined_manager_native_only-1024.csv) |

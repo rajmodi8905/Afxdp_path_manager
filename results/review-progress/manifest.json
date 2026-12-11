@@ -4,13 +4,15 @@
   "completed_cases": 32,
   "controller_revision": "fed9db83c72dc66ec50e5857aa44d409f82cd9d6",
   "exported_utc": "2026-12-11T09:07:52.259573+00:00",
+  "o2a_loss_localization": "Open investigation: end-to-end PDR comparison confirmed; lifetime stage/physical totals versus collector accounting require synchronized receive/header qualification.",
   "planned_cases": 32,
   "reporter_sha256": "da48d6038cd2bb6e17e628dd2152e45ed4c520025a2f5266d7b1fb288e644d4b",
   "scope": "Complete experiment-1 scalar/CDF export. Full raw samples/bitmaps and unsuccessful candidates retained on server; no DOI deposit or all-experiments completion claim.",
+  "search_history_points": 2193,
   "selected_points": 800,
   "selected_summary_rows": 160,
   "sha256": {
-    "README.md": "b1f5e7e61d02b10b6829b358d6167ac8ca4e0c76c19582bac40973091d34ae5c",
+    "README.md": "8d1b16ba8be19426be872bcfa5ce0b4904e3a7def1f14b8ae2b746b06b9bab5b",
     "analysis/cdf-report-status.json": "81f0b3782590022dbb72834be5d81944b9a74d46340914329cb245cdeb42c324",
     "analysis/combined_manager_native_only-1024.csv": "84f743a728cce91f78b39af81988e3caff696a715d5199d04369ff65be8eaeec",
     "analysis/combined_manager_native_only-1024.pdf": "d74629e6699e2e761122cc8b39c2e8f07b0cfdae5efc26b9b7dabfd985836adc",
@@ -111,6 +113,10 @@
     "analysis/zero_copy_ipc_o2a-64.pdf": "a0e437fb4c37fe520b80b1ba1651dbc28031544249fdf01f341d0c3b035a531d",
     "analysis/zero_copy_ipc_o2a-64.svg": "6325f048a2480204f5ae16a7794bcfe8fadb3af30ba2cd1f7fda383a58f2e9c8",
     "campaign-status.json": "46958c802c2ef225ac39f1d7110703e13915ba6ff00a5cad5d1da209010faa28",
+    "investigation/known-overlap.json": "d326792287c09df5b2fb097474e1755385ff0a4f3a4f97d901d3738d4da8eb58",
+    "investigation/o2a-counter-reconciliation.json": "4c6e8d7bcd31565924dc366849fa2573da135ebb8b9cfa520d4556b1358405a8",
+    "investigation/o2a-loss-vs-rate.csv": "108848c4a5bb6dc3eac030bd481a6bb5d30c9cd7876f29f7b023068535ebf349",
+    "investigation/validation.json": "c446bf73f4e1adf731b82e71f7cf2c69db18ac095519c83cc1ed4c442edd5246",
     "platform/kernel.config": "0ffca159bcee00c87b27e093889b710fe680ccfa37149e4e1ef8d5053e1e644c",
     "platform/platform.json": "8124b8e769af478083e35a04734476788cbf4c11c59f963a78387c577fae3278",
     "points/combined_manager_native_only/1024/00267-ndr-refine-1613572-r1/point.json": "2635ed2df8193a77648fa5b3f05bbce7a8ac9a4852d9982dd60c5a283bcaf1d3",
@@ -917,7 +923,8 @@
     "protocol/controller-amendments.json": "57e12c7663342bd8c0dd7a8fe3091b5c36f4945b1beb8e2d0be69ccb3f739d28",
     "protocol/original-protocol.json": "c405acd075e1bc4fa2168c435e9721ca0cc9f92b2653371149aedd53ef57f401",
     "protocol/teardown-amendments.json": "3da5212a65a32f6c62a0fa316ee8afd8d12c954723e4aab375ef0e6e5c27829a",
-    "retained-timing-failure.json": "847f40dc9b432f0e3f758bf5aed9da828922ac36c201c410021ff8cee9878b1f"
+    "retained-timing-failure.json": "847f40dc9b432f0e3f758bf5aed9da828922ac36c201c410021ff8cee9878b1f",
+    "search-history.json": "fd5622f552ff9390ed54f739cacbc1507dfed9179d46a28bbcce383c48e40dc4"
   },
   "source_acquisition": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load",
   "source_limited_cases": [
