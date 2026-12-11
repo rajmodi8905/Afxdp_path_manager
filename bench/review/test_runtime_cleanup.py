@@ -64,6 +64,26 @@ class RuntimeCleanupTests(unittest.TestCase):
                 ensure_capacity(self.runtime)
         self.assertGreater(ensure_capacity(self.runtime, minimum=1), 0)
 
+    def test_both_kni_runtime_prefixes_require_exact_point_and_benchmark(self):
+        (self.point / 'metadata.json').write_text(json.dumps({
+            'variant': 'kni_physical_recirculation', 'benchmark': 'b4-kni-nic'}))
+        (self.point / 'raw/app.log').write_text(
+            'EAL: Multi-process socket /run/dpdk/stage14_native_other_/mp_socket\n')
+        self.assertEqual({'stage14_native_point_', 'stage14_kni_point_'},
+                         set(point_prefixes(self.point, self.results)))
+        for prefix in ('stage14_native_point_', 'stage14_kni_point_'):
+            p = self.prefix(prefix)
+            self.assertEqual('removed', self.clean(prefix)['status'])
+            self.assertFalse(p.exists())
+
+    def test_unrelated_metadata_cannot_authorize_kni_runtime_state(self):
+        (self.point / 'raw/app.log').write_text(
+            'EAL: Multi-process socket /run/dpdk/stage14_kni_point_/mp_socket\n')
+        self.assertEqual({'paper_gen_123'}, set(point_prefixes(self.point, self.results)))
+        (self.point / 'metadata.json').write_text(json.dumps({
+            'variant': 'kni_physical_recirculation', 'benchmark': 'unrelated'}))
+        self.assertEqual({}, point_prefixes(self.point, self.results))
+
     def test_inactive_runtime_removed_without_touching_results_or_unproven_sibling(self):
         p = self.prefix()
         other = self.prefix('paper_gen_456')
