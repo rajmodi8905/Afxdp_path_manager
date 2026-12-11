@@ -318,6 +318,14 @@ Each size uses three independent 30-second runs after five-second warmups.
 Sizes include Ethernet FCS. These are fixed-load stress observations with loss
 retained; a row is not a maximum zero-loss or line-rate claim.
 
+The separate [loss/load campaign](results/review-progress/README.md) now
+contains all 32 cases: 800 selected points, 160 five-run summaries with 95%
+intervals, and latency CDFs at 10/50/90% of confirmed NDR. DPDK l2fwd at
+512/1024 bytes reached a generator ceiling; its passing observations do not
+establish maximum DUT capacity. Latency is delivered-packet generator round
+trip, and losses remain explicit. This new campaign does not replace the
+historical overload observations below or complete the other review experiments.
+
 Median forwarded **Mpps**:
 
 | Variant | NF hops | RX queues per port | 64 B | 128 B | 512 B | 1024 B |
@@ -420,6 +428,7 @@ matrix is the completed IPC comparison.
 
 ```bash
 make analysis
+make analysis-review  # new 32-case loss/load campaign, separate from historical runs
 make test
 ```
 
@@ -449,9 +458,10 @@ remaining raw-data publication work; the existing data is insufficient for
 the full paper evaluation requested in the review.
 
 The maintained tree contains the manager/NF runtime, build and launch scripts,
-focused tests and final scalar results. The DPDK gitlink is the only vendored
-dependency; experiment snapshots, captures, generated web assets, old plans
-and duplicate project READMEs remain outside this release.
+focused tests, selected measurement records and validated scalar/CDF exports.
+The DPDK gitlink is the only vendored dependency. Full raw packet/latency data
+and intermediate benchmark builds remain on the server; the review status
+links to the published benchmark tooling branches.
 
 ## License and attribution
 

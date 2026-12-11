@@ -1,0 +1,59 @@
+[
+  {
+    "changes": "Controller search/candidate selection only. Packet-processing binaries, generator, helper harness, configuration, packet oracles, repetitions and durations remain byte-identical. Every earlier point remains retained and audited.",
+    "effective_after_point_count": 33,
+    "new_sha256": "803cba09850cae8e3e82b650192e152454bd4f0677591085024e4254cf212b38",
+    "new_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/803cba09850cae8e3e82b650192e152454bd4f0677591085024e4254cf212b38.py",
+    "old_sha256": "75e698435625d8f8a69376f55646a6703409ab9cd1259de8151ffd59624f672b",
+    "old_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/75e698435625d8f8a69376f55646a6703409ab9cd1259de8151ffd59624f672b.py",
+    "reason": "Long 30s confirmations showed loss below short-survey passing rates. Extend confirmation descent to the 1000pps floor and refine a long-run passing/failing bracket to 1%, instead of stopping after 12 nearby candidates.",
+    "recorded_at_utc": "2026-12-03T10:10:45.987716+00:00",
+    "target": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-full-evaluation/bench/review/ndrpdr.py",
+    "updated_confirmation_protocol": {
+      "after_12_failures_backoff": 0.75,
+      "duration_seconds": 30,
+      "long_group_refinement_relative": 0.01,
+      "maximum_candidates": 64,
+      "minimum_pps": 1000,
+      "near_estimate_backoff": 0.95,
+      "repetitions": 5
+    }
+  },
+  {
+    "changes": "No packet-processing binary, generator, workload, sampling interval, resource placement or loss threshold changes. Failed attempts are never selected.",
+    "effective_after_point_count": 132,
+    "new_sha256": "ad014254e3006402a174ab5845d14e30e2848b0ebb2e693dd73eecd59fca6e8c",
+    "new_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/ad014254e3006402a174ab5845d14e30e2848b0ebb2e693dd73eecd59fca6e8c.py",
+    "old_sha256": "803cba09850cae8e3e82b650192e152454bd4f0677591085024e4254cf212b38",
+    "old_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/803cba09850cae8e3e82b650192e152454bd4f0677591085024e4254cf212b38.py",
+    "reason": "Permit exact two-site teardown-only ProcessLookupError fix and a fresh unique directory for an explicitly inspected acquisition_failed attempt.",
+    "recorded_at_utc": "2026-12-03T13:57:54.316643+00:00",
+    "target": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-full-evaluation/bench/review/ndrpdr.py"
+  },
+  {
+    "changes": "Controller housekeeping only, outside timed measurements. Packet-processing binaries, generator, harness, CPU/queue placement, workload, durations and validity thresholds remain byte-identical. Failed attempts remain ineligible.",
+    "effective_after_point_count": 1173,
+    "helper": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-full-evaluation/bench/review/runtime_cleanup.py",
+    "helper_sha256": "9810c0e6da12bc5a33e7a3a4c97e9e6c9855e3b1f25b66df1ddb20aff1b05526",
+    "new_sha256": "9e1094b26edebe5e33861751db79f62007ef245a61c9ccecb92c4bb2ed46bca9",
+    "new_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/9e1094b26edebe5e33861751db79f62007ef245a61c9ccecb92c4bb2ed46bca9.py",
+    "old_sha256": "ad014254e3006402a174ab5845d14e30e2848b0ebb2e693dd73eecd59fca6e8c",
+    "old_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/ad014254e3006402a174ab5845d14e30e2848b0ebb2e693dd73eecd59fca6e8c.py",
+    "reason": "Prevent accumulation of EAL runtime state on /run: check capacity before a new point and reclaim only proven inactive per-point runtime prefixes after processes stop and host restoration passes.",
+    "recorded_at_utc": "2026-12-10T08:45:36.977334+00:00",
+    "target": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-full-evaluation/bench/review/ndrpdr.py",
+    "tests": "Seven scoped cleanup/capacity tests; EVAL43, copy/profiling51 and matched74 review tests pass. Dry-run inventory and actual scoped cleanup completed; measured integration retry pending."
+  },
+  {
+    "changes": "Only housekeeping allowlist/provenance tests and its controller digest guard change. No packet processing, generator, placement, timing or thresholds change.",
+    "effective_after_point_count": 2023,
+    "housekeeping_helper_sha256": "edd8fd30d15b377e2ec93758611f983228e73ce980f5cf1864eb3713f7f0a0fe",
+    "new_sha256": "d7342307e0185bc7ee3d1c1546d4610218e637b1fc39bacf442a39f18403f6b9",
+    "new_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/d7342307e0185bc7ee3d1c1546d4610218e637b1fc39bacf442a39f18403f6b9.py",
+    "old_sha256": "9e1094b26edebe5e33861751db79f62007ef245a61c9ccecb92c4bb2ed46bca9",
+    "old_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/controller-versions/9e1094b26edebe5e33861751db79f62007ef245a61c9ccecb92c4bb2ed46bca9.py",
+    "reason": "Recognize both exact KNI launcher namespaces using matching benchmark/variant/point metadata; reclaim inactive runtime files only after restoration.",
+    "recorded_at_utc": "2026-12-11T06:13:21.055916+00:00",
+    "target": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-full-evaluation/bench/review/ndrpdr.py"
+  }
+]

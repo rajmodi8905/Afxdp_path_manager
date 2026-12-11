@@ -57,8 +57,8 @@ drivers, kernels, live clones or malicious shared-memory participants.
 
 | # / priority | Status and evidence | Remaining work / reason it cannot be closed by this release correction |
 |---|---|---|
-| 1 P0: NDR/PDR, latency vs load | **29/32 cases measured and scalar-validated** in the new partial checkpoint, with five independent runs per selected group. | Finish remaining KNI sizes, validate all 32 cases and export full latency CDFs. Finite-duration bounds are not RFC 2544 certification. |
-| 2 P0: chain lengths | **Prepared; hardware pending.** User explicitly limited this sweep to 1–4 total NFs. | Qualify rebuilt manager/nflib/NFs together, then measure 22 native/ONVM/mixed kind/length/size cases. No measurements above four NFs. |
+| 1 P0: NDR/PDR, latency vs load | **Measured with limitations:** all 32 cases, 160 five-run summary groups and 64 latency CDF exports independently validated and published. | DPDK l2fwd at 512/1024 bytes is source-limited: selected passing rates do not establish maximum DUT capacity. Results are finite-duration bounds and generator round-trip latency, not RFC 2544 certification. |
+| 2 P0: chain lengths | **Active:** endpoint qualification passed; the 1–4 NF sweep has started. User explicitly limited it to four total NFs. | Finish and independently report all 22 native/ONVM/mixed kind/length/size cases. No benchmark chains above four NFs. |
 | 3 P0: controlled copy A/B | **Scalar evidence restored:** all 24 original points, four size summaries, cycles/cache misses and gains. | Per-function PMU attribution (where cycles go) remains open; aggregate cycles/cache misses do not provide that breakdown. |
 | 4 P0: fair baselines | **Prepared matched stock-kernel subset; hardware pending.** Two-NF FLASH copy feasibility investigated separately. | Qualify stock ONVM and ONVM `net_af_xdp` at matched budgets/chains/queues. Real FLASH routing needs a different booted kernel; AF_XDP-US remains unqualified. Overall concern stays open. |
 | 5 P0: 1/2/4/8 queue scaling | Single queue explicitly declared, softirq bottleneck discussed. **Open.** | Manager currently binds one XSK queue per port; multi-queue/RSS requires new socket/worker/ownership design and tests before measurements can exist. |
@@ -88,19 +88,22 @@ result or an overload latency number relabeled as low-load latency.
 
 ## Ongoing acquisition and published source (11 December 2026)
 
-The new loss/load campaign has 29 of 32 complete variant/size cases at this
-checkpoint. Each complete case has five independent 30-second NDR and PDR
-confirmations and five latency runs at each of 10/50/90% of confirmed NDR.
-These are finite-duration observed bounds. A latency group can still lose
-packets; its losses remain explicit and its percentiles describe delivery.
-The complete 32-case CDF report has not yet been exported.
+The new loss/load campaign completed all 32 variant/size cases. Each case has
+five independent 30-second NDR and PDR confirmations and five latency runs at
+each of 10/50/90% of confirmed NDR. Independent validation exported all 160
+summary rows, 64 CDF figures (SVG/PDF) and 32 CDF CSVs. These are finite-duration
+observed bounds. A latency group can still lose packets; its losses remain
+explicit and its percentiles describe delivered generator round trips. DPDK
+l2fwd at 512/1024 bytes reached a generator ceiling during search; its valid
+passing observations must not be presented as maximum DUT NDR/PDR.
 
-The [frozen scalar checkpoint](../results/review-progress/README.md) publishes
-725 selected point records and 145 five-run summaries for these 29 cases,
-including approximate 95% intervals and explicit latency-group losses.
+The [validated campaign export](../results/review-progress/README.md) publishes
+800 selected point records and 160 five-run summaries for these 32 cases,
+including approximate 95% intervals, explicit latency-group losses and all
+CDF exports. The earlier immutable 29-case checkpoint is retained at `5006ef7`.
 `make analysis-review` independently validates the selected evidence and
 recomputes the summaries. Full raw latency/sequence data remains on the server;
-this checkpoint is not a complete raw-data artifact or DOI deposit.
+this export is not a complete raw-data artifact or DOI deposit.
 
 The 128-byte KNI survey stopped at the existing 1% collector-window gate
 (5.052-second collector against a 5-second generator interval). That attempt
@@ -120,8 +123,9 @@ release runtime:
 
 The preparation branches pass their software tests; pending hardware stages
 are not claimed complete. Chain length remains limited to 1–4 total NFs by
-the user's instruction. Chain qualification, copy profiling and matched stock
-kernel baselines follow serially after the loss/load campaign validates.
+the user's instruction. The rebuilt chain endpoint qualifications passed
+and the 22-case sweep is running. Copy profiling and matched stock-kernel
+baselines follow serially after its independent report validates.
 Real FLASH chaining still needs its kernel extension; this is separate from
 the measured single-NF vanilla-kernel baseline. The second NIC remains
 hardware-blocked as explicitly accepted by the user. Other open rows above

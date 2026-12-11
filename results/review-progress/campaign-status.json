@@ -1105,6 +1105,213 @@
       },
       "variant": "flash_vanilla"
     },
+    "kni_physical_recirculation/1024": {
+      "frame_size": 1024,
+      "latency": {
+        "0.1": [
+          "points/kni_physical_recirculation/1024/02179-latency-0.1-14990-r1",
+          "points/kni_physical_recirculation/1024/02180-latency-0.1-14990-r2",
+          "points/kni_physical_recirculation/1024/02181-latency-0.1-14990-r3",
+          "points/kni_physical_recirculation/1024/02182-latency-0.1-14990-r4",
+          "points/kni_physical_recirculation/1024/02183-latency-0.1-14990-r5"
+        ],
+        "0.5": [
+          "points/kni_physical_recirculation/1024/02184-latency-0.5-74951-r1",
+          "points/kni_physical_recirculation/1024/02185-latency-0.5-74951-r2",
+          "points/kni_physical_recirculation/1024/02186-latency-0.5-74951-r3",
+          "points/kni_physical_recirculation/1024/02187-latency-0.5-74951-r4",
+          "points/kni_physical_recirculation/1024/02188-latency-0.5-74951-r5"
+        ],
+        "0.9": [
+          "points/kni_physical_recirculation/1024/02189-latency-0.9-134913-r1",
+          "points/kni_physical_recirculation/1024/02190-latency-0.9-134913-r2",
+          "points/kni_physical_recirculation/1024/02191-latency-0.9-134913-r3",
+          "points/kni_physical_recirculation/1024/02192-latency-0.9-134913-r4",
+          "points/kni_physical_recirculation/1024/02193-latency-0.9-134913-r5"
+        ]
+      },
+      "ndr": {
+        "actual_offered_pps_median": 149902.86666666667,
+        "confirmation_relative_resolution": 0.01,
+        "confirmation_upper_kind": "loss",
+        "confirmation_upper_pps": 150852,
+        "rate_pps": 149903,
+        "records": [
+          "points/kni_physical_recirculation/1024/02162-ndr-refine-149903-r1",
+          "points/kni_physical_recirculation/1024/02163-ndr-refine-149903-r2",
+          "points/kni_physical_recirculation/1024/02164-ndr-refine-149903-r3",
+          "points/kni_physical_recirculation/1024/02165-ndr-refine-149903-r4",
+          "points/kni_physical_recirculation/1024/02166-ndr-refine-149903-r5"
+        ],
+        "survey": {
+          "passing_pps": 233491,
+          "relative_resolution": 0.01,
+          "source_censoring_observed": false,
+          "source_limited": false,
+          "upper_pps": 234715
+        }
+      },
+      "pdr": {
+        "actual_offered_pps_median": 305627.8,
+        "confirmation_relative_resolution": null,
+        "confirmation_upper_kind": null,
+        "confirmation_upper_pps": null,
+        "rate_pps": 305628,
+        "records": [
+          "points/kni_physical_recirculation/1024/02174-pdr-305628-r1",
+          "points/kni_physical_recirculation/1024/02175-pdr-305628-r2",
+          "points/kni_physical_recirculation/1024/02176-pdr-305628-r3",
+          "points/kni_physical_recirculation/1024/02177-pdr-305628-r4",
+          "points/kni_physical_recirculation/1024/02178-pdr-305628-r5"
+        ],
+        "survey": {
+          "passing_pps": 311866,
+          "relative_resolution": 0.01,
+          "source_censoring_observed": false,
+          "source_limited": false,
+          "upper_pps": 314315
+        }
+      },
+      "variant": "kni_physical_recirculation"
+    },
+    "kni_physical_recirculation/128": {
+      "frame_size": 128,
+      "latency": {
+        "0.1": [
+          "points/kni_physical_recirculation/128/02035-latency-0.1-17345-r1",
+          "points/kni_physical_recirculation/128/02036-latency-0.1-17345-r2",
+          "points/kni_physical_recirculation/128/02037-latency-0.1-17345-r3",
+          "points/kni_physical_recirculation/128/02038-latency-0.1-17345-r4",
+          "points/kni_physical_recirculation/128/02039-latency-0.1-17345-r5"
+        ],
+        "0.5": [
+          "points/kni_physical_recirculation/128/02040-latency-0.5-86726-r1",
+          "points/kni_physical_recirculation/128/02041-latency-0.5-86726-r2",
+          "points/kni_physical_recirculation/128/02042-latency-0.5-86726-r3",
+          "points/kni_physical_recirculation/128/02043-latency-0.5-86726-r4",
+          "points/kni_physical_recirculation/128/02044-latency-0.5-86726-r5"
+        ],
+        "0.9": [
+          "points/kni_physical_recirculation/128/02045-latency-0.9-156108-r1",
+          "points/kni_physical_recirculation/128/02046-latency-0.9-156108-r2",
+          "points/kni_physical_recirculation/128/02047-latency-0.9-156108-r3",
+          "points/kni_physical_recirculation/128/02048-latency-0.9-156108-r4",
+          "points/kni_physical_recirculation/128/02049-latency-0.9-156108-r5"
+        ]
+      },
+      "ndr": {
+        "actual_offered_pps_median": 173452.86666666667,
+        "confirmation_relative_resolution": 0.01,
+        "confirmation_upper_kind": "loss",
+        "confirmation_upper_pps": 174565,
+        "rate_pps": 173453,
+        "records": [
+          "points/kni_physical_recirculation/128/02016-ndr-refine-173453-r1",
+          "points/kni_physical_recirculation/128/02017-ndr-refine-173453-r2",
+          "points/kni_physical_recirculation/128/02018-ndr-refine-173453-r3",
+          "points/kni_physical_recirculation/128/02019-ndr-refine-173453-r4",
+          "points/kni_physical_recirculation/128/02020-ndr-refine-173453-r5"
+        ],
+        "survey": {
+          "passing_pps": 181532,
+          "relative_resolution": 0.01,
+          "source_censoring_observed": false,
+          "source_limited": false,
+          "upper_pps": 183342
+        }
+      },
+      "pdr": {
+        "actual_offered_pps_median": 348119.93333333335,
+        "confirmation_relative_resolution": null,
+        "confirmation_upper_kind": null,
+        "confirmation_upper_pps": null,
+        "rate_pps": 348120,
+        "records": [
+          "points/kni_physical_recirculation/128/02030-pdr-348120-r1",
+          "points/kni_physical_recirculation/128/02031-pdr-348120-r2",
+          "points/kni_physical_recirculation/128/02032-pdr-348120-r3",
+          "points/kni_physical_recirculation/128/02033-pdr-348120-r4",
+          "points/kni_physical_recirculation/128/02034-pdr-348120-r5"
+        ],
+        "survey": {
+          "passing_pps": 355225,
+          "relative_resolution": 0.01,
+          "source_censoring_observed": false,
+          "source_limited": false,
+          "upper_pps": 357035
+        }
+      },
+      "variant": "kni_physical_recirculation"
+    },
+    "kni_physical_recirculation/512": {
+      "frame_size": 512,
+      "latency": {
+        "0.1": [
+          "points/kni_physical_recirculation/512/02112-latency-0.1-14955-r1",
+          "points/kni_physical_recirculation/512/02113-latency-0.1-14955-r2",
+          "points/kni_physical_recirculation/512/02114-latency-0.1-14955-r3",
+          "points/kni_physical_recirculation/512/02115-latency-0.1-14955-r4",
+          "points/kni_physical_recirculation/512/02116-latency-0.1-14955-r5"
+        ],
+        "0.5": [
+          "points/kni_physical_recirculation/512/02117-latency-0.5-74774-r1",
+          "points/kni_physical_recirculation/512/02118-latency-0.5-74774-r2",
+          "points/kni_physical_recirculation/512/02119-latency-0.5-74774-r3",
+          "points/kni_physical_recirculation/512/02120-latency-0.5-74774-r4",
+          "points/kni_physical_recirculation/512/02121-latency-0.5-74774-r5"
+        ],
+        "0.9": [
+          "points/kni_physical_recirculation/512/02122-latency-0.9-134594-r1",
+          "points/kni_physical_recirculation/512/02123-latency-0.9-134594-r2",
+          "points/kni_physical_recirculation/512/02124-latency-0.9-134594-r3",
+          "points/kni_physical_recirculation/512/02125-latency-0.9-134594-r4",
+          "points/kni_physical_recirculation/512/02126-latency-0.9-134594-r5"
+        ]
+      },
+      "ndr": {
+        "actual_offered_pps_median": 149548.86666666667,
+        "confirmation_relative_resolution": 0.01,
+        "confirmation_upper_kind": "loss",
+        "confirmation_upper_pps": 150507,
+        "rate_pps": 149549,
+        "records": [
+          "points/kni_physical_recirculation/512/02084-ndr-refine-149549-r1",
+          "points/kni_physical_recirculation/512/02085-ndr-refine-149549-r2",
+          "points/kni_physical_recirculation/512/02086-ndr-refine-149549-r3",
+          "points/kni_physical_recirculation/512/02087-ndr-refine-149549-r4",
+          "points/kni_physical_recirculation/512/02088-ndr-refine-149549-r5"
+        ],
+        "survey": {
+          "passing_pps": 202275,
+          "relative_resolution": 0.01,
+          "source_censoring_observed": false,
+          "source_limited": false,
+          "upper_pps": 203303
+        }
+      },
+      "pdr": {
+        "actual_offered_pps_median": 325508.8,
+        "confirmation_relative_resolution": 0.01,
+        "confirmation_upper_kind": "loss",
+        "confirmation_upper_pps": 327650,
+        "rate_pps": 325509,
+        "records": [
+          "points/kni_physical_recirculation/512/02104-pdr-325509-r1",
+          "points/kni_physical_recirculation/512/02105-pdr-325509-r2",
+          "points/kni_physical_recirculation/512/02106-pdr-325509-r3",
+          "points/kni_physical_recirculation/512/02107-pdr-325509-r4",
+          "points/kni_physical_recirculation/512/02108-pdr-325509-r5"
+        ],
+        "survey": {
+          "passing_pps": 387408,
+          "relative_resolution": 0.01,
+          "source_censoring_observed": false,
+          "source_limited": false,
+          "upper_pps": 389465
+        }
+      },
+      "variant": "kni_physical_recirculation"
+    },
     "kni_physical_recirculation/64": {
       "frame_size": 64,
       "latency": {
@@ -2003,15 +2210,8 @@
       "variant": "zero_copy_ipc_o2a"
     }
   },
-  "current": {
-    "directory": "points/kni_physical_recirculation/128/02017-ndr-refine-173453-r2",
-    "duration": 30,
-    "frame_size": 128,
-    "phase": "ndr-refine",
-    "repetition": 2,
-    "requested_pps": 173453,
-    "variant": "kni_physical_recirculation"
-  },
+  "completed_utc": "2026-12-11T08:35:15.562240+00:00",
+  "current": null,
   "error": null,
   "frozen_scalar_snapshot": true,
   "points": [
@@ -8018,6 +8218,1131 @@
     {
       "classification": "valid",
       "evidence_file": "point.json",
+      "evidence_sha256": "92b0985553f5e209e09edf74082338513c0bb6c18b5bc749012b65e9fa2b190e",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        149903,
+        30,
+        "ndr-refine",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02162-ndr-refine-149903-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "74b72124142e0ddb712ff699112c8819ed7bf152533196df4fba642feb276840",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        149903,
+        30,
+        "ndr-refine",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02163-ndr-refine-149903-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "2759003f24369f0f6dbbcd983b62a73b439023d00e26e36c0723dd99c10198b5",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        149903,
+        30,
+        "ndr-refine",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02164-ndr-refine-149903-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "07a3930bfb5a14ceb0a21fd6d4d4847db90b162fa58d9532fcad94592021d106",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        149903,
+        30,
+        "ndr-refine",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02165-ndr-refine-149903-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "b11429b3b61cc41ce8dc6a8aa0fbdc6f617554fff7a1e5d4728fe791b1968c88",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        149903,
+        30,
+        "ndr-refine",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02166-ndr-refine-149903-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "abb9e6d1e5b052c5acbf30b7d778bb620e1fa22f5187cd0793ac98096d2da847",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        305628,
+        30,
+        "pdr",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02174-pdr-305628-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "054d8041e7bb856b3b603e293373279b88fc7bb3bcaa5d9c8e22a6ca05acd238",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        305628,
+        30,
+        "pdr",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02175-pdr-305628-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "8956d2196db89f470d42e756df631fa1a7a0cb713d8cdcc420b68d64d9c3ac4a",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        305628,
+        30,
+        "pdr",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02176-pdr-305628-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "408c37b9f14cbb913ee52cf1c941b4544ab96bbca1f48bc740909845b62333e3",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        305628,
+        30,
+        "pdr",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02177-pdr-305628-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "f73cfe9e01ee0ef1848ede9ae8345180692ca475b3bb41895fa04fcab488ac92",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        305628,
+        30,
+        "pdr",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02178-pdr-305628-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "973db85e7d2cf80d6998cac57a447cd263969c9966b0d93909b4587e2580b170",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        14990,
+        30,
+        "latency-0.1",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02179-latency-0.1-14990-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "95aee30acda105535d5f68171cbfc4b7a6476c70cd806f475883ba3503d6a4b9",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        14990,
+        30,
+        "latency-0.1",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02180-latency-0.1-14990-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "0f15bcadb2a022348dc57b34deda86a7139cd965abfef53036b66dbdd2f47955",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        14990,
+        30,
+        "latency-0.1",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02181-latency-0.1-14990-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "60912a2bf2190e1059501606b4c2c8495f73059a31a84fd31a8282d4bab6afcc",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        14990,
+        30,
+        "latency-0.1",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02182-latency-0.1-14990-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "9231eb0aa9815cf23fce7d6002631fcb2a8cd00b3f2d091ee4cb2ce3afccae87",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        14990,
+        30,
+        "latency-0.1",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02183-latency-0.1-14990-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "53b226b02ebc2b659975a4bcb2a9e3b24f279dec0b57ec074179975e48aa2d36",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        74951,
+        30,
+        "latency-0.5",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02184-latency-0.5-74951-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "ace6e2e29d6867f365202aa8bf0ecee1b805ce42f18aeefdd3c4af9a44885faa",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        74951,
+        30,
+        "latency-0.5",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02185-latency-0.5-74951-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "654c6b30b945256607ecb0365a62705c32c23dea235412b8c406e57b2fdf2765",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        74951,
+        30,
+        "latency-0.5",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02186-latency-0.5-74951-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "fa9887e5516b40e23e368c44cf5da558daee07461652845d034fc0f4a0e7e229",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        74951,
+        30,
+        "latency-0.5",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02187-latency-0.5-74951-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "a2a1bf4656005d08ae36ed10ae4385945d589fdf9fe6609596bbcd7d58f61c8f",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        74951,
+        30,
+        "latency-0.5",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02188-latency-0.5-74951-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "f7989dc1e79d6ffda877da7cd5921c0d09ddbe950db40f41aa1e27fed6e529bf",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        134913,
+        30,
+        "latency-0.9",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02189-latency-0.9-134913-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "47331584675a739f9867843258068db6da4393663ce3d10cc44a21f523903c8a",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        134913,
+        30,
+        "latency-0.9",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02190-latency-0.9-134913-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "88e3ea200e9e85916afe6c444626e5caaf71881558b80c03462f05929adff6c8",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        134913,
+        30,
+        "latency-0.9",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02191-latency-0.9-134913-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "33b5d44406852c469ebdd1a7cb3f7577228e200bf797182ad435daa3ec6b6696",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        134913,
+        30,
+        "latency-0.9",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02192-latency-0.9-134913-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "4bfe5ae07370c171acf48bff53bffaf9d4e3ef0ebe40b19961660b6b39797022",
+      "identity": [
+        "kni_physical_recirculation",
+        1024,
+        134913,
+        30,
+        "latency-0.9",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/1024/02193-latency-0.9-134913-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "4545e3787bcb8956cef09a8dc6581a43fe9ad22ade2e82e3a207e609307ecbb2",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        173453,
+        30,
+        "ndr-refine",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/128/02016-ndr-refine-173453-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "5765d5e1741b7a3d1459fd7dbb1387f27d37ab45a329182f04703b630583352e",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        173453,
+        30,
+        "ndr-refine",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/128/02017-ndr-refine-173453-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "481a13c78a8a854c192527e15617773792f06cc46ecb4cba0135ad8308c8e19c",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        173453,
+        30,
+        "ndr-refine",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/128/02018-ndr-refine-173453-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "9aa991c2ef5241cc4023928364744de9036c3e5b987badd3e87983251c180c13",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        173453,
+        30,
+        "ndr-refine",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/128/02019-ndr-refine-173453-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "d5a6e86c9e5bba66d2158c5689f52a3a79d2852b20fae63f72f7acbaae2e08ed",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        173453,
+        30,
+        "ndr-refine",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/128/02020-ndr-refine-173453-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "acb342872503f19155806d02b832c5644655505dbb0373cd604e22c33742f15e",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        348120,
+        30,
+        "pdr",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/128/02030-pdr-348120-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "55f13f67a94c6962770f12f3cc6283d194e4923fa3f2dfd97a89cdfe4464bf5b",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        348120,
+        30,
+        "pdr",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/128/02031-pdr-348120-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "5272ceb543ffd5a41b3a87de3a5990b3f82fc398663c6df2ea43527695c9f7cc",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        348120,
+        30,
+        "pdr",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/128/02032-pdr-348120-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "fc9491c037344b560fc16949060fccf5852298eaab3d6ad102947aad0e3eb65f",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        348120,
+        30,
+        "pdr",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/128/02033-pdr-348120-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "0b606c18d0ce32d58df40a57482d6dc632c1146a11f50f7b946ee2ebe1cfb404",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        348120,
+        30,
+        "pdr",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/128/02034-pdr-348120-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "aa4b898abf93c89ae98f5650957958c63c0cf474c1a08d80ac25ba3d88417655",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        17345,
+        30,
+        "latency-0.1",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/128/02035-latency-0.1-17345-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "d59d648f1ed58fae784905be95df1d808cf6a5c1a8a16a0d9827590d570d59fa",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        17345,
+        30,
+        "latency-0.1",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/128/02036-latency-0.1-17345-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "b245aa93edb10c802f4a73989184cd1e54e862cf9fd843fc3a7f744907dcaf10",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        17345,
+        30,
+        "latency-0.1",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/128/02037-latency-0.1-17345-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "e47cd04f0c7d3ad3e8ca188500ca5baf2b45ae82e585b3ec74e25bfa7a2f4c8e",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        17345,
+        30,
+        "latency-0.1",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/128/02038-latency-0.1-17345-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "133e7f563a8e63a5aef63649893fc802b8eeb2e13c91fe0d5c6f1ffd72c270c4",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        17345,
+        30,
+        "latency-0.1",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/128/02039-latency-0.1-17345-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "0be1f28f84013c39063a418564e9786ddf38027551cf10ee540ed785fe67ade5",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        86726,
+        30,
+        "latency-0.5",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/128/02040-latency-0.5-86726-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "3735aaaf084eca65f1f423120b822835cf16c61f549afff6ae2df75e65e278e4",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        86726,
+        30,
+        "latency-0.5",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/128/02041-latency-0.5-86726-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "94104155086131c53d0f30f2971f2823e4f8cf9edc93ee40e2fa092e4c9f1244",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        86726,
+        30,
+        "latency-0.5",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/128/02042-latency-0.5-86726-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "f45865e05126fdee13d043cee4781823a12ce203e076bad8fc96e60926a8cf5b",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        86726,
+        30,
+        "latency-0.5",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/128/02043-latency-0.5-86726-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "a11f853f86718fb7c6cf8a728f6c0d41d9e0a4b0256cb9ed7f3bb44ef5c125ba",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        86726,
+        30,
+        "latency-0.5",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/128/02044-latency-0.5-86726-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "4cee9c3cb7dbcb9bfe7e1b8ea88733a342549dacb3aac6c24de5669950a8d5d5",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        156108,
+        30,
+        "latency-0.9",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/128/02045-latency-0.9-156108-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "faac340f2940ba5dcf1f333b9331b8919f9ad8b6793647a2e4b30341a9cfdc5b",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        156108,
+        30,
+        "latency-0.9",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/128/02046-latency-0.9-156108-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "e0e4cf9150c89237bbf1eb2121d3d283922c67f9fccec1ef962ece6b2f12e435",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        156108,
+        30,
+        "latency-0.9",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/128/02047-latency-0.9-156108-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "c8186ee9ef020bb6027b974ce81b81e6d909cae7a63f3a326930c135e63297c0",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        156108,
+        30,
+        "latency-0.9",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/128/02048-latency-0.9-156108-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "2aee1d038a11e270a201409ca5c9fd782ed30f5daa1fcff7e3fb493f6865bc3b",
+      "identity": [
+        "kni_physical_recirculation",
+        128,
+        156108,
+        30,
+        "latency-0.9",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/128/02049-latency-0.9-156108-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "2a505a04c4bd18bfd6ba171d5c66ddc8fcc3fe09d183120a780db10ffd85af29",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        149549,
+        30,
+        "ndr-refine",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/512/02084-ndr-refine-149549-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "003d07d72eda76fe23fd7cc5dda8f927385528a401880d8b3f465e3d571731f1",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        149549,
+        30,
+        "ndr-refine",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/512/02085-ndr-refine-149549-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "4baec04b89f38d2edaf6782f0a25dfe5f157a74f81aa7e521403326a1e6edea6",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        149549,
+        30,
+        "ndr-refine",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/512/02086-ndr-refine-149549-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "0014134597fd580cd3f7763aab8971cd9e4ef1bb4660b51153d14c94226a58ab",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        149549,
+        30,
+        "ndr-refine",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/512/02087-ndr-refine-149549-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "26a31c909a163ca09f090c60fa34c833b797b3d20bfbe10fcddc8594c7c2cd87",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        149549,
+        30,
+        "ndr-refine",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/512/02088-ndr-refine-149549-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "7e3cb20efc17d457afac435ffe61efb3850433a6f213fe7fa4b72bd5fcba3385",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        325509,
+        30,
+        "pdr",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/512/02104-pdr-325509-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "57e7bf102c6989065bb9a7741757d98c351da0b77b64dd3adb8dd91a44b04fdb",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        325509,
+        30,
+        "pdr",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/512/02105-pdr-325509-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "50698a20b98582fb4b0d9f39a416f66449234fccdb1d146b1b3e3bdfe5c336bd",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        325509,
+        30,
+        "pdr",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/512/02106-pdr-325509-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "d020f2ac6c55a3b73675eebbc8e1fdc9058236313c4985a7b16c1af5ae9296f6",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        325509,
+        30,
+        "pdr",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/512/02107-pdr-325509-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "a4d182bfc561e246f5ef65a058c87d6cd49104457c5c56b85bdfa57962b18931",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        325509,
+        30,
+        "pdr",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/512/02108-pdr-325509-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "abf663513f69b98376e95898f17a37a93a3e81c4583ba0e2ed912cd1a1edfe29",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        14955,
+        30,
+        "latency-0.1",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/512/02112-latency-0.1-14955-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "04b20b241280f4a2cb01d6c51cb80479020ee27753ea5e2d5a9b57685db16b50",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        14955,
+        30,
+        "latency-0.1",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/512/02113-latency-0.1-14955-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "35bb76d834159537a1478463eca9eb2e5589d92ba89a9462c43f2c3986a43d25",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        14955,
+        30,
+        "latency-0.1",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/512/02114-latency-0.1-14955-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "127f3cc12cf6f462b8dea0fe886d7e9127c30a216a9bc51ab24d8fbfeab6e025",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        14955,
+        30,
+        "latency-0.1",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/512/02115-latency-0.1-14955-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "5b9bba88febf87bd0c66848ec2d249168d7183328e5e92bee42cabe8967c808e",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        14955,
+        30,
+        "latency-0.1",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/512/02116-latency-0.1-14955-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "2151ed5be4dc64d4345f41d28e99a0874bb77123f33c4f2898f57e74244dab81",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        74774,
+        30,
+        "latency-0.5",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/512/02117-latency-0.5-74774-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "971e7dd357523d0fa12bc6d67ec13fb7d673ef6d26f5d02a11a3675a4ab8f0a0",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        74774,
+        30,
+        "latency-0.5",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/512/02118-latency-0.5-74774-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "25dc6839daa39b434d7299282075d244e0037852c0046b475275dcc6f34d154f",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        74774,
+        30,
+        "latency-0.5",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/512/02119-latency-0.5-74774-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "6612da0c1d5048accee7130ac580b554f1819dd0077306e361a8888072660cf1",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        74774,
+        30,
+        "latency-0.5",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/512/02120-latency-0.5-74774-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "36dedd0a79f51dbf5041378664ea5e3f28998914e47273bdfe4063d98e5c955f",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        74774,
+        30,
+        "latency-0.5",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/512/02121-latency-0.5-74774-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "6aaba1eae63ea0cce5b2247b1440ff8f421b7c06994c890e850c23e9cebdf232",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        134594,
+        30,
+        "latency-0.9",
+        1
+      ],
+      "relative": "points/kni_physical_recirculation/512/02122-latency-0.9-134594-r1",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "9095688ef3928dba909a1ce9803068c202224d6f529f550162d14cb001e1be57",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        134594,
+        30,
+        "latency-0.9",
+        2
+      ],
+      "relative": "points/kni_physical_recirculation/512/02123-latency-0.9-134594-r2",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "8e55a3e78172e36117f3ec0fe2ad5c310dccd56dd2bd00ccfed938966d209e30",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        134594,
+        30,
+        "latency-0.9",
+        3
+      ],
+      "relative": "points/kni_physical_recirculation/512/02124-latency-0.9-134594-r3",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "28adeeb17e5cbcd663cb318bd432c224beddb948aff98c18aa150ece2d487073",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        134594,
+        30,
+        "latency-0.9",
+        4
+      ],
+      "relative": "points/kni_physical_recirculation/512/02125-latency-0.9-134594-r4",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
+      "evidence_sha256": "4193c8c3e3d9b0ecb44560101515fea9754aed488136e51072cff5fbcf83e14e",
+      "identity": [
+        "kni_physical_recirculation",
+        512,
+        134594,
+        30,
+        "latency-0.9",
+        5
+      ],
+      "relative": "points/kni_physical_recirculation/512/02126-latency-0.9-134594-r5",
+      "returncode": 0
+    },
+    {
+      "classification": "valid",
+      "evidence_file": "point.json",
       "evidence_sha256": "cf74890f1ded93dcdb333652f28a9c7d3bcdfb0284198284e9022fce8900841c",
       "identity": [
         "kni_physical_recirculation",
@@ -12891,11 +14216,11 @@
       "returncode": 0
     }
   ],
-  "snapshot_scope": "Completed-case selected groups only; full failed, censored and search evidence retained in server acquisition tree.",
+  "snapshot_scope": "Selected groups from the complete 32-case campaign. Full search, failed/censored attempts and raw samples/bitmaps remain in the server acquisition tree.",
   "started_utc": "2026-12-03T09:52:18.415185+00:00",
-  "status": "running",
-  "updated_utc": "2026-12-11T06:05:28.654645+00:00",
+  "status": "complete",
+  "updated_utc": "2026-12-11T08:35:15.562268+00:00",
   "user_resume_requested_utc": "2026-12-11T05:58:14.649220+00:00",
   "user_stop_requested_utc": "2026-12-04T03:39:42.616529+00:00",
-  "worker_pid": 3380381
+  "worker_pid": 3395939
 }
