@@ -252,8 +252,9 @@ class Campaign:
                             'crossing_dut': '23-31', 'crossing_source': '1-22', 'controller': '0'},
             'measurement_isolation': 'No background compilation/packaging; serial hardware lock across stage. '
                                      'Campaign host isolation (bench/common/host_isolation.py): boost off, '
-                                     'performance governor and C1 maximum on CPUs 16-31, system/user slices '
-                                     'confined to CPUs 0-15; per point all other movable IRQs moved off 16-31.',
+                                     'performance governor and C1 maximum on CPUs 1-31, system/user slices '
+                                     'and init.scope confined to CPU 0; per point all movable IRQs other than '
+                                     'the DUT NIC queues moved off the DUT and generator CPUs.',
             'implementation_git_sha': subprocess.check_output(
                 ['git', '-C', str(implementation), 'rev-parse', 'HEAD'], text=True).strip(),
             'harness_git_sha': subprocess.check_output(

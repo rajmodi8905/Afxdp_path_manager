@@ -103,8 +103,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('apply', 'restore'))
     parser.add_argument('--state', type=Path, required=True)
-    parser.add_argument('--measure', default='16-31')
-    parser.add_argument('--housekeeping', default='0-15')
+    parser.add_argument('--measure', default='1-31')
+    parser.add_argument('--housekeeping', default='0')
     args = parser.parse_args()
     if args.action == 'apply':
         apply(args.state, args.measure, args.housekeeping)
