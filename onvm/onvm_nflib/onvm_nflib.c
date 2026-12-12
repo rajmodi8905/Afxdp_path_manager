@@ -110,6 +110,10 @@ struct onvm_configuration *onvm_config;
 /* Flag to check if shared core mutex sleep/wakeup is enabled */
 uint8_t ONVM_NF_SHARE_CORES;
 
+/* In O2A modes the configured source service must return packets to the
+ * manager so its post-service boundary runs before ordinary TONF routing. */
+static uint16_t onvm_nflib_o2a_source_service;
+
 /***********************Internal Functions Prototypes*************************/
 
 /*
@@ -130,6 +134,9 @@ onvm_nflib_nf_tx_mgr_init(struct onvm_nf *nf);
  */
 static void
 onvm_nflib_usage(const char *progname);
+
+static void
+onvm_nflib_configure_crosschain_routing(void);
 
 /*
  * Function that parses the global arguments common to all NFs.
@@ -343,6 +350,8 @@ onvm_nflib_init(int argc, char *argv[], const char *nf_tag, struct onvm_nf_local
         struct onvm_nf_init_cfg *nf_init_cfg;
         int ret, retval_eal, retval_parse, retval_final;
         int use_config = 0;
+
+        onvm_nflib_configure_crosschain_routing();
 
         /* Check to see if a config file should be used */
         if (strcmp(argv[1], "-F") == 0) {
@@ -964,6 +973,29 @@ onvm_nflib_parse_config(struct onvm_configuration *config) {
         ONVM_NF_SHARE_CORES = config->flags.ONVM_NF_SHARE_CORES;
 }
 
+static void
+onvm_nflib_configure_crosschain_routing(void) {
+        const char *mode = getenv("AFXDP_CROSSCHAIN_MODE");
+        const char *source;
+        char *end = NULL;
+        unsigned long parsed;
+
+        onvm_nflib_o2a_source_service = 0;
+        if (!mode || (strcmp(mode, "o2a") != 0 &&
+                      strcmp(mode, "bidir") != 0))
+                return;
+
+        source = getenv("AFXDP_O2A_AFTER_SERVICE");
+        if (!source || *source == '\0') {
+                onvm_nflib_o2a_source_service = 1;
+                return;
+        }
+        parsed = strtoul(source, &end, 10);
+        if (*source != '\0' && end && *end == '\0' &&
+            parsed > 0 && parsed <= UINT16_MAX)
+                onvm_nflib_o2a_source_service = (uint16_t)parsed;
+}
+
 static inline uint16_t
 onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, nf_pkt_handler_fn  handler) {
         struct onvm_nf *nf;
@@ -994,9 +1026,9 @@ onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, 
                         nf->stats.tx_buffer++;
                 }
         }
-        if (ONVM_NF_HANDLE_TX) {
+        if (ONVM_NF_HANDLE_TX &&
+            nf->service_id != onvm_nflib_o2a_source_service)
                 return nb_pkts;
-        }
 
         onvm_pkt_enqueue_tx_thread(&tx_buf, nf);
         return 0;

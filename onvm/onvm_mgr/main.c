@@ -59,6 +59,92 @@
 /* AF_XDP mode: AF_XDP manager header */
 #include "afxdp/onvm_afxdp.h"
 #include <rte_eal.h>
+#ifdef USE_COMBINED
+#include "afxdp/onvm_combined_dpdk.h"
+#include "afxdp/onvm_combined_control.h"
+#include "afxdp/onvm_crosschain_ipc.h"
+#endif
+
+struct afxdp_split_args {
+        int eal_argc;
+        char **eal_argv;
+        int app_argc;
+        char **app_argv;
+        char socket_mem[128];
+};
+
+static int
+afxdp_prepare_eal_args(struct afxdp_manager_ctx *ctx, int argc, char **argv,
+                       struct afxdp_split_args *split) {
+        int separator = -1;
+        bool have_no_pci = false;
+        bool have_socket_mem = false;
+        bool have_process_type = false;
+        int eal_count;
+
+        memset(split, 0, sizeof(*split));
+        for (int i = 1; i < argc; i++) {
+                if (strcmp(argv[i], "--") == 0) {
+                        separator = i;
+                        break;
+                }
+        }
+#ifdef USE_COMBINED
+        if (separator < 0) {
+                fprintf(stderr, "combined mode requires '--' between EAL and manager arguments\n");
+                return -EINVAL;
+        }
+#endif
+        if (separator < 0)
+                separator = argc;
+
+        for (int i = 1; i < separator; i++) {
+                if (strcmp(argv[i], "--no-pci") == 0)
+                        have_no_pci = true;
+                if (strncmp(argv[i], "--socket-mem", 12) == 0)
+                        have_socket_mem = true;
+                if (strncmp(argv[i], "--proc-type", 11) == 0)
+                        have_process_type = true;
+        }
+
+        split->eal_argv = calloc((size_t)separator + 5,
+                                 sizeof(*split->eal_argv));
+        split->app_argv = calloc((size_t)(argc - separator + 1),
+                                 sizeof(*split->app_argv));
+        if (!split->eal_argv || !split->app_argv)
+                return -ENOMEM;
+        for (int i = 0; i < separator; i++)
+                split->eal_argv[split->eal_argc++] = argv[i];
+        if (!have_no_pci)
+                split->eal_argv[split->eal_argc++] = "--no-pci";
+        if (!have_process_type)
+                split->eal_argv[split->eal_argc++] = "--proc-type=primary";
+        if (!have_socket_mem) {
+                size_t used = (size_t)snprintf(split->socket_mem,
+                                               sizeof(split->socket_mem),
+                                               "--socket-mem=");
+                for (int node = 0; node <= ctx->umem_numa_node; node++) {
+                        used += (size_t)snprintf(split->socket_mem + used,
+                                sizeof(split->socket_mem) - used,
+                                "%s%u", node ? "," : "",
+                                node == ctx->umem_numa_node
+                                    ? ctx->eal_socket_mem_mb : 0);
+                }
+                split->eal_argv[split->eal_argc++] = split->socket_mem;
+        }
+        split->app_argv[split->app_argc++] = argv[0];
+        for (int i = separator + 1; i < argc; i++)
+                split->app_argv[split->app_argc++] = argv[i];
+        eal_count = split->eal_argc;
+        (void)eal_count;
+        return 0;
+}
+
+static void
+afxdp_free_split_args(struct afxdp_split_args *split) {
+        free(split->eal_argv);
+        free(split->app_argv);
+}
 
 #else
 /* DPDK mode: full openNetVM manager headers */
@@ -370,44 +456,116 @@ main(int argc, char *argv[]) {
 
 #ifdef USE_AFXDP
         /******************************************************************
-         *  AF_XDP MODE
+         *  AF_XDP MODE (and COMBINED MODE)
          *
          *  Replace the entire DPDK manager pipeline with AF_XDP sockets.
          *  The XDP kernel program steers packets from the NIC into
          *  userspace via XSKMAP + bpf_redirect_map(). The userspace
          *  manager polls the AF_XDP RX ring and processes packets.
+         *
+         *  In COMBINED mode, a second AF_XDP socket (Socket 1) is
+         *  created on Port 1 with a thin wrapper that converts between
+         *  UMEM frames and rte_mbufs for openNetVM NF interoperability.
          ******************************************************************/
         struct afxdp_manager_ctx ctx;
+        struct afxdp_split_args split;
         int ret;
 
         memset(&ctx, 0, sizeof(ctx));
+        ctx.xsk_map_fd = -1;
+        ctx.xsk_map_fd_dpdk = -1;
+        ctx.umem_numa_node = AFXDP_NUMA_NODE_UNKNOWN;
 
-#if (AFXDP_DEFAULT_RING_BACKEND == AFXDP_RING_BACKEND_RTE)
-        /* Initialize DPDK EAL so that rte_ring_create() is available.
-         * This does NOT start the full openNetVM DPDK manager. */
-        ret = rte_eal_init(argc, argv);
+        /* Claim and NUMA-bind the entire UMEM/holder mapping before EAL. */
+        ret = afxdp_early_init(&ctx, argc, argv);
+        if (ret < 0) {
+                fprintf(stderr, "early AF_XDP initialization failed (err=%d)\n", ret);
+                return -1;
+        }
+
+        /* The combined manager always uses DPDK rte_ring and mempool
+         * services, but it does not initialize a DPDK Ethernet device. */
+        ret = afxdp_prepare_eal_args(&ctx, argc, argv, &split);
+        if (ret < 0) {
+                afxdp_cleanup(&ctx, true);
+                return -1;
+        }
+        ret = rte_eal_init(split.eal_argc, split.eal_argv);
         if (ret < 0) {
                 fprintf(stderr, "rte_eal_init failed (err=%d)\n", ret);
+                afxdp_free_split_args(&split);
+                afxdp_cleanup(&ctx, true);
                 return -1;
         }
-        /* Adjust argc/argv past the EAL arguments */
-        argc -= ret;
-        argv += ret;
-#endif
+        argc = split.app_argc;
+        argv = split.app_argv;
 
-        /* Initialize: parse args, set up UMEM, create XSK, load XDP prog */
         ret = afxdp_init(&ctx, argc, argv);
+        afxdp_free_split_args(&split);
         if (ret < 0) {
                 fprintf(stderr, "AF_XDP initialization failed (err=%d)\n", ret);
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
                 return -1;
         }
 
-        /* Enter the main polling loop (blocks until shutdown signal) */
+#ifdef USE_COMBINED
+        if (ctx.cfg.combined_mode) {
+                ret = combined_dpdk_init(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "Combined DPDK init failed (err=%d)\n", ret);
+                        afxdp_cleanup(&ctx, true);
+                        (void)rte_eal_cleanup();
+                        return -1;
+                }
+
+                ret = combined_onvm_control_init(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "ONVM control-plane init failed (err=%d)\n",
+                                ret);
+                        afxdp_cleanup(&ctx, true);
+                        (void)rte_eal_cleanup();
+                        return -1;
+                }
+                ret = combined_onvm_launch_and_wait(&ctx);
+                if (ret < 0) {
+                        fprintf(stderr, "ONVM NF readiness failed (err=%d)\n", ret);
+                        afxdp_cleanup(&ctx, true);
+                        (void)rte_eal_cleanup();
+                        return -1;
+                }
+
+                if (!ctx.cfg.bench_onvm_only) {
+                        ret = crosschain_ipc_init(&ctx);
+                        if (ret < 0) {
+                                fprintf(stderr, "Cross-chain IPC init failed (err=%d)\n", ret);
+                                afxdp_cleanup(&ctx, true);
+                                (void)rte_eal_cleanup();
+                                return -1;
+                        }
+                }
+        }
+#endif
+        if (ctx.cfg.bench_native_only &&
+            (ctx.xsk_socket_dpdk || ctx.dpdk_mempool || ctx.onvm_control ||
+             ctx.crosschain)) {
+                fprintf(stderr, "native-only invariant failed before worker launch\n");
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
+                return -1;
+        }
+        if (ctx.cfg.bench_onvm_only &&
+            (ctx.xsk_socket || ctx.chain || ctx.crosschain)) {
+                fprintf(stderr, "ONVM-only invariant failed before worker launch\n");
+                afxdp_cleanup(&ctx, true);
+                (void)rte_eal_cleanup();
+                return -1;
+        }
+
         ret = afxdp_run(&ctx);
-
-        /* Cleanup: detach XDP, delete socket, free UMEM (final exit) */
         afxdp_cleanup(&ctx, true);
-
+        if (rte_eal_cleanup() != 0)
+                fprintf(stderr, "rte_eal_cleanup reported an error\n");
         return ret;
 
 #else /* DPDK MODE */

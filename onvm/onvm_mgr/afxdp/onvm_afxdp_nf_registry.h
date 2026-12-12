@@ -11,8 +11,7 @@
  *
  * onvm_afxdp_nf_registry.h — NF type registry for runtime NF selection.
  *
- * Each NF type (simple_forward, firewall, bridge, ...) registers
- * itself by name at program startup.  The manager resolves NF names
+ * Each supported native NF type registers itself by name at program startup.  The manager resolves NF names
  * from the CLI -C flag to handler function pointers via this registry.
  ********************************************************************/
 

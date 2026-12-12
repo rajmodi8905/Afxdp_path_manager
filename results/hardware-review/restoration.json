@@ -1,0 +1,11 @@
+{
+  "checked_at_utc": "2026-12-03T09:20:44.239508+00:00",
+  "point_restoration_records_checked": 11,
+  "point_state_matches_current_host": true,
+  "interfaces": {
+    "enp129s0f0np0": "no XDP attachment",
+    "enp129s0f1np1": "no XDP attachment"
+  },
+  "management_default_route": "default via 10.0.62.1 dev enp68s0f0np0 proto static metric 100",
+  "scope": "All preliminary, failed and qualified point states checked after eight gates finished; channel, hugepage, governor, XDP and recorded flow-control restoration checked."
+}

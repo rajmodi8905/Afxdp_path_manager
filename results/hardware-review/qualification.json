@@ -1,0 +1,101 @@
+{
+  "acquisition_harness_commit": "b9fc0be",
+  "attempts_retained": {
+    "first_native_points": "Used default one-NF setting; retained separately as preliminary smoke checks.",
+    "first_o2a": "Failed generator CPU-plan validation before traffic; verify_restoration passed, then retried with frozen campaign generator."
+  },
+  "frozen_input_sha256": {
+    "/tmp/pr1-hardware/bench/results/pr1-review/inputs/af_xdp_kern.o": "5c36d71751a128a4aa121a4f1026ac89a75f77c27cce2044b071b4ea76175d16",
+    "/tmp/pr1-hardware/bench/results/pr1-review/inputs/bench_capacitygen": "5ee6293c67fa0d8fedf976dcf4a23ad62a7808296220a3caf69a91d48c0fcc9c",
+    "/tmp/pr1-hardware/bench/results/pr1-review/inputs/onvm_mgr_combined": "a6b2592b91493ec1b1d2c9cd4d768c7168daaee26eb2c93945dc91e530d7c337",
+    "/tmp/pr1-hardware/bench/results/pr1-review/inputs/paired.env": "7d36bda55f31b48b99aabe7aebaeb562c35daf0edc406a8b0c408ccd0292f0d7",
+    "/tmp/pr1-hardware/bench/results/pr1-review/inputs/standalone.env": "caa105ac2f4a1a841f73a33924142a9fb487067b4790745c4a2b2da17da1ec74"
+  },
+  "runs": [
+    {
+      "cleanup_verified": true,
+      "correctness_pass": true,
+      "frame_size": 1024,
+      "generator_rate_pass": true,
+      "loss_pct": 0.0,
+      "nf_hops": 2,
+      "offered_packets": 2999998,
+      "point_sha256": "7579df9f8364ee2e51710502e922c799503739b54d7c2f54768442eb986a55cc",
+      "received_packets": 2999998,
+      "source_directory": "/tmp/pr1-hardware/bench/results/pr1-review/low-load-qualified/combined_manager_native_only/1024",
+      "tracked_point": "points/combined_manager_native_only-1024.json",
+      "variant": "combined_manager_native_only"
+    },
+    {
+      "cleanup_verified": true,
+      "correctness_pass": true,
+      "frame_size": 64,
+      "generator_rate_pass": true,
+      "loss_pct": 0.0,
+      "nf_hops": 2,
+      "offered_packets": 2999998,
+      "point_sha256": "fe82bff53bd5175db96cc6ba3c44e27ea62042e928ea2003439a4c2868a59a69",
+      "received_packets": 2999998,
+      "source_directory": "/tmp/pr1-hardware/bench/results/pr1-review/low-load-qualified/combined_manager_native_only/64",
+      "tracked_point": "points/combined_manager_native_only-64.json",
+      "variant": "combined_manager_native_only"
+    },
+    {
+      "cleanup_verified": true,
+      "correctness_pass": true,
+      "frame_size": 1024,
+      "generator_rate_pass": true,
+      "loss_pct": 0.0,
+      "nf_hops": 2,
+      "offered_packets": 2999998,
+      "point_sha256": "c372869616ac29a7795c307b67e07f08e5fdd58acd3b9dbcf7e80f31bfad0d6c",
+      "received_packets": 2999998,
+      "source_directory": "/tmp/pr1-hardware/bench/results/pr1-review/low-load-qualified/combined_manager_onvm_only/1024",
+      "tracked_point": "points/combined_manager_onvm_only-1024.json",
+      "variant": "combined_manager_onvm_only"
+    },
+    {
+      "cleanup_verified": true,
+      "correctness_pass": true,
+      "frame_size": 64,
+      "generator_rate_pass": true,
+      "loss_pct": 0.0,
+      "nf_hops": 2,
+      "offered_packets": 2999998,
+      "point_sha256": "da6a9fb78d89c990fc389672a7901a8d2517bc08d9c0edc420a2290958cf7cf4",
+      "received_packets": 2999998,
+      "source_directory": "/tmp/pr1-hardware/bench/results/pr1-review/low-load-qualified/combined_manager_onvm_only/64",
+      "tracked_point": "points/combined_manager_onvm_only-64.json",
+      "variant": "combined_manager_onvm_only"
+    },
+    {
+      "cleanup_verified": true,
+      "correctness_pass": true,
+      "frame_size": 1024,
+      "generator_rate_pass": true,
+      "loss_pct": 0.0,
+      "nf_hops": 4,
+      "offered_packets": 2999996,
+      "point_sha256": "acdd558ce94153bfeb44b99197d65ba15f9c6b196be2a5951190075c123d35f3",
+      "received_packets": 2999996,
+      "source_directory": "/tmp/pr1-hardware/bench/results/pr1-review/low-load-qualified/zero_copy_ipc_o2a/1024",
+      "tracked_point": "points/zero_copy_ipc_o2a-1024.json",
+      "variant": "zero_copy_ipc_o2a"
+    },
+    {
+      "cleanup_verified": true,
+      "correctness_pass": true,
+      "frame_size": 64,
+      "generator_rate_pass": true,
+      "loss_pct": 0.0,
+      "nf_hops": 4,
+      "offered_packets": 2999996,
+      "point_sha256": "bd7bfa91108b9b95a3b3dafac91a25ca609fe855734734756aa10dd7ee2730a9",
+      "received_packets": 2999996,
+      "source_directory": "/tmp/pr1-hardware/bench/results/pr1-review/low-load-qualified/zero_copy_ipc_o2a/64",
+      "tracked_point": "points/zero_copy_ipc_o2a-64.json",
+      "variant": "zero_copy_ipc_o2a"
+    }
+  ],
+  "scope": "One 30s correctness requalification per variant/size at 100000pps, not maximum NDR or a repeated performance experiment. Background build/packaging work was active; do not use resource/latency scalars as controlled performance claims."
+}

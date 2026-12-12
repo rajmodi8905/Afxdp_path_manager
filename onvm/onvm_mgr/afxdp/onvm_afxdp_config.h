@@ -50,15 +50,32 @@
 #ifndef _ONVM_AFXDP_CONFIG_H_
 #define _ONVM_AFXDP_CONFIG_H_
 
+#ifndef AFXDP_BUILD_COMMIT
+#define AFXDP_BUILD_COMMIT "unknown"
+#endif
+#ifndef AFXDP_BUILD_TREE_STATE
+#define AFXDP_BUILD_TREE_STATE "unknown"
+#endif
+#ifndef AFXDP_BUILD_LIBXDP
+#define AFXDP_BUILD_LIBXDP "unknown"
+#endif
+#ifndef AFXDP_BUILD_LIBBPF
+#define AFXDP_BUILD_LIBBPF "unknown"
+#endif
+
 /***********************UMEM Configuration************************************/
 
 /* Number of UMEM frames available for packet storage.
  * Each frame holds exactly one packet. Must be a power of 2. */
+#ifndef AFXDP_NUM_FRAMES
 #define AFXDP_NUM_FRAMES         65536
+#endif
 
 /* Size of each UMEM frame in bytes.
  * XSK_UMEM__DEFAULT_FRAME_SIZE is typically 4096 (one page). */
+#ifndef AFXDP_FRAME_SIZE
 #define AFXDP_FRAME_SIZE         XSK_UMEM__DEFAULT_FRAME_SIZE
+#endif
 
 /* Sentinel value indicating an invalid/unallocated UMEM frame address */
 #define AFXDP_INVALID_UMEM_FRAME UINT64_MAX
@@ -67,28 +84,57 @@
 
 /* Number of descriptors in the RX ring (consumer ring, kernel → user).
  * Larger values reduce the chance of packet drops under burst. */
+#ifndef AFXDP_RX_RING_SIZE
 #define AFXDP_RX_RING_SIZE       8192
+#endif
 
 /* Number of descriptors in the TX ring (producer ring, user → kernel).
  * Should match or exceed the expected TX burst. */
+#ifndef AFXDP_TX_RING_SIZE
 #define AFXDP_TX_RING_SIZE       8192
+#endif
 
 /* Number of descriptors in the Fill ring.
  * Used by userspace to provide empty buffers for the kernel to fill. */
+#ifndef AFXDP_FILL_RING_SIZE
 #define AFXDP_FILL_RING_SIZE     8192
+#endif
 
 /* Number of descriptors in the Completion ring.
  * Used by the kernel to notify userspace that TX buffers are done. */
+#ifndef AFXDP_COMP_RING_SIZE
 #define AFXDP_COMP_RING_SIZE     8192
+#endif
+
+/*
+ * Frames outstanding in the kernel must never exceed the RX ring.
+ *
+ * Each socket bootstraps AFXDP_FILL_RING_SIZE frames, and both refill paths
+ * (afxdp_refill_fill_ring and combined_dpdk_rx) only replace frames that came
+ * back on the RX ring. So the kernel never holds more than
+ * AFXDP_FILL_RING_SIZE frames, and with the assertion below the RX ring
+ * always has room for every one of them: overload shows up as NIC
+ * rx_out_of_buffer drops, never as an XSK RX-ring overflow.
+ *
+ * Why this matters: on mlx5 zero copy (kernel 6.8), an RX-ring overflow makes
+ * the driver recycle frames that user space still owns and deliver them
+ * again (tests/zc_proof/checkpoints.md, checkpoint 3, E4 runs).
+ */
+_Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
+               "frames handed to the kernel (fill ring) must fit in the RX ring");
 
 /********************Batch Processing Configuration***************************/
 
 /* Maximum number of packets to process in a single RX batch.
  * Larger batch sizes amortize syscall and ring overhead but increase latency. */
+#ifndef AFXDP_RX_BATCH_SIZE
 #define AFXDP_RX_BATCH_SIZE      256
+#endif
 
 /* Maximum number of packets to process in a single TX batch. */
+#ifndef AFXDP_TX_BATCH_SIZE
 #define AFXDP_TX_BATCH_SIZE      256
+#endif
 
 /**********************Stats Configuration************************************/
 
@@ -112,11 +158,11 @@
  * to SIGINT/SIGTERM even when the RX thread is in a tight
  * busy-wait loop with no syscall to interrupt. Also serves
  * as a hook for future shared-core NF wakeup support. */
-#define AFXDP_NUM_WAKEUP_THREADS     1
+#define AFXDP_NUM_WAKEUP_THREADS     0
 
 /* Base CPU core to start pinning threads to. 
  * Important for NUMA optimization (e.g., set to 24 for NUMA node 3) */
-#define AFXDP_BASE_CORE              24
+#define AFXDP_BASE_CORE              16
 
 /**********************XSKMAP Configuration***********************************/
 
@@ -162,20 +208,26 @@
  * Each NF gets its own XSK socket in the XSKMAP. */
 #define AFXDP_MAX_NFS            64
 
-/**********************NF Chaining Constants (Phase-1 Active)*****************/
+/**********************Native NF Chaining Constants*****************/
 
 /* Maximum number of NFs in a single static chain. */
 #define AFXDP_MAX_CHAIN_LENGTH       8
 
 /* Number of entries in each per-NF SPSC ring. Must be a power of 2. */
-#define AFXDP_NF_RING_SIZE           8192
+#ifndef AFXDP_NF_RING_SIZE
+#define AFXDP_NF_RING_SIZE           16384
+#endif
 
 /* Maximum burst size when dequeue-ing from an NF ring. */
+#ifndef AFXDP_NF_RING_BURST
 #define AFXDP_NF_RING_BURST          256
+#endif
 
 /* Total number of packet holders available in the system.
  * Should generally match AFXDP_NUM_FRAMES. */
-#define AFXDP_PKT_HOLDER_POOL_SIZE   65536
+#ifndef AFXDP_PKT_HOLDER_POOL_SIZE
+#define AFXDP_PKT_HOLDER_POOL_SIZE   131072
+#endif
 
 /* Size (bytes) of one afxdp_pkt_holder element. */
 #define AFXDP_HOLDER_ELEMENT_SIZE    24
@@ -189,48 +241,41 @@
 #define AFXDP_NF_ACTION_TONF         2   /* Send to a specific NF (by id)  */
 #define AFXDP_NF_ACTION_OUT          3   /* Transmit out of NIC (egress)   */
 
-/* Ring backend selection constants. */
-#define AFXDP_RING_BACKEND_RTE       0   /* DPDK rte_ring (future)         */
-#define AFXDP_RING_BACKEND_CUSTOM    1   /* Custom lockfree SPSC ring      */
-
-/* Default ring backend for this build. */
-#define AFXDP_DEFAULT_RING_BACKEND   AFXDP_RING_BACKEND_RTE
-
 /* Maximum number of NF types that can be registered in the NF registry. */
 #define AFXDP_MAX_NF_TYPES           32
 
-/**********************Socket Topology (Chain Mode)**************************/
+/**********************Cross-Chain IPC Configuration*************************/
 
-/* Index of the ingress XSK socket (NIC RX, chain entry). */
-#define AFXDP_INGRESS_SOCKET_IDX     0
+/* Directional IPC rings carry crosschain_desc pointers, never packet bytes. */
+#ifndef AFXDP_IPC_RING_SIZE
+#define AFXDP_IPC_RING_SIZE              8192
+#endif
+#ifndef AFXDP_IPC_BURST
+#define AFXDP_IPC_BURST                  256
+#endif
+#ifndef AFXDP_IPC_DESC_POOL_SIZE
+#define AFXDP_IPC_DESC_POOL_SIZE         32767
+#endif
 
-/* Index of the egress XSK socket (NIC TX, chain exit).
- * In Phase-1 ingress and egress share the same socket. */
-#define AFXDP_EGRESS_SOCKET_IDX      0
+/* O2A may only borrow Slice-A frames above the hardware RX reserve. */
+#ifndef AFXDP_IPC_SLICE_A_FREE_RESERVE
+#define AFXDP_IPC_SLICE_A_FREE_RESERVE   AFXDP_FILL_RING_SIZE
+#endif
 
-/* Number of XSK sockets used in chain mode.
- * Phase-1: 1 (shared ingress/egress). Future: 2 (separate). */
-#define AFXDP_CHAIN_NUM_SOCKETS      1
+/* Manager-owned native metadata bit. Version 1 permits one crossing only. */
+#define AFXDP_PKT_FLAG_CROSSCHAIN_DONE   (1u << 31)
 
-/**********************Phase-2/3 Future-Ready Parameters*********************/
+/**********************Combined Architecture (Silo Partitioning)*************/
 
-/* Maximum number of independent service chains. */
-#define AFXDP_MAX_SERVICE_CHAINS     16
-
-/* Maximum entries/rules per service chain. */
-#define AFXDP_MAX_CHAIN_ENTRIES      32
-
-/* Maximum dynamic NF registration/deregistration events queued. */
-#define AFXDP_MAX_DYNAMIC_NF_EVENTS  64
-
-/* Control-ring size for NF registration/deregistration queues. */
-#define AFXDP_CTRL_RING_SIZE         256
-
-/* Maximum number of NFs sharing a single core group. */
-#define AFXDP_MAX_CORE_GROUP         8
-
-/* Maximum length of a service chain name string. */
-#define AFXDP_MAX_CHAIN_NAME_LEN     64
+/* In combined mode, the UMEM is split into two non-overlapping slices:
+ *   Slice A: frames [0, SLICE_A_FRAMES)           — AF_XDP Port 0
+ *   Slice B: frames [SLICE_A_FRAMES, NUM_FRAMES)  — ONVM-compatible Port 1
+ * Each port's Fill Ring is populated ONLY with offsets from its slice,
+ * ensuring no DMA collision between the two NIC ports. */
+#define AFXDP_SLICE_A_START          0
+#define AFXDP_SLICE_A_FRAMES         (AFXDP_NUM_FRAMES / 2)  /* 32768 */
+#define AFXDP_SLICE_B_START          (AFXDP_NUM_FRAMES / 2)
+#define AFXDP_SLICE_B_FRAMES         (AFXDP_NUM_FRAMES / 2)  /* 32768 */
 
 /**********************Logging Macros*****************************************/
 
@@ -255,7 +300,15 @@
 #define AFXDP_UMEM_HUGEPAGE_ALIGNED (((AFXDP_BUFFER_TOTAL_BYTES) + AFXDP_HUGEPAGE_SIZE - 1) & ~(AFXDP_HUGEPAGE_SIZE - 1))
 
 /* Maximum memory (MB per NUMA socket) that the DPDK EAL is permitted to claim from the hugepage pool.*/
-#define AFXDP_DPDK_SOCKET_MEM_MB     1792
+#define AFXDP_DPDK_SOCKET_MEM_MB     128
+
+/* Zero-copy combined mode: the UMEM memzone and the two pinned frame pools.
+ * Pool B is named PKTMBUF_POOL_NAME (onvm_common.h): it is also the ONVM
+ * packet pool, so stock NFs that allocate get a Slice-B UMEM frame. */
+#define AFXDP_UMEM_MEMZONE_NAME      "afxdp_umem"
+#define AFXDP_ZC_POOL_A_NAME         "afxdp_frames_A"
+/* EAL memory for the 2 x 32768 mbuf headers (~13 MB) plus headroom. */
+#define AFXDP_ZC_POOL_SOCKET_MEM_MB  32
 
 /* Returned by afxdp_get_nic_numa_node() when the NIC's NUMA node cannot be determined (single-socket machine or sysfs unavailable). */
 #define AFXDP_NUMA_NODE_UNKNOWN      (-1)

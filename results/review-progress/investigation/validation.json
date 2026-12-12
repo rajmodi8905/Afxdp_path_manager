@@ -1,0 +1,8 @@
+{
+  "diagnosis": "End-to-end loss-bound comparison is confirmed. A manager-ring/refill/ownership root cause is not established. Receiver-side accounting and same-window controlled counts require a focused test.",
+  "o2a_loss_curve_points": 287,
+  "reconciled_points": 5,
+  "recorded_utc": "2026-12-11T09:43:59.627943+00:00",
+  "source": "Offline inspection only, pinned CPU0; no new hardware run or active-source changes.",
+  "verified_historical_evidence_digests": 2193
+}

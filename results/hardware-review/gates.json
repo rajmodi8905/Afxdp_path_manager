@@ -1,0 +1,53 @@
+{
+  "gates": [
+    {
+      "build": "release",
+      "file": "gates/release-off.json",
+      "mode": "off",
+      "sha256": "9cd1bf25544716f8858890ab61b7e1787101768eef875563578ef91bf292ce7a"
+    },
+    {
+      "build": "release",
+      "file": "gates/release-a2o.json",
+      "mode": "a2o",
+      "sha256": "e735dc944cb65ad8a09c3bb145075353e449cde9fa9367994a40b7c72fdd57b8"
+    },
+    {
+      "build": "release",
+      "file": "gates/release-o2a.json",
+      "mode": "o2a",
+      "sha256": "c37e056a8534a4fe70d07ca4fae6841daee6a249f2ee70ad619f0959e6a44de7"
+    },
+    {
+      "build": "release",
+      "file": "gates/release-bidir.json",
+      "mode": "bidir",
+      "sha256": "2bca79b35f463c1791e6f6c3ffecc3b5caa175a32cb58c491ad792bb192f448e"
+    },
+    {
+      "build": "validation",
+      "file": "gates/validation-off.json",
+      "mode": "off",
+      "sha256": "0e06c8f828281d3ca80dc2eac16f6f848870bbf8eea939a9dd34f5d88b6e688a"
+    },
+    {
+      "build": "validation",
+      "file": "gates/validation-a2o.json",
+      "mode": "a2o",
+      "sha256": "2be53875fa3cee7dbe37e158e78e8e0bb6b9c5e620d96306d523a651f3eeefba"
+    },
+    {
+      "build": "validation",
+      "file": "gates/validation-o2a.json",
+      "mode": "o2a",
+      "sha256": "8a47f628256035bea94952edf89e0f18af12313856f6a7e8d7bbda0074e249ca"
+    },
+    {
+      "build": "validation",
+      "file": "gates/validation-bidir.json",
+      "mode": "bidir",
+      "sha256": "c3d1381b97558ca7fccc10fbb2594f6b4ad23962da724ad190a998603ef806de"
+    }
+  ],
+  "scope": "Four route gates in both release and validation builds; all complete stats checked for copy/ownership errors, all frames conserved."
+}

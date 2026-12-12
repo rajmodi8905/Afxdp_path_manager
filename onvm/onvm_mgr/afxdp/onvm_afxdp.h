@@ -77,8 +77,8 @@
  * /mnt/huge mount point.  The --socket-mem EAL argument then caps how
  * much DPDK may take from the remainder (see AFXDP_DPDK_SOCKET_MEM_MB).
  *
- * The function is a soft-fail: if hugepages are unavailable it falls back
- * to posix_memalign() and logs a warning rather than aborting.
+ * Hugepage failure is fatal. Regular-page fallback is deliberately disabled
+ * so a paper-profile run cannot silently change its memory semantics.
  *
  * Call this once from main() before any DPDK initialisation.  If the
  * context already has a non-NULL packet_buffer (i.e., called twice),
@@ -87,9 +87,13 @@
  * @param ctx
  *   Pointer to a zero-initialised manager context.
  * @return
- *   0 on success (or soft fallback), negative errno on hard failure.
+ *   0 on success, negative errno on failure.
  */
-int afxdp_preallocate_hugepages(struct afxdp_manager_ctx *ctx);
+int afxdp_preallocate_hugepages(struct afxdp_manager_ctx *ctx,
+                                const char *ifname);
+
+/** Parse arguments needed before EAL and reserve the UMEM mapping. */
+int afxdp_early_init(struct afxdp_manager_ctx *ctx, int argc, char **argv);
 
 /**
  * Initialize the AF_XDP manager.
@@ -123,9 +127,10 @@ int afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv);
  * It continuously:
  *   1. Polls / busy-waits on the AF_XDP RX ring
  *   2. Dequeues received packet descriptors
- *   3. Places each descriptor on the TX ring (bounce back to NIC)
- *   4. Refills the Fill ring with free UMEM frames
- *   5. Completes any outstanding TX operations (reclaims UMEM frames)
+ *   3. Passes holders through the configured native NF chain
+ *   4. Places egress descriptors on the AF_XDP TX ring
+ *   5. Refills the Fill ring with free UMEM frames
+ *   6. Completes outstanding TX operations (reclaims UMEM frames)
  *
  * @param ctx
  *   Pointer to an initialized manager context.
@@ -159,5 +164,70 @@ int afxdp_run(struct afxdp_manager_ctx *ctx);
  *   false → teardown XSK/UMEM only, keep hugepage buffer for reuse.
  */
 void afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup);
+
+/************************* Internal Helpers **********************************/
+/* These are used by onvm_combined_dpdk.c for the combined architecture. */
+
+/** Allocate a free UMEM frame from the socket's frame pool. */
+uint64_t afxdp_alloc_umem_frame(struct afxdp_socket_info *xsk);
+uint32_t afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
+                                 uint64_t *frames, uint32_t count);
+
+/** Return a UMEM frame to the socket's frame pool. */
+void afxdp_free_umem_frame(struct afxdp_socket_info *xsk, uint64_t frame);
+uint32_t afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
+                                const uint64_t *frames, uint32_t count);
+
+/** Canonicalize an AF_XDP data address to the owning aligned frame base. */
+bool afxdp_umem_addr_to_frame(uint64_t data_addr, uint64_t *frame_base);
+/* Zero copy: the socket whose slice owns a frame (xsk or xsk->peer). */
+struct afxdp_socket_info *afxdp_frame_home_socket(
+        struct afxdp_socket_info *xsk, uint64_t data_addr);
+/* Zero copy: the frame's permanent pinned mbuf (struct rte_mbuf *), or NULL. */
+void *afxdp_frame_mbuf(struct afxdp_socket_info *xsk, uint64_t data_addr);
+/* Zero-copy guard: 0 and the descriptor address if this mbuf (struct
+ * rte_mbuf *) is exactly one UMEM frame's own mbuf in a one-descriptor shape;
+ * otherwise a negative reason. Never copies. */
+int afxdp_zc_mbuf_to_frame(struct afxdp_socket_info *xsk, const void *mbuf,
+                           uint64_t *data_addr);
+/* Free frames in this socket's allocator (pool or legacy ring). */
+uint32_t afxdp_frames_available(const struct afxdp_socket_info *xsk);
+
+/** Return true when a data address canonicalizes into this socket's slice. */
+bool afxdp_addr_belongs_to_socket(const struct afxdp_socket_info *xsk,
+                                  uint64_t data_addr);
+
+/* Consumes every holder, injecting or safely reclaiming each one. */
+unsigned afxdp_native_inject_holders(struct afxdp_manager_ctx *ctx,
+                                     struct afxdp_pkt_holder **holders,
+                                     unsigned count, uint16_t target_position);
+#ifdef AFXDP_VALIDATION
+bool afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
+                            enum afxdp_frame_state expected,
+                            enum afxdp_frame_state next);
+#else
+/* Ownership transitions are validation-only bookkeeping.  Keep them inline
+ * in release builds so the zero-copy datapath does not pay an out-of-line
+ * function call for every RX, NF and TX transition. */
+static inline bool
+afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
+                       enum afxdp_frame_state expected,
+                       enum afxdp_frame_state next) {
+        (void)xsk;
+        (void)frame;
+        (void)expected;
+        (void)next;
+        return true;
+}
+#endif
+
+/** Complete outstanding TX operations and reclaim UMEM frames. */
+void afxdp_complete_tx(struct afxdp_socket_info *xsk);
+
+/** Pin the calling thread to a specific CPU core. */
+void afxdp_set_thread_affinity(int core_id);
+
+/** Print the machine-readable build/runtime geometry block once. */
+void afxdp_print_build_info(const struct afxdp_manager_ctx *ctx);
 
 #endif /* _ONVM_AFXDP_H_ */

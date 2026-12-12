@@ -1,0 +1,7 @@
+ipcab2-zc-1020-r1-capacity {"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+ipcab2-zc-1020-r2-capacity {"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+ipcab2-zc-1020-r3-capacity {"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+ipcab2-zc-60-r1-capacity {"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+ipcab2-zc-60-r2-capacity {"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+ipcab2-zc-60-r3-capacity {"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+ipclow-zc-60-capacity {"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}

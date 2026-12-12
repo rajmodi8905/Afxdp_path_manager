@@ -1,0 +1,269 @@
+{
+  "bios": {
+    "bios-release-date": {
+      "exitcode": 0,
+      "value": "02/22/2021"
+    },
+    "bios-vendor": {
+      "exitcode": 0,
+      "value": "American Megatrends Inc."
+    },
+    "bios-version": {
+      "exitcode": 0,
+      "value": "2.0"
+    }
+  },
+  "cpu_idle_states": {
+    "state0": {
+      "desc": "CPUIDLE CORE POLL IDLE",
+      "disable": "0",
+      "latency": "0",
+      "name": "POLL"
+    },
+    "state1": {
+      "desc": "ACPI FFH MWAIT 0x0",
+      "disable": "0",
+      "latency": "1",
+      "name": "C1"
+    },
+    "state2": {
+      "desc": "ACPI IOPORT 0x814",
+      "disable": "0",
+      "latency": "400",
+      "name": "C2"
+    }
+  },
+  "cpu_settings": {
+    "amd_pstate/status": "not available",
+    "cpu24/cpufreq/scaling_driver": "acpi-cpufreq",
+    "cpu24/cpufreq/scaling_max_freq": "3000000",
+    "cpu24/cpufreq/scaling_min_freq": "1500000",
+    "cpufreq/boost": "1",
+    "intel_pstate/max_perf_pct": "not available",
+    "intel_pstate/min_perf_pct": "not available",
+    "intel_pstate/no_turbo": "not available",
+    "smt/active": "0",
+    "smt/control": "notsupported"
+  },
+  "irq_observation": {
+    "interpretation": "Some low-rate storage interrupts occurred within the declared DUT CPU budget. No affinity was changed by this observation; all DUT CPU metrics include OS work. Causation of packet loss is not inferred.",
+    "non_dut_nic_interrupts_on_dut": [
+      {
+        "device": "IR-PCI-MSIX-0000:21:00.0 21-edge megasas0-msix21",
+        "interrupts_on_dut_cpus": 1,
+        "irq": 123
+      },
+      {
+        "device": "IR-PCI-MSIX-0000:21:00.0 22-edge megasas0-msix22",
+        "interrupts_on_dut_cpus": 11,
+        "irq": 124
+      },
+      {
+        "device": "IR-PCI-MSIX-0000:21:00.0 23-edge megasas0-msix23",
+        "interrupts_on_dut_cpus": 99,
+        "irq": 125
+      }
+    ],
+    "point": "points/combined_manager_native_only/64/00069-latency-0.5-1216563-r3",
+    "seconds": 20,
+    "wholly_within_measurement": true
+  },
+  "kernel_release": "6.8.0-138-generic",
+  "lscpu": {
+    "lscpu": [
+      {
+        "data": "x86_64",
+        "field": "Architecture:"
+      },
+      {
+        "data": "32-bit, 64-bit",
+        "field": "CPU op-mode(s):"
+      },
+      {
+        "data": "43 bits physical, 48 bits virtual",
+        "field": "Address sizes:"
+      },
+      {
+        "data": "Little Endian",
+        "field": "Byte Order:"
+      },
+      {
+        "data": "32",
+        "field": "CPU(s):"
+      },
+      {
+        "data": "0-31",
+        "field": "On-line CPU(s) list:"
+      },
+      {
+        "data": "AuthenticAMD",
+        "field": "Vendor ID:"
+      },
+      {
+        "data": "AMD EPYC 7302 16-Core Processor",
+        "field": "Model name:"
+      },
+      {
+        "data": "23",
+        "field": "CPU family:"
+      },
+      {
+        "data": "49",
+        "field": "Model:"
+      },
+      {
+        "data": "1",
+        "field": "Thread(s) per core:"
+      },
+      {
+        "data": "16",
+        "field": "Core(s) per socket:"
+      },
+      {
+        "data": "2",
+        "field": "Socket(s):"
+      },
+      {
+        "data": "0",
+        "field": "Stepping:"
+      },
+      {
+        "data": "enabled",
+        "field": "Frequency boost:"
+      },
+      {
+        "data": "3000.0000",
+        "field": "CPU max MHz:"
+      },
+      {
+        "data": "1500.0000",
+        "field": "CPU min MHz:"
+      },
+      {
+        "data": "6000.47",
+        "field": "BogoMIPS:"
+      },
+      {
+        "data": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 cqm rdt_a rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local clzero irperf xsaveerptr rdpru wbnoinvd amd_ppin arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif v_spec_ctrl umip rdpid overflow_recov succor smca sev sev_es ibpb_exit_to_user",
+        "field": "Flags:"
+      },
+      {
+        "data": "AMD-V",
+        "field": "Virtualization:"
+      },
+      {
+        "data": "1 MiB (32 instances)",
+        "field": "L1d cache:"
+      },
+      {
+        "data": "1 MiB (32 instances)",
+        "field": "L1i cache:"
+      },
+      {
+        "data": "16 MiB (32 instances)",
+        "field": "L2 cache:"
+      },
+      {
+        "data": "256 MiB (16 instances)",
+        "field": "L3 cache:"
+      },
+      {
+        "data": "4",
+        "field": "NUMA node(s):"
+      },
+      {
+        "data": "0-7",
+        "field": "NUMA node0 CPU(s):"
+      },
+      {
+        "data": "8-15",
+        "field": "NUMA node1 CPU(s):"
+      },
+      {
+        "data": "16-23",
+        "field": "NUMA node2 CPU(s):"
+      },
+      {
+        "data": "24-31",
+        "field": "NUMA node3 CPU(s):"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Gather data sampling:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Indirect target selection:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Itlb multihit:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability L1tf:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Mds:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Meltdown:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Mmio stale data:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Reg file data sampling:"
+      },
+      {
+        "data": "Mitigation; untrained return thunk; SMT disabled",
+        "field": "Vulnerability Retbleed:"
+      },
+      {
+        "data": "Mitigation; SMT disabled",
+        "field": "Vulnerability Spec rstack overflow:"
+      },
+      {
+        "data": "Mitigation; Speculative Store Bypass disabled via prctl",
+        "field": "Vulnerability Spec store bypass:"
+      },
+      {
+        "data": "Mitigation; usercopy/swapgs barriers and __user pointer sanitization",
+        "field": "Vulnerability Spectre v1:"
+      },
+      {
+        "data": "Mitigation; Retpolines; IBPB conditional; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected",
+        "field": "Vulnerability Spectre v2:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Srbds:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Tsa:"
+      },
+      {
+        "data": "Not affected",
+        "field": "Vulnerability Tsx async abort:"
+      },
+      {
+        "data": "Mitigation; IBPB before exit to userspace",
+        "field": "Vulnerability Vmscape:"
+      }
+    ]
+  },
+  "nic_drivers": {
+    "enp129s0f0np0": "driver: mlx5_core\nversion: 6.8.0-138-generic\nfirmware-version: 24.41.1000 (MT_0000000561)\nexpansion-rom-version: \nbus-info: 0000:81:00.0\nsupports-statistics: yes\nsupports-test: yes\nsupports-eeprom-access: no\nsupports-register-dump: no\nsupports-priv-flags: yes\n",
+    "enp129s0f1np1": "driver: mlx5_core\nversion: 6.8.0-138-generic\nfirmware-version: 24.41.1000 (MT_0000000561)\nexpansion-rom-version: \nbus-info: 0000:81:00.1\nsupports-statistics: yes\nsupports-test: yes\nsupports-eeprom-access: no\nsupports-register-dump: no\nsupports-priv-flags: yes\n",
+    "enp161s0np0": "driver: nfp\nversion: 6.8.0-138-generic\nfirmware-version: 0.0.3.5 0.31 nic-2.1.16.1 nic\nexpansion-rom-version: \nbus-info: 0000:a1:00.0\nsupports-statistics: yes\nsupports-test: yes\nsupports-eeprom-access: yes\nsupports-register-dump: yes\nsupports-priv-flags: no\n",
+    "enp193s0f0np0": "driver: mlx5_core\nversion: 6.8.0-138-generic\nfirmware-version: 24.41.1000 (MT_0000000561)\nexpansion-rom-version: \nbus-info: 0000:c1:00.0\nsupports-statistics: yes\nsupports-test: yes\nsupports-eeprom-access: no\nsupports-register-dump: no\nsupports-priv-flags: yes\n",
+    "enp193s0f1np1": "driver: mlx5_core\nversion: 6.8.0-138-generic\nfirmware-version: 24.41.1000 (MT_0000000561)\nexpansion-rom-version: \nbus-info: 0000:c1:00.1\nsupports-statistics: yes\nsupports-test: yes\nsupports-eeprom-access: no\nsupports-register-dump: no\nsupports-priv-flags: yes\n",
+    "enp68s0f0np0": "driver: i40e\nversion: 6.8.0-138-generic\nfirmware-version: 8.50 0x8000be1e 1.3082.0\nexpansion-rom-version: \nbus-info: 0000:44:00.0\nsupports-statistics: yes\nsupports-test: yes\nsupports-eeprom-access: yes\nsupports-register-dump: yes\nsupports-priv-flags: yes\n"
+  },
+  "recorded_at": "2026-12-03T09:48:55.715700+00:00"
+}

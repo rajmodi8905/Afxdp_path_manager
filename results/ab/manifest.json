@@ -1,0 +1,104 @@
+{
+  "archive_commit": "b9fc0be",
+  "copy_revision": "cc8b53a",
+  "points": {
+    "base-1024-r1.json": {
+      "sha256": "2b9a76db5755e0f8ec5ceac9b5353bd50ff26651f2108d6ac43835c3b3138b41",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-1024-r1/point.json"
+    },
+    "base-1024-r2.json": {
+      "sha256": "59adab478aefebb1ca32e2f9ba7b533d51acbaeac151bfec8589eab03b71127d",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-1024-r2/point.json"
+    },
+    "base-1024-r3.json": {
+      "sha256": "bb57cc2afbe78af61fc096a3c7813448fdf12e2beabe21735ffe178235fb4015",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-1024-r3/point.json"
+    },
+    "base-128-r1.json": {
+      "sha256": "a5d04a197a878465289e21e8cd6a5e36f7d4474e91aca89e5e1dd664a0f2534a",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-128-r1/point.json"
+    },
+    "base-128-r2.json": {
+      "sha256": "d27649a940230f4c099a769c93342893a62b4fb8b9de339ab292c3bd65adad65",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-128-r2/point.json"
+    },
+    "base-128-r3.json": {
+      "sha256": "66a0b7d600fcef89f85ad72222b9faebdc0805892f5cbeacf854327b49594c5c",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-128-r3/point.json"
+    },
+    "base-512-r1.json": {
+      "sha256": "a84dc9aea998a5136b23437b084af126218beccb520161c2b98a44e3812ade15",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-512-r1/point.json"
+    },
+    "base-512-r2.json": {
+      "sha256": "699a33eb8c3b81679b26ff0a2ce3028b42b0ddbc840813652e2e7f975ba24297",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-512-r2/point.json"
+    },
+    "base-512-r3.json": {
+      "sha256": "2c839f04c5e714d2d34b709bce180b90f2aaecff667371ddf58f0d990370f079",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-512-r3/point.json"
+    },
+    "base-64-r1.json": {
+      "sha256": "9f5de0385ddb272813c6597729df15dc0ff07de2a2d696a4a8ba455eb1992878",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-64-r1/point.json"
+    },
+    "base-64-r2.json": {
+      "sha256": "bcbe45bcc22d1ad8300a59aac944a70edf7d32b18176eea7f08f4e4b55f83856",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-64-r2/point.json"
+    },
+    "base-64-r3.json": {
+      "sha256": "502a2e0c6e5d6a4dee56dffa9a69a42419577e679c2da279a3224967fd589757",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/base-64-r3/point.json"
+    },
+    "zc-1024-r1.json": {
+      "sha256": "9322d9dd8f0c0a028d63742956fafb492635af6079a2f971a865cbd477c38c0e",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-1024-r1/point.json"
+    },
+    "zc-1024-r2.json": {
+      "sha256": "b09a76ca1ea79f6929e84de4c8b3013137b9d970dfcc8fa69bc636fbdb906116",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-1024-r2/point.json"
+    },
+    "zc-1024-r3.json": {
+      "sha256": "39762116d4672edc4c1df72f9bf9d3e14be98be74b29bfb81e1016ecf5c60a2c",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-1024-r3/point.json"
+    },
+    "zc-128-r1.json": {
+      "sha256": "fa527609e6363442d1b05bcdf72ca57d3c3ace63b3c4a4f61199652e3c33f7ba",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-128-r1/point.json"
+    },
+    "zc-128-r2.json": {
+      "sha256": "25767724c4c9b1044d814986fd57ce1d412fbcbbc6fc371aa786ee48b2c547f2",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-128-r2/point.json"
+    },
+    "zc-128-r3.json": {
+      "sha256": "bbd3477412e0ea2e57035a9f024e0bae38b4c22c4fb37568476667537b8fa748",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-128-r3/point.json"
+    },
+    "zc-512-r1.json": {
+      "sha256": "eaf68a1e064c04997ed01c2282980a2b57aefcbbcbbbc02a4cc7db1cbc3c5455",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-512-r1/point.json"
+    },
+    "zc-512-r2.json": {
+      "sha256": "e67bacbdbdd51103ea4bb5da90ec2fa2fb6cbde8c239fe21aa38bf7aa2d1223f",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-512-r2/point.json"
+    },
+    "zc-512-r3.json": {
+      "sha256": "e7cc7221bdb9bbea9472eecd5d9f6d7c45d191a4ce8105e947e3ece67cda78cc",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-512-r3/point.json"
+    },
+    "zc-64-r1.json": {
+      "sha256": "02b49a76f8fdd48377e74094326b91f4d6cfc0d3fcda2593d712fe6780103a4e",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-64-r1/point.json"
+    },
+    "zc-64-r2.json": {
+      "sha256": "a06153584441608eb80f5b3278640119eb0d41b34d2ab5487cd15b7d7a28d4cb",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-64-r2/point.json"
+    },
+    "zc-64-r3.json": {
+      "sha256": "d63a70d800477afc0dd8ff37cfa5bfb9c7461d45edcd2a18825e9e5c8b3be165",
+      "source": "/home/raj.modi/Afxdp_path_manager/tests/zc_proof/results/benchmark/campaign-onvm-compat/zc-64-r3/point.json"
+    }
+  },
+  "scope": "Interleaved ONVM-only two-NF stress A/B, three 30s repetitions per build and size; separate from final 96-run matrix.",
+  "zero_copy_revision": "be49d2e"
+}

@@ -70,4 +70,7 @@ int
 afxdp_simple_forward_handler(struct afxdp_pkt_holder *pkt,
                              struct afxdp_nf *nf);
 
+/** Register this built-in NF exactly once. */
+int afxdp_simple_forward_register(void);
+
 #endif /* _AFXDP_SIMPLE_FORWARD_H_ */

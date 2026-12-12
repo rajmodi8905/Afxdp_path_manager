@@ -39,12 +39,12 @@
 ENABLE_FLOW_LOOKUP=1
 
 # ============================================================================
-# MODE selection: DPDK (default) or AFXDP
-#
-#   make                     → builds with DPDK (original openNetVM)
-#   make MODE=AFXDP          → builds with AF_XDP datapath
+# The final manager is the zero-copy combined AF_XDP/ONVM implementation.
+# Native-only, ONVM-only and IPC operation are runtime modes of this binary.
 # ============================================================================
-MODE ?= DPDK
+MODE ?= COMBINED
+VALIDATION ?= 0
+SANITIZE ?= 0
 
 ONVM_MGR_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
@@ -62,46 +62,53 @@ $(error This application can only operate in a linuxapp environment, \
 please change the definition of the RTE_TARGET environment variable)
 endif
 
-# ---- AF_XDP MODE -----------------------------------------------------------
-ifeq ($(MODE),AFXDP)
-APP = onvm_mgr_afxdp
-SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_ring.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c
+# ---- COMBINED MODE (AF_XDP + ONVM compatibility) ---------------------------
+ifeq ($(MODE),COMBINED)
+APP = onvm_mgr_combined
+SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c afxdp/onvm_crosschain_ipc.c
 
-CFLAGS += -O2 -Wall -Wextra -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
+CFLAGS += -O2 -Wall -Wextra -Werror -DUSE_COMBINED -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
+CFLAGS += -I$(ONVM_MGR_DIR)/../onvm_nflib -I$(ONVM_MGR_DIR)/../lib
+# Zero copy uses rte_pktmbuf_pool_create_extbuf (experimental in DPDK 20.05,
+# fixed by the pinned submodule). Manager build only; NFs stay unchanged.
+CFLAGS += -DALLOW_EXPERIMENTAL_API
 LDFLAGS += -lxdp -lbpf -lelf -lz -lpthread
 
-# Build the eBPF kernel object before building the app. Use an absolute path
-# since DPDK's extapp flow may execute recipes from a different working dir.
 all: bpf
 
-.PHONY: bpf	
+.PHONY: bpf
 bpf:
 	$(MAKE) -C $(ONVM_MGR_DIR)/afxdp
 
-# ---- DPDK MODE (original) --------------------------------------------------
 else
-
-# binary name
-APP = onvm_mgr
-
-# all source are stored in SRCS-y
-SRCS-y := main.c onvm_init.c onvm_args.c onvm_stats.c onvm_pkt.c onvm_nf.c
-
-INC := onvm_mgr.h onvm_init.h onvm_args.h onvm_stats.h onvm_nf.h onvm_pkt.h
-
-CFLAGS += $(WERROR_FLAGS) -O3 $(USER_FLAGS) -fcommon
-CFLAGS += -I$(SRCDIR)/../ -I$(SRCDIR)/../onvm_nflib/ -I$(SRCDIR)/../lib/
-LDFLAGS += $(SRCDIR)/../lib/$(RTE_TARGET)/libonvmhelper.a
-LDFLAGS += $(SRCDIR)/../onvm_nflib/$(RTE_TARGET)/libonvm.a
-
-ifeq ($(ENABLE_FLOW_LOOKUP), 1)
-CFLAGS +=-D FLOW_LOOKUP
+$(error "This project builds the final MODE=COMBINED manager")
 endif
 
-endif # MODE == AFXDP
+# Reproducible validation build.  Sanitizers are opt-in because ASan and
+# DPDK/AF_XDP hugepage mappings are not compatible on every supported host.
+ifeq ($(VALIDATION),1)
+CFLAGS := $(filter-out -O2 -O3,$(CFLAGS))
+CFLAGS += -O1 -g3 -fno-omit-frame-pointer -UNDEBUG -DAFXDP_VALIDATION=1
+endif
+
+ifeq ($(SANITIZE),1)
+CFLAGS += -fsanitize=address,undefined
+LDFLAGS += -fsanitize=address,undefined
+endif
+
+ifeq ($(MODE),COMBINED)
+AFXDP_GIT_COMMIT := $(shell git -C $(ONVM_MGR_DIR)/../.. rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
+AFXDP_GIT_DIRTY := $(shell test -z "$$(git -C $(ONVM_MGR_DIR)/../.. status --porcelain 2>/dev/null)" && echo clean || echo dirty)
+AFXDP_LIBXDP_VERSION := $(shell pkg-config --modversion libxdp 2>/dev/null || echo unknown)
+AFXDP_LIBBPF_VERSION := $(shell pkg-config --modversion libbpf 2>/dev/null || echo unknown)
+CFLAGS += -DAFXDP_BUILD_COMMIT='"$(AFXDP_GIT_COMMIT)"'
+CFLAGS += -DAFXDP_BUILD_TREE_STATE='"$(AFXDP_GIT_DIRTY)"'
+CFLAGS += -DAFXDP_BUILD_LIBXDP='"$(AFXDP_LIBXDP_VERSION)"'
+CFLAGS += -DAFXDP_BUILD_LIBBPF='"$(AFXDP_LIBBPF_VERSION)"'
+CFLAGS += -DAFXDP_REPO_ROOT='"$(ONVM_MGR_DIR)/../.."'
+endif
 
 # for newer gcc, e.g. 4.4, no-strict-aliasing may not be necessary
 EXTRA_CFLAGS += -fno-strict-aliasing
 
 include $(RTE_SDK)/mk/rte.extapp.mk
-
