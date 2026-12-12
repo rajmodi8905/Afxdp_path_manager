@@ -49,7 +49,9 @@ never bytes, across chain boundaries. A frame-ownership protocol covers receive,
 transmit, completion on either port, crossing in both directions, drops, and NF
 failure, and a shutdown audit accounts for every one of the 65{,}536 frames.
 
-On a stock Linux 6.8 kernel with 100\,GbE ConnectX-6 Dx ports, unmodified ONVM
+On a stock Linux 6.8 kernel with 100\,GbE ConnectX-6 Dx ports, a native
+AF\_XDP NF on \sys forwards \res{matched-native-1-64}\,Mpps of 64-byte frames,
+\res{native1-vs-flash-64}$\times$ the rate of vanilla FLASH, and unmodified ONVM
 NFs on \sys forward \res{matched-onvm-1-64} Mpps at $\le$0.1\% loss with one NF,
 \res{matched-onvm-vs-afxdp-1-64} the rate of the same OpenNetVM release running
 over DPDK's AF\_XDP driver. Crossing from the ONVM chain to the native chain
