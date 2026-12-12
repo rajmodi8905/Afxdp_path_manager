@@ -113,6 +113,27 @@ def staged(base, directory, labels):
     return pdr, latency
 
 
+def survey_peaks(base, directory):
+    """Highest delivered rate among each case's valid 5 s survey runs, with that run's loss.
+
+    The PDR search records only its bracket, so we read the survey points themselves. This shows
+    what a system forwards when it is allowed to lose more than 0.1%."""
+    rows = []
+    for case_dir in sorted((base / directory / 'points').glob('*/*/*')):
+        kind, nfs, size = case_dir.parts[-3:]
+        best = None
+        for point_file in case_dir.glob('*survey*/point.json'):
+            point = json.loads(point_file.read_text())
+            if not point.get('correctness_pass') or not point.get('cleanup_verified') or point.get('errors'):
+                continue
+            if best is None or point['rx_mpps'] > best['rx_mpps']:
+                best = point
+        if best:
+            rows.append(dict(kind=kind, nfs=int(nfs), frame_size=int(size), peak_rx_mpps=best['rx_mpps'],
+                             peak_offered_mpps=best.get('offered_mpps'), peak_loss_pct=best.get('loss_pct')))
+    return rows
+
+
 def macros(out, tables):
     """generated/results.tex: one \\res{key} per number the paper quotes, from the same rows."""
     values = {}
@@ -171,6 +192,10 @@ def macros(out, tables):
             one, four = values.get(f'chains-{kind}-1-{size}'), values.get(f'chains-{kind}-4-{size}')
             if one and four:
                 put(f'chains-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(one)), 0)
+    for row in tables.get('matched_survey_peaks', []):
+        key = f"matched-{row['kind']}-{row['nfs']}-{row['frame_size']}"
+        put(key + '-peak', row['peak_rx_mpps'])
+        put(key + '-peakloss', row['peak_loss_pct'], 2)
     for size in (64, 1024):  # one native NF (matched stage) vs FLASH's one NF
         ours, flash = values.get(f'matched-native-1-{size}'), values.get(f'll-flash-{size}')
         if ours and flash:
@@ -310,6 +335,7 @@ def main():
                                           'mixed-o2a': 'Ours: mixed chain (O2A crossing)'})
     if (args.base / '04-matched-stock-kernel/campaign-status.json').exists():
         tables['matched_pdr'], tables['matched_latency'] = staged(args.base, '04-matched-stock-kernel', MATCHED)
+        tables['matched_survey_peaks'] = survey_peaks(args.base, '04-matched-stock-kernel')
     for name, rows in tables.items():
         write_csv(args.out / f'{name}.csv', rows)
     (args.out / 'interval-method.txt').write_text(
