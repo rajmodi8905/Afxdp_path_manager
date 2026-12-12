@@ -42,6 +42,9 @@ struct combined_onvm_control {
         struct onvm_service_chain *default_chain;
         struct onvm_service_chain **default_chain_ptr;
         uint16_t next_instance;
+        /* One past the highest instance id ever started; the datapath scans
+         * only [1, scan_limit) instead of all MAX_NFS slots. */
+        uint16_t scan_limit;
         uint16_t running;
         uint16_t expected_nfs;
         struct combined_onvm_child children[COMBINED_ONVM_MAX_NFS];
@@ -235,6 +238,9 @@ start_nf(struct combined_onvm_control *ctl, struct onvm_nf_init_cfg *cfg) {
                 cfg->status = NF_NO_IDS;
                 return -ENOMEM;
         }
+        if (id >= __atomic_load_n(&ctl->scan_limit, __ATOMIC_RELAXED))
+                __atomic_store_n(&ctl->scan_limit, (uint16_t)(id + 1),
+                                 __ATOMIC_RELEASE);
         nf->status = NF_STARTING;
         cfg->instance_id = id;
         cfg->status = NF_STARTING;
@@ -621,16 +627,47 @@ combined_onvm_enqueue_ingress(struct afxdp_manager_ctx *ctx,
         return combined_onvm_enqueue_service(ctx, 1, pkts, count);
 }
 
+/*
+ * Hand a run of packets from one NF to the next in a single burst. The target
+ * ring and the target's counters are written once per run instead of once per
+ * packet: each per-packet multi-producer enqueue and locked counter add moves
+ * a cache line that the target NF is writing on another core, which at a few
+ * Mpps is enough to make this thread the chain's bottleneck.
+ */
+static void
+forward_run(struct onvm_nf *source, struct onvm_nf *target,
+            struct rte_mbuf **run, unsigned count) {
+        unsigned sent;
+
+        if (count == 0)
+                return;
+        sent = rte_ring_enqueue_burst(target->rx_q, (void **)run, count, NULL);
+        for (unsigned i = sent; i < count; i++)
+                rte_pktmbuf_free(run[i]);
+        if (sent)
+                ONVM_STAT_ADD(target, rx, sent);
+        if (count - sent)
+                ONVM_STAT_ADD(source, tx_drop, count - sent);
+}
+
 unsigned
 combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                              struct rte_mbuf **pkts, unsigned max_count) {
         struct combined_onvm_control *ctl = ctx->onvm_control;
         unsigned out = 0;
-        for (uint16_t id = 1; id < MAX_NFS && out < max_count; id++) {
+        uint16_t limit = __atomic_load_n(&ctl->scan_limit, __ATOMIC_ACQUIRE);
+
+        if (limit > MAX_NFS)
+                limit = MAX_NFS;
+        for (uint16_t id = 1; id < limit && out < max_count; id++) {
                 struct onvm_nf *nf = &ctl->nfs[id];
                 struct rte_mbuf *batch[COMBINED_DPDK_BATCH_SIZE];
                 struct rte_mbuf *o2a[COMBINED_DPDK_BATCH_SIZE];
+                struct rte_mbuf *run[COMBINED_DPDK_BATCH_SIZE];
+                struct onvm_nf *run_target = NULL;
+                unsigned run_count = 0;
                 unsigned o2a_count = 0;
+                unsigned dropped = 0;
                 unsigned n;
                 if (__atomic_load_n(&nf->status, __ATOMIC_ACQUIRE) != NF_RUNNING ||
                     !nf->tx_q)
@@ -661,20 +698,28 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                                         meta->action = ONVM_NF_ACTION_OUT;
                         }
                         if (target) {
-                                if (rte_ring_enqueue(target->rx_q, m) != 0) {
-                                        ONVM_STAT_ADD(nf, tx_drop, 1);
-                                        rte_pktmbuf_free(m);
-                                } else {
-                                        ONVM_STAT_ADD(target, rx, 1);
+                                /* Consecutive packets for one target form a
+                                 * run; order within a target is preserved. */
+                                if (target != run_target) {
+                                        if (run_target)
+                                                forward_run(nf, run_target, run,
+                                                            run_count);
+                                        run_target = target;
+                                        run_count = 0;
                                 }
+                                run[run_count++] = m;
                         } else if (meta->action == ONVM_NF_ACTION_OUT &&
                                    out < max_count) {
                                 pkts[out++] = m;
                         } else {
-                                ONVM_STAT_ADD(nf, tx_drop, 1);
+                                dropped++;
                                 rte_pktmbuf_free(m);
                         }
                 }
+                if (run_target)
+                        forward_run(nf, run_target, run, run_count);
+                if (dropped)
+                        ONVM_STAT_ADD(nf, tx_drop, dropped);
                 if (o2a_count > 0)
                         (void)crosschain_export_o2a(ctx, nf->service_id,
                                                     o2a, o2a_count);
