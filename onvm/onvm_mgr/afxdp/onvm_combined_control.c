@@ -45,6 +45,14 @@ struct combined_onvm_control {
         uint16_t running;
         uint16_t expected_nfs;
         struct combined_onvm_child children[COMBINED_ONVM_MAX_NFS];
+        /* Datapath quiescence (see stop_nf): each port-1 thread that touches
+         * NF rings advances its own epoch once per loop iteration. Padded so
+         * the per-iteration store never shares a cache line. */
+        struct {
+                uint64_t epoch;
+                uint32_t active;
+                char pad[64 - sizeof(uint64_t) - sizeof(uint32_t)];
+        } datapath[COMBINED_ONVM_DATAPATH_THREADS];
 };
 
 static int
@@ -67,7 +75,8 @@ service_nf(struct combined_onvm_control *ctl, uint16_t service) {
         if (service >= MAX_SERVICES || ctl->service_counts[service] == 0)
                 return NULL;
         id = ctl->services[service][0];
-        if (id >= MAX_NFS || ctl->nfs[id].status != NF_RUNNING)
+        if (id >= MAX_NFS ||
+            __atomic_load_n(&ctl->nfs[id].status, __ATOMIC_ACQUIRE) != NF_RUNNING)
                 return NULL;
         return &ctl->nfs[id];
 }
@@ -107,13 +116,62 @@ remove_service_instance(struct combined_onvm_control *ctl,
         }
 }
 
+/*
+ * Wait until every active port-1 datapath thread has finished the loop
+ * iteration it was in when the caller unpublished an NF. Two epoch advances
+ * are required: the iteration in flight at the snapshot may have read the
+ * old status before the unpublish became visible to it, and the following
+ * iteration may also have been started before; the one after that cannot.
+ * Returns false if a thread did not advance in time (then nothing may be
+ * freed: leaking one NF's rings is safe, freeing them under a reader is not).
+ */
+static bool
+wait_datapath_quiescent(struct combined_onvm_control *ctl) {
+        uint64_t snapshot[COMBINED_ONVM_DATAPATH_THREADS];
+
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);
+        for (unsigned t = 0; t < COMBINED_ONVM_DATAPATH_THREADS; t++)
+                snapshot[t] = __atomic_load_n(&ctl->datapath[t].epoch,
+                                              __ATOMIC_ACQUIRE);
+        for (unsigned t = 0; t < COMBINED_ONVM_DATAPATH_THREADS; t++) {
+                for (unsigned spins = 0; ; spins++) {
+                        if (!__atomic_load_n(&ctl->datapath[t].active,
+                                             __ATOMIC_ACQUIRE) ||
+                            __atomic_load_n(&ctl->datapath[t].epoch,
+                                            __ATOMIC_ACQUIRE) >= snapshot[t] + 2)
+                                break;
+                        if (spins >= 20000) {            /* about 1 s */
+                                AFXDP_LOG_ERR("ONVM datapath thread %u did not quiesce; "
+                                              "retaining the stopped NF's rings", t);
+                                return false;
+                        }
+                        usleep(50);
+                }
+        }
+        return true;
+}
+
 static void
 stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf) {
-        if (!nf || (nf->status != NF_RUNNING && nf->status != NF_STARTING))
+        uint8_t status;
+
+        if (!nf)
+                return;
+        status = __atomic_load_n(&nf->status, __ATOMIC_ACQUIRE);
+        if (status != NF_RUNNING && status != NF_STARTING)
                 return;
         remove_service_instance(ctl, nf->service_id, nf->instance_id);
-        if (nf->status == NF_RUNNING && ctl->running > 0)
+        if (status == NF_RUNNING && ctl->running > 0)
                 ctl->running--;
+        /* Unpublish first: service lookups and egress dequeue skip non-RUNNING
+         * NFs. Only free the rings once no datapath iteration can still hold
+         * them (a supervised NF can die while the port-1 threads run). */
+        __atomic_store_n(&nf->status, NF_STOPPED, __ATOMIC_SEQ_CST);
+        if (!wait_datapath_quiescent(ctl)) {
+                nf->rx_q = nf->tx_q = NULL;
+                nf->msg_q = NULL;
+                return;
+        }
         drain_packet_ring(nf->rx_q);
         drain_packet_ring(nf->tx_q);
         if (nf->rx_q) rte_ring_free(nf->rx_q);
@@ -505,6 +563,26 @@ combined_onvm_service_ready(struct afxdp_manager_ctx *ctx,
                service_nf(ctx->onvm_control, service_id) != NULL;
 }
 
+void
+combined_onvm_datapath_online(struct afxdp_manager_ctx *ctx, unsigned thread) {
+        if (ctx->onvm_control && thread < COMBINED_ONVM_DATAPATH_THREADS)
+                __atomic_store_n(&ctx->onvm_control->datapath[thread].active, 1,
+                                 __ATOMIC_RELEASE);
+}
+
+uint64_t *
+combined_onvm_datapath_epoch(struct afxdp_manager_ctx *ctx, unsigned thread) {
+        return ctx->onvm_control && thread < COMBINED_ONVM_DATAPATH_THREADS
+                ? &ctx->onvm_control->datapath[thread].epoch : NULL;
+}
+
+void
+combined_onvm_datapath_offline(struct afxdp_manager_ctx *ctx, unsigned thread) {
+        if (ctx->onvm_control && thread < COMBINED_ONVM_DATAPATH_THREADS)
+                __atomic_store_n(&ctx->onvm_control->datapath[thread].active, 0,
+                                 __ATOMIC_RELEASE);
+}
+
 unsigned
 combined_onvm_service_capacity(struct afxdp_manager_ctx *ctx,
                                uint16_t service_id) {
@@ -554,7 +632,8 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                 struct rte_mbuf *o2a[COMBINED_DPDK_BATCH_SIZE];
                 unsigned o2a_count = 0;
                 unsigned n;
-                if (nf->status != NF_RUNNING || !nf->tx_q)
+                if (__atomic_load_n(&nf->status, __ATOMIC_ACQUIRE) != NF_RUNNING ||
+                    !nf->tx_q)
                         continue;
                 n = rte_ring_dequeue_burst(nf->tx_q, (void **)batch,
                                            COMBINED_DPDK_BATCH_SIZE, NULL);

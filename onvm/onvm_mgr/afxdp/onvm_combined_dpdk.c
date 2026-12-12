@@ -309,8 +309,11 @@ combined_dpdk_rx_thread(void *arg) {
         afxdp_set_thread_affinity(ctx->port1_rx_core);
         AFXDP_LOG_INFO("ONVM compatibility RX thread started on core %d",
                        ctx->port1_rx_core);
+        uint64_t *epoch = combined_onvm_datapath_epoch(ctx, 0);
+        combined_onvm_datapath_online(ctx, 0);
 
         while (!ctx->global_exit) {
+                combined_onvm_datapath_quiescent(ctx, epoch);
                 bool ipc_pending = ctx->crosschain &&
                         ctx->crosschain->a2o_rule.enabled &&
                         rte_ring_count(ctx->crosschain->afxdp_to_onvm) > 0;
@@ -344,6 +347,7 @@ combined_dpdk_rx_thread(void *arg) {
                 ipc_first = !ipc_first;
         }
 
+        combined_onvm_datapath_offline(ctx, 0);
         AFXDP_LOG_INFO("ONVM compatibility RX thread exiting");
         return NULL;
 }
@@ -358,8 +362,11 @@ combined_dpdk_tx_thread(void *arg) {
         afxdp_set_thread_affinity(ctx->port1_tx_core);
         AFXDP_LOG_INFO("ONVM compatibility TX thread started on core %d",
                        ctx->port1_tx_core);
+        uint64_t *epoch = combined_onvm_datapath_epoch(ctx, 1);
+        combined_onvm_datapath_online(ctx, 1);
 
         while (!ctx->global_exit) {
+                combined_onvm_datapath_quiescent(ctx, epoch);
                 bool did_work = false;
                 struct rte_mbuf *egress[COMBINED_DPDK_BATCH_SIZE];
                 unsigned count = combined_onvm_dequeue_egress(
@@ -376,6 +383,7 @@ combined_dpdk_tx_thread(void *arg) {
                         usleep(50);
         }
 
+        combined_onvm_datapath_offline(ctx, 1);
         AFXDP_LOG_INFO("ONVM compatibility TX thread exiting");
         return NULL;
 }
