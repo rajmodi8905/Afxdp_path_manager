@@ -1,0 +1,21 @@
+flowchart LR
+  subgraph L0["Port 0: native AF_XDP NFs (holders)"]
+    R0["RX 0"] --> N1["Native NF 1"] --> N2["Native NF 2"] --> T0["TX 0"]
+  end
+  subgraph L1["Port 1: unmodified ONVM NFs (permanent mbufs)"]
+    R1["RX 1"] --> O1["ONVM NF 1"] --> O2["ONVM NF 2"] --> G["Guard"] --> T1["TX 1"]
+  end
+  N2 -.->|"A2O"| O1
+  G -.->|"O2A"| N1
+  T0 -.-> MEM
+  T1 -.-> MEM
+  MEM[("Shared UMEM in a DPDK memzone: slice A + slice B, one pinned mbuf per frame; completions return frames to their home slice")]
+
+  classDef net fill:#FFEDD5,stroke:#C2410C,color:#7C2D12;
+  classDef run fill:#DCFCE7,stroke:#15803D,color:#14532D;
+  classDef ctl fill:#F5F3FF,stroke:#7C3AED,color:#4C1D95;
+  classDef data fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D;
+  class R0,R1,T0,T1 net;
+  class N1,N2,O1,O2 run;
+  class G ctl;
+  class MEM data;

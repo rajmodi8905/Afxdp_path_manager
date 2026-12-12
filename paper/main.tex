@@ -1,0 +1,475 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xspace}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+
+\newcommand{\sys}{XPM\xspace}
+% Every measured number comes from generated/results.tex, which
+% analysis/make_paper_data.py writes from the raw per-run records.
+\makeatletter
+\newcommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[#1]}\fi}
+\makeatother
+\InputIfFileExists{generated/results.tex}{}{}
+
+\title{\sys: Zero-Copy Network Function Chains Across Native AF\_XDP\\and Unmodified DPDK Network Functions on Kernel-Owned NICs}
+\author{Anonymous submission}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+High-performance NFV platforms such as OpenNetVM obtain their speed by taking
+the NIC away from the operating system with DPDK poll-mode drivers. AF\_XDP
+offers a different bargain: user space receives and transmits packets at high
+rates through shared memory, while the NIC stays bound to its kernel driver and
+remains usable by the kernel network stack and by XDP programs. Today, however,
+an operator must choose one world per NIC. Existing DPDK network functions (NFs)
+can reach AF\_XDP only through DPDK's AF\_XDP poll-mode driver, and a native
+AF\_XDP NF can exchange packets with a DPDK NF only through a copy or a detour
+through the kernel (KNI, TAP) or a modified kernel (FLASH).
+
+We present \sys, an NF manager that runs native AF\_XDP NFs and unmodified
+OpenNetVM NFs side by side on kernel-owned NICs and passes packets between the
+two chains without copying payload. \sys places the AF\_XDP UMEM in DPDK shared
+memory mapped at the same address in every process, gives each UMEM frame one
+permanent pinned external-buffer \texttt{rte\_mbuf}, and moves frame ownership,
+never bytes, across chain boundaries. A frame-ownership protocol covers receive,
+transmit, completion on either port, crossing in both directions, drops, and NF
+failure, and a shutdown audit accounts for every one of the 65{,}536 frames.
+
+On a stock Linux 6.8 kernel with 100\,GbE ConnectX-6 Dx ports, unmodified ONVM
+NFs on \sys forward \res{matched-onvm-1-64} Mpps at $\le$0.1\% loss with one NF,
+\res{matched-onvm-vs-afxdp-1-64} the rate of the same OpenNetVM release running
+over DPDK's AF\_XDP driver. Crossing from the ONVM chain to the native chain
+sustains \res{o2a-pdr-64} Mpps, \res{o2a-vs-kni-64}$\times$ a KNI-based
+crossing, at a median latency of \res{o2a-lat50-p50-64}\,$\mu$s. Removing the
+copies of our earlier design raises throughput by 26--56\% and cuts last-level
+cache misses per packet by 57--85\%. Along the way we identify two testbed
+effects that silently distort AF\_XDP NFV measurements---switch MAC aging on
+DPU-mode NICs and IOMMU page crossings in DPDK's AF\_XDP driver---and show how
+to control for them.
+\end{abstract}
+
+\section{Introduction}
+
+Network function virtualization (NFV) platforms such as NetVM~\cite{netvm},
+OpenNetVM (ONVM)~\cite{onvm}, E2~\cite{e2} and Metron~\cite{metron} reach tens of
+millions of packets per second by bypassing the kernel: a DPDK poll-mode driver
+owns the NIC and network functions (NFs) exchange packet descriptors through
+shared-memory rings. The cost of this design is that the NIC disappears from the
+operating system. The host can no longer run ordinary sockets, routing, firewall
+rules or XDP programs on those ports, and every function that must touch the
+kernel---a control-plane daemon, a TCP proxy, an eBPF-based monitor---has to be
+reached through an exception path such as the Kernel NIC Interface
+(KNI)~\cite{dpdkkni} that copies each packet.
+
+AF\_XDP~\cite{afxdpdoc}, built on the eXpress Data Path~\cite{xdp}, offers a
+middle ground. An XDP program steers selected packets into an AF\_XDP socket
+whose packet memory (UMEM) is shared with user space; with driver support the
+NIC DMAs packets directly into UMEM and transmits from it. The NIC stays under
+its kernel driver. Production systems such as Open vSwitch now use AF\_XDP as a
+data path~\cite{ovsafxdp}, and FLASH~\cite{flash} extends the kernel to chain
+AF\_XDP NFs.
+
+The NF ecosystem, however, is split. A large body of NFs is written against
+DPDK and ONVM's NF library, while new NFs increasingly use AF\_XDP directly.
+Running both on the same NICs is awkward: DPDK NFs reach AF\_XDP only through
+DPDK's AF\_XDP poll-mode driver (PMD)~\cite{dpdkafxdp}, which gives each DPDK
+application its own sockets and its own buffer pool, and a packet that has to
+travel from a native AF\_XDP NF to a DPDK NF (or back) must be copied, sent
+through the kernel, or forwarded by a modified kernel.
+
+This paper asks whether one manager can host both kinds of NF on kernel-owned
+NICs, chain them in either direction, and do so without copying packet payload.
+We answer with \sys. Its key observation is that an \texttt{rte\_mbuf} with a
+pinned external buffer can describe a UMEM frame exactly. If the UMEM lives in
+DPDK shared memory mapped at the same virtual address in the manager and every
+NF process, and each frame owns one permanent mbuf, then an unmodified ONVM NF
+can read and write the very bytes the NIC wrote, \texttt{rte\_pktmbuf\_free}
+returns the frame to its pool, and handing a packet across the native/DPDK
+boundary reduces to transferring ownership of a frame index.
+
+Making this safe is the hard part. A frame may be received on one port and
+transmitted on the other; it may be dropped by an NF, completed by the NIC on
+either socket, or stranded when an NF process dies. \sys therefore defines an
+explicit frame-ownership protocol (\S\ref{sec:design}), guards every point where
+an NF hands an mbuf back, bounds fill-ring postings to avoid a receive-overflow
+hazard we observed on mlx5, and audits frame conservation at shutdown.
+
+We evaluate \sys with an RFC~2544-style~\cite{rfc2544} search for the highest
+rate with at most 0.1\% loss (partial drop rate, PDR), five independent
+confirmation runs per result, per-packet sequence and latency accounting, and
+per-run audits of path identity, zero-copy operation and frame ownership
+(\S\ref{sec:method}). Our contributions are:
+\begin{itemize}
+\item The design of \sys, which hosts native AF\_XDP NFs and unmodified ONVM NFs
+on shared UMEM, with zero-copy chaining in both directions on a stock kernel.
+\item A frame-ownership protocol and failure handling that keep all 65{,}536
+frames accounted for across ports, crossings, drops and NF restarts.
+\item An evaluation against stock OpenNetVM over both DPDK's mlx5 driver and
+DPDK's AF\_XDP driver, a KNI-based crossing, FLASH and in-kernel XDP, plus a
+paired attribution of the cost of copying.
+\item Two testbed effects that can invalidate AF\_XDP NFV measurements, with
+diagnoses and controls: OVS MAC aging on DPU-mode NICs that caps asymmetric
+paths at ${\approx}$0.19\,Mpps, and IOMMU page crossings that make DPDK's
+AF\_XDP driver leak fill buffers until it stops receiving.
+\end{itemize}
+
+\section{Background and Motivation}
+\label{sec:background}
+
+\paragraph{DPDK-based NF platforms.} ONVM~\cite{onvm} runs a manager as a DPDK
+primary process that owns the NIC through a poll-mode driver. NFs are DPDK
+secondary processes that map the same hugepage memory; the manager moves mbuf
+pointers between per-NF receive and transmit rings according to service-chain
+rules. Packets never leave shared memory, which is why ONVM chains are fast, but
+the NIC is invisible to the kernel.
+
+\paragraph{AF\_XDP.} An AF\_XDP socket~\cite{afxdpdoc} is bound to one NIC
+queue. User space registers a UMEM, an array of equally sized frames, and four
+single-producer/single-consumer rings: \emph{fill} (frames handed to the kernel
+for reception), \emph{RX}, \emph{TX}, and \emph{completion} (frames the NIC has
+finished sending). An XDP program redirects packets to a socket through an
+\texttt{XSKMAP}. With zero-copy driver support the NIC writes into UMEM frames
+taken from the fill ring and reads transmit frames in place. Several sockets can
+share one UMEM, each with its own fill and completion ring.
+
+\paragraph{Connecting the two worlds.} Three options exist today, each with a
+cost. (i)~DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets a DPDK application, such as
+the ONVM manager, use an AF\_XDP socket as a port. Each application then owns a
+separate UMEM built from its own mempool, so packets cannot be shared with a
+native AF\_XDP NF without a copy. (ii)~KNI or TAP devices pass packets between a
+DPDK process and the kernel by copying them, and the kernel must then forward
+them, possibly back out through a NIC. (iii)~FLASH~\cite{flash} adds in-kernel
+forwarding between AF\_XDP sockets, zero-copy when they share a UMEM, but it
+requires a modified kernel and targets AF\_XDP NFs rather than DPDK NFs.
+
+\paragraph{Goal.} We want (a)~NICs that stay under their kernel drivers,
+(b)~unmodified ONVM NFs, (c)~native AF\_XDP NFs, (d)~chains that cross between
+the two in either direction, and (e)~no payload copies after the NIC's DMA, on
+a stock kernel.
+
+\section{Design}
+\label{sec:design}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/architecture.pdf}
+\caption{\sys architecture. Both ports use AF\_XDP sockets on one shared UMEM.
+Port~0 frames (slice~A) flow through native NFs as small holders; port~1
+frames (slice~B) are presented to ONVM NFs as their permanent mbufs. Crossings
+transfer ownership of the same frame.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} shows \sys. One manager process owns two AF\_XDP sockets,
+one per port, and runs two chains: a chain of native NFs on port~0 and a chain
+of ONVM NFs (unmodified DPDK secondary processes) on port~1. The chains run
+independently or exchange packets: \emph{A2O} hands packets from the native
+chain to the ONVM chain, and \emph{O2A} the reverse.
+
+\subsection{One UMEM, two representations}
+
+After DPDK EAL initialization, the manager reserves a 256\,MiB DPDK memzone and
+registers it as the UMEM of both sockets. Because ONVM NFs are DPDK secondaries,
+the memzone is mapped at the same virtual address in every process, so a UMEM
+address is a valid pointer everywhere. The UMEM holds 65{,}536 aligned 4\,KiB
+frames, split into slice~A (port~0) and slice~B (port~1).
+
+Each frame has exactly one \emph{permanent} mbuf, created once with
+\texttt{rte\_pktmbuf\_pool\_create\_extbuf}: a pinned external buffer pointing
+at the frame. A table maps frame index to mbuf. Slice~B's pool carries the name
+ONVM NFs look up, \texttt{MProc\_pktmbuf\_pool}, so an NF's ordinary
+\texttt{rte\_pktmbuf\_free} returns the frame to its home pool, and an NF that
+allocates from the pool acquires a frame rather than a second payload buffer.
+Native NFs see a frame through a small \emph{holder} that carries its address,
+length and routing metadata through native rings.
+
+\subsection{Routes and ownership}
+
+Ownership of a frame moves through explicit events:
+\begin{enumerate}
+\item \textbf{Native port~0.} RX consumes a frame; a holder carries it through
+the native chain; TX submits the same data address on port~0.
+\item \textbf{Port~1 RX.} The manager looks up the received frame's permanent
+mbuf, sets its metadata and enqueues it to the first ONVM NF; no bytes move and
+no buffer is allocated.
+\item \textbf{Port~1 TX.} A boundary guard (below) validates the mbuf and the
+frame-plus-offset becomes the AF\_XDP TX descriptor. The mbuf stays owned by TX
+until completion; freeing it earlier would let another packet overwrite bytes
+the NIC is still reading.
+\item \textbf{A2O.} An IPC descriptor carries the frame address and routing
+metadata; the frame's permanent mbuf is presented to the target ONVM service.
+\item \textbf{O2A.} The guarded mbuf's frame is transferred into a native
+holder. There is no intermediate buffer and no copy.
+\item \textbf{Completion on either port.} A frame transmitted on the other
+port's socket is returned to its \emph{home} slice, never to the transmitting
+port's pool.
+\end{enumerate}
+A successful ring enqueue transfers ownership and a failed one leaves the
+sender responsible for disposal. Routing metadata ensures that a packet crosses
+at most once. Ethernet address reflection happens only at final egress.
+
+\paragraph{Boundary guard.} Whenever an ONVM NF hands an mbuf back, \sys
+accepts it only if it is a single segment with reference count one, its pinned
+external buffer has external reference count one, lies in the shared UMEM in
+the expected slice, and its data lies within the frame. Rejected shapes are
+dropped and counted, never silently copied. This defines the NF contract: NFs
+may edit packets in place and adjust headroom, but may not chain segments,
+replace buffers, or keep clones beyond a handoff. ONVM's \texttt{simple\_forward}
+and \texttt{bridge} NFs comply unmodified.
+
+\subsection{Bounding the fill ring}
+
+The kernel may consume fill-ring frames faster than user space consumes RX
+descriptors. With the mlx5 driver on our kernel, our prototype observed RX
+overflow recycling frames that user space still owned. \sys therefore never
+posts more fill entries than RX descriptors it has consumed
+(\texttt{posted}$-$\texttt{received}$\le$ RX ring size), enforced by a refill
+debt counter and a static assertion that the fill ring is no larger than the RX
+ring. A stalled-worker reproduction failed without the bound and passed with it.
+
+\subsection{Failure handling}
+
+ONVM NFs are supervised child processes. When one exits, the manager unpublishes
+it from the service map, marks it stopped, waits until both port-1 datapath
+threads have advanced their loop epoch twice (so no in-flight iteration can still
+hold its rings), and only then drains and frees its rings and restarts it. At
+shutdown the manager drains queues and completions and emits a frame audit:
+free + posted-to-kernel + in-flight must equal 65{,}536 with no frame counted
+twice. Validation builds additionally check every frame-state transition.
+
+\subsection{Trust model}
+
+As in ONVM, the manager and NFs share one address space backed by hugepages.
+Any NF can corrupt other packets; the guards validate representation and
+ownership, not malicious writes. Stronger isolation (as in FLASH's
+copy mode~\cite{flash}) would require separate UMEMs and copies.
+
+\section{Implementation}
+\label{sec:impl}
+
+\sys is written in C against libxdp~1.6.3 and DPDK~20.05, the release ONVM
+targets, and keeps ONVM's NF library ABI so that ONVM NFs run unmodified. A
+dedicated RX thread and TX thread serve each port, native NFs run as manager
+threads, and ONVM NFs run as supervised secondary processes on their own cores;
+all are busy-polling. The XDP program redirects the active queue of each port to
+its socket. A validation build adds ownership state tracking, fault injection
+and identity checks that the release build omits.
+
+\section{Methodology}
+\label{sec:method}
+
+\paragraph{Testbed.} All experiments run on one host with an AMD EPYC~7302
+(16 cores, four NUMA nodes), Ubuntu~22.04 and the stock Linux
+\texttt{6.8.0-138} kernel. The device under test (DUT) and the traffic
+generator use two different NVIDIA BlueField-2 cards (ConnectX-6 Dx, 2$\times$100\,GbE,
+firmware 24.41.1000); each generator port is cabled to one DUT port. The DUT
+uses CPUs 23--31 on the NIC-local NUMA node; the generator uses CPUs 1--22.
+The IOMMU runs in translated (DMA) mode.
+
+\paragraph{Host isolation.} For the whole campaign we disable frequency boost,
+pin the performance governor and allow no C-state deeper than C1 on CPUs 1--31,
+and confine the \texttt{system}, \texttt{user} and \texttt{init} control groups
+to CPU~0. For each measurement the harness pauses \texttt{irqbalance}, places
+the DUT queue interrupt on a declared DUT CPU, moves every other movable
+interrupt off the benchmark CPUs, disables Ethernet PAUSE, and restores all of
+it afterwards. Reboot-time isolation (\texttt{isolcpus}) was not used.
+
+\paragraph{Traffic and accounting.} A custom DPDK generator sends 56 flows,
+each with a distinct source MAC and per-flow sequence numbers, from 7--11
+queues. It timestamps every packet, so we measure delivered-packet round-trip
+latency from generator transmit to generator receive (including NICs, cables
+and switching), loss, duplicates and reordering per flow. Frame sizes include
+the FCS.
+
+\paragraph{Throughput search.} For each system and size we survey rates with
+5\,s runs to bracket the highest rate with zero loss (NDR) and with at most
+0.1\% loss (PDR), bisecting to 1\%. Each result is then \emph{confirmed} by five
+fresh 30\,s runs at 98\% of the survey rate (backing off 5\% while any run
+exceeds the threshold). We report the median received rate of the five
+confirmation runs with their minimum--maximum range; for five independent runs
+that range covers the median with probability 93.75\%. Survey runs never count
+as confirmation. Runs in which the generator itself fails to send at the
+requested rate are censored, not counted as passes. Latency is measured in five
+further 30\,s runs at fixed fractions of the confirmed PDR.
+
+\paragraph{Per-run audits.} A run counts only if (i)~every delivered packet
+carries the expected path identity, (ii)~for \sys, both sockets report active
+zero-copy mode and the frame-ownership counters (invalid, duplicate and
+wrong-slice returns, illegal transitions, kernel invalid descriptors) are zero,
+(iii)~controlled packets never exceed physical NIC counters, and (iv)~all host
+state (XDP programs, channels, PAUSE, IRQ affinity, hugepages) is restored.
+
+\paragraph{Systems compared.} \emph{Ours: native} and \emph{Ours: ONVM} are
+isolated port-0 and port-1 chains. \emph{Ours: O2A} is a four-NF chain (two ONVM
+NFs, then two native NFs) that enters on port~1 and leaves on port~0.
+\emph{Stock OpenNetVM} is the unmodified ONVM release (commit
+\texttt{61ce33a}) with its \texttt{l2fwd}-style NF, either over DPDK's mlx5
+PMD (kernel bypass) or over DPDK~20.05's AF\_XDP PMD on the same kernel path as
+\sys. \emph{KNI} implements the same four-stage crossing by passing packets
+from a DPDK process to Linux through KNI and back over a physical NIC
+traversal. \emph{FLASH}~\cite{flash} runs its one-NF configuration on the stock
+kernel; its multi-NF chaining requires its kernel extension, which we did not
+install. \emph{XDP\_TX} reflects packets inside the kernel using 8 queues, and
+\emph{DPDK l2fwd} forwards with the mlx5 PMD; both are references without NFs.
+In matched comparisons every system has the same eight DUT CPUs and one queue.
+
+\paragraph{Baseline adaptations.} Stock ONVM over DPDK's AF\_XDP PMD did not run
+unchanged on this host, and we disclose both fixes. First, ONVM requests
+receive and transmit checksum offloads that the AF\_XDP PMD does not support;
+we mask requested offloads to the advertised capabilities (our AF\_XDP path has
+no checksum offload either). Second, the PMD stops receiving after about a
+thousand packets. With a translated IOMMU, consecutive 4\,KiB UMEM pages map to
+unrelated DMA addresses; in the PMD's unaligned-chunk mode the kernel rejects a
+fill buffer that crosses a page boundary and drops it, and since the PMD only
+refills as many buffers as it receives, every rejected buffer is lost. ONVM's
+2{,}368-byte mbufs cross pages about half the time. We therefore create ONVM's
+packet pool with page-aligned 4\,KiB objects, the layout \sys uses; pool size,
+cache and initializers are unchanged. With the fix the PMD forwarded
+300{,}004 of 300{,}000 frames at 0.1\,Mpps (the extra four are ambient frames)
+and rejected no buffers.
+
+\paragraph{A switch in the measurement path.} BlueField-2 cards in their default
+DPU mode forward every frame through an Open vSwitch bridge on the card. OVS
+learns MAC addresses from frames the host transmits and ages them out after
+300\,s. On paths that return on a different port than they enter---our O2A
+crossing and the KNI crossing---the generator's receiving bridge never sees the
+flow MACs as sources, treats the returning frames as unknown unicast, and
+floods them through the card's ARM cores, which sustained only about
+0.19\,Mpps. In a controlled test the same O2A configuration delivered 0.187\,Mpps
+with 90\% loss after an idle period, 1.888\,Mpps with 0.03\% loss right after
+the generator sent 168 learning frames, and fell back to 0.192\,Mpps after
+330\,s of idle. An earlier campaign had mistaken this ceiling for a property of
+the DUT. Our harness now sends three rounds of learning frames from every
+generator and DUT port before each run (a separate ethertype, before the DUT
+starts), which applies equally to all systems.
+
+\section{Evaluation}
+\label{sec:eval}
+
+We ask: How does \sys compare with stock ONVM on the same AF\_XDP kernel path,
+and with kernel-bypass ONVM (\S\ref{sec:matched})? What does a native/DPDK
+crossing cost (\S\ref{sec:crossing})? How does throughput change with frame
+size and chain length (\S\ref{sec:size})? What did zero copy buy
+(\S\ref{sec:zc})? Where does the remaining time go (\S\ref{sec:where})?
+
+\subsection{Same kernel path, matched resources}
+\label{sec:matched}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{generated/fig-matched-pdr.pdf}
+\caption{PDR ($\le$0.1\% loss) versus chain length with eight DUT CPUs and one
+queue per port. Points are medians of five 30\,s confirmation runs; bars show
+the min--max range.}
+\label{fig:matched}
+\end{figure*}
+
+\input{generated/matched-discussion.tex}
+
+\subsection{Crossing between native and DPDK NFs}
+\label{sec:crossing}
+
+\input{generated/crossing-discussion.tex}
+
+\subsection{Frame size and chain length}
+\label{sec:size}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{generated/fig-pdr-by-size.pdf}
+\caption{PDR by frame size. Ours and stock ONVM run two-NF chains; O2A and KNI
+run four-stage crossings; FLASH runs one NF; XDP\_TX and l2fwd run none.}
+\label{fig:size}
+\end{figure}
+
+\input{generated/size-discussion.tex}
+
+\subsection{What zero copy buys}
+\label{sec:zc}
+
+\input{generated/zc-discussion.tex}
+
+\subsection{Where the time goes}
+\label{sec:where}
+
+\input{generated/where-discussion.tex}
+
+\section{Discussion and Limitations}
+\label{sec:limits}
+
+\paragraph{One queue per port.} \sys binds one AF\_XDP socket per port. Our
+profiles show that the kernel's receive/transmit softirq for that queue---XDP
+redirect, zero-copy transmit, fill-buffer allocation and IOMMU
+synchronization---saturates one core at roughly 4\,Mpps for 64-byte frames
+while the user-space threads still have headroom. Kernel-bypass ONVM avoids this
+work entirely, which is why it forwards more packets per queue. Scaling \sys
+across queues requires per-queue sockets sharing the UMEM, each with its own
+fill and completion ring, and is future work; we do not claim it.
+
+\paragraph{NF contract and packet size.} Zero copy holds for NFs that respect the
+single-segment, single-reference contract; others are rejected, not copied.
+The current build limits packet data to 1{,}024 bytes although frames are
+4\,KiB.
+
+\paragraph{Kernel coexistence.} The NIC remains bound to its kernel driver and
+the XDP program redirects only the queue \sys serves; whether the kernel stack
+can simultaneously serve other traffic on that same queue depends on the XDP
+policy, which we leave to the operator.
+
+\paragraph{Testbed scope.} All results come from one host, one NIC family in DPU
+mode, one kernel and DPDK~20.05. Absolute numbers depend on the IOMMU mode and
+the on-card switch; we disclose both and apply the same controls to every
+system. FLASH's multi-NF chaining requires its kernel extension and is not
+compared.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{NFV platforms.} NetVM~\cite{netvm} and ONVM~\cite{onvm} pioneered
+zero-copy NF chains in DPDK shared memory; E2~\cite{e2}, NetBricks~\cite{netbricks},
+ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
+virtualization and hardware offload for NF chains. All assume the platform owns
+the NIC. \sys keeps ONVM's NF model but leaves the NIC to the kernel.
+
+\paragraph{AF\_XDP systems.} XDP~\cite{xdp} and AF\_XDP~\cite{afxdpdoc} provide
+programmable in-kernel processing and a fast path to user space. OVS's AF\_XDP
+data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
+performance for switching. FLASH~\cite{flash} extends the kernel to forward
+packets between AF\_XDP sockets, zero-copy when they share a UMEM, and is the
+closest work; \sys instead targets interoperation with unmodified DPDK NFs on a
+stock kernel, and moves packets in user space. Castillon du Perron
+et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which complements our
+measurements.
+
+\paragraph{DPDK over AF\_XDP.} DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets any DPDK
+application use AF\_XDP sockets but gives each application a private UMEM. We
+compare against it directly and document an IOMMU interaction that stalls it.
+
+\section{Conclusion}
+
+\sys shows that kernel-owned NICs, unmodified DPDK NFs and native AF\_XDP NFs can
+share one zero-copy data path. A permanent pinned mbuf per UMEM frame makes the
+two representations interchangeable, and an explicit ownership protocol keeps
+every frame accounted for. The design forwards
+\res{matched-onvm-vs-afxdp-1-64} the packets of stock ONVM on the same AF\_XDP
+path and crosses between chains \res{o2a-vs-kni-64}$\times$ faster than a
+KNI detour, while the single kernel queue remains the limit to remove next.
+
+\paragraph{Artifacts.} Code, harness, raw per-run records and the scripts that
+generate every number in this paper are available in the project repository.
+
+{\small
+\bibliographystyle{plain}
+\bibliography{refs}
+}
+\end{document}
