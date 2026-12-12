@@ -1,0 +1,45 @@
+% Experiment 3: paired zero-copy vs copy. Numbers: generated/copy.tex (copy_attribution.py).
+Our previous implementation of the same manager copied each packet between
+the UMEM frame and a separately allocated DPDK mbuf at the ONVM boundary, once
+on receive and once on transmit, plus once per chain crossing. We compare it with \sys on the ONVM-only two-NF chain, with
+NIC-to-UMEM zero copy enabled in both builds, so that the only difference is
+the user-space copy. Each case alternates five copy and five zero-copy runs
+and pairs them by repetition; we report the median paired change and its
+min--max range. Cycles and cache misses (perf's generic events, counted on the
+DUT CPUs) come from separate profiled runs.
+
+\begin{table}[t]
+\centering\small
+\caption{Zero copy relative to copy on the ONVM-only two-NF chain at 8\,Mpps
+offered (overload). Median of five paired runs [min, max].}
+\label{tab:zc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rccc}
+\toprule
+Bytes & Throughput & Cycles/pkt & Cache misses/pkt \\
+\midrule
+64   & \res{zc-tput-64-8}\%   & \res{zc-cyc-64-8}\%   & \res{zc-llc-64-8}\% \\
+     & {\scriptsize[\res{zc-tput-64-8-min}, \res{zc-tput-64-8-max}]} & {\scriptsize[\res{zc-cyc-64-8-min}, \res{zc-cyc-64-8-max}]} & {\scriptsize[\res{zc-llc-64-8-min}, \res{zc-llc-64-8-max}]} \\
+128  & \res{zc-tput-128-8}\%  & \res{zc-cyc-128-8}\%  & \res{zc-llc-128-8}\% \\
+     & {\scriptsize[\res{zc-tput-128-8-min}, \res{zc-tput-128-8-max}]} & {\scriptsize[\res{zc-cyc-128-8-min}, \res{zc-cyc-128-8-max}]} & {\scriptsize[\res{zc-llc-128-8-min}, \res{zc-llc-128-8-max}]} \\
+512  & \res{zc-tput-512-8}\%  & \res{zc-cyc-512-8}\%  & \res{zc-llc-512-8}\% \\
+     & {\scriptsize[\res{zc-tput-512-8-min}, \res{zc-tput-512-8-max}]} & {\scriptsize[\res{zc-cyc-512-8-min}, \res{zc-cyc-512-8-max}]} & {\scriptsize[\res{zc-llc-512-8-min}, \res{zc-llc-512-8-max}]} \\
+1024 & \res{zc-tput-1024-8}\% & \res{zc-cyc-1024-8}\% & \res{zc-llc-1024-8}\% \\
+     & {\scriptsize[\res{zc-tput-1024-8-min}, \res{zc-tput-1024-8-max}]} & {\scriptsize[\res{zc-cyc-1024-8-min}, \res{zc-cyc-1024-8-max}]} & {\scriptsize[\res{zc-llc-1024-8-min}, \res{zc-llc-1024-8-max}]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under overload (Table~\ref{tab:zc}) removing the copies raises throughput by
+\res{zc-tput-128-8}\% to \res{zc-tput-1024-8}\% and lowers cycles per packet
+by \res{zc-cyc-128-8}\% to \res{zc-cyc-1024-8}\%. The gain grows with frame
+size, as expected when the removed work is two copies per packet. Cache misses
+per packet fall by \res{zc-llc-64-8}\% at 64\,B and \res{zc-llc-1024-8}\% at
+1024\,B: the copy design touched every payload byte in a second buffer, while
+\sys touches only the headers an NF reads. At 1\,Mpps both designs forward
+every packet and use almost the same cycles per packet (within
+\res{zc-cyc-1024-1}\%), but zero copy still has \res{zc-llc-64-1}\% to
+\res{zc-llc-1024-1}\% fewer cache misses per packet, which leaves more cache
+for the NFs themselves. Each zero-copy run also passed the per-run audit:
+both sockets in zero-copy mode, no packet copied at the NF boundary, and every
+frame accounted for.

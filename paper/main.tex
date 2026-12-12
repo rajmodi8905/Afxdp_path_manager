@@ -17,6 +17,7 @@
 \newcommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[#1]}\fi}
 \makeatother
 \InputIfFileExists{generated/results.tex}{}{}
+\InputIfFileExists{generated/copy.tex}{}{}
 
 \title{\sys: Zero-Copy Network Function Chains Across Native AF\_XDP\\and Unmodified DPDK Network Functions on Kernel-Owned NICs}
 \author{Anonymous submission}
@@ -51,7 +52,7 @@ NFs on \sys forward \res{matched-onvm-1-64} Mpps at $\le$0.1\% loss with one NF,
 over DPDK's AF\_XDP driver. Crossing from the ONVM chain to the native chain
 sustains \res{o2a-pdr-64} Mpps, \res{o2a-vs-kni-64}$\times$ a KNI-based
 crossing, at a median latency of \res{o2a-lat50-p50-64}\,$\mu$s. Removing the
-copies of our earlier design raises throughput by 26--56\% and cuts last-level
+copies of our earlier design raises overload throughput by 26--56\% and cuts
 cache misses per packet by 57--85\%. Along the way we identify two testbed
 effects that silently distort AF\_XDP NFV measurements---switch MAC aging on
 DPU-mode NICs and IOMMU page crossings in DPDK's AF\_XDP driver---and show how
@@ -272,8 +273,10 @@ and identity checks that the release build omits.
 (16 cores, four NUMA nodes), Ubuntu~22.04 and the stock Linux
 \texttt{6.8.0-138} kernel. The device under test (DUT) and the traffic
 generator use two different NVIDIA BlueField-2 cards (ConnectX-6 Dx, 2$\times$100\,GbE,
-firmware 24.41.1000); each generator port is cabled to one DUT port. The DUT
-uses CPUs 23--31 on the NIC-local NUMA node; the generator uses CPUs 1--22.
+firmware 24.41.1000) on different NUMA nodes; each generator port is cabled
+to one DUT port. The DUT uses CPUs 24--31 on its NIC-local node (the crossing
+configurations add CPU~23 for the second port's queue interrupt); the
+generator uses the remaining CPUs from~1 upwards, and CPU~0 runs the controller.
 The IOMMU runs in translated (DMA) mode.
 
 \paragraph{Host isolation.} For the whole campaign we disable frequency boost,
@@ -360,7 +363,8 @@ We ask: How does \sys compare with stock ONVM on the same AF\_XDP kernel path,
 and with kernel-bypass ONVM (\S\ref{sec:matched})? What does a native/DPDK
 crossing cost (\S\ref{sec:crossing})? How does throughput change with frame
 size and chain length (\S\ref{sec:size})? What did zero copy buy
-(\S\ref{sec:zc})? Where does the remaining time go (\S\ref{sec:where})?
+(\S\ref{sec:zc})? What happens when an NF fails (\S\ref{sec:failure})? Where does
+the remaining time go (\S\ref{sec:where})?
 
 \subsection{Same kernel path, matched resources}
 \label{sec:matched}
@@ -374,12 +378,12 @@ the min--max range.}
 \label{fig:matched}
 \end{figure*}
 
-\input{generated/matched-discussion.tex}
+\input{sections/eval-matched}
 
 \subsection{Crossing between native and DPDK NFs}
 \label{sec:crossing}
 
-\input{generated/crossing-discussion.tex}
+\input{sections/eval-crossing}
 
 \subsection{Frame size and chain length}
 \label{sec:size}
@@ -392,17 +396,22 @@ run four-stage crossings; FLASH runs one NF; XDP\_TX and l2fwd run none.}
 \label{fig:size}
 \end{figure}
 
-\input{generated/size-discussion.tex}
+\input{sections/eval-size}
 
 \subsection{What zero copy buys}
 \label{sec:zc}
 
-\input{generated/zc-discussion.tex}
+\input{sections/eval-zc}
+
+\subsection{NF failure and restart}
+\label{sec:failure}
+
+\input{sections/eval-failure}
 
 \subsection{Where the time goes}
 \label{sec:where}
 
-\input{generated/where-discussion.tex}
+\input{sections/eval-where}
 
 \section{Discussion and Limitations}
 \label{sec:limits}
