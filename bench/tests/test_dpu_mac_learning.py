@@ -54,12 +54,16 @@ class DpuMacLearningTest(unittest.TestCase):
         finally:
             learning.address = original
         self.assertEqual([entry for entry in log if entry[0] == 'bind'],
-                         [('bind', ('g0', 0)), ('bind', ('g1', 0))])
+                         [('bind', ('g0', 0)), ('bind', ('g1', 0)), ('bind', ('d0', 0)), ('bind', ('d1', 0))])
         sends = [entry[1] for entry in log if entry[0] == 'send']
-        self.assertEqual(len(sends), 2 * learning.ROUNDS * learning.FLOWS)
+        self.assertEqual(len(sends), 2 * learning.ROUNDS * learning.FLOWS + 2 * learning.ROUNDS)
+        dut = sends[2 * learning.ROUNDS * learning.FLOWS:]
+        self.assertTrue(all(f[6:12] == bytes.fromhex('08c0ebbfefca') for f in dut[:learning.ROUNDS]))
+        self.assertTrue(all(f[:6] == bytes.fromhex('08c0ebbfeffa') for f in dut[:learning.ROUNDS]))
         self.assertTrue(all(frame[:6] == bytes.fromhex('08c0ebbfefca') for frame in sends[:168]))
-        self.assertTrue(all(frame[:6] == bytes.fromhex('08c0ebbfefcb') for frame in sends[168:]))
+        self.assertTrue(all(frame[:6] == bytes.fromhex('08c0ebbfefcb') for frame in sends[168:336]))
         self.assertEqual(evidence['sent']['g0']['frames'], 168)
+        self.assertEqual(evidence['sent']['d1']['source'], '08:c0:eb:bf:ef:cb')
 
 
 if __name__ == '__main__':

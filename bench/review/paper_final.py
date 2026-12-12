@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Run the final paper campaign: matched baselines, loss/load, chain length.
+
+Runs as root inside its own systemd slice (see docs/paper-final-campaign.md),
+after bench/common/host_isolation.py apply. Each stage is the existing review
+driver, qualified first; a stage that does not complete stops the sequence.
+Reports are produced offline afterwards, never during acquisition.
+"""
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+STOP = False
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def stop(*_):
+    global STOP
+    STOP = True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--base', type=Path, required=True)
+    parser.add_argument('--generator', type=Path, required=True)
+    parser.add_argument('--baseline', type=Path, required=True)
+    parser.add_argument('--sdk', type=Path, required=True)
+    parser.add_argument('--stages', nargs='+', default=['matched', 'loss-load', 'chains'],
+                        choices=['matched', 'loss-load', 'chains'])
+    args = parser.parse_args()
+    if os.geteuid() != 0:
+        parser.error('root required')
+    base = args.base.resolve()
+    if (ROOT / 'bench/results').resolve() not in base.parents:
+        parser.error('base must be under bench/results')
+    base.mkdir(parents=True, exist_ok=True)
+    os.sched_setaffinity(0, {0})
+    status_path = base / 'sequence-status.json'
+    status = json.loads(status_path.read_text()) if status_path.exists() else {'stages': {}}
+    status.update(pid=os.getpid(), updated_utc=now(), harness_git_sha=subprocess.check_output(
+        ['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip())
+
+    def save():
+        status['updated_utc'] = now()
+        tmp = status_path.with_name(status_path.name + '.pending')
+        tmp.write_text(json.dumps(status, indent=2, sort_keys=True) + '\n')
+        tmp.replace(status_path)
+
+    py = sys.executable
+    review = ROOT / 'bench/review'
+    stages = {
+        'matched': ('04-matched-stock-kernel', True, [py, review / 'matched_baselines.py',
+                    '--generator', args.generator, '--baseline', args.baseline,
+                    '--implementation-sdk', args.sdk]),
+        'loss-load': ('01-loss-load', False, [py, review / 'ndrpdr.py', '--harness-root', ROOT,
+                      '--implementation-root', ROOT]),
+        'chains': ('02-chain-length', True, [py, review / 'chains.py', '--generator', args.generator]),
+    }
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    for name in args.stages:
+        directory, separate_qualification, command = stages[name]
+        output = base / directory
+        record = status['stages'].setdefault(name, {'directory': directory})
+        campaign = output / 'campaign-status.json'
+        if campaign.exists() and json.loads(campaign.read_text()).get('status') == 'complete':
+            record['status'] = 'complete'
+            save()
+            continue
+        command = [str(c) for c in command] + ['--output', str(output)]
+        phases = ([('qualification', command + ['--qualify-only'])] if separate_qualification
+                  and not (campaign.exists() and json.loads(campaign.read_text()).get('status')
+                           in ('qualified', 'running', 'stopped')) else []) + [('acquisition', command)]
+        for phase, argv in phases:
+            if STOP:
+                record['status'] = 'stopped-before-' + phase
+                save()
+                return 1
+            record.update(status=phase, started_utc=now())
+            save()
+            log = (base / f'{directory}-{phase}.log').open('a')
+            child = subprocess.Popen(argv, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+            while True:
+                try:
+                    code = child.wait()
+                    break
+                except InterruptedError:
+                    continue
+                finally:
+                    if STOP and child.poll() is None:
+                        child.send_signal(signal.SIGTERM)   # drivers stop at a point boundary
+            state = json.loads(campaign.read_text()).get('status') if campaign.exists() else None
+            record.update(**{phase + '_exit': code, phase + '_status': state, phase + '_ended_utc': now()})
+            save()
+            wanted = 'qualified' if phase == 'qualification' else 'complete'
+            if code != 0 or state != wanted:
+                record['status'] = 'failed-' + phase
+                save()
+                return 1
+        record['status'] = 'complete'
+        save()
+    status['status'] = 'complete'
+    save()
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

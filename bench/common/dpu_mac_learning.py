@@ -64,6 +64,17 @@ def announce(config, record=None, opener=None, clock=time.sleep):
                     count += 1
                 clock(0.02)
         sent[interface] = dict(frames=count, destination=destination)
+    # The DUT-side DPUs must also know the DUT host MACs: a path that only
+    # receives on a DUT port never transmits that port's own address.
+    for generator, dut in PAIRS:
+        interface, own = config[dut], address(config[dut])
+        frame = (mac_bytes(address(config[generator])) + mac_bytes(own) +
+                 LEARN_ETHERTYPE.to_bytes(2, 'big') + b'afxdp-bench-mac-learning'.ljust(46, b'\0'))
+        with opener() as sock:
+            sock.bind((interface, 0))
+            for _ in range(ROUNDS):
+                sock.send(frame)
+        sent[interface] = dict(frames=ROUNDS, source=own)
     # Let both DPUs' OVS revalidators install the learned entries.
     clock(0.2)
     evidence = dict(reason='BlueField-2 OVS MAC learning before DUT start',

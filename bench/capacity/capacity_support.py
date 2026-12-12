@@ -132,6 +132,8 @@ def prepare(output,config,variant):
         listing=run(['ethtool','-n',iface])
         (output/'raw'/f'capacity-steering-readback-{iface}.txt').write_text(listing)
         verify_steering_listing(listing,source,destination,count,state['interfaces'][iface]['locations'])
+    if os.environ.get('BENCH_ISOLATE_IRQS','1')=='1':
+        isolate_other_irqs(state,state_path,config)
     save(state_path,state)
     save(output/'raw/capacity-resource-plan.json',dict(
         dut_cpus=config['DUT_BENCH_CPUS'],generator_cpus=config['GEN_BENCH_CPUS'],
@@ -141,6 +143,40 @@ def prepare(output,config,variant):
         flow_to_dut_queue=[f%queues for f in range(FLOWS)],
         irq_plan=state['queue_plan'],datapath_changes=False))
     return state
+
+
+def cpu_list(text):
+    result=set()
+    for part in text.strip().split(','):
+        if not part:continue
+        lo,_,hi=part.partition('-');result.update(range(int(lo),int(hi or lo)+1))
+    return result
+
+
+def isolate_other_irqs(state,state_path,config):
+    """Move every other movable IRQ off the DUT and generator CPUs for this point.
+
+    irqbalance is already paused, so the placement holds until restore(),
+    which writes back every affinity recorded in state['irq_affinities'].
+    """
+    bench=cpu_list(config['DUT_BENCH_CPUS'])|cpu_list(config['GEN_BENCH_CPUS'])
+    planned={str(entry['irq']) for plan in state['queue_plan'].values() for entry in plan.values()}
+    housekeeping=sorted(set(range(os.cpu_count()))-bench)
+    moved=[]
+    for directory in Path('/proc/irq').iterdir():
+        path=directory/'smp_affinity_list'
+        if not directory.name.isdigit() or directory.name in planned or not path.exists():continue
+        try:current=path.read_text().strip()
+        except OSError:continue
+        if not cpu_list(current)&bench:continue
+        target=sorted(cpu_list(current)-bench) or housekeeping
+        state['irq_affinities'].setdefault(str(path),current);save(state_path,state)
+        try:
+            path.write_text(','.join(map(str,target))+'\n');moved.append(int(directory.name))
+        except OSError:
+            # Per-CPU and kernel-managed IRQs refuse new affinities; leave them.
+            del state['irq_affinities'][str(path)];save(state_path,state)
+    state['isolated_irqs']=sorted(moved)
 
 
 def restore(state_dir):

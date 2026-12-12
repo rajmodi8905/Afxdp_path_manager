@@ -240,9 +240,9 @@ class Campaign:
             'confirmation': 'Fresh five-run groups at 98% of passing survey pps; if a run '
                             'exceeds threshold, retain group and reduce rate 5%; at most 12 candidates. '
                             'Source failures back off 20%. No survey run counts as confirmation.',
-            'latency': 'Fresh five-run groups at 10/50/90% of median actual offered NDR pps; '
+            'latency': 'Fresh five-run groups at 10/50/90% of median actual offered confirmed PDR pps; '
                        'per-run CDF/samples and p50/p95/p99/p99.9 retained. Delivered packets only; '
-                       'loss/reordering explicit. Undefined if NDR not demonstrated.',
+                       'loss/reordering explicit. Undefined if PDR not demonstrated.',
             'confidence_intervals': 'Approximate 95% percentile bootstrap CI of run-level medians, '
                                     '10000 resamples, fixed seed; five independent runs. '
                                     'Run-level percentile medians are not pooled percentiles.',
@@ -250,7 +250,10 @@ class Campaign:
             'ordering': 'Reordering reported independently; identity/duplicate/path/ownership errors stop.',
             'cpu_budgets': {'standalone_dut': '24-31', 'standalone_source': '1-23',
                             'crossing_dut': '23-31', 'crossing_source': '1-22', 'controller': '0'},
-            'measurement_isolation': 'No background compilation/packaging; serial hardware lock across stage.',
+            'measurement_isolation': 'No background compilation/packaging; serial hardware lock across stage. '
+                                     'Campaign host isolation (bench/common/host_isolation.py): boost off, '
+                                     'performance governor and C1 maximum on CPUs 16-31, system/user slices '
+                                     'confined to CPUs 0-15; per point all other movable IRQs moved off 16-31.',
             'implementation_git_sha': subprocess.check_output(
                 ['git', '-C', str(implementation), 'rev-parse', 'HEAD'], text=True).strip(),
             'harness_git_sha': subprocess.check_output(
@@ -459,17 +462,21 @@ class Campaign:
                                            seeds[variant, size], maximum, threshold)
                     confirmations[name] = self.confirm(variant, size, surveys[name], threshold, name)
                 latency = {}
-                ndr = confirmations['ndr']
-                if ndr['rate_pps'] is not None:
+                # Latency is anchored to the confirmed PDR (review F3): the
+                # zero-loss NDR is unstable and would compare systems at
+                # different real loads.
+                anchor = confirmations['pdr']
+                if anchor['rate_pps'] is not None:
                     for fraction in (0.1, 0.5, 0.9):
-                        rate = max(1, round(ndr['actual_offered_pps_median'] * fraction))
+                        rate = max(1, round(anchor['actual_offered_pps_median'] * fraction))
                         group = [self.point(variant, size, rate, 30, f'latency-{fraction}', rep)
                                  for rep in range(1, 6)]
                         if any(r['classification'] != 'valid' for r in group):
                             raise RuntimeError('Latency source rate/collector failed; review preserved group')
                         latency[str(fraction)] = [r['relative'] for r in group]
                 self.state['cases'][key] = dict(variant=variant, frame_size=size,
-                                               **confirmations, latency=latency)
+                                               **confirmations, latency=latency,
+                                               latency_basis='fraction of confirmed PDR')
                 self.flush()
         self.state.update(status='complete', current=None, completed_utc=now())
         self.flush()
