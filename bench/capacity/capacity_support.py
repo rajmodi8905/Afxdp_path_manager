@@ -161,6 +161,13 @@ def isolate_other_irqs(state,state_path,config):
     """
     bench=cpu_list(config['DUT_BENCH_CPUS'])|cpu_list(config['GEN_BENCH_CPUS'])
     planned={str(entry['irq']) for plan in state['queue_plan'].values() for entry in plan.values()}
+    # Network IRQs stay where they are, except the generator ports' (which
+    # DPDK polls): DUT NIC IRQ work must remain inside the measured DUT CPU
+    # set, and the management NIC is never touched.
+    generators={config['GEN_AF_XDP'],config['GEN_DPDK']}
+    for device in Path('/sys/class/net').iterdir():
+        if device.name not in generators and (device/'device/msi_irqs').is_dir():
+            planned.update(entry.name for entry in (device/'device/msi_irqs').iterdir())
     housekeeping=sorted(set(range(os.cpu_count()))-bench)
     moved=[]
     for directory in Path('/proc/irq').iterdir():
