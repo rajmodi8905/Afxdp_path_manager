@@ -214,6 +214,16 @@ _Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
 #define AFXDP_MAX_CHAIN_LENGTH       8
 
 /* Number of entries in each per-NF SPSC ring. Must be a power of 2. */
+/* Depth of each ONVM NF's rx/tx ring (stock ONVM: NF_QUEUE_RINGSIZE, 16384).
+ * NFs find their rings by name, so the manager alone decides the depth. Deep
+ * rings let a transient backlog hold tens of thousands of frames, long enough
+ * to fall out of cache, so a chain that briefly falls behind can stay behind. */
+#ifndef COMBINED_NF_QUEUE_RINGSIZE
+#define COMBINED_NF_QUEUE_RINGSIZE 16384
+#endif
+_Static_assert((COMBINED_NF_QUEUE_RINGSIZE & (COMBINED_NF_QUEUE_RINGSIZE - 1)) == 0,
+               "ONVM NF ring depth must be a power of two");
+
 #ifndef AFXDP_NF_RING_SIZE
 #define AFXDP_NF_RING_SIZE           16384
 #endif

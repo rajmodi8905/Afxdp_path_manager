@@ -222,10 +222,10 @@ start_nf(struct combined_onvm_control *ctl, struct onvm_nf_init_cfg *cfg) {
         nf->tag = cfg->tag;
 
         snprintf(name, sizeof(name), MP_NF_RXQ_NAME, id);
-        nf->rx_q = rte_ring_create(name, NF_QUEUE_RINGSIZE, rte_socket_id(),
+        nf->rx_q = rte_ring_create(name, COMBINED_NF_QUEUE_RINGSIZE, rte_socket_id(),
                                    RING_F_SC_DEQ);
         snprintf(name, sizeof(name), MP_NF_TXQ_NAME, id);
-        nf->tx_q = rte_ring_create(name, NF_QUEUE_RINGSIZE, rte_socket_id(),
+        nf->tx_q = rte_ring_create(name, COMBINED_NF_QUEUE_RINGSIZE, rte_socket_id(),
                                    RING_F_SC_DEQ);
         snprintf(name, sizeof(name), _NF_MSG_QUEUE_NAME, id);
         nf->msg_q = rte_ring_create(name, COMBINED_NF_MSG_QUEUE_SIZE,

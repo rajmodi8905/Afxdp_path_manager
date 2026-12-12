@@ -207,6 +207,7 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
         printf("tx_batch_size=%u\n", AFXDP_TX_BATCH_SIZE);
         printf("nf_ring_size=%u\n", AFXDP_NF_RING_SIZE);
         printf("nf_ring_burst=%u\n", AFXDP_NF_RING_BURST);
+        printf("onvm_nf_ring_size=%u\n", COMBINED_NF_QUEUE_RINGSIZE);
         printf("port0=%s\n",
                ctx->cfg.bench_onvm_only ? "disabled" : ctx->cfg.ifname);
         printf("port1=%s\n", ctx->cfg.combined_mode ? ctx->cfg.dpdk_ifname : "disabled");
