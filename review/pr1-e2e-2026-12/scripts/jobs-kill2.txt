@@ -1,0 +1,4 @@
+kill2-term-bridge-onvm killnf:TERM:bridge combined_manager_onvm_only 64 1000000 30 3
+kill3-term-bridge-o2a killnf:TERM:bridge zero_copy_ipc_o2a 64 1000000 30 3
+kill4-kill-bridge-onvm killnf:KILL:bridge combined_manager_onvm_only 64 1000000 30 4
+kill5-term-sf-onvm killnf:TERM:simple_forward combined_manager_onvm_only 64 1000000 30 5

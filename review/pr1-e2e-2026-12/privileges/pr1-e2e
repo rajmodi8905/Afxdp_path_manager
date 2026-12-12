@@ -1,0 +1,615 @@
+#!/usr/bin/python3 -I
+"""pr1-e2e: the ONLY program the temporary sudo rule allows.
+
+Runs fixed, root-owned code from /opt/pr1-e2e with validated arguments. Nothing a
+caller passes can choose which program, script, config, binary, output path or
+environment runs as root. Every benchmark job runs as a transient systemd unit
+(pr1-e2e-job.service), so it can be stopped as a whole without touching anyone
+else's processes, and gets a private /tmp and a read-only /home.
+
+Subcommands (all arguments are allow-listed):
+  status                                   read-only report
+  point VARIANT SIZE PPS DURATION REP [mpwqe-off]
+                                           one benchmark point (harness run_point.py); mpwqe-off (O2A
+                                           only) turns the mlx5 xdp_tx_mpwqe flag off on the two DUT
+                                           ports for this point and always restores it
+  gate MODE BUILD                          one route correctness gate
+  kill-nf TERM|KILL bridge|simple_forward  signal one NF inside OUR running job only
+  memcpy-audit                             10 s libc memcpy/memmove uprobe count (len >= 60) while OUR job runs
+  perf-record                              10 s perf record on the DUT CPUs while OUR job runs
+  capture                                  8 s header capture (128 B snaplen) on generator RX port
+                                           enp193s0f0np0 while OUR job runs (tcpdump puts it in promisc)
+  cleanup                                  stop OUR job and restore the host (DUT/GEN test NICs only)
+"""
+
+import fcntl
+import json
+import os
+import re
+import signal
+import stat
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+OPT = '/opt/pr1-e2e'
+WRAPPER = OPT + '/sbin/pr1-e2e'
+RESULTS = '/var/lib/pr1-e2e/bench/results'   # harness requires /bench/results/ in the real path
+UNIT = 'pr1-e2e-job.service'
+CGROUP = '/sys/fs/cgroup/system.slice/' + UNIT
+OWN_LOCK = '/run/pr1-e2e.lock'
+# The other experimenter's hardware lock: we must hold it too, so we can never overlap a run.
+SHARED_LOCK = '/home/raj.modi/Afxdp_path_manager/bench/results/.paper-hardware.lock'
+TEST_NICS = ('enp129s0f0np0', 'enp129s0f1np1', 'enp193s0f0np0', 'enp193s0f1np1')
+NEVER_TOUCH = ('enp68s0f0np0',)  # management interface / default route
+DUT_CPUS = '23-31'
+HARNESS = OPT + '/harness'
+IMPL = {'release': OPT + '/impl-release', 'validation': OPT + '/impl-validation'}
+PYTHON = ['/usr/bin/python3', '-E', '-s', '-B']
+SYSTEM_PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
+
+VARIANTS = {  # KNI is excluded on purpose: it loads an out-of-tree kernel module (manual only).
+    'combined_manager_native_only': 'standalone.env',
+    'combined_manager_onvm_only': 'standalone.env',
+    'zero_copy_ipc_o2a': 'paired.env',
+    'flash_vanilla': 'standalone.env',
+    'upstream_open_netvm': 'standalone.env',
+    'dpdk_l2fwd': 'standalone.env',
+    'xdp_tx': 'xdp.env',
+}
+SHORT = {'combined_manager_native_only': 'nat', 'combined_manager_onvm_only': 'onvm',
+         'zero_copy_ipc_o2a': 'o2a', 'flash_vanilla': 'flash', 'upstream_open_netvm': 'uonvm',
+         'dpdk_l2fwd': 'l2fwd', 'xdp_tx': 'xdptx'}
+SIZES = (64, 128, 512, 1024)
+DURATIONS = (5, 30)
+FOREIGN = re.compile(r'(onvm_mgr|bench_capacityg|bench_pointgen|kni_nic|kni_single|simple_forward'
+                     r'|/bridge$|amma_onvm_l2fwd|l2fwd|xdp_tx|run_point\.py|ndrpdr\.py|continue_'
+                     r'|measure_point\.py|run_combined_traffic_gate)')
+
+
+def fail(message, code=2):
+    print('pr1-e2e: ' + message, file=sys.stderr)
+    sys.exit(code)
+
+
+def check_expiry():
+    try:
+        with open(OPT + '/etc/expires-epoch') as stream:
+            expires = int(stream.read().strip())
+    except (OSError, ValueError):
+        fail('no valid expiry recorded; refusing')
+    if time.time() >= expires:
+        fail('permission window has expired; run the revoke command')
+    return expires
+
+
+def integer(text, low, high, name):
+    if not re.fullmatch(r'[0-9]{1,12}', text):
+        fail(f'{name} must be a plain integer')
+    value = int(text)
+    if not low <= value <= high:
+        fail(f'{name} must be within [{low}, {high}]')
+    return value
+
+
+def our_pids():
+    try:
+        with open(CGROUP + '/cgroup.procs') as stream:
+            return {int(line) for line in stream if line.strip()}
+    except OSError:
+        return set()
+
+
+def job_running():
+    return subprocess.run(['systemctl', 'is-active', '--quiet', UNIT]).returncode == 0
+
+
+def foreign_benchmark_processes():
+    ours = our_pids() | {os.getpid(), os.getppid()}
+    found = []
+    for entry in os.listdir('/proc'):
+        if not entry.isdigit() or int(entry) in ours:
+            continue
+        try:
+            with open(f'/proc/{entry}/cmdline', 'rb') as stream:
+                cmdline = stream.read().replace(b'\0', b' ').decode(errors='replace').strip()
+            with open(f'/proc/{entry}/comm') as stream:
+                comm = stream.read().strip()
+        except OSError:
+            continue
+        if WRAPPER in cmdline.split(' ')[:4]:
+            continue                                     # another invocation of this wrapper
+        if FOREIGN.search(comm) or FOREIGN.search(cmdline):
+            found.append(f'{entry} {comm} {cmdline[:120]}')
+    return found
+
+
+class LockBusy(Exception):
+    pass
+
+
+def try_locks():
+    """Take our lock and the shared hardware lock without blocking; close everything on failure."""
+    held = []
+    try:
+        own = os.open(OWN_LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        held.append(own)
+        try:
+            fcntl.flock(own, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise LockBusy('another pr1-e2e job is running')
+        try:
+            shared = os.open(SHARED_LOCK, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        except FileNotFoundError:
+            shared = None  # no shared harness checkout: the process scan below still applies
+        if shared is not None:
+            held.append(shared)
+            if not stat.S_ISREG(os.fstat(shared).st_mode):
+                raise LockBusy('shared hardware lock is not a regular file')
+            try:
+                fcntl.flock(shared, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise LockBusy('the shared hardware lock is held: another experiment is running')
+        foreign = foreign_benchmark_processes()
+        if foreign:
+            raise LockBusy('other benchmark processes are running:\n  ' + '\n  '.join(foreign))
+        return held
+    except (LockBusy, OSError):
+        for fd in held:
+            os.close(fd)
+        raise
+
+
+def take_locks():
+    try:
+        return try_locks()
+    except (LockBusy, OSError) as error:
+        fail(f'refusing: {error}')
+
+
+def check_profile(path):
+    """The root-owned profile may only name the four test NICs."""
+    text = open(path).read()
+    for nic in NEVER_TOUCH:
+        if nic in text:
+            fail(f'profile {path} mentions protected interface {nic}')
+    for name in re.findall(r'\b(enp[0-9a-z]+)\b', text):
+        if name not in TEST_NICS:
+            fail(f'profile {path} names unexpected interface {name}')
+
+
+def run_dir(kind, *parts):
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    name = '-'.join([stamp, kind, *[str(p) for p in parts]])
+    return name
+
+
+def make_readable(path):
+    """Results stay root-owned but world-readable so the user copies them unprivileged."""
+    for root, dirs, files in os.walk(path, followlinks=False):
+        for name in dirs + files:
+            full = os.path.join(root, name)
+            mode = os.lstat(full).st_mode
+            if stat.S_ISLNK(mode):
+                continue
+            os.chmod(full, (stat.S_IMODE(mode) | 0o444 | (0o111 if stat.S_ISDIR(mode) else 0)) & ~0o022)
+    if os.path.isdir(path):
+        os.chmod(path, 0o755)
+
+
+def resume_irqbalance():
+    """The harness pauses irqbalance (SIGSTOP) during a point; never leave it stopped."""
+    for entry in os.listdir('/proc'):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f'/proc/{entry}/comm') as stream:
+                if stream.read().strip() != 'irqbalance':
+                    continue
+            with open(f'/proc/{entry}/stat') as stream:
+                state = stream.read().rsplit(')', 1)[1].split()[0]
+        except OSError:
+            continue
+        if state in ('T', 't'):
+            os.kill(int(entry), signal.SIGCONT)
+            print(f'pr1-e2e: resumed irqbalance pid {entry}')
+
+
+def run_job(argv, environment, workdir, output):
+    if job_running():
+        fail('a pr1-e2e job is already running')
+    command = ['systemd-run', '--unit', UNIT, '--wait', '--pipe', '--collect', '--quiet',
+               '--working-directory', workdir,
+               '-p', 'PrivateTmp=yes', '-p', 'ProtectHome=read-only', '-p', 'ProtectSystem=full',
+               '-p', 'NoNewPrivileges=yes', '-p', 'KillMode=control-group',
+               '-p', 'TimeoutStopSec=180', '-p', 'LimitMEMLOCK=infinity', '-p', 'UMask=0022',
+               '-p', 'ReadOnlyPaths=' + OPT]
+    # Jobs load libxdp from the root-owned snapshot, never from /usr/local/lib (user-writable there).
+    environment = dict(environment, LD_LIBRARY_PATH=OPT + '/lib')
+    for key, value in sorted(environment.items()):
+        command.append(f'--setenv={key}={value}')
+    command += ['--', *argv]
+    print('pr1-e2e: output', output, flush=True)
+    try:
+        status = subprocess.run(command, env={'PATH': SYSTEM_PATH, 'LANG': 'C'}).returncode
+    except KeyboardInterrupt:
+        subprocess.run(['systemctl', 'stop', UNIT])
+        status = 130
+    finally:
+        resume_irqbalance()
+        if os.path.isdir(output):
+            make_readable(output)
+    return status
+
+
+def base_environment():
+    # git: the copied baseline checkouts are root-owned and read-only; compare only mtime/size
+    # so "git status" verifies them without rewriting their index.
+    return {'PATH': SYSTEM_PATH, 'HOME': '/root', 'LANG': 'C', 'LC_ALL': 'C',
+            'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null', 'PYTHONDONTWRITEBYTECODE': '1',
+            'GIT_OPTIONAL_LOCKS': '0', 'GIT_CONFIG_COUNT': '2',
+            'GIT_CONFIG_KEY_0': 'core.checkStat', 'GIT_CONFIG_VALUE_0': 'minimal',
+            'GIT_CONFIG_KEY_1': 'core.trustctime', 'GIT_CONFIG_VALUE_1': 'false'}
+
+
+def runtime_cleanup(output):
+    """Remove only the /run/dpdk prefixes this point's own metadata proves it created, using
+    Harsh's frozen helper (sha256 edd8fd30...): it refuses active, locked or unproven prefixes."""
+    code = ('import json, os, sys; sys.path.insert(0, sys.argv[1]); from runtime_cleanup import clean_point; '
+            'report = clean_point(sys.argv[2], sys.argv[3]); '
+            'open(os.path.join(sys.argv[2], "runtime-cleanup.json"), "w").write(json.dumps(report, indent=1)); '
+            'print("pr1-e2e: runtime cleanup", sorted({e["status"] for e in report}) or "nothing")')
+    subprocess.run([*PYTHON, '-I', '-c', code, HARNESS + '/bench/review', output, RESULTS],
+                   env=base_environment(), cwd='/')
+
+
+def cmd_point(args):
+    mpwqe_off = len(args) == 6 and args[5] == 'mpwqe-off'
+    if len(args) != 5 and not mpwqe_off:
+        fail('usage: point VARIANT SIZE PPS DURATION REP [mpwqe-off]')
+    variant, size, pps, duration, rep = args[:5]
+    if mpwqe_off and variant != 'zero_copy_ipc_o2a':
+        fail('mpwqe-off is only allowed for zero_copy_ipc_o2a')
+    if variant not in VARIANTS:
+        fail('variant must be one of: ' + ', '.join(VARIANTS))
+    size = integer(size, 64, 1024, 'SIZE')
+    if size not in SIZES:
+        fail('SIZE must be one of 64, 128, 512, 1024')
+    line_rate = (100_000_000_000 // ((size + 20) * 8))
+    pps = integer(pps, 1000, line_rate, 'PPS')
+    duration = integer(duration, 5, 30, 'DURATION')
+    if duration not in DURATIONS:
+        fail('DURATION must be 5 or 30')
+    rep = integer(rep, 1, 10, 'REP')
+    profile = f'{OPT}/etc/{VARIANTS[variant]}'
+    check_profile(profile)
+    held = take_locks()
+    import shutil
+    if shutil.disk_usage('/run').free < 512 * 1024 * 1024:
+        fail('/run has less than 512 MiB free; run cleanup first')
+    # Short names: the harness derives DPDK's runtime prefix from this name, and
+    # /var/run/dpdk/<prefix>/mp_socket must stay under the 108-byte socket path limit.
+    name = '-'.join([datetime.now(timezone.utc).strftime('%H%M%S'), SHORT[variant], str(size), str(pps),
+                     f'r{rep}'] + (['m0'] if mpwqe_off else []))
+    output = f'{HARNESS}/bench/results/{name}'          # symlinked to RESULTS by setup
+    environment = base_environment()
+    impl = IMPL['release']
+    environment.update({
+        'BENCH_CONFIG': profile, 'BENCH_CAPACITY_MODE': '1', 'BENCH_NATIVE_NFS': '2',
+        'BENCH_IMPLEMENTATION_ROOT': impl,
+        'BENCH_MANAGER_BINARY': impl + '/onvm/onvm_mgr/build/onvm_mgr_combined',
+        'BENCH_BPF_OBJECT': impl + '/onvm/onvm_mgr/afxdp/af_xdp_kern.o',
+        'BENCH_CAPACITY_GENERATOR': HARNESS + '/bench/generator/capacitygen/build/bench_capacitygen',
+        'BENCH_FLASH_SINGLE_QUEUE_IRQ_CPU': '31',
+        'FLASH_BUILD_ROOT': HARNESS + '/bench/.build/flash_vanilla',
+        'OPEN_NETVM_BUILD_ROOT': HARNESS + '/bench/.build/open_netvm',
+    })
+    if variant == 'zero_copy_ipc_o2a':
+        environment['BENCH_PAIRED_IRQ_CPU'] = '23'
+    if variant in ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a'):
+        environment['BENCH_REQUIRE_ZERO_COPY_AUDIT'] = '1'
+    argv = [*PYTHON, HARNESS + '/bench/paper/run_point.py', '--variant', variant,
+            '--frame-size', str(size), '--offered-pps', str(pps), '--duration', str(duration),
+            '--repetition', str(rep), '--load-label', 'e2e', '--output', output]
+    original = {}
+    try:
+        if mpwqe_off:
+            for nic in TEST_NICS[:2]:
+                flags = subprocess.run(['ethtool', '--show-priv-flags', nic], capture_output=True,
+                                       text=True, env=base_environment()).stdout
+                match = re.search(r'^xdp_tx_mpwqe\s*:\s*(on|off)', flags, re.M)
+                if not match:
+                    fail(f'{nic} has no xdp_tx_mpwqe flag')
+                original[nic] = match.group(1)
+                if subprocess.run(['ethtool', '--set-priv-flags', nic, 'xdp_tx_mpwqe', 'off'],
+                                  env=base_environment()).returncode:
+                    fail(f'could not turn xdp_tx_mpwqe off on {nic}')
+            print('pr1-e2e: xdp_tx_mpwqe off on', ', '.join(original), '(was', original, ')', flush=True)
+        status = run_job(argv, environment, HARNESS, os.path.join(RESULTS, name))
+    finally:
+        for nic, value in original.items():
+            subprocess.run(['ethtool', '--set-priv-flags', nic, 'xdp_tx_mpwqe', value], env=base_environment())
+        if original:
+            print('pr1-e2e: xdp_tx_mpwqe restored', original, flush=True)
+    if os.path.isdir(os.path.join(RESULTS, name)):
+        runtime_cleanup(os.path.join(RESULTS, name))
+        make_readable(os.path.join(RESULTS, name))
+    return status
+
+
+def cmd_gate(args):
+    if len(args) != 2 or args[0] not in ('off', 'a2o', 'o2a', 'bidir') or args[1] not in IMPL:
+        fail('usage: gate off|a2o|o2a|bidir release|validation')
+    mode, build = args
+    impl = IMPL[build]
+    check_profile(impl + '/config/paper-combined.env')
+    held = take_locks()
+    run_id = run_dir('gate', mode, build)
+    environment = base_environment()
+    # Exactly the PR's documented gate configuration (docs/reproducing.md): two native and two
+    # ONVM NFs, every route crossing a full NF boundary.
+    environment.update({'AFXDP_CROSSCHAIN_MODE': mode, 'RUN_ID': run_id,
+                        'AFXDP_CORE_LIST': '23-31', 'AFXDP_EAL_MASTER_CORE': '24', 'AFXDP_MANAGER_CORE': '23',
+                        'AFXDP_NATIVE_NF_CORES': '26,27', 'AFXDP_ONVM_NF_CORES': '30,31',
+                        'AFXDP_NATIVE_CHAIN': 'simple_forward,simple_forward',
+                        'AFXDP_A2O_AFTER_NATIVE': '1', 'AFXDP_A2O_TARGET_SERVICE': '1',
+                        'AFXDP_O2A_AFTER_SERVICE': '2', 'AFXDP_O2A_TARGET_NATIVE': '0'})
+    argv = ['/bin/bash', impl + '/scripts/run_combined_traffic_gate.sh']
+    output = f'{RESULTS}/gate-logs/stage-9/{run_id}-traffic'   # impl/logs is symlinked to RESULTS/gate-logs
+    status = run_job(argv, environment, impl, output)
+    return status
+
+
+def require_our_job():
+    if not job_running() or not our_pids():
+        fail('no pr1-e2e job is running')
+
+
+def cmd_kill_nf(args):
+    if len(args) != 2 or args[0] not in ('TERM', 'KILL') or args[1] not in ('bridge', 'simple_forward'):
+        fail('usage: kill-nf TERM|KILL bridge|simple_forward')
+    require_our_job()
+    targets = []
+    for pid in sorted(our_pids()):
+        try:
+            with open(f'/proc/{pid}/comm') as stream:
+                if stream.read().strip() == args[1]:
+                    targets.append(pid)
+        except OSError:
+            continue
+    if not targets:
+        fail(f'no {args[1]} process in our job')
+    pid = targets[0]                                     # exactly one NF per call
+    if pid not in our_pids():
+        fail('target left our job; not signalling')
+    os.kill(pid, signal.SIGTERM if args[0] == 'TERM' else signal.SIGKILL)
+    print(f'pr1-e2e: sent SIG{args[0]} to {args[1]} pid {pid} (our job)')
+    with open(f'{RESULTS}/nf-signals.log', 'a') as stream:
+        stream.write(f'{datetime.now(timezone.utc).isoformat()} SIG{args[0]} {args[1]} {pid}\n')
+    return 0
+
+
+def side_tool(kind, argv_for):
+    if len(sys.argv) != 2:
+        fail(f'usage: {kind} (no arguments)')
+    require_our_job()
+    os.makedirs(f'{RESULTS}/{kind}', mode=0o755, exist_ok=True)
+    output = f'{RESULTS}/{kind}/{run_dir(kind)}'
+    status = subprocess.run(argv_for(output), env=base_environment(), cwd='/').returncode
+    for path in (output, output + '.txt', output + '.pcap'):
+        if os.path.exists(path) and not os.path.islink(path):
+            os.chmod(path, 0o644)
+    return status
+
+
+LIBC = '/lib/x86_64-linux-gnu/libc.so.6'
+TRACEFS = '/sys/kernel/tracing'
+# glibc memcpy/memmove are IFUNCs whose implementations are local symbols; their offsets come
+# from the installed libc6-dbg debug file (matched by build-id).
+MEMCPY_IMPLS = ('__memmove_avx_unaligned_erms', '__memmove_avx_unaligned', '__memmove_sse2_unaligned_erms',
+                '__memmove_sse2_unaligned', '__memmove_ssse3', '__memmove_evex_unaligned_erms',
+                '__memmove_avx_unaligned_erms_rtm', '__memcpy_ssse3', '__memmove_erms')
+
+
+def libc_impl_offsets():
+    env = base_environment()
+    notes = subprocess.run(['readelf', '-n', LIBC], capture_output=True, text=True, env=env).stdout
+    match = re.search(r'Build ID: ([0-9a-f]{40})', notes)
+    if not match:
+        fail('libc has no build-id')
+    build_id = match.group(1)
+    debug = f'/usr/lib/debug/.build-id/{build_id[:2]}/{build_id[2:]}.debug'
+    if not os.path.isfile(debug):
+        fail('libc6-dbg debug file not found for this libc')
+    symbols = {}
+    for line in subprocess.run(['nm', debug], capture_output=True, text=True, env=env).stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[2] in MEMCPY_IMPLS and parts[1] in 'tT':
+            symbols[parts[2]] = int(parts[0], 16)
+    segments = []
+    for line in subprocess.run(['readelf', '-lW', LIBC], capture_output=True, text=True, env=env).stdout.splitlines():
+        parts = line.split()
+        if parts and parts[0] == 'LOAD':
+            segments.append((int(parts[2], 16), int(parts[1], 16), int(parts[5], 16)))  # vaddr, offset, memsz
+    offsets = {}
+    for name, vaddr in symbols.items():
+        for seg_vaddr, seg_offset, size in segments:
+            if seg_vaddr <= vaddr < seg_vaddr + size:
+                offsets[name] = vaddr - seg_vaddr + seg_offset
+    return offsets
+
+
+def cmd_memcpy_audit(args):
+    """Count libc memcpy/memmove implementation calls with len >= 60 per process name for 10 s.
+    DPDK rte_memcpy is inlined into the binaries and is NOT visible here: libc copies only."""
+    if args:
+        fail('usage: memcpy-audit')
+    require_our_job()
+    os.makedirs(f'{RESULTS}/memcpy-audit', mode=0o755, exist_ok=True)
+    out = f'{RESULTS}/memcpy-audit/{run_dir("memcpy-audit")}'
+    env = base_environment()
+    offsets = libc_impl_offsets()
+    if not offsets:
+        fail('no libc memcpy implementation symbols found')
+    added, events = [], []
+    try:
+        for index, (name, offset) in enumerate(sorted(offsets.items())):
+            with open(f'{TRACEFS}/uprobe_events', 'a') as stream:
+                stream.write(f'p:pr1e2e/mc{index} {LIBC}:{offset:#x} len=%dx:u64\n')
+            added.append(f'mc{index}')
+            events += ['-e', f'pr1e2e:mc{index}', '--filter', 'len >= 60']
+        status = subprocess.run(['perf', 'record', '-q', '-a', '-o', out + '.data', *events, '--', 'sleep', '10'],
+                                env=env).returncode
+        script = subprocess.run(['perf', 'script', '-i', out + '.data', '-F', 'comm,event'],
+                                capture_output=True, text=True, env=env).stdout
+        counts = {}
+        for line in script.splitlines():
+            parts = line.split()
+            if parts:
+                counts[parts[0]] = counts.get(parts[0], 0) + 1
+        with open(out + '.json', 'w') as stream:
+            json.dump({'probed': {name: hex(off) for name, off in offsets.items()}, 'window_seconds': 10,
+                       'min_len': 60, 'calls_by_comm': counts,
+                       'note': 'libc implementations only; DPDK rte_memcpy is inlined and not covered'},
+                      stream, indent=1)
+        print(json.dumps(counts))
+        return status
+    finally:
+        for event in added:
+            try:
+                with open(f'{TRACEFS}/uprobe_events', 'a') as stream:
+                    stream.write(f'-:pr1e2e/{event}\n')
+            except OSError:
+                pass
+        for path in (out + '.data', out + '.json'):
+            if os.path.exists(path):
+                os.chmod(path, 0o644)
+
+
+GEN_RX_CAPTURE_NIC = 'enp193s0f0np0'
+
+
+def cmd_capture(args):
+    """8 s capture of frame headers on the generator RX port of the O2A path. tcpdump puts the
+    port into promiscuous mode for the capture only, so frames the NIC would otherwise drop at its
+    unicast MAC filter become visible. Fixed interface, snaplen, count and output path."""
+    if args:
+        fail('usage: capture')
+    return side_tool('capture', lambda out: [
+        'timeout', '--signal=INT', '8', 'tcpdump', '-i', GEN_RX_CAPTURE_NIC, '-nn', '-e', '-s', '128',
+        '-c', '400000', '-B', '65536', '-Z', 'root', '-w', out + '.pcap'])
+
+
+def cmd_perf_record(args):
+    if args:
+        fail('usage: perf-record')
+    return side_tool('perf-record', lambda out: [
+        'perf', 'record', '-a', '-C', DUT_CPUS, '-F', '999', '-g', '-o', out, '--', 'sleep', '10'])
+
+
+def cmd_cleanup(args):
+    if args:
+        fail('usage: cleanup')
+    if job_running():
+        subprocess.run(['systemctl', 'stop', UNIT])       # SIGTERM to our cgroup only; harness traps restore
+    held = None
+    for _ in range(60):                                   # the job's own wrapper releases the lock as it exits
+        try:
+            held = try_locks()
+            break
+        except (LockBusy, OSError) as error:
+            last = error
+            time.sleep(1)
+    if held is None:
+        fail(f'could not take the locks for cleanup: {last}')
+    environment = base_environment()
+    status = 0
+    # Restore any of OUR point directories whose restoration did not complete.
+    for name in sorted(os.listdir(RESULTS)):
+        state = os.path.join(RESULTS, name, 'raw', 'state')
+        if os.path.isdir(state) and not os.path.exists(os.path.join(RESULTS, name, 'point.json')):
+            status |= subprocess.run(['/bin/bash', HARNESS + '/bench/common/cleanup.sh', state],
+                                     env=environment, cwd=HARNESS).returncode
+    # Detach XDP only from the two DUT ports; we hold every lock and no foreign benchmark is running.
+    for nic in TEST_NICS[:2]:
+        subprocess.run(['ip', 'link', 'set', 'dev', nic, 'xdp', 'off'], env=environment)
+    resume_irqbalance()
+    try:                                                  # uprobes left by an interrupted memcpy audit
+        with open(f'{TRACEFS}/uprobe_events') as stream:
+            leftover = re.findall(r'pr1e2e/[a-z0-9]+', stream.read())
+        for event in leftover:
+            with open(f'{TRACEFS}/uprobe_events', 'a') as stream:
+                stream.write(f'-:{event}\n')
+    except OSError:
+        pass
+    for nic in TEST_NICS:
+        subprocess.run(['ip', '-br', '-d', 'link', 'show', 'dev', nic], env=environment)
+    return status
+
+
+def node_memory(node):
+    text = open(f'/sys/devices/system/node/node{node}/meminfo').read()
+    free = int(re.search(r'MemFree:\s+(\d+)', text).group(1)) // 1024
+    order9 = [int(x) for x in re.search(rf'Node {node}, zone\s+Normal\s+([\d ]+)',
+                                         open('/proc/buddyinfo').read()).group(1).split()][9:]
+    return {'free_mb': free, 'free_2m_blocks': sum(count << (order - 9) for order, count in enumerate(order9, 9))}
+
+
+def cmd_prepare_memory(args):
+    """Make room for the harness's 2 MiB pools on nodes 2/3: drop CLEAN page cache only
+    (no dirty data, no slab) and compact those two nodes. No pool sizes are changed here."""
+    if args:
+        fail('usage: prepare-memory')
+    held = take_locks()
+    try:
+        before = {n: node_memory(n) for n in (2, 3)}
+        os.sync()
+        with open('/proc/sys/vm/drop_caches', 'w') as stream:
+            stream.write('1\n')
+        for node in (2, 3):
+            with open(f'/sys/devices/system/node/node{node}/compact', 'w') as stream:
+                stream.write('1\n')
+        after = {n: node_memory(n) for n in (2, 3)}
+        record = {'utc': datetime.now(timezone.utc).isoformat(), 'before': before, 'after': after}
+        with open(os.path.join(RESULTS, 'memory-prep.jsonl'), 'a') as stream:
+            stream.write(json.dumps(record) + '\n')
+        print(json.dumps(record))
+    finally:
+        for fd in held:
+            os.close(fd)
+    return 0
+
+
+def cmd_status(args):
+    if args:
+        fail('usage: status')
+    expires = check_expiry()
+    print('expires_utc', datetime.fromtimestamp(expires, timezone.utc).isoformat())
+    print('job_running', job_running(), 'our_pids', sorted(our_pids()))
+    print('foreign_benchmark_processes', foreign_benchmark_processes() or 'none')
+    for nic in TEST_NICS:
+        link = subprocess.run(['ip', '-d', 'link', 'show', 'dev', nic], capture_output=True, text=True).stdout
+        print(nic, 'xdp_attached' if 'prog/xdp' in link else 'no_xdp')
+    return 0
+
+
+COMMANDS = {'status': cmd_status, 'point': cmd_point, 'gate': cmd_gate, 'kill-nf': cmd_kill_nf,
+            'memcpy-audit': cmd_memcpy_audit, 'perf-record': cmd_perf_record, 'capture': cmd_capture,
+            'cleanup': cmd_cleanup, 'prepare-memory': cmd_prepare_memory}
+
+
+def main():
+    if os.geteuid() != 0:
+        fail('run through sudo')
+    os.umask(0o022)
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        fail('usage: pr1-e2e ' + '|'.join(COMMANDS))
+    check_expiry()
+    print(json.dumps({'utc': datetime.now(timezone.utc).isoformat(), 'command': sys.argv[1:],
+                      'sudo_user': os.environ.get('SUDO_USER')}), flush=True)
+    return COMMANDS[sys.argv[1]](sys.argv[2:])
+
+
+if __name__ == '__main__':
+    sys.exit(main())
