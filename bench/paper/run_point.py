@@ -11,6 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"bench/common"))
 from metadata import parse_env
+import dpu_mac_learning
 
 RUNNERS = {
     "xdp_tx":"baselines/xdp_tx/run.sh",
@@ -109,6 +110,10 @@ def main():
         str(ROOT/"bench"/runners[args.variant]),"--output",str(output),
         "--duration",str(args.duration),"--frame-size",str(args.frame_size),
         "--rate-pps",str(target),"--count",str(target*args.duration)]
+    if environment.get('BENCH_CAPACITY_MODE')=='1' and environment.get('BENCH_DPU_MAC_LEARNING','1')=='1':
+        # Before the DUT starts: refresh BlueField OVS MAC learning (see dpu_mac_learning).
+        (output/"raw").mkdir(exist_ok=True)
+        dpu_mac_learning.announce(config,output/"raw/dpu-mac-learning.json")
     result=subprocess.run(command,env=environment)
     if result.returncode:
         return result.returncode
