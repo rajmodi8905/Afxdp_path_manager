@@ -44,7 +44,9 @@ def export_profile(directory, expected_sha256):
     environment = dict(os.environ, LC_ALL='C', PERF_PAGER='cat')
     report_path = directory / 'functions.txt'
     with report_path.open('w') as output, (directory / 'report.stderr').open('w') as errors:
-        subprocess.run(['perf', 'report', '-i', str(data), '--stdio', '--header', '--no-children',
+        # --force: perf refuses a perf.data not owned by the reader; the results tree is handed
+        # back to the invoking user after acquisition. Integrity is the SHA-256 check above.
+        subprocess.run(['perf', 'report', '--force', '-i', str(data), '--stdio', '--header', '--no-children',
                         '--percent-limit', '0', '--stdio-color', 'never', '-t', ';',
                         '-F', 'period,sample,comm,dso,symbol'], check=True,
                        stdout=output, stderr=errors, env=environment)
@@ -52,7 +54,7 @@ def export_profile(directory, expected_sha256):
     counts = Counter()
     pattern = re.compile(r'\bPERF_RECORD_(SAMPLE|LOST_SAMPLES|LOST|THROTTLE)\b')
     with (directory / 'dump.stderr').open('w') as errors:
-        process = subprocess.Popen(['perf', 'script', '-D', '-i', str(data)],
+        process = subprocess.Popen(['perf', 'script', '--force', '-D', '-i', str(data)],
                                    stdout=subprocess.PIPE, stderr=errors, text=True, env=environment)
         for line in process.stdout:
             counts.update(pattern.findall(line))
