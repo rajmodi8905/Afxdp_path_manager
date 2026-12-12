@@ -17,6 +17,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 STOP = False
+CHILD = None
 
 
 def now():
@@ -24,11 +25,16 @@ def now():
 
 
 def stop(*_):
+    # Forward at once: wait() is retried after a signal (PEP 475), so the loop below
+    # would otherwise not notice STOP until the whole stage had finished.
     global STOP
     STOP = True
+    if CHILD is not None and CHILD.poll() is None:
+        CHILD.send_signal(signal.SIGTERM)       # drivers stop at a point boundary
 
 
 def main():
+    global CHILD
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', type=Path, required=True)
     parser.add_argument('--generator', type=Path, required=True)
@@ -88,16 +94,11 @@ def main():
             record.update(status=phase, started_utc=now())
             save()
             log = (base / f'{directory}-{phase}.log').open('a')
-            child = subprocess.Popen(argv, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
-            while True:
-                try:
-                    code = child.wait()
-                    break
-                except InterruptedError:
-                    continue
-                finally:
-                    if STOP and child.poll() is None:
-                        child.send_signal(signal.SIGTERM)   # drivers stop at a point boundary
+            CHILD = child = subprocess.Popen(argv, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+            if STOP:
+                child.send_signal(signal.SIGTERM)
+            code = child.wait()
+            CHILD = None
             state = json.loads(campaign.read_text()).get('status') if campaign.exists() else None
             record.update(**{phase + '_exit': code, phase + '_status': state, phase + '_ended_utc': now()})
             save()
