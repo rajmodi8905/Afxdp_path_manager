@@ -376,8 +376,10 @@ combined_dpdk_tx_thread(void *arg) {
                         (void)combined_dpdk_tx(ctx, egress, count);
                 } else {
                         /* Zero copy: reclaim completed frames (they may
-                         * belong to Slice A) even while egress is idle. */
-                        afxdp_complete_tx(ctx->xsk_socket_dpdk);
+                         * belong to Slice A) even while egress is idle;
+                         * in zero-copy mode without a kick, since
+                         * combined_dpdk_tx kicked when it submitted. */
+                        afxdp_complete_tx_idle(ctx->xsk_socket_dpdk);
                 }
                 if (!did_work && ctx->cfg.xsk_poll_mode)
                         usleep(50);

@@ -1798,6 +1798,24 @@ afxdp_drain_cq(struct afxdp_socket_info *xsk) {
         }
 }
 
+/*
+ * TX completion handling for a pass that submitted nothing. In zero-copy mode
+ * only reclaim: the pass that submitted descriptors already kicked
+ * (afxdp_complete_tx), the driver keeps transmitting from its own poll loop,
+ * and repeating the sendto() on every idle pass only makes it re-poll the
+ * queue's interrupt CPU, which also does that port's RX. In copy mode the
+ * kernel transmits only inside sendto(), a bounded batch per call, so the
+ * idle kick is what flushes the rest.
+ */
+void
+afxdp_complete_tx_idle(struct afxdp_socket_info *xsk) {
+        if (!xsk->zero_copy_active) {
+                afxdp_complete_tx(xsk);
+                return;
+        }
+        afxdp_drain_cq(xsk);
+}
+
 /****************************************************************************
  *
  *                      PACKET PROCESSING

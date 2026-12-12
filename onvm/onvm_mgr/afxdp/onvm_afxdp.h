@@ -223,6 +223,7 @@ afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
 
 /** Complete outstanding TX operations and reclaim UMEM frames. */
 void afxdp_complete_tx(struct afxdp_socket_info *xsk);
+void afxdp_complete_tx_idle(struct afxdp_socket_info *xsk);
 
 /** Pin the calling thread to a specific CPU core. */
 void afxdp_set_thread_affinity(int core_id);
