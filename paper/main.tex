@@ -16,6 +16,8 @@
 \makeatletter
 \newcommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[#1]}\fi}
 \makeatother
+% Generated figures; a missing one shows as a labelled box in drafts.
+\newcommand{\genfig}[2]{\IfFileExists{#2}{\includegraphics[#1]{#2}}{\fbox{\parbox{0.9\linewidth}{\centering missing #2}}}}
 \InputIfFileExists{generated/results.tex}{}{}
 \InputIfFileExists{generated/copy.tex}{}{}
 \InputIfFileExists{generated/failure.tex}{}{}
@@ -372,7 +374,7 @@ available today (\S\ref{sec:crossing})? We then examine chain length
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{generated/fig-native-flash.pdf}
+\genfig{width=\columnwidth}{generated/fig-native-flash.pdf}
 \caption{PDR ($\le$0.1\% loss) of native AF\_XDP chains on \sys and of vanilla
 FLASH by frame size. Points are medians of five 30\,s confirmation runs; bars
 show the min--max range.}
@@ -386,7 +388,7 @@ show the min--max range.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{generated/fig-matched-pdr.pdf}
+\genfig{width=\textwidth}{generated/fig-matched-pdr.pdf}
 \caption{PDR ($\le$0.1\% loss) versus chain length for unmodified ONVM NFs on
 \sys, stock OpenNetVM over DPDK's AF\_XDP PMD, and native NFs on \sys, each
 with eight DUT CPUs and one queue. Points are medians of five 30\,s
@@ -401,7 +403,7 @@ confirmation runs; bars show the min--max range.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{generated/fig-crossing.pdf}
+\genfig{width=\textwidth}{generated/fig-crossing.pdf}
 \caption{Crossing from ONVM NFs to native NFs on \sys versus the same
 four-stage crossing through KNI. Left: PDR by frame size. Right: delivered-packet
 round-trip latency at 50\% of each system's own PDR.}
@@ -415,7 +417,7 @@ round-trip latency at 50\% of each system's own PDR.}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{generated/fig-chains-pdr.pdf}
+\genfig{width=\textwidth}{generated/fig-chains-pdr.pdf}
 \caption{PDR versus chain length on \sys for native chains, ONVM chains and
 mixed chains that cross from ONVM NFs to native NFs.}
 \label{fig:chains}

@@ -155,6 +155,22 @@ def macros(out, tables):
         stock = values.get(f'matched-stock-onvm-{tail}')
         if stock and values.get(f'matched-onvm-{tail}'):
             values[f'matched-onvm-vs-stock-{tail}'] = f"{float(values[f'matched-onvm-{tail}']) / float(stock):.2f}$\\times$"
+    for size in (64, 128, 512, 1024):  # latency of the KNI crossing relative to ours, at 50% of each PDR
+        for q in ('p50', 'p99'):
+            ours, kni = values.get(f'll-o2a-{size}-lat50-{q}'), values.get(f'll-kni-{size}-lat50-{q}')
+            if ours and kni:
+                put(f'kni-vs-o2a-lat50-{q}-{size}', float(kni) / float(ours), 1)
+    for size in (64, 1024):  # ONVM on our manager vs stock ONVM over the AF_XDP PMD, across chain lengths
+        ratios = [float(values[f'matched-onvm-{n}-{size}']) / float(values[f'matched-onvm-af-xdp-{n}-{size}'])
+                  for n in (1, 2, 3, 4)
+                  if values.get(f'matched-onvm-{n}-{size}') and values.get(f'matched-onvm-af-xdp-{n}-{size}')]
+        if ratios:
+            put(f'matched-onvm-vs-afxdp-min-{size}', min(ratios))
+            put(f'matched-onvm-vs-afxdp-max-{size}', max(ratios))
+        for kind in ('native', 'onvm', 'mixed-o2a'):
+            one, four = values.get(f'chains-{kind}-1-{size}'), values.get(f'chains-{kind}-4-{size}')
+            if one and four:
+                put(f'chains-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(one)), 0)
     for size in (64, 1024):  # one native NF (matched stage) vs FLASH's one NF
         ours, flash = values.get(f'matched-native-1-{size}'), values.get(f'll-flash-{size}')
         if ours and flash:

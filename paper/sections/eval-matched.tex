@@ -1,0 +1,20 @@
+% ONVM NFs on our manager vs stock OpenNetVM over DPDK's AF_XDP PMD (matched stage).
+The direct test of \sys's ONVM side runs the same unmodified ONVM NFs on stock
+OpenNetVM over DPDK's AF\_XDP PMD. That configuration also leaves the NIC to its
+kernel driver and receives through a zero-copy AF\_XDP socket, so the two
+systems differ only in how the manager turns AF\_XDP descriptors into mbufs and
+back. Both get CPUs 24--31 and one queue, and we vary the chain from one to four
+NFs (Figure~\ref{fig:matched}).
+
+At 64\,B, ONVM NFs on \sys forward \res{matched-onvm-1-64}\,Mpps with one NF and
+\res{matched-onvm-4-64}\,Mpps with four; stock OpenNetVM forwards
+\res{matched-onvm-af-xdp-1-64} and \res{matched-onvm-af-xdp-4-64}\,Mpps. Across
+the four chain lengths \sys delivers \res{matched-onvm-vs-afxdp-min-64}--\res{matched-onvm-vs-afxdp-max-64}$\times$
+stock OpenNetVM's rate at 64\,B and
+\res{matched-onvm-vs-afxdp-min-1024}--\res{matched-onvm-vs-afxdp-max-1024}$\times$
+at 1024\,B. The PMD allocates an mbuf for every received descriptor and
+refills the fill ring from its mempool, while \sys's permanent per-frame mbuf
+makes the conversion a pointer computation. In exchange, \sys runs these NFs
+next to native AF\_XDP NFs on the same UMEM, which the PMD cannot do. Native
+chains on \sys, shown for reference, forward \res{matched-native-1-64}\,Mpps
+with one NF and \res{matched-native-4-64}\,Mpps with four.

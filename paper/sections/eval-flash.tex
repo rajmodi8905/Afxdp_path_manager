@@ -1,0 +1,19 @@
+% Native AF_XDP chains vs vanilla FLASH. Numbers: generated/results.tex (make_paper_data.py).
+FLASH is the closest system that chains AF\_XDP NFs, so we first ask whether
+\sys's native side gives up speed in exchange for hosting ONVM NFs. Vanilla
+FLASH runs its \texttt{l2fwd} NF on one queue of the DUT port. On \sys the
+native chain runs \texttt{simple\_forward} NFs on port~0, also on one queue;
+each NF receives the frame by ownership transfer and the last one transmits
+from the same UMEM frame. Both systems use the DUT's eight CPUs.
+
+With one NF each, \sys forwards \res{matched-native-1-64}\,Mpps of 64-byte
+frames at $\le$0.1\% loss against FLASH's \res{ll-flash-64}\,Mpps
+(\res{native1-vs-flash-64}$\times$), and \res{matched-native-1-1024}\,Mpps
+against \res{ll-flash-1024}\,Mpps at 1024\,B (\res{native1-vs-flash-1024}$\times$).
+A two-NF native chain on \sys still delivers \res{ll-native-vs-flash-64}$\times$
+FLASH's single-NF rate at 64\,B and \res{ll-native-vs-flash-1024}$\times$ at
+1024\,B (Figure~\ref{fig:flash}). Both systems are bounded by the same per-queue
+kernel work---XDP redirect, fill-buffer allocation and transmit
+completion---which runs on one core (\S\ref{sec:where}). Moving frames between
+NFs by ownership transfer adds little on top of it, so the ONVM support and the
+crossing that \sys adds come at no material cost to native chains.

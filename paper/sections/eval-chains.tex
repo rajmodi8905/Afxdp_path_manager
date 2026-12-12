@@ -1,0 +1,10 @@
+% Chain length on our manager (chain-length stage). Numbers: generated/results.tex.
+Figure~\ref{fig:chains} varies the chain from one to four NFs for native chains,
+ONVM chains, and mixed chains that start with ONVM NFs and end with native NFs.
+From one to four NFs, throughput at 64\,B falls by
+\res{chains-native-drop-64}\% for native chains, \res{chains-onvm-drop-64}\% for
+ONVM chains and \res{chains-mixed-o2a-drop-64}\% for mixed chains; at 1024\,B
+the drops are \res{chains-native-drop-1024}\%, \res{chains-onvm-drop-1024}\% and
+\res{chains-mixed-o2a-drop-1024}\%. Each added NF costs one ring hand-off and one
+NF core, never a copy, so the per-queue kernel work that bounds a single NF
+(\S\ref{sec:where}) remains the dominant cost as chains grow.
