@@ -14,6 +14,10 @@
 
 int __real_rte_eth_dev_configure(uint16_t, uint16_t, uint16_t, const struct rte_eth_conf *);
 int __real_rte_eth_dev_adjust_nb_rx_tx_desc(uint16_t, uint16_t *, uint16_t *);
+int __real_rte_eth_rx_queue_setup(uint16_t, uint16_t, uint16_t, unsigned int,
+                                  const struct rte_eth_rxconf *, struct rte_mempool *);
+int __real_rte_eth_tx_queue_setup(uint16_t, uint16_t, uint16_t, unsigned int,
+                                  const struct rte_eth_txconf *);
 int __real_xsk_socket__create(struct xsk_socket **, const char *, __u32,
                              struct xsk_umem *, struct xsk_ring_cons *,
                              struct xsk_ring_prod *, const struct xsk_socket_config *);
@@ -122,11 +126,60 @@ __wrap_rte_eth_dev_configure(uint16_t port, uint16_t rx_queues, uint16_t tx_queu
                 compatible.rx_adv_conf.rss_conf.rss_hf = 0;
                 compatible.rx_adv_conf.rss_conf.rss_key = NULL;
                 compatible.rx_adv_conf.rss_conf.rss_key_len = 0;
+                /* Pristine ONVM requests RX/TX checksum offloads that the AF_XDP
+                 * PMD does not implement (capabilities 0); rte_eth_dev_configure
+                 * rejects any offload outside the advertised capabilities. */
+                compatible.rxmode.offloads &= info.rx_offload_capa;
+                compatible.txmode.offloads &= info.tx_offload_capa;
+                printf("{\"baseline_offload_configuration\":true,\"port\":%u,\"scope\":\"port\","
+                       "\"rx_requested\":%llu,\"rx_applied\":%llu,\"tx_requested\":%llu,\"tx_applied\":%llu}\n",
+                       port, (unsigned long long)configuration->rxmode.offloads,
+                       (unsigned long long)compatible.rxmode.offloads,
+                       (unsigned long long)configuration->txmode.offloads,
+                       (unsigned long long)compatible.txmode.offloads);
         } else if (compatible.rx_adv_conf.rss_conf.rss_key &&
                    compatible.rx_adv_conf.rss_conf.rss_key_len == 0) {
                 compatible.rx_adv_conf.rss_conf.rss_key_len = 40;
         }
         return __real_rte_eth_dev_configure(port, rx_queues, tx_queues, &compatible);
+}
+
+static bool
+is_af_xdp(uint16_t port, struct rte_eth_dev_info *info) {
+        memset(info, 0, sizeof(*info));
+        return rte_eth_dev_info_get(port, info) == 0 && info->driver_name &&
+               strcmp(info->driver_name, "net_af_xdp") == 0;
+}
+
+/* Queue setup repeats the port's offload request; mask it the same way. */
+int
+__wrap_rte_eth_rx_queue_setup(uint16_t port, uint16_t queue, uint16_t descriptors, unsigned int socket,
+                              const struct rte_eth_rxconf *configuration, struct rte_mempool *pool) {
+        struct rte_eth_rxconf compatible;
+        struct rte_eth_dev_info info;
+        if (!configuration || !is_af_xdp(port, &info))
+                return __real_rte_eth_rx_queue_setup(port, queue, descriptors, socket, configuration, pool);
+        compatible = *configuration;
+        compatible.offloads &= info.rx_offload_capa;
+        printf("{\"baseline_offload_configuration\":true,\"port\":%u,\"scope\":\"rx_queue\","
+               "\"queue\":%u,\"requested\":%llu,\"applied\":%llu}\n", port, queue,
+               (unsigned long long)configuration->offloads, (unsigned long long)compatible.offloads);
+        return __real_rte_eth_rx_queue_setup(port, queue, descriptors, socket, &compatible, pool);
+}
+
+int
+__wrap_rte_eth_tx_queue_setup(uint16_t port, uint16_t queue, uint16_t descriptors, unsigned int socket,
+                              const struct rte_eth_txconf *configuration) {
+        struct rte_eth_txconf compatible;
+        struct rte_eth_dev_info info;
+        if (!configuration || !is_af_xdp(port, &info))
+                return __real_rte_eth_tx_queue_setup(port, queue, descriptors, socket, configuration);
+        compatible = *configuration;
+        compatible.offloads &= info.tx_offload_capa;
+        printf("{\"baseline_offload_configuration\":true,\"port\":%u,\"scope\":\"tx_queue\","
+               "\"queue\":%u,\"requested\":%llu,\"applied\":%llu}\n", port, queue,
+               (unsigned long long)configuration->offloads, (unsigned long long)compatible.offloads);
+        return __real_rte_eth_tx_queue_setup(port, queue, descriptors, socket, &compatible);
 }
 
 int
