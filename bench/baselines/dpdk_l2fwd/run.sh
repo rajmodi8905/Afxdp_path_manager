@@ -69,7 +69,8 @@ trap cleanup EXIT INT TERM
 "$common_dir/hugepages.sh" prepare "$state_dir"
 "$common_dir/nic.sh" prepare "$state_dir"
 
-make -C "$baseline_dir" all RTE_SDK="$repo_dir/dpdk" \
+# A worktree without a built DPDK submodule may name the same DPDK tree explicitly.
+make -C "$baseline_dir" all RTE_SDK="${AFXDP_BASELINE_DPDK_SDK:-$repo_dir/dpdk}" \
     RTE_TARGET=x86_64-generator-linuxapp-gcc
 binary="$baseline_dir/build/bench_dpdk_l2fwd"
 [[ -x $binary ]] || { echo "missing DPDK l2fwd binary" >&2; exit 1; }
