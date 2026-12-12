@@ -115,9 +115,11 @@ per-run audits of path identity, zero-copy operation and frame ownership
 on shared UMEM, with zero-copy chaining in both directions on a stock kernel.
 \item A frame-ownership protocol and failure handling that keep all 65{,}536
 frames accounted for across ports, crossings, drops and NF restarts.
-\item An evaluation against stock OpenNetVM over both DPDK's mlx5 driver and
-DPDK's AF\_XDP driver, a KNI-based crossing, FLASH and in-kernel XDP, plus a
-paired attribution of the cost of copying.
+\item An evaluation along three comparisons---native AF\_XDP chains against
+vanilla FLASH, unmodified ONVM NFs against stock OpenNetVM on the same AF\_XDP
+kernel path, and the full native/DPDK crossing against a KNI-based
+crossing---plus a paired attribution of the cost of copying and NF-failure
+experiments.
 \item Two testbed effects that can invalidate AF\_XDP NFV measurements, with
 diagnoses and controls: OVS MAC aging on DPU-mode NICs that caps asymmetric
 paths at ${\approx}$0.19\,Mpps, and IOMMU page crossings that make DPDK's
@@ -316,14 +318,12 @@ state (XDP programs, channels, PAUSE, IRQ affinity, hugepages) is restored.
 isolated port-0 and port-1 chains. \emph{Ours: O2A} is a four-NF chain (two ONVM
 NFs, then two native NFs) that enters on port~1 and leaves on port~0.
 \emph{Stock OpenNetVM} is the unmodified ONVM release (commit
-\texttt{61ce33a}) with its \texttt{l2fwd}-style NF, either over DPDK's mlx5
-PMD (kernel bypass) or over DPDK~20.05's AF\_XDP PMD on the same kernel path as
+\texttt{61ce33a}) with its \texttt{l2fwd}-style NF over DPDK~20.05's AF\_XDP
+PMD, so that it uses the same kernel path and the same kernel-owned NIC as
 \sys. \emph{KNI} implements the same four-stage crossing by passing packets
 from a DPDK process to Linux through KNI and back over a physical NIC
 traversal. \emph{FLASH}~\cite{flash} is the vanilla FLASH release in its
-one-NF configuration. \emph{XDP\_TX} reflects packets inside the kernel using 8 queues, and
-\emph{DPDK l2fwd} forwards with the mlx5 PMD; both are references without NFs.
-In matched comparisons every system has the same eight DUT CPUs and one queue.
+one-NF configuration. In matched comparisons every system has the same eight DUT CPUs and one queue.
 
 \paragraph{Baseline adaptations.} Stock ONVM over DPDK's AF\_XDP PMD did not run
 unchanged on this host, and we disclose both fixes. First, ONVM requests
@@ -358,44 +358,70 @@ starts), which applies equally to all systems.
 \section{Evaluation}
 \label{sec:eval}
 
-We ask: How does \sys compare with stock ONVM on the same AF\_XDP kernel path,
-and with kernel-bypass ONVM (\S\ref{sec:matched})? What does a native/DPDK
-crossing cost (\S\ref{sec:crossing})? How does throughput change with frame
-size and chain length (\S\ref{sec:size})? What did zero copy buy
-(\S\ref{sec:zc})? What happens when an NF fails (\S\ref{sec:failure})? Where does
-the remaining time go (\S\ref{sec:where})?
+We organize the evaluation around three comparisons. How do native AF\_XDP
+chains on \sys compare with vanilla FLASH (\S\ref{sec:flash})? How do
+unmodified ONVM NFs on \sys compare with stock OpenNetVM on the same AF\_XDP
+kernel path (\S\ref{sec:matched})? How does the full architecture---a chain
+that crosses from ONVM NFs to native NFs---compare with the KNI-based crossing
+available today (\S\ref{sec:crossing})? We then examine chain length
+(\S\ref{sec:size}), what zero copy buys (\S\ref{sec:zc}), NF failure
+(\S\ref{sec:failure}) and where the remaining time goes (\S\ref{sec:where}).
 
-\subsection{Same kernel path, matched resources}
+\subsection{Native chains versus FLASH}
+\label{sec:flash}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{generated/fig-native-flash.pdf}
+\caption{PDR ($\le$0.1\% loss) of native AF\_XDP chains on \sys and of vanilla
+FLASH by frame size. Points are medians of five 30\,s confirmation runs; bars
+show the min--max range.}
+\label{fig:flash}
+\end{figure}
+
+\input{sections/eval-flash}
+
+\subsection{ONVM NFs versus stock OpenNetVM}
 \label{sec:matched}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{generated/fig-matched-pdr.pdf}
-\caption{PDR ($\le$0.1\% loss) versus chain length with eight DUT CPUs and one
-queue per port. Points are medians of five 30\,s confirmation runs; bars show
-the min--max range.}
+\caption{PDR ($\le$0.1\% loss) versus chain length for unmodified ONVM NFs on
+\sys, stock OpenNetVM over DPDK's AF\_XDP PMD, and native NFs on \sys, each
+with eight DUT CPUs and one queue. Points are medians of five 30\,s
+confirmation runs; bars show the min--max range.}
 \label{fig:matched}
 \end{figure*}
 
 \input{sections/eval-matched}
 
-\subsection{Crossing between native and DPDK NFs}
+\subsection{The full architecture versus KNI}
 \label{sec:crossing}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{generated/fig-crossing.pdf}
+\caption{Crossing from ONVM NFs to native NFs on \sys versus the same
+four-stage crossing through KNI. Left: PDR by frame size. Right: delivered-packet
+round-trip latency at 50\% of each system's own PDR.}
+\label{fig:crossing}
+\end{figure*}
 
 \input{sections/eval-crossing}
 
-\subsection{Frame size and chain length}
+\subsection{Chain length}
 \label{sec:size}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{generated/fig-pdr-by-size.pdf}
-\caption{PDR by frame size. Ours and stock ONVM run two-NF chains; O2A and KNI
-run four-stage crossings; FLASH runs one NF; XDP\_TX and l2fwd run none.}
-\label{fig:size}
-\end{figure}
+\includegraphics[width=\textwidth]{generated/fig-chains-pdr.pdf}
+\caption{PDR versus chain length on \sys for native chains, ONVM chains and
+mixed chains that cross from ONVM NFs to native NFs.}
+\label{fig:chains}
+\end{figure*}
 
-\input{sections/eval-size}
+\input{sections/eval-chains}
 
 \subsection{What zero copy buys}
 \label{sec:zc}
