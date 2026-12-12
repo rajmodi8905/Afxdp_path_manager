@@ -1,0 +1,14 @@
+[
+  {
+    "target": "/home/raj.modi/Afxdp_path_manager/bench/paper/measure_point.py",
+    "old_sha256": "81bc72ffced85779d88dbb00a239a65f5e29cd7fcc145babaa885ac0bdc5d7b6",
+    "new_sha256": "85a993caf6d8e1ceb91e4d448a6ae64281632ddf6b84e7c215e54c0716591e5b",
+    "old_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/teardown-versions/81bc72ffced85779d88dbb00a239a65f5e29cd7fcc145babaa885ac0bdc5d7b6.py",
+    "new_source": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/teardown-versions/85a993caf6d8e1ceb91e4d448a6ae64281632ddf6b84e7c215e54c0716591e5b.py",
+    "recorded_at_utc": "2026-12-03T13:57:54.316643+00:00",
+    "effective_after_point_count": 132,
+    "reason": "The process exited during /proc read in stop_owned; treat ESRCH like ENOENT. Also handle ESRCH between owned-PID identity check and SIGINT.",
+    "changes": "Only proc_stat disappearance handling and stop_owned signal disappearance handling. Permission, I/O, ownership and nonzero-exit failures still reject.",
+    "tests": "Five process-lifecycle regressions pass against both harness copies; nine existing point regressions pass; exact amendment guard regression passes."
+  }
+]

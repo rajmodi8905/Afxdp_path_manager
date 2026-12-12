@@ -1,0 +1,84 @@
+{
+  "requested_utc": "2026-12-11T11:23:29.652958+00:00",
+  "reason": "Explicit user request: stop this work and prepare a handover; no automatic continuation.",
+  "processes": [
+    {
+      "pid": 3396676,
+      "script": "continue_first_stages.py",
+      "status_file": "continuation-status.json",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-full-evaluation/bench/review/continue_first_stages.py",
+        "--base",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203",
+        "--hardware-lock",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/.paper-hardware.lock",
+        "--analysis-python",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/review-analysis-venv/bin/python",
+        "--sdk",
+        "/tmp/afxdp-pr1-review/dpdk",
+        "--build-user",
+        "raj.modi",
+        "--chain-git-sha",
+        "fed9db83c72dc66ec50e5857aa44d409f82cd9d6"
+      ]
+    },
+    {
+      "pid": 3396677,
+      "script": "continue_profiles.py",
+      "status_file": "profiling-continuation-status.json",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-copy-profiling/bench/review/continue_profiles.py",
+        "--base",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203",
+        "--hardware-lock",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/.paper-hardware.lock",
+        "--analysis-python",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/review-analysis-venv/bin/python",
+        "--copy-root",
+        "/home/raj.modi/zc_bench_base",
+        "--zero-root",
+        "/tmp/afxdp-pr1-review",
+        "--git-sha",
+        "3d63b6f1ebd159dbf3b57705be14664d43766181"
+      ]
+    },
+    {
+      "pid": 3396678,
+      "script": "continue_matched_baselines.py",
+      "status_file": "matched-continuation-status.json",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-matched-baselines/bench/review/continue_matched_baselines.py",
+        "--base",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203",
+        "--hardware-lock",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/.paper-hardware.lock",
+        "--analysis-python",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/review-analysis-venv/bin/python",
+        "--sdk",
+        "/tmp/afxdp-pr1-review/dpdk",
+        "--baseline",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-matched-baselines/bench/.build/onvm_af_xdp",
+        "--build-user",
+        "raj.modi",
+        "--git-sha",
+        "14a2f9773d1344c79f7ad85669c39108f7e89390"
+      ]
+    },
+    {
+      "pid": 3586012,
+      "script": "chains.py",
+      "status_file": "02-chain-length/campaign-status.json",
+      "argv": [
+        "python3",
+        "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-full-evaluation/bench/review/chains.py",
+        "--output",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length",
+        "--generator",
+        "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/01-loss-load/inputs/bench_capacitygen"
+      ]
+    }
+  ]
+}

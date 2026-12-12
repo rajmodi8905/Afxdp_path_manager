@@ -1,0 +1,40 @@
+{
+  "claims": "Finite-duration observed NDR/PDR bounds, not full RFC2544 certification.",
+  "confidence_intervals": "Approximate 95% percentile bootstrap CI of run-level medians, 10000 resamples, fixed seed; five independent runs. Run-level percentile medians are not pooled percentiles.",
+  "confirmation": "Fresh five-run groups at 98% of passing survey pps; if a run exceeds threshold, retain group and reduce rate 5%; at most 12 candidates. Source failures back off 20%. No survey run counts as confirmation.",
+  "cpu_budgets": {
+    "controller": "0",
+    "crossing_dut": "23-31",
+    "crossing_source": "1-22",
+    "standalone_dut": "24-31",
+    "standalone_source": "1-23"
+  },
+  "harness_git_sha": "b9fc0be9f910d5f35e6f6673ebf5d754219c9e8e",
+  "implementation_git_sha": "341ee4b84299f28326a2d8f772533af4bd23ec53",
+  "latency": "Fresh five-run groups at 10/50/90% of median actual offered NDR pps; per-run CDF/samples and p50/p95/p99/p99.9 retained. Delivered packets only; loss/reordering explicit. Undefined if NDR not demonstrated.",
+  "measurement_isolation": "No background compilation/packaging; serial hardware lock across stage.",
+  "measurement_seconds": 30,
+  "ndr_loss_pct": 0,
+  "ordering": "Reordering reported independently; identity/duplicate/path/ownership errors stop.",
+  "pdr_loss_pct": 0.1,
+  "repetitions": 5,
+  "search": "Seed from historical stress throughput only as a starting guess. Find measured passing/failing bounds, expand to wire limit, bisect to 1% of passing pps (minimum 1000pps resolution). Source errors censor, never pass.",
+  "sizes_including_fcs": [
+    64,
+    128,
+    512,
+    1024
+  ],
+  "survey_seconds": 5,
+  "variants": [
+    "combined_manager_native_only",
+    "combined_manager_onvm_only",
+    "zero_copy_ipc_o2a",
+    "xdp_tx",
+    "dpdk_l2fwd",
+    "flash_vanilla",
+    "upstream_open_netvm",
+    "kni_physical_recirculation"
+  ],
+  "warmup_seconds": 5
+}

@@ -1,0 +1,17 @@
+{
+  "acquisition_status": "complete",
+  "completed_cases": 22,
+  "planned_cases": 22,
+  "summary_rows": 44,
+  "figures": [
+    "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length/analysis/chain-throughput.svg",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length/analysis/chain-throughput.pdf",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length/analysis/chain-latency-p99.svg",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length/analysis/chain-latency-p99.pdf",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length/analysis/chain-latency-p999.svg",
+    "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length/analysis/chain-latency-p999.pdf"
+  ],
+  "latency_scope": "Delivered-packet RTT at 50% of confirmed PDR. Loss stays in summary.csv.",
+  "ci_scope": "Approximate percentile-bootstrap 95% intervals for run-level medians, not true PDR capacity.",
+  "analysis_source_sha256": "a89eb524cd28564974eed9225091c99e7d402c8d1f1c46bfe825a17eaa3023f4"
+}

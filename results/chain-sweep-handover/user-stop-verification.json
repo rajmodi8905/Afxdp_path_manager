@@ -1,0 +1,92 @@
+{
+  "active_benchmark_prefixes": [],
+  "automatic_handoffs_disabled": true,
+  "completed_chain_cases": 11,
+  "current": {
+    "directory": "points/onvm/2/64/00267-latency-0.5-pdr-1940859-r5",
+    "duration": 30,
+    "frame_size": 64,
+    "phase": "latency-0.5-pdr",
+    "plan": {
+      "active_roles": {
+        "irq": 31,
+        "manager": 27,
+        "onvm-nf-1": 8,
+        "onvm-nf-2": 9,
+        "onvm-rx": 28,
+        "onvm-tx": 29
+      },
+      "dut_cpu_budget": "8-15,24-31",
+      "eal_master_core": 24,
+      "generator_cpu_budget": "1-7,16-23",
+      "generator_master_core": 23,
+      "generator_queues": 7,
+      "irq_core": 31,
+      "kind": "onvm",
+      "length": 2,
+      "manager_core": 27,
+      "native_nf_cores": [],
+      "native_nfs": 0,
+      "onvm_nf_cores": [
+        8,
+        9
+      ],
+      "onvm_nfs": 2,
+      "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+      "variant": "combined_manager_onvm_only"
+    },
+    "rate_pps": 1940859,
+    "repetition": 5
+  },
+  "default_route": "default via 10.0.62.1 dev enp68s0f0np0 proto static metric 100",
+  "hardware_lock_available": true,
+  "host_restoration_verified": true,
+  "kni_module_absent": true,
+  "last_point": "/home/raj.modi/Afxdp_path_manager/bench/results/review-full-20261203/02-chain-length/points/onvm/2/64/00267-latency-0.5-pdr-1940859-r5",
+  "links": {
+    "enp129s0f0np0": {
+      "flags": [
+        "BROADCAST",
+        "MULTICAST",
+        "UP",
+        "LOWER_UP"
+      ],
+      "mtu": 1500,
+      "xdp": {}
+    },
+    "enp129s0f1np1": {
+      "flags": [
+        "BROADCAST",
+        "MULTICAST",
+        "UP",
+        "LOWER_UP"
+      ],
+      "mtu": 1500,
+      "xdp": {}
+    },
+    "enp193s0f0np0": {
+      "flags": [
+        "BROADCAST",
+        "MULTICAST",
+        "UP",
+        "LOWER_UP"
+      ],
+      "mtu": 1500,
+      "xdp": {}
+    },
+    "enp193s0f1np1": {
+      "flags": [
+        "BROADCAST",
+        "MULTICAST",
+        "UP",
+        "LOWER_UP"
+      ],
+      "mtu": 1500,
+      "xdp": {}
+    }
+  },
+  "owned_processes_remaining": [],
+  "recorded_chain_points": 267,
+  "requested_by_user": true,
+  "stopped_utc": "2026-12-11T11:25:28.875672+00:00"
+}

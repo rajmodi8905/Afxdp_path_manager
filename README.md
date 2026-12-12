@@ -1,5 +1,10 @@
 # AF_XDP / ONVM zero-copy path manager
 
+**Benchmark work stopped at the user's request on 11 December 2026.**
+The [handover](docs/handover-2026-12-11.md) records the verified shutdown,
+completed results, open concerns and continuation steps. The loss/load matrix
+is complete; the 1–4 NF sweep is stopped at 11/22 cases. Nothing is queued.
+
 One manager runs a native AF_XDP NF chain and an ONVM-compatible NF chain on
 separate physical ports. The chains can operate independently or exchange
 packets through zero-copy interprocess communication (IPC).
@@ -318,6 +323,14 @@ Each size uses three independent 30-second runs after five-second warmups.
 Sizes include Ethernet FCS. These are fixed-load stress observations with loss
 retained; a row is not a maximum zero-loss or line-rate claim.
 
+The separate [loss/load campaign](results/review-progress/README.md) now
+contains all 32 cases: 800 selected points, 160 five-run summaries with 95%
+intervals, and latency CDFs at 10/50/90% of confirmed NDR. DPDK l2fwd at
+512/1024 bytes reached a generator ceiling; its passing observations do not
+establish maximum DUT capacity. Latency is delivered-packet generator round
+trip, and losses remain explicit. This new campaign does not replace the
+historical overload observations below or complete the other review experiments.
+
 Median forwarded **Mpps**:
 
 | Variant | NF hops | RX queues per port | 64 B | 128 B | 512 B | 1024 B |
@@ -331,9 +344,23 @@ Median forwarded **Mpps**:
 | Our zero-copy O2A IPC | 4 | 1 | 1.888 | 1.874 | 1.887 | 1.883 |
 | KNI + Linux + physical recirculation | 4 logical | 1 | 0.137 | 0.309 | 0.351 | 0.418 |
 
-**Highlighted observations:** The matched O2A IPC case forwards
-4.5–13.8× KNI's packets at the tested loads, while its delivered-packet latency
-is higher under these overload conditions.
+In the historical overload runs, O2A forwards 4.5–13.8× KNI's packets. The new
+loss-bounded campaign reverses that comparison: at ≤0.1% loss, the recorded
+O2A PDR is 0.164–0.166 Mpps versus KNI's 0.306–0.348 Mpps. The overload ratio
+does not establish a benefit at a loss-bounded operating point.
+
+| Frame bytes | O2A PDR Mpps | KNI PDR Mpps |
+|---:|---:|---:|
+| 64 | 0.165820 | 0.312565 |
+| 128 | 0.164554 | 0.348120 |
+| 512 | 0.164651 | 0.325509 |
+| 1024 | 0.164255 | 0.305628 |
+
+The [O2A/KNI investigation](docs/o2a-kni-investigation.md) confirms these
+end-to-end observations and records a stage/physical-counter versus collector
+receipt mismatch. The loss location and any manager implementation defect
+remain unresolved. These complete pipelines also differ in NF execution and
+active workers; their costs do not isolate the IPC conversion alone.
 
 The controlled interleaved A/B is the main copy-removal evidence. Same harness,
 generator, chain, core budget and requested loads; three 30-second runs per size
@@ -420,6 +447,8 @@ matrix is the completed IPC comparison.
 
 ```bash
 make analysis
+make analysis-review  # new 32-case loss/load campaign, separate from historical runs
+make analysis-handover  # stopped 11-case chain checkpoint; read-only
 make test
 ```
 
@@ -449,9 +478,10 @@ remaining raw-data publication work; the existing data is insufficient for
 the full paper evaluation requested in the review.
 
 The maintained tree contains the manager/NF runtime, build and launch scripts,
-focused tests and final scalar results. The DPDK gitlink is the only vendored
-dependency; experiment snapshots, captures, generated web assets, old plans
-and duplicate project READMEs remain outside this release.
+focused tests, selected measurement records and validated scalar/CDF exports.
+The DPDK gitlink is the only vendored dependency. Full raw packet/latency data
+and intermediate benchmark builds remain on the server; the review status
+links to the published benchmark tooling branches.
 
 ## License and attribution
 
