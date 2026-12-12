@@ -1,0 +1,30 @@
+% NF failure and restart. Numbers come from generated/failure.tex
+% (paper/analysis/nf_failure.py over the NF-kill series).
+
+An NF that dies while it holds frames is the case most likely to leak frames or
+crash the manager, because its rings may still be referenced by a datapath
+thread. We ran \res{nf-trials} trials at \res{nf-rate-mpps}\,Mpps of 64-byte
+traffic for 30\,s each. In every trial one ONVM NF (bridge or simple\_forward)
+was sent SIGTERM (\res{nf-term} trials) or SIGKILL (\res{nf-kill} trials)
+about 7\,s into the measurement, alternating between an all-ONVM two-NF chain
+and the four-stage O2A crossing, in which the killed NF sits between the two
+ports.
+
+The manager survived all \res{nf-trials} trials (\res{nf-crashes} crashes) and
+restarted the NF in \res{nf-restarted} of them. The shutdown frame audit
+accounted for all 65{,}536 frames, none counted twice, in \res{nf-audit-clean}
+of \res{nf-trials} trials. Traffic through the failed NF stopped for
+\res{nf-outage-median}\,s (median; range \res{nf-outage-min}--\res{nf-outage-max}\,s),
+which we compute from the packets lost at the offered rate; the generator saw
+no other loss. Almost all of that gap is the replacement process's DPDK
+initialization: the manager detects the exit within one supervision interval
+and frees the old NF's rings within two datapath epochs. SIGTERM and SIGKILL
+behave the same, because the manager never relies on the NF to hand frames
+back. Out-of-order arrivals appeared in \res{nf-ooo-trials} trials, at most
+\res{nf-ooo-max} packet per trial.
+
+Before the epoch wait described in \S\ref{sec:design}, the same experiment
+crashed the manager in one of six kills: a port-1 thread could still be
+dequeuing from a ring that the supervisor had just freed. A faster restart
+(pre-forked standby NFs) would shorten the outage but is orthogonal to the
+ownership protocol.
