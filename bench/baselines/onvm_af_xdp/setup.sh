@@ -75,12 +75,12 @@ cp "$upstream/onvm/lib/build/libonvmhelper.a" "$upstream/onvm/lib/$target/libonv
 cp "$upstream/onvm/lib/build/libonvmhelper.a" "$upstream/onvm/lib/$target/lib/libonvmhelper.a"
 cp "$upstream/onvm/onvm_nflib/build/libonvm.a" "$upstream/onvm/onvm_nflib/$target/libonvm.a"
 make -C "$upstream/onvm/onvm_mgr" "${arguments[@]}" \
-    EXTRA_LDFLAGS="--wrap=rte_eth_dev_configure --wrap=rte_eth_dev_adjust_nb_rx_tx_desc --wrap=rte_eth_rx_queue_setup --wrap=rte_eth_tx_queue_setup --wrap=xsk_socket__create --wrap=xsk_socket__delete $script_dir/build/initialization.o"
+    EXTRA_LDFLAGS="--wrap=rte_eth_dev_configure --wrap=rte_eth_dev_adjust_nb_rx_tx_desc --wrap=rte_eth_rx_queue_setup --wrap=rte_eth_tx_queue_setup --wrap=xsk_socket__create --wrap=xsk_socket__delete --wrap=rte_mempool_create $script_dir/build/initialization.o"
 make -C "$repo_dir/bench/baselines/open_netvm" "${arguments[@]}" REPO_DIR="$repo_dir"
 manager="$upstream/onvm/onvm_mgr/build/onvm_mgr"
 [[ -f $dpdk/$target/lib/librte_pmd_af_xdp.a && -x $manager ]]
 nm "$manager" | awk '$3 == "__wrap_xsk_socket__create" {found=1} END {exit !found}'
-for wrapped in rte_eth_rx_queue_setup rte_eth_tx_queue_setup; do
+for wrapped in rte_eth_rx_queue_setup rte_eth_tx_queue_setup rte_mempool_create; do
     nm "$manager" | awk -v s="__wrap_$wrapped" '$3 == s {found=1} END {exit !found}'
 done
 [[ -z $(git -C "$upstream" status --porcelain) ]]
