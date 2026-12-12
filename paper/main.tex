@@ -36,7 +36,7 @@ remains usable by the kernel network stack and by XDP programs. Today, however,
 an operator must choose one world per NIC. Existing DPDK network functions (NFs)
 can reach AF\_XDP only through DPDK's AF\_XDP poll-mode driver, and a native
 AF\_XDP NF can exchange packets with a DPDK NF only through a copy or a detour
-through the kernel (KNI, TAP) or a modified kernel (FLASH).
+through the kernel (KNI, TAP).
 
 We present \sys, an NF manager that runs native AF\_XDP NFs and unmodified
 OpenNetVM NFs side by side on kernel-owned NICs and passes packets between the
@@ -78,16 +78,15 @@ middle ground. An XDP program steers selected packets into an AF\_XDP socket
 whose packet memory (UMEM) is shared with user space; with driver support the
 NIC DMAs packets directly into UMEM and transmits from it. The NIC stays under
 its kernel driver. Production systems such as Open vSwitch now use AF\_XDP as a
-data path~\cite{ovsafxdp}, and FLASH~\cite{flash} extends the kernel to chain
-AF\_XDP NFs.
+data path~\cite{ovsafxdp}, and FLASH~\cite{flash} chains AF\_XDP NFs.
 
 The NF ecosystem, however, is split. A large body of NFs is written against
 DPDK and ONVM's NF library, while new NFs increasingly use AF\_XDP directly.
 Running both on the same NICs is awkward: DPDK NFs reach AF\_XDP only through
 DPDK's AF\_XDP poll-mode driver (PMD)~\cite{dpdkafxdp}, which gives each DPDK
 application its own sockets and its own buffer pool, and a packet that has to
-travel from a native AF\_XDP NF to a DPDK NF (or back) must be copied, sent
-through the kernel, or forwarded by a modified kernel.
+travel from a native AF\_XDP NF to a DPDK NF (or back) must be copied or sent
+through the kernel.
 
 This paper asks whether one manager can host both kinds of NF on kernel-owned
 NICs, chain them in either direction, and do so without copying packet payload.
@@ -150,9 +149,9 @@ the ONVM manager, use an AF\_XDP socket as a port. Each application then owns a
 separate UMEM built from its own mempool, so packets cannot be shared with a
 native AF\_XDP NF without a copy. (ii)~KNI or TAP devices pass packets between a
 DPDK process and the kernel by copying them, and the kernel must then forward
-them, possibly back out through a NIC. (iii)~FLASH~\cite{flash} adds in-kernel
-forwarding between AF\_XDP sockets, zero-copy when they share a UMEM, but it
-requires a modified kernel and targets AF\_XDP NFs rather than DPDK NFs.
+them, possibly back out through a NIC. (iii)~FLASH~\cite{flash} chains AF\_XDP
+NFs, zero-copy when they share a UMEM, but it targets AF\_XDP NFs rather than
+DPDK NFs, so a DPDK NF still needs (i) or (ii).
 
 \paragraph{Goal.} We want (a)~NICs that stay under their kernel drivers,
 (b)~unmodified ONVM NFs, (c)~native AF\_XDP NFs, (d)~chains that cross between
@@ -321,9 +320,8 @@ NFs, then two native NFs) that enters on port~1 and leaves on port~0.
 PMD (kernel bypass) or over DPDK~20.05's AF\_XDP PMD on the same kernel path as
 \sys. \emph{KNI} implements the same four-stage crossing by passing packets
 from a DPDK process to Linux through KNI and back over a physical NIC
-traversal. \emph{FLASH}~\cite{flash} runs its one-NF configuration on the stock
-kernel; its multi-NF chaining requires its kernel extension, which we did not
-install. \emph{XDP\_TX} reflects packets inside the kernel using 8 queues, and
+traversal. \emph{FLASH}~\cite{flash} is the vanilla FLASH release in its
+one-NF configuration. \emph{XDP\_TX} reflects packets inside the kernel using 8 queues, and
 \emph{DPDK l2fwd} forwards with the mlx5 PMD; both are references without NFs.
 In matched comparisons every system has the same eight DUT CPUs and one queue.
 
@@ -439,8 +437,7 @@ policy, which we leave to the operator.
 \paragraph{Testbed scope.} All results come from one host, one NIC family in DPU
 mode, one kernel and DPDK~20.05. Absolute numbers depend on the IOMMU mode and
 the on-card switch; we disclose both and apply the same controls to every
-system. FLASH's multi-NF chaining requires its kernel extension and is not
-compared.
+system.
 
 \section{Related Work}
 \label{sec:related}
@@ -454,10 +451,9 @@ the NIC. \sys keeps ONVM's NF model but leaves the NIC to the kernel.
 \paragraph{AF\_XDP systems.} XDP~\cite{xdp} and AF\_XDP~\cite{afxdpdoc} provide
 programmable in-kernel processing and a fast path to user space. OVS's AF\_XDP
 data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
-performance for switching. FLASH~\cite{flash} extends the kernel to forward
-packets between AF\_XDP sockets, zero-copy when they share a UMEM, and is the
-closest work; \sys instead targets interoperation with unmodified DPDK NFs on a
-stock kernel, and moves packets in user space. Castillon du Perron
+performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs, zero-copy
+when they share a UMEM, and is the closest work; \sys instead targets
+interoperation with unmodified DPDK NFs, and moves packets in user space. Castillon du Perron
 et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which complements our
 measurements.
 
