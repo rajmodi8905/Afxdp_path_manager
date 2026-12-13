@@ -105,9 +105,20 @@ BENCH_DURATION_SECONDS="$duration" python3 "$common_dir/metadata.py" \
 "$common_dir/counters.sh" --output "$output/raw/nic-before.json" \
     --interfaces "$DUT_AF_XDP" "$GEN_AF_XDP"
 
+# Model test T1 (opt-in): BENCH_NF_SPIN_NS=W makes the native NF at 0-based
+# chain position BENCH_NF_SPIN_INDEX busy-wait W ns per packet. Unset: the
+# manager sees no spin variable at all (inherited ones are removed).
+nf_spin_env=(-u AFXDP_NF_SPIN_NS -u AFXDP_NF_SPIN_INDEX)
+if [[ -n ${BENCH_NF_SPIN_NS:-} ]]; then
+    [[ $BENCH_NF_SPIN_NS =~ ^[0-9]+$ && ${BENCH_NF_SPIN_INDEX:-} =~ ^[0-9]+$ ]] || {
+        echo "BENCH_NF_SPIN_NS needs integer BENCH_NF_SPIN_NS and BENCH_NF_SPIN_INDEX" >&2
+        exit 64
+    }
+    nf_spin_env=(AFXDP_NF_SPIN_NS="$BENCH_NF_SPIN_NS" AFXDP_NF_SPIN_INDEX="$BENCH_NF_SPIN_INDEX")
+fi
 file_prefix="b2_native_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
-env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
+env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CROSSCHAIN_MODE=off \
     AFXDP_MANAGER_CORE="$manager_core" AFXDP_NATIVE_NF_CORES="${BENCH_NATIVE_NF_CORES:-26,27}" \
     AFXDP_PORT0_RX_CORE="${BENCH_PORT0_RX_CORE:-}" AFXDP_PORT0_TX_CORE="${BENCH_PORT0_TX_CORE:-}" \

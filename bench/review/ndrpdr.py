@@ -31,6 +31,46 @@ SOURCE_ERRORS = {
 }
 
 
+# Bottleneck-model tests (paper Sec. 4), opt-in: CLI option -> launcher variable.
+MODEL_OPTIONS = {
+    'nf_spin_ns': 'BENCH_NF_SPIN_NS',                  # T1: W ns per packet ...
+    'nf_spin_index': 'BENCH_NF_SPIN_INDEX',            # ... in this native NF
+    'dut_af_xdp_irq_cpu': 'BENCH_DUT_AF_XDP_IRQ_CPU',  # T2: Port 0 queue IRQ
+    'dut_dpdk_irq_cpu': 'BENCH_DUT_DPDK_IRQ_CPU',      # T2: Port 1 queue IRQ
+}
+SPIN_VARIANTS = ('combined_manager_native_only', 'zero_copy_ipc_o2a')
+IRQ_ROLES = {'dut_af_xdp_irq_cpu': 'DUT_AF_XDP', 'dut_dpdk_irq_cpu': 'DUT_DPDK'}
+
+
+def model_perturbation(args, steered_roles):
+    """Validated model-test options as launcher variables; {} when none is set.
+
+    steered_roles(variant) lists the DUT roles whose queue IRQ capacity mode
+    places for that variant (bench/capacity/capacity_support.py).
+    """
+    values = {name: getattr(args, name, None) for name in MODEL_OPTIONS}
+    if values['nf_spin_ns'] is None:
+        if values['nf_spin_index'] is not None:
+            raise ValueError('--nf-spin-index needs --nf-spin-ns')
+    else:
+        if not 0 <= values['nf_spin_ns'] <= 1000000:
+            raise ValueError('--nf-spin-ns must be within 0..1000000')
+        if values['nf_spin_index'] is None:
+            values['nf_spin_index'] = 1  # T1: the second NF of the two-NF chain
+        if not 0 <= values['nf_spin_index'] < 2:
+            raise ValueError('--nf-spin-index must name one of the two native NFs (0 or 1)')
+        if any(v not in SPIN_VARIANTS for v in args.variants):
+            raise ValueError('--nf-spin-ns needs native NFs; select only ' + ', '.join(SPIN_VARIANTS))
+    for name, role in IRQ_ROLES.items():
+        if values[name] is None:
+            continue
+        if values[name] < 0:
+            raise ValueError(f'--{name.replace("_", "-")} must be a CPU number')
+        if any(role not in steered_roles(v) for v in args.variants):
+            raise ValueError(f'--{name.replace("_", "-")}: a selected variant steers no {role} IRQ')
+    return {MODEL_OPTIONS[name]: str(value) for name, value in values.items() if value is not None}
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -190,10 +230,16 @@ class Campaign:
             self.state = {'started_utc': now(), 'status': 'preparing', 'current': None,
                           'points': [], 'cases': {}, 'error': None}
         self.manifest_path = self.base / 'acquisition-manifest.json'
+        # Opt-in model-test options; not part of a point's identity, so a
+        # campaign keeps the set it was prepared with.
+        self.perturbation = getattr(args, 'model_perturbation', None) or {}
         if self.manifest_path.exists():
             self.manifest = json.loads(self.manifest_path.read_text())
         else:
             self.prepare()
+        if self.manifest['protocol'].get('model_perturbation', {}) != self.perturbation:
+            raise RuntimeError('Campaign was prepared with different model-test options: '
+                               + json.dumps(self.manifest['protocol'].get('model_perturbation', {})))
         self.verify()
         recorded = self.manifest['protocol'].get('crossing_handoff', 'zero-copy')
         if recorded != ('copy' if args.crossing_copy else 'zero-copy'):
@@ -267,6 +313,8 @@ class Campaign:
             'harness_git_sha': subprocess.check_output(
                 ['git', '-C', str(self.root), 'rev-parse', 'HEAD'], text=True).strip(),
         }
+        if self.perturbation:
+            protocol['model_perturbation'] = dict(self.perturbation)
         save(self.inputs / 'protocol.json', protocol)
         self.manifest = {'created_utc': now(), 'protocol': protocol,
                          'implementation_root': str(implementation), 'sha256': hashes}
@@ -343,6 +391,7 @@ class Campaign:
             environment['BENCH_REQUIRE_ZERO_COPY_AUDIT'] = '1'
         if variant == 'zero_copy_ipc_o2a' and self.args.crossing_copy:
             environment['BENCH_CROSSING_COPY'] = '1'
+        environment.update(self.perturbation)
         self.state['current'] = dict(variant=variant, frame_size=size, requested_pps=rate,
                                      duration=duration, phase=phase, repetition=rep, directory=relative)
         self.flush()
@@ -502,9 +551,21 @@ def main():
     parser.add_argument('--crossing-copy', action='store_true',
                         help='control experiment: the O2A crossing copies each packet into a fresh '
                              'destination-slice frame (recorded in the protocol; zero_copy_ipc_o2a only)')
+    model = parser.add_argument_group('bottleneck-model tests (opt-in; recorded in the protocol)')
+    model.add_argument('--nf-spin-ns', type=int, help='T1: busy-wait W ns per packet in one native NF')
+    model.add_argument('--nf-spin-index', type=int,
+                       help='T1: 0-based native chain position of that NF (default 1, the second)')
+    model.add_argument('--dut-af-xdp-irq-cpu', type=int, help='T2: CPU for the DUT_AF_XDP (Port 0) queue IRQ')
+    model.add_argument('--dut-dpdk-irq-cpu', type=int, help='T2: CPU for the DUT_DPDK (Port 1) queue IRQ')
     args = parser.parse_args()
     if args.crossing_copy and args.variants != ['zero_copy_ipc_o2a']:
         parser.error('--crossing-copy applies only to --variants zero_copy_ipc_o2a')
+    sys.path.insert(0, str(args.harness_root.resolve() / 'bench/capacity'))
+    from capacity_support import steered_roles
+    try:
+        args.model_perturbation = model_perturbation(args, steered_roles)
+    except ValueError as error:
+        parser.error(str(error))
     if os.geteuid() != 0:
         parser.error('root required for hardware acquisition')
     os.sched_setaffinity(0, {0})

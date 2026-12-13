@@ -674,6 +674,7 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                         continue;
                 n = rte_ring_dequeue_burst(nf->tx_q, (void **)batch,
                                            COMBINED_DPDK_BATCH_SIZE, NULL);
+                AFXDP_DEMAND_MOVED(n);  /* -DAFXDP_PROFILE_DEMAND only */
                 for (unsigned i = 0; i < n; i++) {
                         struct rte_mbuf *m = batch[i];
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(m);

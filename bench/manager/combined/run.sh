@@ -129,9 +129,20 @@ python3 "$common_dir/metadata.py" \
     --interfaces "$DUT_AF_XDP" "$DUT_DPDK" "$GEN_AF_XDP" "$GEN_DPDK"
 ip route show default >"$output/raw/default-route-before.txt"
 
+# Model test T1 (opt-in): BENCH_NF_SPIN_NS=W makes the native NF at 0-based
+# chain position BENCH_NF_SPIN_INDEX busy-wait W ns per packet. Unset: the
+# manager sees no spin variable at all (inherited ones are removed).
+nf_spin_env=(-u AFXDP_NF_SPIN_NS -u AFXDP_NF_SPIN_INDEX)
+if [[ -n ${BENCH_NF_SPIN_NS:-} ]]; then
+    [[ $BENCH_NF_SPIN_NS =~ ^[0-9]+$ && ${BENCH_NF_SPIN_INDEX:-} =~ ^[0-9]+$ ]] || {
+        echo "BENCH_NF_SPIN_NS needs integer BENCH_NF_SPIN_NS and BENCH_NF_SPIN_INDEX" >&2
+        exit 64
+    }
+    nf_spin_env=(AFXDP_NF_SPIN_NS="$BENCH_NF_SPIN_NS" AFXDP_NF_SPIN_INDEX="$BENCH_NF_SPIN_INDEX")
+fi
 file_prefix="b4_combined_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
-env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
+env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CHILD_LOG_DIR="$output/raw" \
     AFXDP_CROSSCHAIN_MODE=o2a AFXDP_CROSSING_COPY="${BENCH_CROSSING_COPY:-0}" \
     AFXDP_O2A_AFTER_SERVICE="$onvm_nfs" \

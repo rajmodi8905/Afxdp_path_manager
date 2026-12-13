@@ -78,6 +78,7 @@
 #include <rte_memzone.h>
 #include <rte_errno.h>
 #include <rte_version.h>
+#include <rte_cycles.h>
 
 #include <sys/mman.h>    /* mmap, munmap, MAP_HUGETLB, MAP_ANONYMOUS */
 #include <sys/syscall.h> /* syscall, __NR_mbind                        */
@@ -176,6 +177,11 @@ static const char afxdp_build_mode_marker[] __attribute__((used)) =
 #else
         "AFXDP_BUILD_MODE=release";
 #endif
+#ifdef AFXDP_PROFILE_DEMAND
+/* Lets the harness record that a measured binary carries demand counters. */
+static const char afxdp_profile_marker[] __attribute__((used)) =
+        "AFXDP_PROFILE_DEMAND=1";
+#endif
 
 void
 afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
@@ -223,6 +229,9 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
                afxdp_chain_spec_count(ctx->cfg.nf_chain_spec));
         printf("onvm_chain_length=%u\n",
                ctx->cfg.combined_mode ? ctx->cfg.onvm_chain_length : 0);
+#ifdef AFXDP_PROFILE_DEMAND
+        printf("profile_demand=1\n");
+#endif
         printf("AFXDP_BUILD_INFO_END\n");
 }
 
@@ -1744,6 +1753,7 @@ afxdp_complete_tx(struct afxdp_socket_info *xsk) {
                         xsk_ring_cons__release(cq, completed);
                         AFXDP_COUNTER_ADD(&xsk->stats, tx_completions,
                                           completed);
+                        AFXDP_DEMAND_AUX(completed);
                         uint32_t outstanding = __atomic_load_n(
                                 &xsk->outstanding_tx, __ATOMIC_RELAXED);
                         __atomic_fetch_sub(&xsk->outstanding_tx,
@@ -1788,6 +1798,7 @@ afxdp_drain_cq(struct afxdp_socket_info *xsk) {
                         xsk_ring_cons__release(cq, completed);
                         AFXDP_COUNTER_ADD(&xsk->stats, tx_completions,
                                           completed);
+                        AFXDP_DEMAND_AUX(completed);
                         uint32_t outstanding = __atomic_load_n(
                                 &xsk->outstanding_tx, __ATOMIC_RELAXED);
                         __atomic_fetch_sub(&xsk->outstanding_tx,
@@ -2172,6 +2183,7 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         xsk_ring_prod__submit(fq, allocated);
         xsk->fill_refill_debt -= allocated;
         AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted, allocated);
+        AFXDP_DEMAND_AUX(allocated);
 }
 
 /****************************************************************************
@@ -2229,6 +2241,7 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
         rcvd = xsk_ring_cons__peek(&xsk->rx, receive_budget, &idx_rx);
         if (rcvd == 0)
                 return;
+        AFXDP_DEMAND_MOVED(rcvd);
 
         holder_count = afxdp_holder_alloc_burst(
                 chain, holder_batch, rcvd);
@@ -2303,6 +2316,254 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
 
 /****************************************************************************
  *
+ *            BOTTLENECK-MODEL INSTRUMENTATION (opt-in, paper Sec. 4)
+ *
+ *   - T1 spin knob (runtime): AFXDP_NF_SPIN_NS=W and AFXDP_NF_SPIN_INDEX=i
+ *     make the native NF at 0-based chain position i busy-wait W ns per
+ *     packet. Unset (or W=0) keeps the default NF thread entry, so the
+ *     packet path is the release one.
+ *   - Demand counters (compile time, -DAFXDP_PROFILE_DEMAND): the slot
+ *     registry behind onvm_afxdp_demand.h, printed as JSON at exit.
+ *
+ ****************************************************************************/
+
+/* TSC frequency measured against CLOCK_MONOTONIC_RAW over 50 ms. */
+static uint64_t
+afxdp_tsc_hz_measure(void) {
+        struct timespec start, end, pause = { 0, 50 * 1000 * 1000 };
+        uint64_t tsc_start, tsc_end, ns;
+
+        clock_gettime(CLOCK_MONOTONIC_RAW, &start);
+        tsc_start = rte_rdtsc();
+        while (nanosleep(&pause, &pause) != 0 && errno == EINTR)
+                ;
+        tsc_end = rte_rdtsc();
+        clock_gettime(CLOCK_MONOTONIC_RAW, &end);
+        ns = (uint64_t)(end.tv_sec - start.tv_sec) * 1000000000ULL +
+             (uint64_t)end.tv_nsec - (uint64_t)start.tv_nsec;
+        if (ns == 0 || tsc_end <= tsc_start)
+                return rte_get_tsc_hz();
+        return (uint64_t)((double)(tsc_end - tsc_start) * 1e9 / (double)ns);
+}
+
+static uint64_t afxdp_nf_spin_cycles;    /* 0: no NF spins (default) */
+static int afxdp_nf_spin_index = -1;
+
+/* Busy-wait on the TSC: no pause, no syscall, so the NF core does exactly
+ * the requested extra work. */
+static inline void
+afxdp_nf_spin(uint64_t cycles) {
+        uint64_t start = rte_rdtsc();
+
+        while (rte_rdtsc() - start < cycles)
+                ;
+}
+
+/* 1: parsed, 0: unset/empty, -1: malformed or above max. */
+static int
+afxdp_parse_env_u64(const char *name, uint64_t max, uint64_t *value) {
+        const char *text = getenv(name);
+        char *end = NULL;
+        unsigned long long parsed;
+
+        if (!text || !*text)
+                return 0;
+        if (*text < '0' || *text > '9')
+                return -1;
+        errno = 0;
+        parsed = strtoull(text, &end, 10);
+        if (errno || !end || *end || parsed > max)
+                return -1;
+        *value = (uint64_t)parsed;
+        return 1;
+}
+
+static int
+afxdp_configure_nf_spin(struct afxdp_manager_ctx *ctx) {
+        uint64_t spin_ns = 0;
+        uint64_t index = 0;
+        uint64_t hz = 0;
+        unsigned length = ctx->chain ? ctx->chain->chain_length : 0;
+        int ret = afxdp_parse_env_u64("AFXDP_NF_SPIN_NS", 1000000, &spin_ns);
+
+        if (ret == 0)
+                return 0;
+        if (ret < 0) {
+                AFXDP_LOG_ERR("AFXDP_NF_SPIN_NS must be an integer 0..1000000");
+                return -EINVAL;
+        }
+        if (afxdp_parse_env_u64("AFXDP_NF_SPIN_INDEX",
+                                AFXDP_MAX_CHAIN_LENGTH - 1, &index) != 1) {
+                AFXDP_LOG_ERR("AFXDP_NF_SPIN_NS needs AFXDP_NF_SPIN_INDEX, "
+                              "the 0-based native chain position");
+                return -EINVAL;
+        }
+        if (ctx->cfg.bench_onvm_only || length < 2 || index >= length) {
+                AFXDP_LOG_ERR("AFXDP_NF_SPIN_INDEX=%lu is not a threaded "
+                              "native NF (native chain length %u; the spin "
+                              "needs a chain of at least two native NFs)",
+                              (unsigned long)index, length);
+                return -EINVAL;
+        }
+        if (spin_ns > 0) {
+                hz = afxdp_tsc_hz_measure();
+                afxdp_nf_spin_cycles =
+                        (spin_ns * hz + 500000000ULL) / 1000000000ULL;
+                if (afxdp_nf_spin_cycles == 0)
+                        afxdp_nf_spin_cycles = 1;
+                afxdp_nf_spin_index = (int)index;
+        }
+        printf("{\"nf_spin\":true,\"active\":%s,\"spin_ns\":%lu,"
+               "\"spin_index\":%lu,\"spin_cycles\":%lu,\"tsc_hz\":%lu,"
+               "\"tsc_hz_measured\":%lu,\"nf_cpu\":%d}\n",
+               afxdp_nf_spin_cycles ? "true" : "false",
+               (unsigned long)spin_ns, (unsigned long)index,
+               (unsigned long)afxdp_nf_spin_cycles,
+               (unsigned long)rte_get_tsc_hz(), (unsigned long)hz,
+               ctx->native_nf_cores[index]);
+        fflush(stdout);
+        return 0;
+}
+
+#ifdef AFXDP_PROFILE_DEMAND
+__thread struct afxdp_demand_tls_counters afxdp_demand_tls;
+static struct afxdp_demand_slot afxdp_demand_slots[AFXDP_DEMAND_MAX_SLOTS];
+/* Used only if the registry is full; per thread, so it is never shared. */
+static __thread struct afxdp_demand_slot afxdp_demand_overflow;
+static unsigned afxdp_demand_slot_count;
+static bool afxdp_demand_emitted;
+
+static uint64_t
+afxdp_demand_clock_ns(clockid_t clock) {
+        struct timespec t;
+
+        clock_gettime(clock, &t);
+        return (uint64_t)t.tv_sec * 1000000000ULL + (uint64_t)t.tv_nsec;
+}
+
+struct afxdp_demand_slot *
+afxdp_demand_register(const char *name, const char *role, int index,
+                      int cpu_planned, int kind) {
+        unsigned id = __atomic_fetch_add(&afxdp_demand_slot_count, 1,
+                                         __ATOMIC_ACQ_REL);
+        struct afxdp_demand_slot *slot;
+
+        if (id >= AFXDP_DEMAND_MAX_SLOTS) {
+                AFXDP_LOG_WARN("demand profile: registry full, %s not counted",
+                               name);
+                return &afxdp_demand_overflow;
+        }
+        slot = &afxdp_demand_slots[id];
+        memset(slot, 0, sizeof(*slot));
+        if (index >= 0)
+                snprintf(slot->name, sizeof(slot->name), "%s-%d", name, index);
+        else
+                snprintf(slot->name, sizeof(slot->name), "%s", name);
+        slot->role = role;
+        slot->index = index;
+        slot->cpu_planned = cpu_planned;
+        slot->cpu_observed = -1;
+        slot->kind = kind;
+        slot->tid = (int)syscall(SYS_gettid);
+        if (kind == AFXDP_DEMAND_POLLING) {
+                /* Cost of one instrumentation step on this core, so the
+                 * analysis can take it out of every counted iteration. */
+                struct afxdp_demand_slot probe;
+                uint64_t first;
+
+                memset(&probe, 0, sizeof(probe));
+                probe.last_moves = afxdp_demand_tls.moves;
+                probe.last_aux = afxdp_demand_tls.aux;
+                first = probe.last_tsc = afxdp_demand_rdtsc();
+                for (unsigned i = 0; i < 4096; i++)
+                        afxdp_demand_tick(&probe);
+                slot->probe_cycles = (probe.last_tsc - first) / 4096;
+        }
+        slot->base_moves = slot->last_moves = afxdp_demand_tls.moves;
+        slot->base_aux = slot->last_aux = afxdp_demand_tls.aux;
+        slot->thread_cpu_ns = afxdp_demand_clock_ns(CLOCK_THREAD_CPUTIME_ID);
+        slot->start_ns = afxdp_demand_clock_ns(CLOCK_MONOTONIC);
+        slot->start_tsc = slot->last_tsc = afxdp_demand_rdtsc();
+        return slot;
+}
+
+void
+afxdp_demand_finish(struct afxdp_demand_slot *slot) {
+        if (slot == &afxdp_demand_overflow)
+                return;
+        if (slot->kind == AFXDP_DEMAND_POLLING)
+                afxdp_demand_tick(slot);  /* close the last iteration */
+        else
+                slot->last_tsc = afxdp_demand_rdtsc();
+        slot->end_tsc = slot->last_tsc;
+        slot->packets = afxdp_demand_tls.moves - slot->base_moves;
+        slot->aux_items = afxdp_demand_tls.aux - slot->base_aux;
+        slot->thread_cpu_ns = afxdp_demand_clock_ns(CLOCK_THREAD_CPUTIME_ID) -
+                              slot->thread_cpu_ns;
+        slot->wall_ns = afxdp_demand_clock_ns(CLOCK_MONOTONIC) - slot->start_ns;
+        slot->cpu_observed = sched_getcpu();
+        __atomic_store_n(&slot->finished, 1, __ATOMIC_RELEASE);
+}
+
+/* Called from afxdp_cleanup after every worker has been joined. */
+void
+afxdp_demand_emit(bool busy_poll) {
+        unsigned count = __atomic_load_n(&afxdp_demand_slot_count,
+                                         __ATOMIC_ACQUIRE);
+        unsigned long rte_hz;
+        unsigned long measured_hz;
+
+        if (afxdp_demand_emitted || count == 0)
+                return;
+        afxdp_demand_emitted = true;
+        if (count > AFXDP_DEMAND_MAX_SLOTS)
+                count = AFXDP_DEMAND_MAX_SLOTS;
+        rte_hz = (unsigned long)rte_get_tsc_hz();
+        measured_hz = (unsigned long)afxdp_tsc_hz_measure();
+        printf("{\"demand_profile_summary\":true,\"threads\":%u,"
+               "\"busy_poll\":%s,\"tsc_hz\":%lu,\"tsc_hz_measured\":%lu}\n",
+               count, busy_poll ? "true" : "false", rte_hz, measured_hz);
+        for (unsigned i = 0; i < count; i++) {
+                const struct afxdp_demand_slot *s = &afxdp_demand_slots[i];
+                bool finished = __atomic_load_n(&s->finished,
+                                                __ATOMIC_ACQUIRE) != 0;
+
+                printf("{\"demand_profile\":true,\"thread\":\"%s\","
+                       "\"role\":\"%s\",\"index\":%d,\"kind\":\"%s\","
+                       "\"finished\":%s,\"tid\":%d,\"cpu_planned\":%d,"
+                       "\"cpu_observed\":%d,\"busy_poll\":%s,"
+                       "\"tsc_hz\":%lu,\"tsc_hz_measured\":%lu,"
+                       "\"probe_cycles\":%lu,\"iterations\":%lu,"
+                       "\"busy_iterations\":%lu,\"busy_cycles\":%lu,"
+                       "\"aux_iterations\":%lu,\"aux_cycles\":%lu,"
+                       "\"total_cycles\":%lu,\"packets\":%lu,"
+                       "\"aux_items\":%lu,\"thread_cpu_ns\":%lu,"
+                       "\"wall_ns\":%lu}\n",
+                       s->name, s->role ? s->role : "unknown", s->index,
+                       s->kind == AFXDP_DEMAND_POLLING ? "polling"
+                                                       : "background",
+                       finished ? "true" : "false", s->tid, s->cpu_planned,
+                       s->cpu_observed, busy_poll ? "true" : "false",
+                       rte_hz, measured_hz,
+                       (unsigned long)s->probe_cycles,
+                       (unsigned long)s->iterations,
+                       (unsigned long)s->busy_iterations,
+                       (unsigned long)s->busy_cycles,
+                       (unsigned long)s->aux_iterations,
+                       (unsigned long)s->aux_cycles,
+                       (unsigned long)(finished ? s->end_tsc - s->start_tsc
+                                                : 0),
+                       (unsigned long)s->packets,
+                       (unsigned long)s->aux_items,
+                       (unsigned long)(finished ? s->thread_cpu_ns : 0),
+                       (unsigned long)s->wall_ns);
+        }
+        fflush(stdout);
+}
+#endif /* AFXDP_PROFILE_DEMAND */
+
+/****************************************************************************
+ *
  *                       MAIN POLLING LOOP
  *
  *   Two modes are supported:
@@ -2338,7 +2599,9 @@ afxdp_rx_and_process(struct afxdp_manager_ctx *ctx) {
                         (void)endpoint_nf->function_table->setup(endpoint_nf);
         }
 
+        AFXDP_DEMAND_BEGIN(demand, "port0-rx", "rx", -1, ctx->port0_rx_core);
         while (!ctx->global_exit) {
+                AFXDP_DEMAND_TICK(demand);
                 bool ipc_pending = ctx->crosschain &&
                         ctx->crosschain->o2a_rule.enabled &&
                         rte_ring_count(ctx->crosschain->onvm_to_afxdp) > 0;
@@ -2361,14 +2624,17 @@ afxdp_rx_and_process(struct afxdp_manager_ctx *ctx) {
                  * alternates priority, preventing either sustained source from
                  * starving the other. The ring, not eventfd, is authoritative. */
                 if (ipc_first) {
-                        (void)crosschain_import_o2a(ctx, AFXDP_IPC_BURST);
+                        AFXDP_DEMAND_COUNT(crosschain_import_o2a(
+                                ctx, AFXDP_IPC_BURST));
                         afxdp_handle_receive(ctx);
                 } else {
                         afxdp_handle_receive(ctx);
-                        (void)crosschain_import_o2a(ctx, AFXDP_IPC_BURST);
+                        AFXDP_DEMAND_COUNT(crosschain_import_o2a(
+                                ctx, AFXDP_IPC_BURST));
                 }
                 ipc_first = !ipc_first;
         }
+        AFXDP_DEMAND_END(demand);
 
         if (endpoint_nf && endpoint_nf->function_table &&
             endpoint_nf->function_table->teardown)
@@ -2843,7 +3109,9 @@ afxdp_tx_thread_main(void *arg) {
         AFXDP_LOG_INFO("Linear native TX thread started (NFs=%u, burst=%u)",
                        chain->chain_length, AFXDP_NF_RING_BURST);
 
+        AFXDP_DEMAND_BEGIN(demand, "port0-tx", "tx", -1, ctx->port0_tx_core);
         while (!ctx->global_exit) {
+                AFXDP_DEMAND_TICK(demand);
                 afxdp_drain_cq(ctx->xsk_socket);
 
                 for (int n = (int)chain->chain_length - 1; n >= 0; n--) {
@@ -2878,6 +3146,7 @@ afxdp_tx_thread_main(void *arg) {
                         if (dequeued == 0)
                                 continue;
                         AFXDP_COUNTER_INC(&nf->stats, tx_bursts);
+                        AFXDP_DEMAND_MOVED(dequeued);
 
                         if (nf->chain_position + 1 < chain->chain_length) {
                                 uint16_t next_pos = nf->chain_position + 1;
@@ -2934,6 +3203,7 @@ afxdp_tx_thread_main(void *arg) {
                         }
                 }
         }
+        AFXDP_DEMAND_END(demand);
 
         AFXDP_LOG_INFO("Linear native TX thread exited");
         return NULL;
@@ -2954,7 +3224,9 @@ afxdp_tx_thread_generic_main(void *arg) {
 
         AFXDP_LOG_INFO("TX thread started (NFs=%u)", chain->chain_length);
 
+        AFXDP_DEMAND_BEGIN(demand, "port0-tx", "tx", -1, ctx->port0_tx_core);
         while (!ctx->global_exit) {
+                AFXDP_DEMAND_TICK(demand);
                 int n;
 
                 /*
@@ -3080,6 +3352,7 @@ afxdp_tx_thread_generic_main(void *arg) {
                         if (dequeued > 0)
                                 AFXDP_COUNTER_INC(
                                         &nf->stats, tx_bursts);
+                        AFXDP_DEMAND_MOVED(dequeued);
 
                         /*
                          * Fast path for native simple_forward.
@@ -3493,6 +3766,7 @@ afxdp_tx_thread_generic_main(void *arg) {
                 if (submitted_tx_this_pass)
                         afxdp_drain_cq(ctx->xsk_socket);
         }
+        AFXDP_DEMAND_END(demand);
 
         AFXDP_LOG_INFO("TX thread exited");
         return NULL;
@@ -3511,8 +3785,12 @@ struct afxdp_native_nf_arg {
  *
  ****************************************************************************/
 
-static void *
-afxdp_native_nf_thread(void *arg) {
+/* The NF loop. Inlined into two thread entries: afxdp_native_nf_thread
+ * passes the constant 0, so the T1 spin compiles out of the default path;
+ * afxdp_native_nf_thread_spin serves only the NF selected by
+ * AFXDP_NF_SPIN_INDEX. */
+static inline __attribute__((always_inline)) void *
+afxdp_native_nf_run(void *arg, const uint64_t spin_cycles) {
         struct afxdp_native_nf_arg *nf_arg =
                 (struct afxdp_native_nf_arg *)arg;
         struct afxdp_manager_ctx *ctx = nf_arg->ctx;
@@ -3536,7 +3814,10 @@ afxdp_native_nf_thread(void *arg) {
         if (nf->function_table->setup)
                 nf->function_table->setup(nf);
 
+        AFXDP_DEMAND_BEGIN(demand, "native-nf", "nf", nf_arg->nf_idx,
+                           ctx->native_nf_cores[nf_arg->nf_idx]);
         while (!ctx->global_exit) {
+                AFXDP_DEMAND_TICK(demand);
                 struct afxdp_pkt_holder *batch[AFXDP_NF_RING_BURST];
                 uint64_t drop_frames[AFXDP_NF_RING_BURST];
                 unsigned dequeued, j;
@@ -3585,11 +3866,15 @@ afxdp_native_nf_thread(void *arg) {
                         }
 
                 }
+                /* T1: W extra ns of work per packet, before forwarding. */
+                if (spin_cycles && dequeued > 0)
+                        afxdp_nf_spin(spin_cycles * dequeued);
 
                 AFXDP_COUNTER_ADD(&nf->stats, rx_packets, dequeued);
                 AFXDP_COUNTER_ADD(&nf->stats, rx_bytes, rx_bytes);
                 if (dequeued > 0)
                         AFXDP_COUNTER_INC(&nf->stats, rx_bursts);
+                AFXDP_DEMAND_MOVED(dequeued);
 
                 if (dequeued > 0) {
                         unsigned enqueued = rte_ring_enqueue_burst(
@@ -3612,6 +3897,7 @@ afxdp_native_nf_thread(void *arg) {
                                           dequeued - enqueued);
                 }
         }
+        AFXDP_DEMAND_END(demand);
 
         /* Call NF teardown if provided */
         if (nf->function_table->teardown)
@@ -3620,6 +3906,16 @@ afxdp_native_nf_thread(void *arg) {
         AFXDP_LOG_INFO("Native NF %u thread exited", nf->nf_id);
         free(nf_arg);
         return NULL;
+}
+
+static void *
+afxdp_native_nf_thread(void *arg) {
+        return afxdp_native_nf_run(arg, 0);
+}
+
+static void *
+afxdp_native_nf_thread_spin(void *arg) {
+        return afxdp_native_nf_run(arg, afxdp_nf_spin_cycles);
 }
 
 static void *
@@ -3633,6 +3929,7 @@ afxdp_mgr_thread_main(void *arg) {
         uint64_t next_report = start_time + (uint64_t)interval * 1000000000ULL;
 
         afxdp_set_thread_affinity(ctx->manager_core);
+        AFXDP_DEMAND_BACKGROUND_BEGIN(demand, "manager", ctx->manager_core);
         setlocale(LC_NUMERIC, "en_US");
         previous.timestamp = start_time;
         if (ctx->cfg.combined_mode && ctx->xsk_socket_dpdk)
@@ -3712,6 +4009,7 @@ afxdp_mgr_thread_main(void *arg) {
                         ctx->global_exit = true;
                 }
         }
+        AFXDP_DEMAND_END(demand);
         return NULL;
 }
 
@@ -4037,6 +4335,10 @@ afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
                         return chain_err;
                 }
         }
+        /* Model test T1; returns at once when AFXDP_NF_SPIN_NS is unset. */
+        err = afxdp_configure_nf_spin(ctx);
+        if (err)
+                return err;
 
         /* Port 1 uses the standard external ONVM registry, initialized after
          * the packet mempool is created by combined_dpdk_init(). */
@@ -4143,7 +4445,11 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                         arg->nf_idx = i;
                         err = pthread_create(
                                 &nf_threads[i], NULL,
-                                afxdp_native_nf_thread, arg);
+                                afxdp_nf_spin_cycles &&
+                                        i == afxdp_nf_spin_index
+                                        ? afxdp_native_nf_thread_spin
+                                        : afxdp_native_nf_thread,
+                                arg);
                         if (err) {
                                 AFXDP_LOG_ERR(
                                         "Failed to create native NF thread %d: %s",
@@ -4396,6 +4702,9 @@ afxdp_cleanup(struct afxdp_manager_ctx *ctx, bool final_cleanup) {
         /* Zero copy: every IPC ring, NF ring and native ring is drained by
          * now, so every frame must be accounted for. */
         afxdp_zero_copy_frame_audit(ctx);
+
+        /* Profiling build only: per-thread demand counters (all joined). */
+        AFXDP_DEMAND_EMIT(!ctx->cfg.xsk_poll_mode);
 
         /* Print final statistics */
         if (ctx->xsk_socket) {

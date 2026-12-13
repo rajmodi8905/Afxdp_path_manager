@@ -63,9 +63,16 @@ def verify_no_pause(state_dir):
     return observed
 
 
+def steered_roles(variant):
+    return ['DUT_AF_XDP','DUT_DPDK'] if variant in ('kni_physical_recirculation','zero_copy_ipc_o2a') else [
+        'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only') else 'DUT_DPDK']
+
+
 def prepare(output,config,variant):
     state_dir=output/'raw/state';state_path=state_dir/'capacity-steering.json'
     if state_path.exists():raise RuntimeError('refusing a second capacity steering preparation')
+    # Validated before any host state changes.
+    role_irq_overrides=irq_role_overrides(config,steered_roles(variant))
     state=dict(interfaces={},irq_affinities={},resume_daemons=[],queue_plan={},flow_control={},restored=False)
     save(state_path,state)
     # Pause only the existing affinity balancer while the owned point runs;
@@ -85,8 +92,7 @@ def prepare(output,config,variant):
         run(['ethtool','-A',interface,'autoneg','off','rx','off','tx','off'])
     verify_no_pause(state_dir)
     queues=int(config['BENCH_QUEUE_COUNT'])
-    roles=['DUT_AF_XDP','DUT_DPDK'] if variant in ('kni_physical_recirculation','zero_copy_ipc_o2a') else [
-        'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only') else 'DUT_DPDK']
+    roles=steered_roles(variant)
     queue_roles={role:(queues if variant in ('xdp_tx','flash_vanilla') else 1) for role in roles}
     interrupts=Path('/proc/interrupts').read_text().splitlines()
     for role,count in queue_roles.items():
@@ -108,6 +114,7 @@ def prepare(output,config,variant):
             if variant in ('kni_physical_recirculation','zero_copy_ipc_o2a') and os.environ.get('BENCH_PAIRED_IRQ_CPU')=='23':cpu=23
             if os.environ.get('BENCH_DUT_IRQ_CPU'):
                 cpu=int(os.environ['BENCH_DUT_IRQ_CPU'])
+            if role in role_irq_overrides:cpu=role_irq_overrides[role]
             plan[str(q)]=dict(irq=irq,cpu=cpu)
             save(state_path,state);path.write_text(str(cpu)+'\n')
         if len(plan)!=count:raise RuntimeError(f'cannot map all active queue IRQs: {iface}: {plan}')
@@ -135,14 +142,49 @@ def prepare(output,config,variant):
     if os.environ.get('BENCH_ISOLATE_IRQS','1')=='1':
         isolate_other_irqs(state,state_path,config)
     save(state_path,state)
-    save(output/'raw/capacity-resource-plan.json',dict(
+    resource_plan=dict(
         dut_cpus=config['DUT_BENCH_CPUS'],generator_cpus=config['GEN_BENCH_CPUS'],
         dut_queues=queues,generator_queues=int(config['BENCH_GEN_QUEUES']),flows=FLOWS,
         steering='explicit Ethernet-flow steering; one ordered sequence per flow',
         hardware_rule_readback_verified=bool(state['interfaces']),
         flow_to_dut_queue=[f%queues for f in range(FLOWS)],
-        irq_plan=state['queue_plan'],datapath_changes=False))
+        irq_plan=state['queue_plan'],datapath_changes=False)
+    if role_irq_overrides:
+        # Model test T2 (opt-in): record which role/port each override moved.
+        resource_plan['irq_role_overrides']={role:dict(
+            cpu=cpu,interface=config[role],pci=config[role+'_PCI'],
+            manager_port=MANAGER_PORT_OF_ROLE[role],
+            environment=IRQ_ROLE_ENVIRONMENT[role]) for role,cpu in sorted(role_irq_overrides.items())}
+    save(output/'raw/capacity-resource-plan.json',resource_plan)
     return state
+
+
+# The manager binds -d DUT_AF_XDP as Port 0 (native AF_XDP chain) and
+# -D DUT_DPDK as Port 1 (ONVM compatibility side); see bench/manager/*/run.sh.
+# In the O2A crossing, traffic enters on Port 1 (DUT_DPDK) and leaves on
+# Port 0 (DUT_AF_XDP), so Port 0's queue IRQ is the DUT_AF_XDP one.
+MANAGER_PORT_OF_ROLE={'DUT_AF_XDP':'port0','DUT_DPDK':'port1'}
+IRQ_ROLE_ENVIRONMENT={'DUT_AF_XDP':'BENCH_DUT_AF_XDP_IRQ_CPU','DUT_DPDK':'BENCH_DUT_DPDK_IRQ_CPU'}
+
+
+def irq_role_overrides(config,roles):
+    """Per-role IRQ CPU overrides (model test T2); they win over BENCH_DUT_IRQ_CPU.
+
+    Only roles this variant actually steers are accepted, and the CPU must lie
+    in the measured DUT set (measure_point rejects IRQ work outside it).
+    """
+    overrides={}
+    for role,name in IRQ_ROLE_ENVIRONMENT.items():
+        text=os.environ.get(name,'')
+        if not text:continue
+        if role not in roles:
+            raise RuntimeError(f'{name} set, but this variant steers no {role} queue IRQ')
+        if not text.isdigit():raise RuntimeError(f'{name} must be a CPU number')
+        cpu=int(text)
+        if cpu not in cpu_list(config['DUT_BENCH_CPUS']):
+            raise RuntimeError(f'{name}={cpu} lies outside DUT_BENCH_CPUS={config["DUT_BENCH_CPUS"]}')
+        overrides[role]=cpu
+    return overrides
 
 
 def cpu_list(text):

@@ -84,6 +84,7 @@
 /*****************************Internal Headers********************************/
 
 #include "onvm_afxdp_config.h"
+#include "onvm_afxdp_demand.h"   /* no-op unless -DAFXDP_PROFILE_DEMAND */
 
 /**************************** UMEM Info ***************************************/
 
