@@ -22,6 +22,7 @@
 #include <rte_mbuf.h>
 #include <rte_prefetch.h>
 #include "../../common/bench_packet.h"
+#include "../../common/rx_series.h"
 
 #define BURST 64
 #define MAX_QUEUES 11
@@ -67,6 +68,7 @@ static _Atomic unsigned warmup_ready,tx_paused,tx_done;
 _Static_assert(ATOMIC_BOOL_LOCK_FREE==2,"signal stop flag must be lock-free");
 static unsigned tx_cores[MAX_QUEUES]={16,17,18,19,20,21,22,8,9,10,11};
 static const unsigned rx_cores[MAX_QUEUES]={1,2,3,4,5,6,7,12,13,14,15};
+static struct rx_series series; /* opt-in --rx-series; off by default */
 static void handle_signal(int sig) {(void)sig; stopping=true;}
 
 static FILE *output_file(const char *name) {
@@ -90,14 +92,15 @@ static bool mac(const char *text,struct rte_ether_addr *address) {
     return true;
 }
 static int parse_args(int argc,char **argv) {
-    enum {TX=1000,RX,OUT,SRC,DST,FINAL,RATE,FRAME,DURATION,WARMUP,PATH,FPATH,HOPS,RECIRC,QUEUES,FLOWS};
+    enum {TX=1000,RX,OUT,SRC,DST,FINAL,RATE,FRAME,DURATION,WARMUP,PATH,FPATH,HOPS,RECIRC,QUEUES,FLOWS,SERIES,SERIES_MS};
     const struct option options[]={
         {"tx-device",1,0,TX},{"rx-device",1,0,RX},{"output",1,0,OUT},
         {"source",1,0,SRC},{"destination",1,0,DST},{"final-source",1,0,FINAL},
         {"rate-pps",1,0,RATE},{"frame-size",1,0,FRAME},{"duration",1,0,DURATION},
         {"warmup",1,0,WARMUP},{"path",1,0,PATH},{"final-path",1,0,FPATH},
         {"hops",1,0,HOPS},{"recirculate",0,0,RECIRC},
-        {"queues",1,0,QUEUES},{"flows",1,0,FLOWS},{0,0,0,0}};
+        {"queues",1,0,QUEUES},{"flows",1,0,FLOWS},
+        {"rx-series",1,0,SERIES},{"rx-series-interval-ms",1,0,SERIES_MS},{0,0,0,0}};
     bool src=false,dst=false,final=false;optind=1;int c;
     while ((c=getopt_long(argc,argv,"",options,NULL))!=-1) switch(c) {
     case TX:cfg.tx_device=optarg;break;case RX:cfg.rx_device=optarg;break;
@@ -108,6 +111,7 @@ static int parse_args(int argc,char **argv) {
     case FPATH:cfg.final_path=integer(optarg);break;case HOPS:cfg.hops=integer(optarg);break;
     case QUEUES:cfg.queues=integer(optarg);break;case FLOWS:cfg.flows=integer(optarg);break;
     case RECIRC:cfg.recirculate=true;break;
+    case SERIES:series.path=optarg;break;case SERIES_MS:series.interval_ms=integer(optarg);break;
     case RATE:{char *end;cfg.rate=strtod(optarg,&end);if(!*optarg||*end||!isfinite(cfg.rate))return -1;break;}
     default:return -1;
     }
@@ -117,6 +121,7 @@ static int parse_args(int argc,char **argv) {
        cfg.frame_size<64||cfg.frame_size>1518||!cfg.duration||cfg.duration>300||cfg.warmup>60||
        cfg.rate<=0||cfg.rate>1e11/((cfg.frame_size+20)*8)||cfg.path>65535||cfg.final_path>65535||cfg.hops>65535)
         return -1;
+    if(series.interval_ms&&(!series.path||series.interval_ms<10||series.interval_ms>1000))return -1;
     /* The nine-core DUT reserves CPU23. Keep paired-test EAL allocation on
      * generator-local CPU22, moving its TX worker to unused CPU11 (10 queues). */
     if(rte_get_master_lcore()==22&&cfg.queues<=10)tx_cores[6]=11;
@@ -267,6 +272,13 @@ static void receive_packet(struct worker *w,struct rte_mbuf *packet,uint64_t obs
     }
 release:rte_pktmbuf_free(packet);
 }
+/* Sampler-thread view of the per-flow counters the workers already keep. */
+static void read_series(struct rx_series_counts *counts) {
+    for(unsigned f=0;f<cfg.flows;f++)for(unsigned p=0;p<2;p++){
+        counts->offered[p]+=__atomic_load_n(&flows[f].sent[p],__ATOMIC_RELAXED);
+        counts->received[p]+=__atomic_load_n(&flows[f].received[p],__ATOMIC_RELAXED);
+    }
+}
 static int receive_loop(void *arg) {
     struct worker *w=arg;
     while(!stopping){
@@ -373,6 +385,8 @@ int main(int argc,char **argv) {
     if(port_initialize(tx_port,0)||(rx_port!=tx_port&&port_initialize(rx_port,1)))rte_exit(EXIT_FAILURE,"generator queue initialization failed\n");
     for(unsigned f=0;f<cfg.flows;f++)receive_steering(f);
     if(rte_eth_xstats_get_id_by_name(tx_port,"tx_packets_phy",&physical_id))rte_exit(EXIT_FAILURE,"physical TX counter unavailable\n");
+    series.read=read_series;
+    if(rx_series_start(&series))rte_exit(EXIT_FAILURE,"cannot start receive series %s: %s\n",series.path,strerror(errno));
     for(unsigned q=0;q<cfg.queues;q++){
         if(rte_eal_remote_launch(receive_loop,&workers[q],workers[q].rx_core)||
            rte_eal_remote_launch(transmit,&workers[q],workers[q].tx_core))rte_exit(EXIT_FAILURE,"generator worker launch failed\n");
@@ -395,6 +409,7 @@ int main(int argc,char **argv) {
     bool complete=!stopping&&atomic_load(&tx_done)==cfg.queues;
     if(complete){file=output_file("measurement-complete");fprintf(file,"%"PRIu64"\n",measurement_end);fclose(file);usleep(2000000);}
     stopping=true;
+    if(rx_series_stop(&series))fprintf(stderr,"receive series %s incomplete\n",series.path);
     for(unsigned q=0;q<cfg.queues;q++){rte_eal_wait_lcore(workers[q].tx_core);rte_eal_wait_lcore(workers[q].rx_core);}
     int result=complete?write_results():-1;
     rte_eth_dev_stop(tx_port);rte_eth_dev_close(tx_port);
