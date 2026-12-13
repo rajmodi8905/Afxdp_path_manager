@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are UTC.
 
-Last update: 2026-12-13 19:55 UTC.
+Last update: 2026-12-13 20:15 UTC.
 
 ## Final campaign r3 (running on amma)
 
@@ -35,9 +35,14 @@ bound and offered rate against the campaign's own records
 
 ## Follow-up experiments (prepared, not yet run on hardware)
 
-Each is on its own branch off `paper-final` at `6013cfa`. None has run on
-amma yet; they run after the campaign, one at a time, with a fresh root
-grant. All build and pass their tests in the local Docker build check.
+Each is on its own branch off `paper-final` at `6013cfa`, and all five are
+merged into `experiments-final`, the branch that will be built on amma. None
+has run on amma yet; they run after the campaign, one at a time, with a fresh
+root grant. `experiments-final` passes the local Docker build check (`make
+build` + `make test`) as a release build, a profiling build
+(`-DAFXDP_PROFILE_DEMAND`) and a validation build, and all Python tests pass
+except the five Linux-only `test_runtime_cleanup` tests that also fail on
+unmodified `paper-final`.
 
 | ID | Branch | What it measures | Switches |
 |---|---|---|---|
