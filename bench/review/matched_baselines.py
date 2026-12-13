@@ -144,6 +144,18 @@ def validate_point_resources(output, plan, config):
                        read('raw/paper-efficiency.json'), read('raw/state/capacity-steering.json'), config)
 
 
+def requested_kinds(args):
+    """The sorted --kinds subset, or None for the full matched set."""
+    kinds = getattr(args, 'kinds', None)
+    return sorted(kinds) if isinstance(kinds, (list, tuple)) and kinds else None
+
+
+def selected_plans(kinds):
+    """All 16 matched plans, or only those of the given kinds (order kept)."""
+    plans = all_plans()
+    return [plan for plan in plans if not kinds or plan['kind'] in kinds]
+
+
 class Matched(Chains):
     def prepare(self):
         if subprocess.check_output(['git', '-C', str(ROOT), 'status', '--porcelain'], text=True).strip():
@@ -196,8 +208,9 @@ class Matched(Chains):
             pmd_build.verify(baseline, variant)
             paths.update({pmd_build.manager(baseline, variant), pmd_build.root(baseline, variant) / 'build-manifest.json',
                           *pmd_build.patches(variant)})
-        protocol = {'experiment': '4-stock-kernel-subset', 'plans': all_plans(),
-                    'frame_sizes_including_fcs': [64, 1024], 'planned_cases': 32,
+        plans = selected_plans(requested_kinds(self.args))
+        protocol = {'experiment': '4-stock-kernel-subset', 'plans': plans,
+                    'frame_sizes_including_fcs': [64, 1024], 'planned_cases': 2 * len(plans),
                     'qualifications': 'Zero loss at 100kpps for 5s: lengths1/4, both sizes, all four kinds (16 points)',
                     'search': '5s passing/failing survey,1% resolution; independent five-run 30s PDR confirmations',
                     'pdr_loss_pct': .1, 'latency': 'Five fresh 30s points at 50% of median confirmed actual PDR',
@@ -212,6 +225,8 @@ class Matched(Chains):
                     'git_sha': subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()}
         if variant != 'stock':
             protocol['onvm_af_xdp_pmd'] = variant
+        if requested_kinds(self.args):  # follow-up subset, e.g. E2 reruns only onvm-af-xdp
+            protocol['kinds_subset'] = requested_kinds(self.args)
         manifest = {'created_utc': ndr.now(), 'protocol': protocol,
                     'sha256': {str(p.resolve()): ndr.digest(p) for p in sorted(paths)}}
         ndr.save(self.manifest_path, manifest)
@@ -223,6 +238,8 @@ class Matched(Chains):
             raise RuntimeError('Matched baseline root changed')
         if self.manifest['protocol'].get('onvm_af_xdp_pmd', 'stock') != pmd_build.selection(os.environ):
             raise RuntimeError('Matched AF_XDP PMD build selection changed')
+        if self.manifest['protocol'].get('kinds_subset') != requested_kinds(self.args):
+            raise RuntimeError('Matched kinds subset changed')
 
     def environment(self, plan):
         return point_environment(plan, self.inputs, ROOT, self.args.baseline.resolve())
@@ -244,7 +261,8 @@ class Matched(Chains):
         self.state['updated_utc'] = ndr.now()
         ndr.save(self.state_path, self.state)
         lines = ['# Review experiment4: stock-kernel matched subset', '',
-                 f"Status: {self.state['status']}; completed subset cases {len(self.state['cases'])}/32.",
+                 f"Status: {self.state['status']}; completed subset cases {len(self.state['cases'])}/"
+                 f"{self.manifest['protocol'].get('planned_cases', 32) if getattr(self, 'manifest', None) else 32}.",
                  'Real FLASH and AF_XDP-US are excluded; this subset does not complete review item4.',
                  f"Current: {self.state['current']}", f"Error: {self.state['error']}", '',
                  '| Kind | Total NFs | Frame bytes | Confirmed PDR pps |', '|---|---:|---:|---:|']
@@ -261,6 +279,8 @@ def main():
     parser.add_argument('--baseline', type=Path, required=True)
     parser.add_argument('--implementation-sdk', type=Path, required=True)
     parser.add_argument('--qualify-only', action='store_true')
+    parser.add_argument('--kinds', nargs='+', choices=sorted({p['kind'] for p in all_plans()}),
+                        help='measure only these kinds (a follow-up subset; recorded in the protocol)')
     args = parser.parse_args()
     if os.geteuid() != 0:
         parser.error('root required')
