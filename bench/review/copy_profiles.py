@@ -9,6 +9,7 @@ runs are never selected as uninstrumented throughput measurements.
 import argparse
 import fcntl
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -113,6 +114,8 @@ class Campaign:
         return manifest
 
     def verify(self):
+        if self.manifest['protocol'].get('implementation_revisions', REVISIONS) != REVISIONS:
+            raise RuntimeError('Implementation revisions differ from the campaign manifest')
         revision = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
         if revision != self.manifest['protocol']['harness_git_sha']:
             raise RuntimeError('Copy profiling harness checkout changed')
@@ -250,7 +253,13 @@ def main():
     parser.add_argument('--generator', type=Path, required=True)
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--qualify-only', action='store_true')
+    parser.add_argument('--zero-revision', default=REVISIONS['zero'],
+                        help='full commit of the zero-copy implementation root (default: the review build); '
+                             'recorded in the manifest and checked on resume')
     args = parser.parse_args()
+    if not re.fullmatch(r'[0-9a-f]{40}', args.zero_revision):
+        parser.error('--zero-revision must be a full 40-hex commit id')
+    REVISIONS['zero'] = args.zero_revision
     if os.geteuid() != 0:
         parser.error('root required for hardware measurements')
     os.sched_setaffinity(0, {0})
