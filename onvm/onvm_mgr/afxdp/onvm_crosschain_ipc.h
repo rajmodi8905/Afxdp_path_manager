@@ -96,6 +96,11 @@ struct crosschain_ipc_ctx {
         struct crosschain_rule a2o_rule;
         struct crosschain_rule o2a_rule;
         enum crosschain_mode mode;
+        /* Control experiment only (AFXDP_CROSSING_COPY=1): the importer
+         * copies each packet into a fresh frame of the destination port's
+         * slice and frees the source frame, as a design with one buffer pool
+         * per port would. Everything else on the path is unchanged. */
+        bool copy_crossing;
         struct crosschain_stats stats;
 };
 
