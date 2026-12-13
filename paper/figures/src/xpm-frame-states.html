@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frame-ownership states</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --color-paper: #ffffff; --color-ink: #1d2433; --color-muted: #4a5568; --color-accent: #1f77b4; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', 'Noto Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em;
+         line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 472px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">State machine · Diagram Design</p>
+    <h1>Frame-ownership states</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 472 496" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="xpm-frame-states-title xpm-frame-states-desc">
+<title id="xpm-frame-states-title">Frame-ownership states</title>
+<desc id="xpm-frame-states-desc">State machine of a UMEM frame in XPM: each state names the frame's single owner, and every transfer, including the A2O and O2A crossings, is one transition.</desc>
+<defs>
+<marker id="xpm-frame-states-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4a5568"/></marker>
+<marker id="xpm-frame-states-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f77b4"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<!-- zones -->
+<!-- connectors (before nodes) -->
+<path d="M248,72 V104" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M192,128 H104 Q96,128 96,136 V184" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M304,128 H392 Q400,128 400,136 V184" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M152,208 H192" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M304,208 H344" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M344,280 H304" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M304,296 H344" fill="none" stroke="#4a5568" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M192,288 H152" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M96,312 V360 Q96,368 104,368 H192" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M400,312 V360 Q400,368 392,368 H304" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M248,392 V424" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<path d="M192,448 H28 Q20,448 20,440 V56 Q20,48 28,48 H192" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#xpm-frame-states-arrow)"/>
+<!-- arrow labels -->
+<rect x="256.0" y="80.5" width="40" height="15" rx="2" fill="#ffffff"/>
+<text x="276.0" y="91.96" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST</text>
+<rect x="106.0" y="107.0" width="76" height="15" rx="2" fill="#ffffff"/>
+<text x="144.0" y="118.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RX PORT 0</text>
+<rect x="314.0" y="107.0" width="76" height="15" rx="2" fill="#ffffff"/>
+<text x="352.0" y="118.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RX PORT 1</text>
+<rect x="156.0" y="187.0" width="32" height="15" rx="2" fill="#ffffff"/>
+<text x="172.0" y="198.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ENQ</text>
+<rect x="308.0" y="187.0" width="32" height="15" rx="2" fill="#ffffff"/>
+<text x="324.0" y="198.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DEQ</text>
+<rect x="308.0" y="259.0" width="32" height="15" rx="2" fill="#ffffff"/>
+<text x="324.0" y="270.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ENQ</text>
+<rect x="304.0" y="302.0" width="40" height="15" rx="2" fill="#ffffff"/>
+<text x="324.0" y="313.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">UNDO</text>
+<rect x="156.0" y="267.0" width="32" height="15" rx="2" fill="#ffffff"/>
+<text x="172.0" y="278.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DEQ</text>
+<rect x="124.0" y="347.0" width="40" height="15" rx="2" fill="#ffffff"/>
+<text x="144.0" y="358.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SEND</text>
+<rect x="332.0" y="347.0" width="40" height="15" rx="2" fill="#ffffff"/>
+<text x="352.0" y="358.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SEND</text>
+<rect x="256.0" y="400.5" width="68" height="15" rx="2" fill="#ffffff"/>
+<text x="290.0" y="411.96" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NIC DONE</text>
+<rect x="68.0" y="27.0" width="84" height="15" rx="2" fill="#ffffff"/>
+<text x="110.0" y="38.46" fill="#566175" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HOME SLICE</text>
+<!-- nodes -->
+<rect x="192" y="24" width="112" height="48" rx="8" fill="#ffffff"/>
+<rect x="192" y="24" width="112" height="48" rx="8" fill="#ffffff" stroke="#1d2433" stroke-width="1"/>
+<text x="248.0" y="45.7" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Free</text>
+<text x="248.0" y="61.2" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">allocator</text>
+<rect x="192" y="104" width="112" height="48" rx="8" fill="#ffffff"/>
+<rect x="192" y="104" width="112" height="48" rx="8" fill="rgba(29,36,51,0.03)" stroke="rgba(29,36,51,0.3)" stroke-width="1"/>
+<text x="248.0" y="125.7" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Fill</text>
+<text x="248.0" y="141.2" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">kernel + NIC</text>
+<rect x="40" y="184" width="112" height="128" rx="8" fill="#ffffff"/>
+<rect x="40" y="184" width="112" height="128" rx="8" fill="#ffffff" stroke="#1d2433" stroke-width="1"/>
+<text x="96.0" y="238.3" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Native</text>
+<text x="96.0" y="253.8" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one native NF</text>
+<text x="96.0" y="268.6" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">via a holder</text>
+<rect x="344" y="184" width="112" height="128" rx="8" fill="#ffffff"/>
+<rect x="344" y="184" width="112" height="128" rx="8" fill="#ffffff" stroke="#1d2433" stroke-width="1"/>
+<text x="400.0" y="230.8" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">DPDK</text>
+<text x="400.0" y="246.3" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one ONVM NF or</text>
+<text x="400.0" y="261.2" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">port-1 thread,</text>
+<text x="400.0" y="276.0" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">as its mbuf</text>
+<rect x="192" y="184" width="112" height="48" rx="8" fill="#ffffff"/>
+<rect x="192" y="184" width="112" height="48" rx="8" fill="rgba(31,119,180,0.08)" stroke="#1f77b4" stroke-width="1"/>
+<text x="248.0" y="205.7" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">IPC A2O</text>
+<text x="248.0" y="221.2" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">crossing ring</text>
+<rect x="192" y="264" width="112" height="48" rx="8" fill="#ffffff"/>
+<rect x="192" y="264" width="112" height="48" rx="8" fill="rgba(31,119,180,0.08)" stroke="#1f77b4" stroke-width="1"/>
+<text x="248.0" y="285.7" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">IPC O2A</text>
+<text x="248.0" y="301.2" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">crossing ring</text>
+<rect x="192" y="344" width="112" height="48" rx="8" fill="#ffffff"/>
+<rect x="192" y="344" width="112" height="48" rx="8" fill="rgba(29,36,51,0.03)" stroke="rgba(29,36,51,0.3)" stroke-width="1"/>
+<text x="248.0" y="365.7" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">TX</text>
+<text x="248.0" y="381.2" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">kernel + NIC</text>
+<rect x="192" y="424" width="112" height="48" rx="8" fill="#ffffff"/>
+<rect x="192" y="424" width="112" height="48" rx="8" fill="#ffffff" stroke="#1d2433" stroke-width="1"/>
+<text x="248.0" y="445.7" fill="#1d2433" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Completion</text>
+<text x="248.0" y="461.2" fill="#4a5568" font-size="11" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">manager</text>
+</svg>
+    </div>
+  </div>
+</body>
+</html>

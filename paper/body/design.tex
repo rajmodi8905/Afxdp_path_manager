@@ -3,11 +3,12 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/architecture.pdf}
-\caption{\sys architecture. Both ports use AF\_XDP sockets on one shared UMEM.
-Port~0 frames (slice~A) flow through native NFs as small holders; port~1
-frames (slice~B) are presented to ONVM NFs as their permanent mbufs. Crossings
-transfer ownership of the same frame.}
+\includegraphics[width=\ifsigm\textwidth\else0.78\textwidth\fi]{figures/xpm-architecture.pdf}
+\caption{\sys architecture. Both ports use AF\_XDP sockets on one shared UMEM,
+and the kernel keeps both NICs. Port~0 frames (slice~A) flow through native NFs
+as small holders; port~1 frames (slice~B) are presented to unmodified ONVM NFs
+as their permanent mbufs. The A2O and O2A crossings transfer ownership of the
+same frame; no payload is copied.}
 \label{fig:arch}
 \end{figure*}
 
@@ -38,33 +39,23 @@ length and routing metadata through native rings.
 \subsection{The frame-ownership protocol}
 \label{sec:ownership}
 
-\begin{table}[t]
-\centering\small
-\caption{Frame states and their owners. Every transfer of a frame is one
-transition between these states; validation builds check each transition with
-an atomic compare-and-swap on the frame's state.}
-\label{tab:states}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.56\columnwidth}@{}}
-\toprule
-State & Owner \\
-\midrule
-\textsc{Free}, \textsc{Allocated} & home-slice allocator (manager) \\
-\textsc{Fill} & kernel and NIC (posted to a fill ring) \\
-\textsc{Rx} & manager RX thread (port~0) \\
-\textsc{Native} & one native NF, through a holder \\
-\textsc{DPDK} & a port-1 thread or one ONVM NF, as the frame's mbuf \\
-\textsc{IpcA2O}, \textsc{IpcO2A} & a crossing ring \\
-\textsc{Tx} & kernel and NIC, until completion \\
-\textsc{Completion} & manager, until returned to the home slice \\
-\bottomrule
-\end{tabular}
-\end{table}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\ifsigm0.62\textwidth\else\columnwidth\fi]{figures/xpm-frame-states.pdf}
+\caption{Frame-ownership states. Each state names the frame's single owner
+(shaded: the kernel and NIC); every transfer is one transition. A failed
+enqueue on a crossing ring is undone (dashed), and a frame an NF drops returns
+to \textsc{Free}. The transient \textsc{Allocated} and \textsc{Rx} states are
+folded into the transitions. Validation builds check every transition with an
+atomic compare-and-swap on the frame's state.}
+\label{fig:states}
+\end{figure}
 
 The frames are shared by parties that run concurrently and fail independently:
 the kernel and NIC, the manager's datapath threads, native NF threads and ONVM
 NF processes. \sys's correctness rests on one rule: \emph{every frame has
 exactly one owner at every instant, and only the owner may transfer it.}
-Table~\ref{tab:states} lists the states and their owners. The transitions are:
+Figure~\ref{fig:states} shows the states and their owners. The transitions are:
 \begin{enumerate}
 \item \textbf{Receive.} The allocator moves a frame \textsc{Free}$\to$\textsc{Allocated}$\to$\textsc{Fill}
 when it posts the frame to a fill ring. On port~0 a received frame becomes
@@ -150,7 +141,7 @@ so SIGTERM and SIGKILL are handled alike.
 At shutdown the manager drains queues and completions and emits a frame audit:
 free + posted-to-kernel + in-flight must equal 65{,}536 with no frame counted
 twice. Validation builds additionally check every transition of
-Table~\ref{tab:states} with an atomic compare-and-swap on a per-frame state
+Figure~\ref{fig:states} with an atomic compare-and-swap on a per-frame state
 byte and count illegal transitions, duplicate or wrong-slice returns, and
 invalid kernel descriptors.
 

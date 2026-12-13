@@ -8,7 +8,7 @@ assumptions and only quantities we can observe on the host.
 
 \parhead{Stages} A packet on a single-queue path visits a fixed sequence of
 stages, and each stage runs on its own core. For a chain of $k$ NFs on one port
-of \sys the stages are: the kernel stage $K$ of the queue (XDP redirect,
+of \sys the stages are\ifsigm{} (Figure~\ref{fig:stages})\fi: the kernel stage $K$ of the queue (XDP redirect,
 refilling the NIC from the fill ring, posting transmit descriptors and reaping
 completions, all in the softirq context of the queue's interrupt core); the
 manager's RX thread; the $k$ NF threads or processes; and the manager's TX
@@ -18,6 +18,18 @@ port-0 TX thread, and the kernel stage of port~0 for transmission, whose
 interrupt runs on a second core. The KNI crossing replaces the hand-off with
 the kernel's KNI thread, which copies each packet into a kernel buffer and
 hands it to the kernel stack, and the kernel's forwarding and transmit path.
+
+\ifsigm
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/xpm-model-stages.pdf}
+\caption{Stages of one queue for a chain of $k$ NFs. The kernel stage~$K$ does
+all kernel-side work of the queue on its interrupt core and runs only when there
+is work, so its demand is observable; the manager threads and NFs busy-poll.
+The slowest stage bounds capacity (Equation~\ref{eq:bottleneck}).}
+\label{fig:stages}
+\end{figure}
+\fi
 
 \parhead{Laws} Let $D_i$ be the \emph{service demand} of stage $i$, the core
 time it spends per packet. At throughput $X$ the utilization law gives
