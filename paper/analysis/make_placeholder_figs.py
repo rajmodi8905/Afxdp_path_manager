@@ -60,6 +60,9 @@ def main():
         mark(fig)
         fig.savefig(args.out / name)
         plt.close(fig)
+        # The marker file makes a submission build (\placeholdersfalse) refuse this figure.
+        (args.out / (name + '.expected')).write_text('placeholder figure: expected values, not measured
+')
         print('placeholder', name)
 
     def size_axis(ax):

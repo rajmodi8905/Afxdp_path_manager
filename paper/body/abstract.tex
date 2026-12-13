@@ -1,21 +1,22 @@
 High-performance NFV platforms such as OpenNetVM obtain their speed by taking
-the NIC away from the operating system. AF\_XDP offers a different bargain:
-user space sends and receives packets through shared memory while the NIC stays
-under its kernel driver. Today an operator must still pick one world per NIC:
-DPDK network functions (NFs) reach AF\_XDP only through DPDK's AF\_XDP driver,
-and a packet moving between a native AF\_XDP NF and a DPDK NF is copied or
-detoured through the kernel.
-We present \sys, an NF manager that runs native AF\_XDP NFs and unmodified
-OpenNetVM NFs side by side on kernel-owned NICs and moves packets between them
-without copying payload. \sys gives every UMEM frame one permanent pinned
-\texttt{rte\_\allowbreak mbuf}, and an explicit frame-ownership protocol, with failure
-handling and a conservation audit, keeps all 65{,}536 frames accounted for.
-A bottleneck model built from operational laws predicts each configuration's
-capacity from low-load CPU accounting, within \res{model-err-max}\% of measurement.
-On Linux~6.8 with 100\,GbE NICs, a native NF on \sys forwards
-\res{matched-native-1-64}\,Mpps of 64-byte frames at $\le$0.1\% loss,
-\res{native1-vs-flash-64}$\times$ vanilla FLASH; unmodified OpenNetVM NFs
-forward \res{matched-onvm-vs-afxdp-1-64} the rate of stock OpenNetVM on the same
-AF\_XDP path; and a chain that crosses from OpenNetVM NFs to native NFs sustains
-\res{o2a-pdr-64}\,Mpps, \res{o2a-vs-kni-64}$\times$ a KNI-based crossing, at
-\res{kni-vs-o2a-lat50-p50-64}$\times$ lower median latency.
+the NIC away from the operating system. AF\_XDP lets user space exchange
+packets with a NIC that stays under its kernel driver, but an operator who
+needs an existing OpenNetVM network function (NF) and a native AF\_XDP NF in one
+service chain on a kernel-owned NIC must today rewrite one of them or detour
+every packet through the kernel, which copies it.
+We present \sys, an NF manager that hosts native AF\_XDP NFs and
+source-unmodified OpenNetVM NFs on one shared UMEM and chains them in either
+direction by transferring ownership of a frame instead of copying it. \sys
+gives every UMEM frame one permanent pinned \texttt{rte\_\allowbreak mbuf}, and an
+explicit frame-ownership protocol, with failure handling and a conservation
+audit, keeps all 65{,}536 frames accounted for.
+On Linux~6.8 with 100\,GbE NICs, a chain that crosses from OpenNetVM NFs to
+native NFs sustains \res{o2a-pdr-64}\,Mpps of 64-byte frames at $\le$0.1\% loss,
+\res{o2a-vs-kni-64}$\times$ the rate of a KNI detour that keeps the same NICs
+with the kernel\pending{, and \res{o2a-vs-copy-64}$\times$ the same chain with a
+copying crossing}. A two-NF native chain on \sys forwards within
+\res{ll-native-vs-flash-gap-max}\% of single-NF FLASH, and OpenNetVM NFs on
+\sys forward \res{matched-onvm-vs-afxdp-1-64} the rate of stock OpenNetVM over
+DPDK~20.05's AF\_XDP driver. A bottleneck model that maps pipeline stages onto
+shared cores locates where each configuration saturates, and we test its
+predictions by perturbing stage demands.

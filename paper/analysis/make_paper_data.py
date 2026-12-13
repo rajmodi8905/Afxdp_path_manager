@@ -8,13 +8,28 @@ range. For n = 5 independent runs, [min, max] contains the population median
 with probability 1 - 2 * 0.5**5 = 93.75%; we label it as a range, never as a
 95% interval.
 
+Before a record is used, it is verified: its point.json must hash to the
+evidence_sha256 the campaign recorded for it and be classified valid; every
+group must hold five distinct, valid repetitions; confirmation runs must all be
+within the PDR loss bound at the confirmed rate; and latency runs must sit at
+their declared fraction of the PDR. Any failure stops the export. The export
+also writes provenance.json, which ties every table row to its campaign stage,
+case, placement and the hashes of the records it was computed from.
+
 usage: make_paper_data.py CAMPAIGN_BASE OUTPUT_DIR [--copy-gains CSV]
 """
 import argparse
 import csv
+import hashlib
 import json
 import statistics
 from pathlib import Path
+
+PDR_LOSS_PCT = 0.1        # the PDR bound used by every search
+RUNS = 5                  # independent confirmation / latency runs per result
+RATE_TOLERANCE = 0.02     # a run's offered rate vs its declared target
+PROVENANCE = []           # one entry per table row, written to provenance.json
+_EVIDENCE = {}            # stage directory -> {relative: (sha256, classification)}
 
 SYSTEMS = {  # loss/load variant -> paper label
     'combined_manager_native_only': 'Ours: native AF_XDP NFs',
@@ -39,14 +54,46 @@ METRICS = ('rx_mpps', 'loss_pct', 'offered_mpps', 'active_core_equivalents',
            'latency_p50_us', 'latency_p99_us', 'latency_p999_us')
 
 
-def load(base, relatives):
-    records = []
+def evidence(stage):
+    """The campaign's own record of every point it measured in this stage."""
+    if stage not in _EVIDENCE:
+        state = json.loads((stage / 'campaign-status.json').read_text())
+        _EVIDENCE[stage] = {p['relative']: (p.get('evidence_sha256'), p.get('classification'))
+                            for p in state.get('points', [])}
+    return _EVIDENCE[stage]
+
+
+def load(stage, relatives, target_pps=None, max_loss_pct=None, what='group'):
+    """Load and verify one group of runs; any failed check stops the export."""
+    if len(relatives) != RUNS or len(set(relatives)) != RUNS:
+        raise SystemExit(f'{stage.name}: {what}: expected {RUNS} distinct runs, got {relatives}')
+    known = evidence(stage)
+    records, hashes = [], []
     for relative in relatives:
-        point = json.loads((base / relative / 'point.json').read_text())
+        data = (stage / relative / 'point.json').read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        recorded, classification = known.get(relative, (None, None))
+        if recorded != digest:
+            raise SystemExit(f'{relative}: point.json does not match the campaign\'s evidence hash')
+        if classification != 'valid':
+            raise SystemExit(f'{relative}: classified {classification!r} by the campaign')
+        point = json.loads(data)
         if not point.get('correctness_pass') or not point.get('cleanup_verified') or point.get('errors'):
             raise SystemExit(f'{relative}: point is not a valid measurement')
+        if max_loss_pct is not None and point['loss_pct'] > max_loss_pct:
+            raise SystemExit(f'{relative}: loss {point["loss_pct"]:.4f}% exceeds the {max_loss_pct}% bound')
+        if target_pps is not None and abs(point['offered_mpps'] * 1e6 / target_pps - 1) > RATE_TOLERANCE:
+            raise SystemExit(f'{relative}: offered {point["offered_mpps"]:.4f} Mpps, declared {target_pps / 1e6:.4f}')
         records.append(point)
-    return records
+        hashes.append(dict(relative=relative, sha256=digest))
+    reps = [r.get('repetition') for r in records]
+    if len(set(reps)) != RUNS:
+        raise SystemExit(f'{stage.name}: {what}: repetitions are not distinct: {reps}')
+    return records, hashes
+
+
+def provenance(stage, what, hashes, **context):
+    PROVENANCE.append(dict(stage=stage.name, result=what, records=hashes, **context))
 
 
 def summary(records):
@@ -79,15 +126,21 @@ def loss_load(base):
         if case['pdr']['rate_pps'] is None:
             pdr.append(dict(variant=variant, system=SYSTEMS[variant], frame_size=size, pdr_demonstrated=False))
             continue
+        rate = case['pdr']['rate_pps']
         row = dict(variant=variant, system=SYSTEMS[variant], frame_size=size, pdr_demonstrated=True,
-                   pdr_offered_pps=case['pdr']['rate_pps'])
-        row.update(summary(load(stage, case['pdr']['records'])))
+                   pdr_offered_pps=rate)
+        records, hashes = load(stage, case['pdr']['records'], rate, PDR_LOSS_PCT, f'{variant}/{size} PDR')
+        row.update(summary(records))
         pdr.append(row)
+        provenance(stage, f'{variant}/{size} PDR', hashes, rate_pps=rate)
         for fraction, relatives in sorted(case.get('latency', {}).items()):
             lat = dict(variant=variant, system=SYSTEMS[variant], frame_size=size,
                        load_fraction_of_pdr=float(fraction))
-            lat.update(summary(load(stage, relatives)))
+            records, hashes = load(stage, relatives, float(fraction) * rate, None,
+                                   f'{variant}/{size} latency at {fraction} of PDR')
+            lat.update(summary(records))
             latency.append(lat)
+            provenance(stage, f'{variant}/{size} latency {fraction}', hashes, rate_pps=float(fraction) * rate)
     return pdr, latency
 
 
@@ -103,13 +156,19 @@ def staged(base, directory, labels):
         if case['pdr']['rate_pps'] is None:
             pdr.append(dict(common, pdr_demonstrated=False))
             continue
-        row = dict(common, pdr_demonstrated=True, pdr_offered_pps=case['pdr']['rate_pps'])
-        row.update(summary(load(stage, case['pdr']['records'])))
+        rate = case['pdr']['rate_pps']
+        row = dict(common, pdr_demonstrated=True, pdr_offered_pps=rate)
+        records, hashes = load(stage, case['pdr']['records'], rate, PDR_LOSS_PCT, f'{key} PDR')
+        row.update(summary(records))
         pdr.append(row)
+        provenance(stage, f'{key} PDR', hashes, rate_pps=rate, plan=plan)
         if case.get('latency'):
-            lat = dict(common, load_fraction_of_pdr=case.get('latency_fraction_of_pdr', 0.5))
-            lat.update(summary(load(stage, case['latency'])))
+            fraction = case.get('latency_fraction_of_pdr', 0.5)
+            lat = dict(common, load_fraction_of_pdr=fraction)
+            records, hashes = load(stage, case['latency'], fraction * rate, None, f'{key} latency')
+            lat.update(summary(records))
             latency.append(lat)
+            provenance(stage, f'{key} latency {fraction}', hashes, rate_pps=fraction * rate, plan=plan)
     return pdr, latency
 
 
@@ -143,12 +202,17 @@ def macros(out, tables):
 
     for row in tables.get('loss_load_pdr', []):
         if row.get('pdr_demonstrated'):
-            put(f"ll-{SHORT[row['variant']]}-{row['frame_size']}", row['rx_mpps'])
+            key = f"ll-{SHORT[row['variant']]}-{row['frame_size']}"
+            put(key, row['rx_mpps'])
+            if 'active_core_equivalents' in row:
+                put(key + '-cores', row['active_core_equivalents'], 1)
     for row in tables.get('loss_load_latency', []):
         pct = round(row['load_fraction_of_pdr'] * 100)
+        key = f"ll-{SHORT[row['variant']]}-{row['frame_size']}-lat{pct}"
+        put(key + '-rate', row['rx_mpps'], 3 if row['rx_mpps'] < 1 else 2)
         for q in ('p50', 'p99'):
             if f'latency_{q}_us' in row:
-                put(f"ll-{SHORT[row['variant']]}-{row['frame_size']}-lat{pct}-{q}", row[f'latency_{q}_us'], 1)
+                put(f"{key}-{q}", row[f'latency_{q}_us'], 1)
     for size in (64, 128, 512, 1024):
         if f'll-o2a-{size}' in values:
             values[f'o2a-pdr-{size}'] = values[f'll-o2a-{size}']
@@ -161,12 +225,27 @@ def macros(out, tables):
         flash = values.get(f'll-flash-{size}')
         if not flash:
             continue
-        if values.get(f'll-native-{size}'):  # two native NFs vs FLASH's one NF
+        if values.get(f'll-native-{size}'):  # two native NFs vs FLASH's one NF, same stage
             values[f'll-native-vs-flash-{size}'] = f"{float(values[f'll-native-{size}']) / float(flash):.2f}"
+    gaps = [100.0 * (1 - float(values[f'll-native-{s}']) / float(values[f'll-flash-{s}']))
+            for s in (64, 128, 512, 1024) if values.get(f'll-native-{s}') and values.get(f'll-flash-{s}')]
+    if gaps:
+        put('ll-native-vs-flash-gap-min', min(gaps), 0)
+        put('ll-native-vs-flash-gap-max', max(gaps), 0)
     for table, prefix in (('matched_pdr', 'matched'), ('chains_pdr', 'chains')):
         for row in tables.get(table, []):
             if row.get('pdr_demonstrated'):
-                put(f"{prefix}-{row['kind']}-{row['nfs']}-{row['frame_size']}", row['rx_mpps'])
+                key = f"{prefix}-{row['kind']}-{row['nfs']}-{row['frame_size']}"
+                put(key, row['rx_mpps'])
+                if 'active_core_equivalents' in row:
+                    put(key + '-cores', row['active_core_equivalents'], 1)
+    for table, prefix in (('matched_latency', 'matched'), ('chains_latency', 'chains')):
+        for row in tables.get(table, []):
+            pct = round(row['load_fraction_of_pdr'] * 100)
+            for q in ('p50', 'p99'):
+                if f'latency_{q}_us' in row:
+                    put(f"{prefix}-{row['kind']}-{row['nfs']}-{row['frame_size']}-lat{pct}-{q}",
+                        row[f'latency_{q}_us'], 1)
     for key in [k for k in values if k.startswith('matched-onvm-af-xdp-')]:
         tail = key[len('matched-onvm-af-xdp-'):]
         for kind in ('onvm', 'native'):
@@ -188,18 +267,16 @@ def macros(out, tables):
         if ratios:
             put(f'matched-onvm-vs-afxdp-min-{size}', min(ratios))
             put(f'matched-onvm-vs-afxdp-max-{size}', max(ratios))
-        for kind in ('native', 'onvm', 'mixed-o2a'):
-            one, four = values.get(f'chains-{kind}-1-{size}'), values.get(f'chains-{kind}-4-{size}')
-            if one and four:
-                put(f'chains-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(one)), 0)
+        for kind in ('native', 'onvm', 'mixed-o2a'):  # shortest chain of each kind (mixed starts at 2)
+            lengths = sorted(r['nfs'] for r in tables.get('chains_pdr', [])
+                             if r['kind'] == kind and r['frame_size'] == size and r.get('pdr_demonstrated'))
+            if lengths and lengths[-1] == 4 and lengths[0] < 4:
+                shortest, four = values[f'chains-{kind}-{lengths[0]}-{size}'], values[f'chains-{kind}-4-{size}']
+                put(f'chains-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(shortest)), 0)
     for row in tables.get('matched_survey_peaks', []):
         key = f"matched-{row['kind']}-{row['nfs']}-{row['frame_size']}"
         put(key + '-peak', row['peak_rx_mpps'])
         put(key + '-peakloss', row['peak_loss_pct'], 2)
-    for size in (64, 1024):  # one native NF (matched stage) vs FLASH's one NF
-        ours, flash = values.get(f'matched-native-1-{size}'), values.get(f'll-flash-{size}')
-        if ours and flash:
-            values[f'native1-vs-flash-{size}'] = f'{float(ours) / float(flash):.2f}'
     lines = ['% Generated by paper/analysis/make_paper_data.py; do not edit.']
     lines += [f'\\expandafter\\def\\csname res@{k}\\endcsname{{{v}}}' for k, v in sorted(values.items())]
     (out / 'results.tex').write_text('\n'.join(lines) + '\n')
@@ -225,6 +302,7 @@ def figures(out, tables):
     def save(fig, name):
         fig.savefig(out / name)
         plt.close(fig)
+        (out / (name + '.expected')).unlink(missing_ok=True)  # measured figure replaces a placeholder
 
     def size_axis(ax):
         ax.set_xscale('log', base=2)
@@ -236,7 +314,6 @@ def figures(out, tables):
 
     # (1) native chain vs vanilla FLASH, PDR by frame size.
     series = [('Ours: native, 2 NFs', [r for r in ll if r['variant'] == 'combined_manager_native_only']),
-              ('Ours: native, 1 NF', [r for r in matched if r['kind'] == 'native' and r['nfs'] == 1]),
               ('FLASH (vanilla), 1 NF', [r for r in ll if r['variant'] == 'flash_vanilla'])]
     if any(rows for _, rows in series):
         fig, ax = plt.subplots(figsize=(3.4, 2.2))
@@ -342,6 +419,17 @@ def main():
         'Each value is the median of five independent runs; error bars and _min/_max columns are the\n'
         'minimum-maximum range of those runs (93.75% coverage of the median under independence).\n')
     count = macros(args.out, tables)
+    sequence = args.base / 'sequence-status.json'
+    manifests = {}
+    for stage in sorted(args.base.glob('0*/acquisition-manifest.json')):
+        manifests[stage.parent.name] = hashlib.sha256(stage.read_bytes()).hexdigest()
+    (args.out / 'provenance.json').write_text(json.dumps(dict(
+        campaign=args.base.name,
+        harness_git_sha=json.loads(sequence.read_text()).get('harness_git_sha') if sequence.exists() else None,
+        acquisition_manifest_sha256=manifests,
+        checks=dict(runs=RUNS, pdr_loss_pct=PDR_LOSS_PCT, rate_tolerance=RATE_TOLERANCE,
+                    evidence='sha256 of point.json equals the campaign-recorded evidence_sha256; classification valid'),
+        results=PROVENANCE), indent=1) + '\n')
     if not args.no_figures:
         figures(args.out, tables)
     print({name: len(rows) for name, rows in tables.items()}, 'macros', count)

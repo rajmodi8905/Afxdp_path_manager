@@ -109,14 +109,18 @@ debt counter and a static assertion that the fill ring is no larger than the
 RX ring. A stalled-worker reproduction failed without the bound and passed
 with it.
 
-The bound also sizes the UMEM. With rings of $R{=}8{,}192$ entries, the kernel
-holds at most $R$ frames of a slice in its fill and RX rings and at most $2R$
-in the TX and completion rings of the port that transmits them, and by
-Little's law~\cite{little1961proof} user space holds $X\cdot T$ frames on
-average at throughput $X$ and residence time $T$. A slice of 32{,}768 frames
-thus never runs dry while $X\cdot T < 32{,}768-3R = 8{,}192$; at 4\,Mpps this
-allows a residence time of 2\,ms, two orders of magnitude above the latencies
-we measure.
+The ring sizes also guide the size of the UMEM, as a sizing heuristic rather
+than a guarantee. With rings of $R{=}8{,}192$ entries, the kernel holds at most
+$R$ frames of a slice in its fill and RX rings and at most $2R$ in the TX and
+completion rings of the port that transmits them, and by Little's
+law~\cite{little1961proof} user space holds $X\cdot T$ frames \emph{on average}
+at throughput $X$ and residence time $T$. A slice of 32{,}768 frames leaves
+$32{,}768-3R = 8{,}192$ frames for user space, which at 4\,Mpps covers an average
+residence time of 2\,ms, far above the latencies we measure. It does not cover
+the worst case: user-space rings can hold more frames than that (each NF ring
+has 16{,}384 slots), so a stalled worker can drain its slice. The fill ring
+then empties and the NIC drops arriving packets until the worker resumes; no
+frame changes owner, which the stalled-worker reproduction above checks.
 
 \subsection{Failure handling}
 \label{sec:failure-design}

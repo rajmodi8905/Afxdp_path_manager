@@ -1,47 +1,37 @@
-% Model validation (Section 4's predictions vs measurement). Numbers:
-% generated/model.tex (analysis/model.py over the latency runs at 10% of PDR).
+% Testing the model of Section 4. Numbers: generated/model.tex (analysis/model.py).
 \begin{table}[t]
 \centering\small
-\caption{Bottleneck-model predictions against measured capacity at 64\,B.
-$D$ is the low-load demand of the predicted bottleneck stage; $X^{*}=1/D$ and
-the PDR (median of five 30\,s confirmation runs) are in Mpps.}
+\caption{Bottleneck-model capacities at 64\,B. $D_c$ is the low-load demand of
+the predicted bottleneck core; $X^{*}=1/D_c$, the highest delivered rate under
+overload, and the PDR are in Mpps.}
 \label{tab:model}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-Configuration & $D$ (ns) & $X^{*}$ & PDR & Error \\
+Configuration & Bottleneck & $D_c$ (ns) & $X^{*}$ & Overload & PDR \\
 \midrule
-Native, 1 NF & \res{model-dk-64} & \res{model-pred-native-64} & \res{matched-native-1-64} & \res{model-err-native-64}\% \\
-ONVM, 1 NF & \res{model-dk-64} & \res{model-pred-onvm-64} & \res{matched-onvm-1-64} & \res{model-err-onvm-64}\% \\
-O2A crossing & \res{model-do2a-64} & \res{model-pred-o2a-64} & \res{o2a-pdr-64} & \res{model-err-o2a-64}\% \\
-KNI crossing & \res{model-dkni-64} & \res{model-pred-kni-64} & \res{ll-kni-64} & \res{model-err-kni-64}\% \\
+Native, 2 NFs & \res{model-core-native-64} & \res{model-dc-native-64} & \res{model-pred-native-64} & \res{model-peak-native-64} & \res{ll-native-64} \\
+ONVM, 2 NFs & \res{model-core-onvm-64} & \res{model-dc-onvm-64} & \res{model-pred-onvm-64} & \res{model-peak-onvm-64} & \res{ll-onvm-64} \\
+O2A crossing & \res{model-core-o2a-64} & \res{model-dc-o2a-64} & \res{model-pred-o2a-64} & \res{model-peak-o2a-64} & \res{o2a-pdr-64} \\
+KNI detour & \res{model-core-kni-64} & \res{model-dc-kni-64} & \res{model-pred-kni-64} & \res{model-peak-kni-64} & \res{ll-kni-64} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:model} compares the capacities that the model predicts from
-low-load CPU accounting with the measured PDRs. Across the four
-configurations, which span an order of magnitude in capacity, the prediction is
-within \res{model-err-max}\% of the measurement. The zero-copy paths are capped
-by the kernel stage of their queue: at the PDR the interrupt core of the native
-path's queue is \res{model-util-kernel-at-pdr}\% busy, while adding NFs leaves
-the capacity unchanged (\S\ref{sec:size}), which rules out the NF stages as the
-bottleneck (P1). Where the prediction errs it errs high, as expected of a
-bound: near saturation the kernel stage also absorbs bursts of completions and
-interrupt overhead that the low-load estimate does not see.
+Table~\ref{tab:model} compares the capacity $X^{*}$ that the model computes
+from low-load demands with the highest rate each configuration delivers under
+overload, and lists the PDR for reference.\pending{table values from
+model.py: predicted bottleneck core, $X^{*}$ against the overload ceiling,
+and PDR headroom} The structural predictions can be checked against results already
+reported: by (P2) the zero-copy paths should forward about the same rate at
+64 and 1024\,B (\S\ref{sec:crossing}, \S\ref{sec:flash}), and by (P1) a longer
+chain should keep its PDR while its NFs are not the busiest cores
+(\S\ref{sec:size}).
 
-The structural predictions hold as well. Capacity on \sys barely depends on
-frame size (P2): the native path forwards \res{matched-native-1-64}\,Mpps at
-64\,B and \res{matched-native-1-1024}\,Mpps at 1024\,B, because neither the
-kernel stage nor any user stage touches payload. The copying design is limited
-below the zero-copy capacity at every size and falls further at 1024\,B, where
-the per-byte cost of its two copies makes the boundary thread the bottleneck
-(P3); this is why removing the copies gains the most at large frames
-(Table~\ref{tab:zc}).
-
-Latency behaves as the model predicts for the zero-copy paths: on the O2A
-crossing the median latency is \res{model-lat-p50-10-o2a-64}\,$\mu$s at 10\% of
-the PDR and \res{model-lat-p50-90-o2a-64}\,$\mu$s at 90\%, so queueing at the
-bottleneck adds little until the queue saturates. KNI's latency is high even at
-low load, which the model attributes to the scheduling of its kernel thread,
-not to its demand.
+The perturbation tests decide whether the model explains these results or only
+fits them.\pending{T1: two-NF native chain with added NF demand $W$ from 0
+to 1000\,ns, against the predicted knee; T2: O2A with the port-0 interrupt
+moved off CPU~23, against P4; T3: the copying crossing from 64 to 1024\,B,
+against P3} If a test fails, we report it and
+treat the model as a qualitative reading of the results rather than a
+predictor.

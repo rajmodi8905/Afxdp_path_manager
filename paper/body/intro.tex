@@ -21,11 +21,17 @@ data path~\cite{ovsafxdp}, and FLASH~\cite{flash} chains AF\_XDP NFs.
 
 The NF ecosystem, however, is split. A large body of NFs is written against
 DPDK and ONVM's NF library, while new NFs increasingly use AF\_XDP directly.
-Running both on the same NICs is awkward. DPDK NFs reach AF\_XDP only through
-DPDK's AF\_XDP poll-mode driver (PMD)~\cite{dpdkafxdp}, which gives each DPDK
-application its own sockets and its own buffer pool, and a packet that travels
-from a native AF\_XDP NF to a DPDK NF, or back, must be copied or sent through
-the kernel.
+Consider an edge host whose firewall and NAT are ONVM NFs and whose operator
+wants to add a native AF\_XDP NF, say a flow monitor, to the same service
+chain, on NICs that must stay with the kernel because the host also carries
+management, routing and container traffic on them. Moving the whole chain to
+ONVM takes the NICs away from the kernel; moving it to AF\_XDP means rewriting
+the existing NFs against a new API. Running both kinds of NF on the same
+kernel-owned NIC is the remaining option, and today it is awkward. DPDK NFs
+reach AF\_XDP only through DPDK's AF\_XDP poll-mode driver
+(PMD)~\cite{dpdkafxdp}, whose sockets and buffer pool belong to one DPDK
+application, and a packet that travels from a native AF\_XDP NF to a DPDK NF,
+or back, must be copied or sent through the kernel, for example through KNI.
 
 This paper asks whether one manager can host both kinds of NF on kernel-owned
 NICs, chain them in either direction, and do so without copying payload, and
@@ -36,7 +42,12 @@ virtual address in the manager and every NF process, and each frame owns one
 permanent mbuf, then an unmodified ONVM NF reads and writes the very bytes the
 NIC wrote, \texttt{rte\_\allowbreak pktmbuf\_\allowbreak free} returns the frame to its pool, and
 handing a packet across the native/DPDK boundary reduces to transferring
-ownership of a frame.
+ownership of a frame. Throughout, an \emph{unmodified} ONVM NF means a
+source-compatible one: it is rebuilt, without source changes, against \sys's
+version of ONVM's NF library and must respect a single-segment,
+single-reference packet contract (\S\ref{sec:ownership}). Native NFs are
+written against \sys's in-process API; \sys does not host existing standalone
+AF\_XDP programs.
 
 Making this safe is the hard part. The frames are shared by several
 independently scheduled and independently failing parties: the kernel and the
@@ -51,21 +62,24 @@ reclaimed, and a conservation audit checks at shutdown that all 65{,}536
 frames are accounted for.
 
 Understanding \emph{why} a configuration is as fast as it is matters as much as
-its speed. We model \sys and its alternatives as tandem pipelines of stages,
-each bound to one core, and apply the utilization and bottleneck
-laws~\cite{denning1978operational} (\S\ref{sec:model}). Estimated from CPU
-accounting at low load, the model identifies the per-queue kernel work of
-AF\_XDP as the bottleneck of every zero-copy configuration, predicts that chain
-length and frame size barely matter, explains why copying hurts most at large
-frames, and predicts the capacity of the KNI crossing from the cost of its
-kernel thread. Its predictions fall within \res{model-err-max}\% of the
-measured rates.
+its speed. We model \sys and its alternatives as pipelines of stages mapped
+onto cores, where stages that share a core share its capacity, and apply the
+utilization and bottleneck laws~\cite{denning1978operational}
+(\S\ref{sec:model}). The model makes falsifiable predictions: which core
+saturates, that chain length and frame size should not change the capacity of
+a zero-copy path, and how capacity should respond when the demand of one stage
+is changed or a stage is moved to another core. We test these predictions by
+perturbing demands and placement\pending{model validation under perturbation, \S\ref{sec:validation}}.
 
 We evaluate \sys with an RFC~2544-style~\cite{rfc2544} search for the highest
 rate with at most 0.1\% loss (partial drop rate, PDR), five independent 30\,s
 confirmation runs per result, per-packet sequence and latency accounting, and
 per-run audits of path identity, zero-copy operation and frame ownership
-(\S\ref{sec:method}). Our contributions are:
+(\S\ref{sec:method}). For the mixed-chain deployment we call a system
+\emph{eligible} if it keeps the NICs with the kernel and runs an ONVM NF and a
+native NF in one chain; among eligible systems, the strongest is the one that
+delivers the highest rate at $\le$0.1\% loss on the same CPU budget, and we
+report latency, CPU cost and compatibility alongside. Our contributions are:
 \begin{itemize}
 \item The design of \sys, which hosts native AF\_XDP NFs and unmodified ONVM NFs
 on one shared UMEM, with zero-copy chaining in both directions on a stock
@@ -73,14 +87,14 @@ kernel (\S\ref{sec:design}).
 \item A frame-ownership protocol for frames shared by the kernel, the manager
 and failure-prone NF processes, with an epoch-based grace period for reclaiming
 the rings of a failed NF and a conservation audit (\S\ref{sec:design}).
-\item A bottleneck model of AF\_XDP NF chains, parameterized from low-load CPU
-accounting and validated against measured capacity (\S\ref{sec:model},
-\S\ref{sec:validation}).
-\item An evaluation along three comparisons---native AF\_XDP chains against
-vanilla FLASH, unmodified ONVM NFs against stock OpenNetVM on the same AF\_XDP
-kernel path, and the full native/DPDK crossing against a KNI-based
-crossing---plus a paired attribution of the cost of copying and NF-failure
-experiments (\S\ref{sec:eval}).
+\item A bottleneck model of AF\_XDP NF chains in which stages share cores,
+with predictions tested under controlled perturbations of demand and placement
+(\S\ref{sec:model}, \S\ref{sec:validation}).
+\item An evaluation built around the mixed chain: \sys's crossing against the
+eligible alternatives, a KNI detour and the same chain with a copying crossing,
+plus two reference comparisons---\sys's native side against FLASH and its ONVM
+side against stock OpenNetVM over DPDK's AF\_XDP PMD---and chain-length,
+zero-copy and NF-failure experiments (\S\ref{sec:eval}).
 \item Two testbed effects that silently invalidate AF\_XDP NFV measurements,
 with diagnoses and controls: MAC aging in the on-card switch of DPU-mode NICs,
 which caps asymmetric paths at ${\approx}$0.19\,Mpps, and IOMMU page crossings

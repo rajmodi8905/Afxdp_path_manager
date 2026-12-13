@@ -19,12 +19,22 @@ single-segment, single-reference contract; others are rejected, not copied.
 The current build limits packet data to 1{,}024 bytes although frames are
 4\,KiB.
 
-\parhead{Kernel coexistence} The NIC remains bound to its kernel driver and
-the XDP program redirects only the queue \sys serves; whether the kernel stack
-can simultaneously serve other traffic on that same queue depends on the XDP
-policy, which we leave to the operator.
+\parhead{Kernel coexistence} The NIC remains bound to its kernel driver.
+\sys's XDP program passes ARP and SSH (TCP port~22) to the kernel and redirects
+every other packet that arrives on the served queue; queues without a socket
+stay entirely with the kernel. A deployment that needs other kernel traffic on
+the served queue must extend that policy. We did not measure kernel traffic
+alongside a loaded chain\pending{kernel traffic (ARP, SSH, a second queue)
+served while the O2A chain runs at its PDR}.
+
+\parhead{Scope of the novelty} Recent DPDK releases can share one UMEM among
+the AF\_XDP sockets of a single application~\cite{dpdkafxdp}. \sys's contribution is not UMEM
+sharing but presenting one UMEM to two NF representations, native holders and
+ONVM's mbufs, across processes, and transferring frames between them under an
+ownership protocol that survives NF failure.
 
 \parhead{Testbed scope} All results come from one host, one NIC family in DPU
-mode, one kernel and DPDK~20.05. Absolute numbers depend on the IOMMU mode and
+mode, one kernel and DPDK~20.05; the comparison with stock OpenNetVM is bound to
+DPDK~20.05's AF\_XDP PMD (\S\ref{sec:matched}). Absolute numbers depend on the IOMMU mode and
 the on-card switch; we disclose both and apply the same controls to every
 system.

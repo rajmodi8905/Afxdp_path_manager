@@ -2,26 +2,32 @@
 \newcommand{\sys}{XPM\xspace}
 
 % Every measured number comes from generated/*.tex, which the scripts in
-% analysis/ write from the raw per-run records. \res{key} prints the value;
-% a key with no value at all prints as [key].
-\makeatletter
-\newcommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[#1]}\fi}
-\makeatother
-
-% Draft placeholders: common/placeholders.tex gives an *expected* value for
-% each key that the final campaign has not produced yet. It never overrides a
-% measured value. While \placeholderstrue, expected values print in blue so
-% that no reader can mistake them for measurements.
+% analysis/ write from the raw per-run records after verifying them.
+%
+% Draft mode (\placeholderstrue): common/placeholders.tex gives an *expected*
+% value for each key the final campaign has not produced yet; expected values
+% print in blue, \pending{...} marks a result whose experiment has not run
+% (red), and a figure drawn by make_placeholder_figs.py carries a watermark.
+% Submission mode (\placeholdersfalse): any expected value, missing value,
+% pending result or placeholder figure stops the build with an error, so a
+% clean PDF can only come from a verified dataset.
 \newif\ifplaceholders
 \placeholderstrue
-\newcommand{\phstyle}[1]{\ifplaceholders\textcolor{blue}{#1}\else #1\fi}
 \makeatletter
+\newcommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else
+  \ifplaceholders\textbf{[#1]}\else\PackageError{xpm}{no measured value for #1}{}\fi\fi}
 \newcommand{\expect}[2]{\ifcsname res@#1\endcsname\else
-  \expandafter\def\csname res@#1\endcsname{\phstyle{#2}}\fi}
+  \expandafter\def\csname res@#1\endcsname{\ifplaceholders\textcolor{blue}{#2}\else
+    \PackageError{xpm}{expected (unmeasured) value used for #1}{}\fi}\fi}
 \makeatother
+\newcommand{\pending}[1]{\ifplaceholders\unskip\space\textcolor{red}{[pending: #1]}\else
+  \PackageError{xpm}{pending result: #1}{}\fi}
 
-% Generated figures; a missing one shows as a labelled box.
-\newcommand{\genfig}[2]{\IfFileExists{#2}{\includegraphics[#1]{#2}}{\fbox{\parbox{0.9\linewidth}{\centering missing #2}}}}
+% Generated figures. A missing figure shows as a labelled box in draft mode;
+% a placeholder figure has a sibling file <name>.expected.
+\newcommand{\genfig}[2]{\IfFileExists{#2}{\IfFileExists{#2.expected}{\ifplaceholders\else
+  \PackageError{xpm}{placeholder figure #2}{}\fi}{}\includegraphics[#1]{#2}}{\ifplaceholders
+  \fbox{\parbox{0.9\linewidth}{\centering missing #2}}\else\PackageError{xpm}{missing figure #2}{}\fi}}
 
 % Run-in paragraph heading: ACM prints our period; IEEEtran adds its own colon.
 \newcommand{\parhead}[1]{\ifsigm\paragraph{#1.}\else\paragraph{#1}\fi}

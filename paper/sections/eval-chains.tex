@@ -1,12 +1,25 @@
-% Chain length on our manager (chain-length stage). Numbers: generated/results.tex.
-Figure~\ref{fig:chains} varies the chain from one to four NFs for native chains,
-ONVM chains, and mixed chains that start with ONVM NFs and end with native NFs
-(two to four NFs, since a mixed chain needs one NF on each side). From the
-shortest chain to four NFs, throughput at 64\,B falls by
+% Chain length on XPM (chain-length stage). Numbers: generated/results.tex.
+Figure~\ref{fig:chains} varies the chain from one to four NFs for native chains
+and ONVM chains, and from two to four for mixed chains that start with ONVM NFs
+and end with native NFs (a mixed chain needs one NF on each side). From the
+shortest chain to four NFs, the PDR at 64\,B changes by
 \res{chains-native-drop-64}\% for native chains, \res{chains-onvm-drop-64}\% for
-ONVM chains and \res{chains-mixed-o2a-drop-64}\% for mixed chains; at 1024\,B
-the drops are \res{chains-native-drop-1024}\%, \res{chains-onvm-drop-1024}\% and
-\res{chains-mixed-o2a-drop-1024}\%. Each added NF costs one ring hand-off and one
-NF core, never a copy, so the per-queue kernel work that bounds a single NF
-remains the bottleneck as chains grow, as the model predicts (P1,
-\S\ref{sec:model}).
+ONVM chains and \res{chains-mixed-o2a-drop-64}\% for mixed chains; at 1024\,B by
+\res{chains-native-drop-1024}\%, \res{chains-onvm-drop-1024}\% and
+\res{chains-mixed-o2a-drop-1024}\%.
+
+Flat throughput does not mean the extra NFs are free. Each NF in \sys has its
+own busy-polling core, so a longer chain holds its rate by spending more CPU:
+at the PDR a four-NF native chain uses \res{chains-native-4-64-cores}
+core-equivalents against \res{chains-native-1-64-cores} for one NF, and a
+four-NF ONVM chain \res{chains-onvm-4-64-cores} against
+\res{chains-onvm-1-64-cores}. Each added stage also adds a ring hand-off to every
+packet's path: at half the PDR the p99 latency of the native chain grows from
+\res{chains-native-1-64-lat50-p99}\,$\mu$s with one NF to
+\res{chains-native-4-64-lat50-p99}\,$\mu$s with four, and that of the ONVM
+chain from \res{chains-onvm-1-64-lat50-p99} to
+\res{chains-onvm-4-64-lat50-p99}\,$\mu$s\pending{ring occupancy per stage at the
+PDR, to show where queues build}. A flat PDR is what the model predicts if a
+stage other than the NFs saturates (P1, \S\ref{sec:model}), but by itself it
+does not identify that stage; \S\ref{sec:validation} tests the prediction
+directly.

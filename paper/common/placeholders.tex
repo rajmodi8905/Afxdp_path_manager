@@ -1,60 +1,60 @@
 % Expected values for results the final campaign has not produced yet.
 % \expect never overrides a measured value: once analysis/*.py writes the key
-% into generated/*.tex, the measured value is printed instead. Remove a line
-% here only after its key is generated. Sources of each expectation:
-%   O2A 64 B: confirmed PDR in the running campaign's progress table (3.65 Mpps);
-%   KNI: the KNI check run with the same harness (0.41 / 0.39 Mpps, 846 / 1992 us);
-%   FLASH: earlier vanilla-FLASH runs (about 4.4-4.6 Mpps), assumed on par;
-%   chains: native and ONVM from the matched stage; mixed chains assumed flat;
-%   model: per-stage demands implied by the measured rates above.
+% into generated/*.tex, the measured value is printed instead. In draft mode an
+% expected value prints in blue; in submission mode (\placeholdersfalse) using
+% one is a build error. "--" means no defensible expectation exists.
+% Sources:
+%   KNI: the separate KNI check on an earlier build with the same harness
+%        (PDR 0.41 / 0.39 Mpps; 846 / 1992 us p50 / p99 at 0.205 Mpps);
+%   chains: drops from the matched stage's one- and four-NF chains;
+%   model: computed by analysis/model.py once the busy-poll counters exist.
 
-% Native chains vs vanilla FLASH (loss-load stage)
-\expect{ll-flash-64}{4.55}
-\expect{ll-flash-1024}{4.60}
-\expect{native1-vs-flash-64}{1.03}
-\expect{native1-vs-flash-1024}{1.04}
-\expect{ll-native-64}{3.95}
-\expect{ll-native-1024}{3.95}
-\expect{ll-native-vs-flash-64}{0.87}
-\expect{ll-native-vs-flash-1024}{0.86}
-
-% Full architecture (ONVM -> native crossing) vs KNI (loss-load stage)
-\expect{o2a-pdr-64}{3.65}
-\expect{o2a-pdr-1024}{3.60}
+% KNI detour (loss-load stage, last cases of the running campaign)
 \expect{ll-kni-64}{0.41}
 \expect{ll-kni-1024}{0.39}
 \expect{o2a-vs-kni-64}{8.9}
 \expect{o2a-vs-kni-1024}{9.2}
-\expect{o2a-lat50-p50-64}{25}
-\expect{o2a-lat50-p99-64}{60}
+\expect{ll-kni-64-lat50-rate}{0.205}
 \expect{ll-kni-64-lat50-p50}{846}
 \expect{ll-kni-64-lat50-p99}{1992}
-\expect{kni-vs-o2a-lat50-p50-64}{34}
+\expect{ll-kni-64-lat90-rate}{0.37}
+\expect{ll-kni-64-lat90-p50}{--}
+\expect{ll-kni-64-lat90-p99}{--}
+\expect{ll-kni-64-cores}{--}
 
-% Chain length (chain stage): throughput drop from the shortest to four NFs
+% Chain length (chain stage)
 \expect{chains-native-drop-64}{9.9}
 \expect{chains-native-drop-1024}{10.9}
 \expect{chains-onvm-drop-64}{0.5}
 \expect{chains-onvm-drop-1024}{3.0}
 \expect{chains-mixed-o2a-drop-64}{4}
 \expect{chains-mixed-o2a-drop-1024}{4}
+\expect{chains-native-1-64-cores}{--}
+\expect{chains-native-4-64-cores}{--}
+\expect{chains-onvm-1-64-cores}{--}
+\expect{chains-onvm-4-64-cores}{--}
+\expect{chains-native-1-64-lat50-p99}{--}
+\expect{chains-native-4-64-lat50-p99}{--}
+\expect{chains-onvm-1-64-lat50-p99}{--}
+\expect{chains-onvm-4-64-lat50-p99}{--}
 
-% Performance model (analysis/model.py): per-packet demands and validation
-\expect{model-cpu-ghz}{3.0}
-\expect{model-dk-64}{205}
-\expect{model-dk-1024}{200}
-\expect{model-dk-cyc-64}{615}
-\expect{model-do2a-64}{263}
-\expect{model-dkni-64}{2440}
-\expect{model-pred-native-64}{4.88}
-\expect{model-pred-onvm-64}{4.88}
-\expect{model-pred-o2a-64}{3.80}
-\expect{model-pred-kni-64}{0.41}
-\expect{model-err-native-64}{4.3}
-\expect{model-err-onvm-64}{15.4}
-\expect{model-err-o2a-64}{4.1}
-\expect{model-err-kni-64}{0.0}
-\expect{model-err-max}{15}
-\expect{model-util-kernel-at-pdr}{96}
-\expect{model-lat-p50-10-o2a-64}{22}
-\expect{model-lat-p50-90-o2a-64}{31}
+% Bottleneck model (analysis/model.py): no values until the model is computed
+\expect{model-core-native-64}{--}
+\expect{model-core-onvm-64}{--}
+\expect{model-core-o2a-64}{--}
+\expect{model-core-kni-64}{--}
+\expect{model-dc-native-64}{--}
+\expect{model-dc-onvm-64}{--}
+\expect{model-dc-o2a-64}{--}
+\expect{model-dc-kni-64}{--}
+\expect{model-pred-native-64}{--}
+\expect{model-pred-onvm-64}{--}
+\expect{model-pred-o2a-64}{--}
+\expect{model-pred-kni-64}{--}
+\expect{model-peak-native-64}{--}
+\expect{model-peak-onvm-64}{--}
+\expect{model-peak-o2a-64}{--}
+\expect{model-peak-kni-64}{--}
+
+% Copying crossing (not yet run)
+\expect{o2a-vs-copy-64}{--}

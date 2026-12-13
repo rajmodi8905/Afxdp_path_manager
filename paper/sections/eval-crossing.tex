@@ -1,31 +1,52 @@
-% Full architecture (ONVM-to-native crossing) vs KNI. Numbers: generated/results.tex.
+% The mixed chain: XPM's crossing vs a copying crossing vs KNI. Numbers: generated/results.tex.
 The case \sys was built for is a chain that crosses between the two worlds. Our
-four-stage crossing enters on port~1, passes two unmodified ONVM NFs, hands the
+four-stage chain enters on port~1, passes two unmodified ONVM NFs, hands each
 frame to two native AF\_XDP NFs by transferring its ownership, and leaves on
-port~0. The alternative available today keeps the DPDK chain under DPDK and
-reaches the kernel through KNI: each packet is copied into a kernel buffer,
-forwarded by the kernel, and returns over a physical NIC traversal. Both paths
-have four stages and enter and leave on different ports.
+port~0. Both ports' queue interrupts and one manager thread share CPU~23.
 
-At 64\,B the crossing on \sys sustains \res{o2a-pdr-64}\,Mpps at $\le$0.1\% loss,
-\res{o2a-vs-kni-64}$\times$ KNI's \res{ll-kni-64}\,Mpps; at 1024\,B it sustains
+\parhead{Ownership transfer versus a copy} To isolate what ownership transfer
+contributes, we rebuild \sys with one change: at the crossing, the hand-off
+thread copies each packet into a frame of the destination slice and frees the
+source frame, instead of transferring the source frame. NFs, CPU placement,
+rings, offered traffic and the per-run audits are otherwise identical, and we
+measure both directions that \sys supports (O2A and A2O).
+\pending{copy-versus-transfer PDR, latency at common offered rates and CPU cost
+for O2A and A2O at 64 and 1024\,B; expected: the copying crossing saturates
+earlier, more so at 1024\,B, since the copy adds a per-byte demand to the
+hand-off thread (P3, \S\ref{sec:model})}
+
+\parhead{The KNI detour} The alternative that needs no new manager keeps the
+DPDK NFs under DPDK and reaches the native NFs through the kernel: KNI copies
+each packet into a kernel buffer, the kernel forwards it, and it returns over a
+physical recirculation through the generator (\S\ref{sec:method}). This is the
+cost of that deployment as a whole, not of KNI alone. At 64\,B the crossing on
+\sys sustains \res{o2a-pdr-64}\,Mpps at $\le$0.1\% loss, \res{o2a-vs-kni-64}$\times$
+the KNI detour's \res{ll-kni-64}\,Mpps; at 1024\,B it sustains
 \res{o2a-pdr-1024}\,Mpps against \res{ll-kni-1024}\,Mpps
-(\res{o2a-vs-kni-1024}$\times$; Figure~\ref{fig:crossing}). KNI's rate barely
-changes with frame size: it is bounded by per-packet work in the kernel thread
-that moves packets between the DPDK process and the kernel, not by bytes. The
-crossing on \sys copies nothing, so its cost per packet is one ownership
-transfer between rings.
+(\res{o2a-vs-kni-1024}$\times$; Figure~\ref{fig:crossing}). The KNI detour's
+rate barely changes with frame size, which points to per-packet rather than
+per-byte work.
 
-The difference in latency is larger still. At half of each system's own PDR,
-the median round-trip latency through \sys is \res{o2a-lat50-p50-64}\,$\mu$s at
-64\,B against \res{ll-kni-64-lat50-p50}\,$\mu$s for KNI
-(\res{kni-vs-o2a-lat50-p50-64}$\times$ lower), and the 99th percentile is
-\res{o2a-lat50-p99-64}\,$\mu$s against \res{ll-kni-64-lat50-p99}\,$\mu$s.
+Latency differs as well, but the two systems' PDRs are an order of magnitude
+apart, so latency at a fraction of each system's own PDR compares different
+loads. At half of its PDR (\res{ll-o2a-64-lat50-rate}\,Mpps) \sys's median
+round-trip latency is \res{ll-o2a-64-lat50-p50}\,$\mu$s and its 99th percentile
+\res{ll-o2a-64-lat50-p99}\,$\mu$s at 64\,B; at half of its own PDR
+(\res{ll-kni-64-lat50-rate}\,Mpps) the KNI detour's are
+\res{ll-kni-64-lat50-p50} and \res{ll-kni-64-lat50-p99}\,$\mu$s. At a common
+load the comparison is direct: at \res{ll-o2a-64-lat10-rate}\,Mpps (10\% of its
+PDR) \sys's median and p99 latency are \res{ll-o2a-64-lat10-p50} and
+\res{ll-o2a-64-lat10-p99}\,$\mu$s, while the KNI detour at
+\res{ll-kni-64-lat90-rate}\,Mpps (90\% of its PDR) measures
+\res{ll-kni-64-lat90-p50} and \res{ll-kni-64-lat90-p99}\,$\mu$s.
+At its PDR \sys's crossing uses \res{ll-o2a-64-cores} core-equivalents and the
+KNI detour \res{ll-kni-64-cores}.
 
-Getting there required one change to the ONVM side. An earlier build moved
-packets between ONVM rings, and across the crossing, one at a time. Under
-a short overload the hand-off threads, on different core complexes, began
-trading a cache line per packet; in a paired A/B test at 3.2\,Mpps offered that
-build collapsed to 2.3\,Mpps with 27\% loss and a 7.6\,ms 99th-percentile
-latency, while the batched hand-offs in \sys forwarded all 3.2\,Mpps with
-under 0.001\% loss and halved cache misses per packet.
+\parhead{A hand-off detail that mattered} Separately from copy removal, an
+earlier build of \sys moved packets between ONVM rings, and across the
+crossing, one at a time. Under a short overload the hand-off threads, on
+different core complexes, began trading a cache line per packet; in a paired
+A/B test at 3.2\,Mpps offered that build collapsed to 2.3\,Mpps with 27\% loss
+and a 7.6\,ms 99th-percentile latency, while batched hand-offs forwarded all
+3.2\,Mpps with under 0.001\% loss and halved cache misses per packet. Every
+result in this paper uses batched hand-offs, including the copying crossing.

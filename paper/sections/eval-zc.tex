@@ -1,12 +1,15 @@
 % Experiment 3: paired zero-copy vs copy. Numbers: generated/copy.tex (copy_attribution.py).
 Our previous implementation of the same manager copied each packet between
 the UMEM frame and a separately allocated DPDK mbuf at the ONVM boundary, once
-on receive and once on transmit, plus once per chain crossing. We compare it with \sys on the ONVM-only two-NF chain, with
-NIC-to-UMEM zero copy enabled in both builds, so that the only difference is
-the user-space copy. Each case alternates five copy and five zero-copy runs
-and pairs them by repetition; we report the median paired change and its
-min--max range. Cycles and cache misses (perf's generic events, counted on the
-DUT CPUs) come from separate profiled runs.
+on receive and once on transmit, plus once per chain crossing. We compare that
+build with \sys on the ONVM-only two-NF chain, with NIC-to-UMEM zero copy
+enabled in both. The two builds differ in more than the copies, so this
+comparison measures what our zero-copy work as a whole bought on this path;
+the copying crossing of \S\ref{sec:crossing}, which changes only the
+hand-off, isolates the copy itself. Each case alternates five copy and five
+zero-copy runs and pairs them by repetition; we report the median paired change
+and its min--max range. Cycles and cache misses (perf's generic events, counted
+on the DUT CPUs) come from separate profiled runs.
 
 \begin{table}[t]
 \centering\small
@@ -30,10 +33,10 @@ Bytes & Throughput & Cycles/pkt & Cache misses/pkt \\
 \end{tabular}
 \end{table}
 
-Under overload (Table~\ref{tab:zc}) removing the copies changes throughput by
+Under overload (Table~\ref{tab:zc}) the zero-copy build changes delivered throughput by
 \res{zc-tput-128-8}\% to \res{zc-tput-1024-8}\% and cycles per packet by
 \res{zc-cyc-128-8}\% to \res{zc-cyc-1024-8}\%. The gain grows with frame
-size, as expected when the removed work is two copies per packet. Cache misses
+size, as expected if the copies dominate the difference. Cache misses
 per packet change by \res{zc-llc-64-8}\% at 64\,B and \res{zc-llc-1024-8}\% at
 1024\,B: the copy design touched every payload byte in a second buffer, while
 \sys touches only the headers an NF reads. At 1\,Mpps both designs forward

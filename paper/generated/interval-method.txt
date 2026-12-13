@@ -1,0 +1,2 @@
+Each value is the median of five independent runs; error bars and _min/_max columns are the
+minimum-maximum range of those runs (93.75% coverage of the median under independence).

@@ -5,12 +5,14 @@
 can share one zero-copy data path. A permanent pinned mbuf per UMEM frame makes
 the two representations interchangeable, and an explicit ownership protocol,
 with a grace period that fences off failed NFs, keeps every frame accounted
-for. A simple bottleneck model, estimated at low load, predicts the capacity of
-each configuration and locates its limit in the per-queue kernel work of
-AF\_XDP. On that path \sys forwards \res{matched-onvm-vs-afxdp-1-64} the
-packets of stock OpenNetVM and crosses between chains
-\res{o2a-vs-kni-64}$\times$ faster than a KNI detour; spreading the kernel
-work over several queues is the limit to remove next.
+for. For a chain that mixes ONVM NFs and native NFs on kernel-owned NICs,
+\sys's crossing delivers \res{o2a-vs-kni-64}$\times$ the rate of a KNI
+detour\pending{and the copying-crossing ratio}, and hosting both kinds of NF leaves each side's
+throughput on par with a single-kind reference, at the CPU cost of its extra
+stages. A bottleneck model
+that maps stages onto cores locates where each configuration saturates;
+spreading the per-queue kernel work over several queues is the limit to remove
+next.
 
 \parhead{Artifacts} Code, harness, raw per-run records and the scripts that
 generate every number in this paper will be released; an anonymized copy is

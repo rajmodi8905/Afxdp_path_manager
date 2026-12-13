@@ -6,8 +6,9 @@
 \texttt{6.8.0-138} kernel. The device under test (DUT) and the traffic
 generator use two different NVIDIA BlueField-2 cards (ConnectX-6 Dx, 2$\times$100\,GbE,
 firmware 24.41.1000) on different NUMA nodes; each generator port is cabled
-to one DUT port. The DUT uses CPUs 24--31 on its NIC-local node (the crossing
-configurations add CPU~23 for the second port's queue interrupt); the
+to one DUT port. The DUT uses CPUs 24--31 on its NIC-local node; the crossing
+configurations (\sys's O2A and KNI) place the queue interrupts of both ports
+on CPU~23, which they share with one user-space thread; the
 generator uses the remaining CPUs from~1 upwards, and CPU~0 runs the controller.
 The IOMMU runs in translated (DMA) mode.
 
@@ -50,10 +51,32 @@ NFs, then two native NFs) that enters on port~1 and leaves on port~0.
 \emph{Stock OpenNetVM} is the unmodified ONVM release (commit
 \texttt{61ce33a}) with its \texttt{l2fwd}-style NF over DPDK~20.05's AF\_XDP
 PMD, so that it uses the same kernel path and the same kernel-owned NIC as
-\sys. \emph{KNI} implements the same four-stage crossing by passing packets
-from a DPDK process to Linux through KNI and back over a physical NIC
-traversal. \emph{FLASH}~\cite{flash} is the vanilla FLASH release in its
-one-NF configuration. In matched comparisons every system has the same eight DUT CPUs and one queue.
+\sys; DPDK~20.05 is the version that release builds against. \emph{KNI} is the
+crossing available today without \sys: two DPDK NFs in one polling application
+receive on port~1 and inject packets into Linux through DPDK~20.05's KNI; a
+\texttt{tc} rule sends them out of DUT port~0 to the generator, whose XDP
+program reflects each packet once back into port~0, where a native two-NF chain
+on \sys forwards it to the collector. It therefore measures the KNI hand-off,
+the kernel path and a physical recirculation together, never KNI alone.
+\emph{FLASH}~\cite{flash} is FLASH's released user-space framework (commit
+\texttt{5bb8c14}) in its one-NF configuration, its \texttt{l2fwd} NF on one
+queue, which we call vanilla FLASH. A benchmark patch adds our hop counter to
+that NF, raises its ring and UMEM sizes to \sys's (8{,}192-entry rings,
+65{,}536 frames, batches of 256) and starts it without its interactive prompt;
+we do not evaluate FLASH's multi-NF chaining. In matched comparisons every
+system has the same eight DUT CPUs and one queue, and we report the CPU each
+actually uses (active core-equivalents from per-CPU busy time).
+
+\parhead{Eligibility and ranking} For the mixed-chain deployment of
+\S\ref{sec:intro}, a system is eligible if it keeps both NICs with the kernel
+and runs ONVM NFs and native NFs in one chain: \sys's crossing, the KNI detour,
+and the same chain on \sys with a copying crossing. Stock OpenNetVM over its
+mlx5 PMD is not eligible, because it takes the NIC from the kernel; we report
+it as the price of that constraint (\S\ref{sec:limits}). We rank eligible
+systems by PDR on the same CPU budget and report p99 latency at common
+offered rates and CPU cost alongside. FLASH and stock OpenNetVM over the
+AF\_XDP PMD each run only one kind of NF, so we use them as references for one
+side of \sys at a time.
 
 \parhead{Baseline adaptations} Stock ONVM over DPDK's AF\_XDP PMD did not run
 unchanged on this host, and we disclose both fixes. First, ONVM requests
