@@ -141,6 +141,7 @@ combined_dpdk_refill(struct afxdp_socket_info *xsk) {
         xsk_ring_prod__submit(fq, allocated);
         xsk->fill_refill_debt -= allocated;
         AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted, allocated);
+        AFXDP_DEMAND_AUX(allocated);
 }
 
 uint16_t
@@ -312,7 +313,10 @@ combined_dpdk_rx_thread(void *arg) {
         uint64_t *epoch = combined_onvm_datapath_epoch(ctx, 0);
         combined_onvm_datapath_online(ctx, 0);
 
+        AFXDP_DEMAND_BEGIN(demand, "port1-rx", "compat-rx", -1,
+                           ctx->port1_rx_core);
         while (!ctx->global_exit) {
+                AFXDP_DEMAND_TICK(demand);
                 combined_onvm_datapath_quiescent(ctx, epoch);
                 bool ipc_pending = ctx->crosschain &&
                         ctx->crosschain->a2o_rule.enabled &&
@@ -333,19 +337,23 @@ combined_dpdk_rx_thread(void *arg) {
                 }
 
                 if (ipc_first) {
-                        (void)crosschain_import_a2o(ctx, AFXDP_IPC_BURST);
+                        AFXDP_DEMAND_COUNT(crosschain_import_a2o(
+                                ctx, AFXDP_IPC_BURST));
                 }
                 {
                         uint16_t nb_rx = combined_dpdk_rx(
                                 ctx, bufs, COMBINED_DPDK_BATCH_SIZE);
+                        AFXDP_DEMAND_MOVED(nb_rx);
                         if (nb_rx > 0)
                                 (void)combined_onvm_enqueue_ingress(
                                         ctx, bufs, nb_rx);
                 }
                 if (!ipc_first)
-                        (void)crosschain_import_a2o(ctx, AFXDP_IPC_BURST);
+                        AFXDP_DEMAND_COUNT(crosschain_import_a2o(
+                                ctx, AFXDP_IPC_BURST));
                 ipc_first = !ipc_first;
         }
+        AFXDP_DEMAND_END(demand);
 
         combined_onvm_datapath_offline(ctx, 0);
         AFXDP_LOG_INFO("ONVM compatibility RX thread exiting");
@@ -365,7 +373,12 @@ combined_dpdk_tx_thread(void *arg) {
         uint64_t *epoch = combined_onvm_datapath_epoch(ctx, 1);
         combined_onvm_datapath_online(ctx, 1);
 
+        /* Packets are counted where ONVM NF TX rings are dequeued, in
+         * combined_onvm_dequeue_egress (also the O2A crossing exporter). */
+        AFXDP_DEMAND_BEGIN(demand, "port1-tx", "compat-tx", -1,
+                           ctx->port1_tx_core);
         while (!ctx->global_exit) {
+                AFXDP_DEMAND_TICK(demand);
                 combined_onvm_datapath_quiescent(ctx, epoch);
                 bool did_work = false;
                 struct rte_mbuf *egress[COMBINED_DPDK_BATCH_SIZE];
@@ -384,6 +397,7 @@ combined_dpdk_tx_thread(void *arg) {
                 if (!did_work && ctx->cfg.xsk_poll_mode)
                         usleep(50);
         }
+        AFXDP_DEMAND_END(demand);
 
         combined_onvm_datapath_offline(ctx, 1);
         AFXDP_LOG_INFO("ONVM compatibility TX thread exiting");
