@@ -282,6 +282,72 @@ process_messages(struct combined_onvm_control *ctl) {
         }
 }
 
+/* BEGIN onvm_child_binary (compiled in isolation by tests/test_e5_real_nfs.py) */
+/*
+ * Opt-in executable per ONVM service id (experiment E5). An unset or empty
+ * AFXDP_ONVM_NF_BINARIES keeps the stock forwarder given as fallback. The
+ * form is "id=/absolute/path[,id=/absolute/path...]" with ids 1..nfs; a
+ * service the list omits keeps the fallback. NF arguments stay with the
+ * fixed argv of launch_child(); an override may name a launcher such as
+ * examples/upstream/onvm_nf_exec.sh, which appends AFXDP_ONVM_NF_ARGS_<id>.
+ * Returns NULL, after logging, for a malformed list, an id outside 1..nfs,
+ * a repeated id, or a relative or oversized path.
+ */
+static const char *
+onvm_child_binary(uint16_t service, uint16_t nfs, const char *fallback) {
+        static char chosen[COMBINED_ONVM_MAX_NFS + 1][PATH_MAX];
+        const char *spec = getenv("AFXDP_ONVM_NF_BINARIES");
+        const char *path = NULL;
+        size_t path_len = 0;
+        uint32_t seen = 0;
+
+        if (!spec || !*spec)
+                return fallback;
+        if (service < 1 || service > nfs || nfs > COMBINED_ONVM_MAX_NFS)
+                goto invalid;
+        for (const char *item = spec;;) {
+                const char *value;
+                const char *stop;
+                char *end;
+                unsigned long id;
+
+                if (*item < '0' || *item > '9')
+                        goto invalid;
+                errno = 0;
+                id = strtoul(item, &end, 10);
+                if (errno || *end != '=' || id < 1 || id > nfs ||
+                    (seen & (UINT32_C(1) << id)))
+                        goto invalid;
+                seen |= UINT32_C(1) << id;
+                value = end + 1;
+                stop = strchr(value, ',');
+                if (!stop)
+                        stop = value + strlen(value);
+                if (*value != '/' || (size_t)(stop - value) >= PATH_MAX)
+                        goto invalid;
+                if (id == service) {
+                        path = value;
+                        path_len = (size_t)(stop - value);
+                }
+                if (!*stop)
+                        break;
+                item = stop + 1;
+        }
+        if (!path)
+                return fallback;
+        snprintf(chosen[service], sizeof(chosen[service]), "%.*s",
+                 (int)path_len, path);
+        AFXDP_LOG_INFO("ONVM service %u NF binary override: %s", service,
+                       chosen[service]);
+        return chosen[service];
+invalid:
+        AFXDP_LOG_ERR("invalid AFXDP_ONVM_NF_BINARIES=\"%s\" for service %u: "
+                      "expected id=/absolute/path[,...] with distinct ids 1..%u",
+                      spec, service, nfs);
+        return NULL;
+}
+/* END onvm_child_binary */
+
 int
 combined_onvm_control_init(struct afxdp_manager_ctx *ctx) {
         struct combined_onvm_control *ctl = calloc(1, sizeof(*ctl));
@@ -358,12 +424,16 @@ combined_onvm_control_init(struct afxdp_manager_ctx *ctx) {
 
         for (uint16_t i = 0; i < ctl->expected_nfs; i++) {
                 bool last = i + 1 == ctl->expected_nfs;
+                const char *path = onvm_child_binary(
+                        (uint16_t)(i + 1), ctl->expected_nfs,
+                        last ? AFXDP_REPO_ROOT "/examples/bridge/build/bridge"
+                             : AFXDP_REPO_ROOT "/examples/simple_forward/build/simple_forward");
+                if (!path)
+                        return -EINVAL;
                 ctl->children[i] = (struct combined_onvm_child) {
                         .service = (uint16_t)(i + 1),
                         .core = (uint16_t)ctx->onvm_nf_cores[i],
-                        .path = last
-                                ? AFXDP_REPO_ROOT "/examples/bridge/build/bridge"
-                                : AFXDP_REPO_ROOT "/examples/simple_forward/build/simple_forward",
+                        .path = path,
                 };
         }
         AFXDP_LOG_INFO("ONVM control plane ready: %u-NF standard shared ABI chain",

@@ -67,6 +67,27 @@ if [[ ${BENCH_ZERO_COPY_O2A:-0} == 1 ]]; then
     # Allocate DPDK rings on NIC-local NUMA node 3; control remains on CPU23.
     eal_master=24
 fi
+# E5 (opt-in, BENCH_E5_REAL_NFS=1): the unmodified upstream openNetVM
+# payload_scan and aes_encrypt replace the two stock ONVM forwarders and
+# IPv4/UDP correctness traffic replaces the benchmark probe; see
+# examples/upstream/README.md. Unset, nothing below changes.
+e5=${BENCH_E5_REAL_NFS:-0}
+e5_generator=
+[[ $e5 == 0 || $e5 == 1 ]] || exit 64
+if [[ $e5 == 1 ]]; then
+    [[ ${BENCH_POINT_MODE:-0} != 1 && $onvm_nfs == 2 ]] || {
+        echo 'E5 uses the two-ONVM-NF correctness runner' >&2; exit 64; }
+    e5_check="$script_dir/e5_check.py"
+    e5_nfs="$repo_dir/examples/upstream"
+    e5_signature=${BENCH_E5_SIGNATURE:-E5-BLOCK}
+    [[ $e5_signature =~ ^[!-~]{1,23}$ ]] || { echo 'invalid BENCH_E5_SIGNATURE' >&2; exit 64; }
+    variant+=_e5_upstream_nfs
+    e5_generator=e5-af-packet-ipv4-udp-probe
+    export AFXDP_ONVM_NF_BINARIES="1=$e5_nfs/payload_scan/payload_scan.sh,2=$e5_nfs/aes_encrypt/aes_encrypt.sh"
+    # The manager passes -d only to non-last stages; the o2a crossing
+    # overrides the last stage's TONF target.
+    export AFXDP_ONVM_NF_ARGS_1="-i -s $e5_signature" AFXDP_ONVM_NF_ARGS_2="-d 3"
+fi
 bench_validate_state_dir "$state_dir"
 mkdir -p "$state_dir" "$output/raw" "$output/probe"
 
@@ -78,6 +99,15 @@ for artifact in "$manager" "$bpf_obj" \
         exit 1
     }
 done
+if [[ $e5 == 1 ]]; then
+    for artifact in "$e5_nfs/payload_scan/build/payload_scan" \
+                    "$e5_nfs/aes_encrypt/build/aes_encrypt"; do
+        [[ -x $artifact ]] || {
+            echo "missing E5 NF: $artifact; build examples/upstream as the repository user" >&2
+            exit 1
+        }
+    done
+fi
 grep -Fqx 'AFXDP_BUILD_MODE=release' < <(strings "$manager") || {
     echo "B4 combined benchmark refuses a validation manager build" >&2
     exit 1
@@ -119,7 +149,7 @@ trap cleanup EXIT INT TERM
 "$common_dir/nic.sh" prepare "$state_dir"
 
 BENCHMARK=b4-combined VARIANT="$variant" \
-BENCH_GENERATOR=raw-af-packet-cross-port-correctness-probe \
+BENCH_GENERATOR="${e5_generator:-raw-af-packet-cross-port-correctness-probe}" \
 BENCH_CHAIN_LENGTH="$((native_nfs+onvm_nfs))" BENCH_DURATION_SECONDS="$duration" \
 BENCH_WARMUP_SECONDS="$warmup_seconds" BENCH_POLLING_MODE=busy-wait \
 python3 "$common_dir/metadata.py" \
@@ -183,6 +213,30 @@ fi
 
 ingress_mac=$(cat "/sys/class/net/$DUT_DPDK/address")
 egress_generator_mac=$(cat "/sys/class/net/$GEN_AF_XDP/address")
+if [[ $e5 == 1 ]]; then
+    e5_status=0
+    python3 "$e5_check" probe --interface "$GEN_DPDK" \
+        --receive-interface "$GEN_AF_XDP" --source-mac "$egress_generator_mac" \
+        --peer-mac "$ingress_mac" --output "$output/e5" \
+        --count "$packet_count" --rate-pps "$rate_pps" --frame-size "$frame_size" \
+        --signature "$e5_signature" --timeout 3 >"$output/raw/e5-probe.log" || e5_status=1
+    ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-after-traffic.txt"
+    if ! wait "$app_pid"; then
+        cat "$output/raw/manager.log" >&2
+        echo "cross-chain manager failed" >&2
+        exit 1
+    fi
+    app_pid=
+    python3 "$e5_check" audit --probe-dir "$output/e5" \
+        --manager-log "$output/raw/manager.log" \
+        --expect-binary "1=$e5_nfs/payload_scan/payload_scan.sh" \
+        --expect-binary "2=$e5_nfs/aes_encrypt/aes_encrypt.sh" \
+        --output "$output/e5-summary.json" || e5_status=1
+    "$common_dir/xdp.sh" assert-clean "$state_dir"
+    ((e5_status == 0)) || { echo "E5 upstream-NF correctness FAIL: $output" >&2; exit 1; }
+    echo "E5 upstream-NF chain PASS: $output"
+    exit 0
+fi
 if (( warmup_seconds > 0 )); then
     python3 "$warmup_sender" --interface "$GEN_DPDK" \
         --source-mac "$egress_generator_mac" --peer-mac "$ingress_mac" \
