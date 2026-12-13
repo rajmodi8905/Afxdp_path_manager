@@ -30,16 +30,16 @@ Bytes & Throughput & Cycles/pkt & Cache misses/pkt \\
 \end{tabular}
 \end{table}
 
-Under overload (Table~\ref{tab:zc}) removing the copies raises throughput by
-\res{zc-tput-128-8}\% to \res{zc-tput-1024-8}\% and lowers cycles per packet
-by \res{zc-cyc-128-8}\% to \res{zc-cyc-1024-8}\%. The gain grows with frame
+Under overload (Table~\ref{tab:zc}) removing the copies changes throughput by
+\res{zc-tput-128-8}\% to \res{zc-tput-1024-8}\% and cycles per packet by
+\res{zc-cyc-128-8}\% to \res{zc-cyc-1024-8}\%. The gain grows with frame
 size, as expected when the removed work is two copies per packet. Cache misses
-per packet fall by \res{zc-llc-64-8}\% at 64\,B and \res{zc-llc-1024-8}\% at
+per packet change by \res{zc-llc-64-8}\% at 64\,B and \res{zc-llc-1024-8}\% at
 1024\,B: the copy design touched every payload byte in a second buffer, while
 \sys touches only the headers an NF reads. At 1\,Mpps both designs forward
-every packet and use almost the same cycles per packet (within
-\res{zc-cyc-1024-1}\%), but zero copy still has \res{zc-llc-64-1}\% to
-\res{zc-llc-1024-1}\% fewer cache misses per packet, which leaves more cache
+every packet and use almost the same cycles per packet (a difference of at
+most \res{zc-cyc-1024-1}\%), but zero copy still changes cache misses per
+packet by \res{zc-llc-64-1}\% to \res{zc-llc-1024-1}\%, which leaves more cache
 for the NFs themselves. Each zero-copy run also passed the per-run audit:
 both sockets in zero-copy mode, no packet copied at the NF boundary, and every
 frame accounted for.

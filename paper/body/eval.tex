@@ -1,0 +1,83 @@
+\section{Evaluation}
+\label{sec:eval}
+
+We organize the evaluation around three comparisons. How do native AF\_XDP
+chains on \sys compare with vanilla FLASH (\S\ref{sec:flash})? How do
+unmodified ONVM NFs on \sys compare with stock OpenNetVM on the same AF\_XDP
+kernel path (\S\ref{sec:matched})? How does the full architecture---a chain
+that crosses from ONVM NFs to native NFs---compare with the KNI-based crossing
+available today (\S\ref{sec:crossing})? We then examine chain length
+(\S\ref{sec:size}), what zero copy buys (\S\ref{sec:zc}), how well the model of
+\S\ref{sec:model} predicts these results (\S\ref{sec:validation}), and NF
+failure (\S\ref{sec:failure}).
+
+\subsection{Native chains versus FLASH}
+\label{sec:flash}
+
+\begin{figure}[t]
+\centering
+\genfig{width=\smallfig}{generated/fig-native-flash.pdf}
+\caption{PDR ($\le$0.1\% loss) of native AF\_XDP chains on \sys and of vanilla
+FLASH by frame size. Points are medians of five 30\,s confirmation runs; bars
+show the min--max range.}
+\label{fig:flash}
+\end{figure}
+
+\input{sections/eval-flash}
+
+\subsection{ONVM NFs versus stock OpenNetVM}
+\label{sec:matched}
+
+\begin{figure*}[t]
+\centering
+\genfig{width=\textwidth}{generated/fig-matched-pdr.pdf}
+\caption{PDR ($\le$0.1\% loss) versus chain length for unmodified ONVM NFs on
+\sys, stock OpenNetVM over DPDK's AF\_XDP PMD, and native NFs on \sys, each
+with eight DUT CPUs and one queue. Points are medians of five 30\,s
+confirmation runs; bars show the min--max range.}
+\label{fig:matched}
+\end{figure*}
+
+\input{sections/eval-matched}
+
+\subsection{The full architecture versus KNI}
+\label{sec:crossing}
+
+\begin{figure*}[t]
+\centering
+\genfig{width=\textwidth}{generated/fig-crossing.pdf}
+\caption{Crossing from ONVM NFs to native NFs on \sys versus the same
+four-stage crossing through KNI. Left: PDR by frame size. Right:
+delivered-packet round-trip latency at 50\% of each system's own PDR.}
+\label{fig:crossing}
+\end{figure*}
+
+\input{sections/eval-crossing}
+
+\subsection{Chain length}
+\label{sec:size}
+
+\begin{figure*}[t]
+\centering
+\genfig{width=\textwidth}{generated/fig-chains-pdr.pdf}
+\caption{PDR versus chain length on \sys for native chains, ONVM chains and
+mixed chains that cross from ONVM NFs to native NFs.}
+\label{fig:chains}
+\end{figure*}
+
+\input{sections/eval-chains}
+
+\subsection{What zero copy buys}
+\label{sec:zc}
+
+\input{sections/eval-zc}
+
+\subsection{How well the model predicts}
+\label{sec:validation}
+
+\input{sections/eval-model}
+
+\subsection{NF failure and restart}
+\label{sec:failure}
+
+\input{sections/eval-failure}

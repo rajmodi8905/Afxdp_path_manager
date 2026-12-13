@@ -1,0 +1,162 @@
+\section{Design}
+\label{sec:design}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/architecture.pdf}
+\caption{\sys architecture. Both ports use AF\_XDP sockets on one shared UMEM.
+Port~0 frames (slice~A) flow through native NFs as small holders; port~1
+frames (slice~B) are presented to ONVM NFs as their permanent mbufs. Crossings
+transfer ownership of the same frame.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} shows \sys. One manager process owns two AF\_XDP
+sockets, one per port, and runs two chains: a chain of native NFs on port~0 and
+a chain of ONVM NFs (unmodified DPDK secondary processes) on port~1. The chains
+run independently or exchange packets: \emph{A2O} hands packets from the native
+chain to the ONVM chain, and \emph{O2A} the reverse.
+
+\subsection{One UMEM, two representations}
+
+After DPDK EAL initialization, the manager reserves a 256\,MiB DPDK memzone and
+registers it as the UMEM of both sockets. Because ONVM NFs are DPDK
+secondaries, the memzone is mapped at the same virtual address in every
+process, so a UMEM address is a valid pointer everywhere. The UMEM holds
+65{,}536 aligned 4\,KiB frames, split into slice~A (port~0) and slice~B
+(port~1); every frame has a \emph{home} slice.
+
+Each frame has exactly one \emph{permanent} mbuf, created once with
+\texttt{rte\_\allowbreak pktmbuf\_\allowbreak pool\_\allowbreak create\_\allowbreak extbuf}: a pinned external buffer pointing
+at the frame. A table maps frame index to mbuf. Slice~B's pool carries the
+name that ONVM NFs look up (\texttt{MProc\_\allowbreak pktmbuf\_\allowbreak pool}), so an NF's ordinary
+\texttt{rte\_\allowbreak pktmbuf\_\allowbreak free} returns the frame to its home pool, and an NF that
+allocates from the pool acquires a frame rather than a second payload buffer.
+Native NFs see a frame through a small \emph{holder} that carries its address,
+length and routing metadata through native rings.
+
+\subsection{The frame-ownership protocol}
+\label{sec:ownership}
+
+\begin{table}[t]
+\centering\small
+\caption{Frame states and their owners. Every transfer of a frame is one
+transition between these states; validation builds check each transition with
+an atomic compare-and-swap on the frame's state.}
+\label{tab:states}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.56\columnwidth}@{}}
+\toprule
+State & Owner \\
+\midrule
+\textsc{Free}, \textsc{Allocated} & home-slice allocator (manager) \\
+\textsc{Fill} & kernel and NIC (posted to a fill ring) \\
+\textsc{Rx} & manager RX thread (port~0) \\
+\textsc{Native} & one native NF, through a holder \\
+\textsc{DPDK} & a port-1 thread or one ONVM NF, as the frame's mbuf \\
+\textsc{IpcA2O}, \textsc{IpcO2A} & a crossing ring \\
+\textsc{Tx} & kernel and NIC, until completion \\
+\textsc{Completion} & manager, until returned to the home slice \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The frames are shared by parties that run concurrently and fail independently:
+the kernel and NIC, the manager's datapath threads, native NF threads and ONVM
+NF processes. \sys's correctness rests on one rule: \emph{every frame has
+exactly one owner at every instant, and only the owner may transfer it.}
+Table~\ref{tab:states} lists the states and their owners. The transitions are:
+\begin{enumerate}
+\item \textbf{Receive.} The allocator moves a frame \textsc{Free}$\to$\textsc{Allocated}$\to$\textsc{Fill}
+when it posts the frame to a fill ring. On port~0 a received frame becomes
+\textsc{Rx} and then \textsc{Native} when a holder carries it into the native
+chain. On port~1 the manager looks up the frame's permanent mbuf, sets its
+metadata and enqueues it to the first ONVM NF: \textsc{Fill}$\to$\textsc{DPDK},
+with no byte moved and no buffer allocated.
+\item \textbf{Transmit.} \textsc{Native}$\to$\textsc{Tx} or
+\textsc{DPDK}$\to$\textsc{Tx}: the frame-plus-offset becomes an AF\_XDP TX
+descriptor. The frame stays owned by the kernel until the NIC completes it;
+freeing it earlier would let another packet overwrite bytes the NIC is still
+reading.
+\item \textbf{Completion.} \textsc{Tx}$\to$\textsc{Completion}$\to$\textsc{Free}.
+A frame completed on the \emph{other} port's socket returns to its home slice,
+never to the transmitting port's pool.
+\item \textbf{Crossings.} A2O is \textsc{Native}$\to$\textsc{IpcA2O}$\to$\textsc{DPDK}:
+an IPC descriptor carries the frame address and routing metadata, and the
+frame's permanent mbuf is presented to the target ONVM service. O2A is
+\textsc{DPDK}$\to$\textsc{IpcO2A}$\to$\textsc{Native}: the frame of a guarded
+mbuf is transferred into a native holder. A failed enqueue rolls the frame back
+to its previous state, so the sender remains its owner.
+\item \textbf{Drops.} \textsc{Native} or \textsc{DPDK}$\to$\textsc{Free}, for
+example when an NF calls \texttt{rte\_\allowbreak pktmbuf\_\allowbreak free}.
+\end{enumerate}
+A successful ring enqueue transfers ownership and a failed one leaves the
+sender responsible for disposal. Routing metadata ensures that a packet
+crosses at most once, and Ethernet address reflection happens only at final
+egress. Two invariants follow. \emph{Conservation:} the number of frames in all
+states together is always 65{,}536. \emph{Home return:} a frame re-enters only
+its home slice's free list, whichever port transmitted it.
+
+\parhead{Boundary guard} Whenever an ONVM NF hands an mbuf back, \sys
+accepts it only if it is a single segment with reference count one, its pinned
+external buffer has external reference count one, it lies in the shared UMEM
+in the expected slice, and its data lies within the frame. Rejected shapes are
+dropped and counted, never silently copied. This defines the NF contract: NFs
+may edit packets in place and adjust headroom, but may not chain segments,
+replace buffers, or keep clones beyond a handoff. ONVM's
+\texttt{simple\_\allowbreak forward} and \texttt{bridge} NFs comply unmodified.
+
+\subsection{Bounding the fill ring}
+\label{sec:fillbound}
+
+The kernel may consume fill-ring frames faster than user space consumes RX
+descriptors. With the mlx5 driver on our kernel, our prototype observed RX
+overflow recycling frames that user space still owned, a violation of the
+single-owner rule. \sys therefore never posts more fill entries than RX
+descriptors it has consumed
+(\texttt{posted}$-$\texttt{received}$\le$ RX ring size), enforced by a refill
+debt counter and a static assertion that the fill ring is no larger than the
+RX ring. A stalled-worker reproduction failed without the bound and passed
+with it.
+
+The bound also sizes the UMEM. With rings of $R{=}8{,}192$ entries, the kernel
+holds at most $R$ frames of a slice in its fill and RX rings and at most $2R$
+in the TX and completion rings of the port that transmits them, and by
+Little's law~\cite{little1961proof} user space holds $X\cdot T$ frames on
+average at throughput $X$ and residence time $T$. A slice of 32{,}768 frames
+thus never runs dry while $X\cdot T < 32{,}768-3R = 8{,}192$; at 4\,Mpps this
+allows a residence time of 2\,ms, two orders of magnitude above the latencies
+we measure.
+
+\subsection{Failure handling}
+\label{sec:failure-design}
+
+ONVM NFs are supervised child processes, and one may exit at any moment while
+it owns frames or while a datapath thread is operating on its rings. When an
+NF exits, the manager first unpublishes it from the service map and marks it
+stopped, so that no new loop iteration of a datapath thread can select its
+rings. It then waits for a grace period in the style of
+read-copy-update~\cite{mckenney1998rcu}: each port-1 datapath thread advances an
+epoch counter once per loop iteration, and the supervisor waits until both
+counters have advanced twice past the values it read after unpublishing. Every
+iteration that could have seen the old service map has then finished,
+wherever in the loop the counter is advanced. If a thread fails to advance
+within about a second, the manager keeps the stopped NF's rings rather than
+free them: leaking one NF's rings is safe, freeing them under a reader is not.
+Otherwise the manager drains
+and frees the NF's rings, returning their frames to their home slices, and
+restarts the NF. The manager never relies on a failing NF to hand frames back,
+so SIGTERM and SIGKILL are handled alike.
+
+At shutdown the manager drains queues and completions and emits a frame audit:
+free + posted-to-kernel + in-flight must equal 65{,}536 with no frame counted
+twice. Validation builds additionally check every transition of
+Table~\ref{tab:states} with an atomic compare-and-swap on a per-frame state
+byte and count illegal transitions, duplicate or wrong-slice returns, and
+invalid kernel descriptors.
+
+\subsection{Trust model}
+
+As in ONVM, the manager and NFs share one address space backed by hugepages.
+Any NF can corrupt other packets; the guards validate representation and
+ownership, not malicious writes. Stronger isolation, as in FLASH's copy
+mode~\cite{flash}, would require separate UMEMs and copies.

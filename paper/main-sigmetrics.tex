@@ -1,0 +1,39 @@
+% ACM SIGMETRICS 2027, winter cycle (POMACS). Required class options per the CFP:
+% [acmsmall, screen, review]; "anonymous" hides authors for double-anonymous review.
+\documentclass[acmsmall,screen,review,anonymous]{acmart}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xspace}
+\newif\ifsigm \sigmtrue
+\newif\ificdcs \icdcsfalse
+\input{common/macros}
+\input{common/ai}
+\setlength{\smallfig}{0.72\textwidth}
+
+\acmJournal{POMACS}
+\setcopyright{none}
+\settopmatter{printacmref=false}
+
+\title{\sys: Zero-Copy Network Function Chains Across Native AF\_XDP and
+Unmodified DPDK Network Functions on Kernel-Owned NICs}
+\author{Anonymous Author(s)}
+\affiliation{\institution{Submission under double-anonymous review}\country{}}
+
+\begin{abstract}
+\input{body/abstract}
+\end{abstract}
+
+\ccsdesc[500]{Networks~Programmable networks}
+\ccsdesc[500]{Networks~Network performance modeling}
+\ccsdesc[300]{Software and its engineering~Operating systems}
+\keywords{network function virtualization, AF\_XDP, zero copy, OpenNetVM,
+DPDK, operational analysis, performance modeling}
+
+\begin{document}
+\maketitle
+\input{common/draftnote}
+\input{body/content}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+\end{document}

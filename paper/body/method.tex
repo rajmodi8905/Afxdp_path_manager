@@ -1,0 +1,90 @@
+\section{Methodology}
+\label{sec:method}
+
+\parhead{Testbed} All experiments run on one host with an AMD EPYC~7302
+(16 cores, four NUMA nodes), Ubuntu~22.04 and the stock Linux
+\texttt{6.8.0-138} kernel. The device under test (DUT) and the traffic
+generator use two different NVIDIA BlueField-2 cards (ConnectX-6 Dx, 2$\times$100\,GbE,
+firmware 24.41.1000) on different NUMA nodes; each generator port is cabled
+to one DUT port. The DUT uses CPUs 24--31 on its NIC-local node (the crossing
+configurations add CPU~23 for the second port's queue interrupt); the
+generator uses the remaining CPUs from~1 upwards, and CPU~0 runs the controller.
+The IOMMU runs in translated (DMA) mode.
+
+\parhead{Host isolation} For the whole campaign we disable frequency boost,
+pin the performance governor and allow no C-state deeper than C1 on CPUs 1--31,
+and confine the \texttt{system}, \texttt{user} and \texttt{init} control groups
+to CPU~0. For each measurement the harness pauses \texttt{irqbalance}, places
+the DUT queue interrupt on a declared DUT CPU, moves every other movable
+interrupt off the benchmark CPUs, disables Ethernet PAUSE, and restores all of
+it afterwards. Reboot-time isolation (\texttt{isolcpus}) was not used.
+
+\parhead{Traffic and accounting} A custom DPDK generator sends 56 flows,
+each with a distinct source MAC and per-flow sequence numbers, from 7--11
+queues. It timestamps every packet, so we measure delivered-packet round-trip
+latency from generator transmit to generator receive (including NICs, cables
+and switching), loss, duplicates and reordering per flow. Frame sizes include
+the FCS.
+
+\parhead{Throughput search} For each system and size we survey rates with
+5\,s runs to bracket the highest rate with zero loss (NDR) and with at most
+0.1\% loss (PDR), bisecting to 1\%. Each result is then \emph{confirmed} by five
+fresh 30\,s runs at 98\% of the survey rate (backing off 5\% while any run
+exceeds the threshold). We report the median received rate of the five
+confirmation runs with their minimum--maximum range; for five independent runs
+that range covers the median with probability 93.75\%. Survey runs never count
+as confirmation. Runs in which the generator itself fails to send at the
+requested rate are censored, not counted as passes. Latency is measured in five
+further 30\,s runs at fixed fractions of the confirmed PDR.
+
+\parhead{Per-run audits} A run counts only if (i)~every delivered packet
+carries the expected path identity, (ii)~for \sys, both sockets report active
+zero-copy mode and the frame-ownership counters (invalid, duplicate and
+wrong-slice returns, illegal transitions, kernel invalid descriptors) are zero,
+(iii)~controlled packets never exceed physical NIC counters, and (iv)~all host
+state (XDP programs, channels, PAUSE, IRQ affinity, hugepages) is restored.
+
+\parhead{Systems compared} \emph{Ours: native} and \emph{Ours: ONVM} are
+isolated port-0 and port-1 chains. \emph{Ours: O2A} is a four-NF chain (two ONVM
+NFs, then two native NFs) that enters on port~1 and leaves on port~0.
+\emph{Stock OpenNetVM} is the unmodified ONVM release (commit
+\texttt{61ce33a}) with its \texttt{l2fwd}-style NF over DPDK~20.05's AF\_XDP
+PMD, so that it uses the same kernel path and the same kernel-owned NIC as
+\sys. \emph{KNI} implements the same four-stage crossing by passing packets
+from a DPDK process to Linux through KNI and back over a physical NIC
+traversal. \emph{FLASH}~\cite{flash} is the vanilla FLASH release in its
+one-NF configuration. In matched comparisons every system has the same eight DUT CPUs and one queue.
+
+\parhead{Baseline adaptations} Stock ONVM over DPDK's AF\_XDP PMD did not run
+unchanged on this host, and we disclose both fixes. First, ONVM requests
+receive and transmit checksum offloads that the AF\_XDP PMD does not support;
+we mask requested offloads to the advertised capabilities (our AF\_XDP path has
+no checksum offload either). Second, the PMD stops receiving after about a
+thousand packets. With a translated IOMMU, consecutive 4\,KiB UMEM pages map to
+unrelated DMA addresses; in the PMD's unaligned-chunk mode the kernel rejects a
+fill buffer that crosses a page boundary and drops it, and since the PMD only
+refills as many buffers as it receives, every rejected buffer is lost. ONVM's
+2{,}368-byte mbufs cross pages about half the time. We therefore create ONVM's
+packet pool with page-aligned 4\,KiB objects, the layout \sys uses; pool size,
+cache and initializers are unchanged. With the fix the PMD forwarded
+300{,}004 of 300{,}000 frames at 0.1\,Mpps (the extra four are ambient frames)
+and rejected no buffers.
+
+\parhead{A switch in the measurement path} BlueField-2 cards in their default
+DPU mode forward every frame through an Open vSwitch bridge on the card. OVS
+learns MAC addresses from frames the host transmits and ages them out after
+300\,s. On paths that return on a different port than they enter---our O2A
+crossing and the KNI crossing---the generator's receiving bridge never sees the
+flow MACs as sources, treats the returning frames as unknown unicast, and
+floods them through the card's ARM cores, which sustained only about
+0.19\,Mpps. In a controlled test the same O2A configuration delivered 0.187\,Mpps
+with 90\% loss after an idle period, 1.888\,Mpps with 0.03\% loss right after
+the generator sent 168 learning frames, and fell back to 0.192\,Mpps after
+330\,s of idle. An earlier campaign had mistaken this ceiling for a property of
+the DUT. Our harness now sends three rounds of learning frames from every
+generator and DUT port before each run (a separate ethertype, before the DUT
+starts), which applies equally to all systems.
+
+\ifsigm
+\parhead{Use of generative AI} \aidisclosure
+\fi

@@ -1,0 +1,37 @@
+% Shared macros for every venue version of the paper.
+\newcommand{\sys}{XPM\xspace}
+
+% Every measured number comes from generated/*.tex, which the scripts in
+% analysis/ write from the raw per-run records. \res{key} prints the value;
+% a key with no value at all prints as [key].
+\makeatletter
+\newcommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[#1]}\fi}
+\makeatother
+
+% Draft placeholders: common/placeholders.tex gives an *expected* value for
+% each key that the final campaign has not produced yet. It never overrides a
+% measured value. While \placeholderstrue, expected values print in blue so
+% that no reader can mistake them for measurements.
+\newif\ifplaceholders
+\placeholderstrue
+\newcommand{\phstyle}[1]{\ifplaceholders\textcolor{blue}{#1}\else #1\fi}
+\makeatletter
+\newcommand{\expect}[2]{\ifcsname res@#1\endcsname\else
+  \expandafter\def\csname res@#1\endcsname{\phstyle{#2}}\fi}
+\makeatother
+
+% Generated figures; a missing one shows as a labelled box.
+\newcommand{\genfig}[2]{\IfFileExists{#2}{\includegraphics[#1]{#2}}{\fbox{\parbox{0.9\linewidth}{\centering missing #2}}}}
+
+% Run-in paragraph heading: ACM prints our period; IEEEtran adds its own colon.
+\newcommand{\parhead}[1]{\ifsigm\paragraph{#1.}\else\paragraph{#1}\fi}
+
+% Width of a figure that is one column wide in a two-column venue.
+\newlength{\smallfig}
+
+% Load measured values first, then expected values for whatever is missing.
+\InputIfFileExists{generated/results.tex}{}{}
+\InputIfFileExists{generated/copy.tex}{}{}
+\InputIfFileExists{generated/failure.tex}{}{}
+\InputIfFileExists{generated/model.tex}{}{}
+\input{common/placeholders}

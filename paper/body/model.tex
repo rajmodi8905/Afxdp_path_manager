@@ -1,0 +1,78 @@
+\section{A Bottleneck Model of AF\_XDP NF Chains}
+\label{sec:model}
+
+Before measuring \sys we want to know what should limit it. We model every
+configuration we evaluate as a tandem pipeline of stages and apply operational
+analysis~\cite{denning1978operational}, which needs no distributional
+assumptions and only quantities we can observe on the host.
+
+\parhead{Stages} A packet on a single-queue path visits a fixed sequence of
+stages, and each stage runs on its own core. For a chain of $k$ NFs on one port
+of \sys the stages are: the kernel stage $K$ of the queue (XDP redirect,
+refilling the NIC from the fill ring, posting transmit descriptors and reaping
+completions, all in the softirq context of the queue's interrupt core); the
+manager's RX thread; the $k$ NF threads or processes; and the manager's TX
+thread. The O2A crossing visits the kernel stage of port~1 for reception, the
+port-1 RX thread, two ONVM NFs, the crossing hand-off, two native NFs, the
+port-0 TX thread, and the kernel stage of port~0 for transmission, whose
+interrupt runs on a second core. The KNI crossing replaces the hand-off with
+the kernel's KNI thread, which copies each packet into a kernel buffer and
+hands it to the kernel stack, and the kernel's forwarding and transmit path.
+
+\parhead{Laws} Let $D_i$ be the \emph{service demand} of stage $i$, the core
+time it spends per packet. At throughput $X$ the utilization law gives
+$U_i = X D_i$, and since no core can be more than fully busy, the bottleneck law
+bounds the throughput of the pipeline:
+\begin{equation}
+X \;\le\; X^{*} \;=\; \frac{1}{\max_i D_i}.
+\label{eq:bottleneck}
+\end{equation}
+Loss begins when the offered rate approaches $X^{*}$; we therefore compare
+$X^{*}$ with the measured PDR. Equation~\ref{eq:bottleneck} also makes three
+structural predictions. (P1)~Adding an NF adds a stage but changes $X^{*}$ only
+if the NF's demand exceeds the current maximum. (P2)~A stage that touches only
+descriptors and headers has a demand independent of frame size, so a
+zero-copy pipeline's capacity should not depend on frame size. (P3)~A copy adds
+a per-byte term $c_1 b$ to the demand of the stage that performs it; once that
+stage becomes the maximum, capacity falls with frame size $b$, and the gain
+from removing the copy is the ratio of the two maxima.
+
+\parhead{Estimating demands} Busy-polling threads spin at 100\% utilization
+whatever their load, so their demand cannot be read from CPU time. The kernel
+stages and the KNI thread, in contrast, run only when there is work: their
+demand is their CPU time divided by the packets they handled. We estimate each
+such $D_i$ from the per-core hard-IRQ, soft-IRQ and kernel-thread time recorded
+in the latency runs at 10\% of the confirmed PDR, where no stage is close to
+saturation, and predict $X^{*}$ from Equation~\ref{eq:bottleneck} using only
+those low-load estimates. The prediction is therefore not fitted to the
+capacity it predicts. For busy-polling stages we test the weaker statement
+that they are not the bottleneck: by (P1), if an NF stage were the maximum,
+lengthening the chain or moving the NF would change the capacity.
+
+\parhead{What the model predicts} At 64\,B our low-load estimate of the
+kernel stage's demand on \sys's native path is \res{model-dk-64}\,ns per packet,
+about \res{model-dk-cyc-64} cycles at \res{model-cpu-ghz}\,GHz; at 1024\,B it is
+\res{model-dk-1024}\,ns. The kernel stage is thus predicted to cap a single
+queue near $1/D_K$, about \res{model-pred-native-64}\,Mpps, independent of
+frame size (P2) and of chain length (P1). The ONVM side of \sys uses the same
+kernel path and should be capped at the same rate. The O2A crossing splits
+reception and transmission between two interrupt cores, so each kernel stage
+does part of the work of a single-port path; its bottleneck moves to the
+busiest of the two kernel stages and the crossing hand-off, and we predict
+\res{model-pred-o2a-64}\,Mpps. For KNI the KNI thread's demand is
+\res{model-dkni-64}\,ns per packet, an order of magnitude above $D_K$, and
+predicts a capacity of \res{model-pred-kni-64}\,Mpps regardless of frame size,
+because its cost is per packet rather than per byte. Finally, the copying
+design of \S\ref{sec:zc} moves two copies into the manager's ONVM boundary
+thread; by (P3) its capacity should sit below the zero-copy capacity at every
+size and fall further as frames grow. Section~\ref{sec:validation} tests these
+predictions.
+
+\parhead{Latency} With every stage below saturation, a packet's response time
+is the sum of its service times, the batching delay of each polling stage and
+the NIC's interrupt moderation, plus queueing at the bottleneck. Even treated
+as an M/D/1 queue, the bottleneck adds only $\rho D/(2(1-\rho))$ of waiting at
+utilization $\rho$, under a microsecond at $\rho{=}0.9$ for $D$ of a few hundred
+nanoseconds. The model therefore predicts that latency stays nearly flat up to
+high load on the zero-copy paths, and that any large latency, such as KNI's,
+comes from how a stage is scheduled rather than from its demand.

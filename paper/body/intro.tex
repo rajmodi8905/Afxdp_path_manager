@@ -1,0 +1,89 @@
+\section{Introduction}
+\label{sec:intro}
+
+Network function virtualization (NFV) platforms such as NetVM~\cite{netvm},
+OpenNetVM (ONVM)~\cite{onvm}, E2~\cite{e2} and Metron~\cite{metron} reach
+millions of packets per second per core by bypassing the kernel: a DPDK
+poll-mode driver owns the NIC and network functions (NFs) exchange packet
+descriptors through shared-memory rings. The price is that the NIC disappears
+from the operating system. The host can no longer run ordinary sockets,
+routing, firewall rules or XDP programs on those ports, and every function that
+must touch the kernel---a control-plane daemon, a TCP proxy, an eBPF
+monitor---has to be reached through an exception path such as the Kernel NIC
+Interface (KNI)~\cite{dpdkkni}, which copies each packet.
+
+AF\_XDP~\cite{afxdpdoc}, built on the eXpress Data Path~\cite{xdp}, offers a
+middle ground. An XDP program steers selected packets into an AF\_XDP socket
+whose packet memory (UMEM) is shared with user space; with driver support the
+NIC writes packets directly into UMEM and transmits from it, while the NIC
+stays under its kernel driver. Open vSwitch uses AF\_XDP as a
+data path~\cite{ovsafxdp}, and FLASH~\cite{flash} chains AF\_XDP NFs.
+
+The NF ecosystem, however, is split. A large body of NFs is written against
+DPDK and ONVM's NF library, while new NFs increasingly use AF\_XDP directly.
+Running both on the same NICs is awkward. DPDK NFs reach AF\_XDP only through
+DPDK's AF\_XDP poll-mode driver (PMD)~\cite{dpdkafxdp}, which gives each DPDK
+application its own sockets and its own buffer pool, and a packet that travels
+from a native AF\_XDP NF to a DPDK NF, or back, must be copied or sent through
+the kernel.
+
+This paper asks whether one manager can host both kinds of NF on kernel-owned
+NICs, chain them in either direction, and do so without copying payload, and
+how fast such a system can be. We answer with \sys. Its key observation is
+that an \texttt{rte\_\allowbreak mbuf} with a pinned external buffer can describe a UMEM
+frame exactly. If the UMEM lives in DPDK shared memory mapped at the same
+virtual address in the manager and every NF process, and each frame owns one
+permanent mbuf, then an unmodified ONVM NF reads and writes the very bytes the
+NIC wrote, \texttt{rte\_\allowbreak pktmbuf\_\allowbreak free} returns the frame to its pool, and
+handing a packet across the native/DPDK boundary reduces to transferring
+ownership of a frame.
+
+Making this safe is the hard part. The frames are shared by several
+independently scheduled and independently failing parties: the kernel and the
+NIC, the manager's datapath threads, native NFs, and ONVM NF processes that
+may exit at any time. A frame may be received on one port and transmitted on
+the other; it may be dropped by an NF, completed by the NIC on either socket,
+or stranded when an NF process dies. \sys therefore defines an explicit
+frame-ownership protocol (\S\ref{sec:design}): every frame has exactly one
+owner, every transfer is an event of a small state machine, failed processes
+are fenced off by an epoch-based grace period before their rings are
+reclaimed, and a conservation audit checks at shutdown that all 65{,}536
+frames are accounted for.
+
+Understanding \emph{why} a configuration is as fast as it is matters as much as
+its speed. We model \sys and its alternatives as tandem pipelines of stages,
+each bound to one core, and apply the utilization and bottleneck
+laws~\cite{denning1978operational} (\S\ref{sec:model}). Estimated from CPU
+accounting at low load, the model identifies the per-queue kernel work of
+AF\_XDP as the bottleneck of every zero-copy configuration, predicts that chain
+length and frame size barely matter, explains why copying hurts most at large
+frames, and predicts the capacity of the KNI crossing from the cost of its
+kernel thread. Its predictions fall within \res{model-err-max}\% of the
+measured rates.
+
+We evaluate \sys with an RFC~2544-style~\cite{rfc2544} search for the highest
+rate with at most 0.1\% loss (partial drop rate, PDR), five independent 30\,s
+confirmation runs per result, per-packet sequence and latency accounting, and
+per-run audits of path identity, zero-copy operation and frame ownership
+(\S\ref{sec:method}). Our contributions are:
+\begin{itemize}
+\item The design of \sys, which hosts native AF\_XDP NFs and unmodified ONVM NFs
+on one shared UMEM, with zero-copy chaining in both directions on a stock
+kernel (\S\ref{sec:design}).
+\item A frame-ownership protocol for frames shared by the kernel, the manager
+and failure-prone NF processes, with an epoch-based grace period for reclaiming
+the rings of a failed NF and a conservation audit (\S\ref{sec:design}).
+\item A bottleneck model of AF\_XDP NF chains, parameterized from low-load CPU
+accounting and validated against measured capacity (\S\ref{sec:model},
+\S\ref{sec:validation}).
+\item An evaluation along three comparisons---native AF\_XDP chains against
+vanilla FLASH, unmodified ONVM NFs against stock OpenNetVM on the same AF\_XDP
+kernel path, and the full native/DPDK crossing against a KNI-based
+crossing---plus a paired attribution of the cost of copying and NF-failure
+experiments (\S\ref{sec:eval}).
+\item Two testbed effects that silently invalidate AF\_XDP NFV measurements,
+with diagnoses and controls: MAC aging in the on-card switch of DPU-mode NICs,
+which caps asymmetric paths at ${\approx}$0.19\,Mpps, and IOMMU page crossings
+that make DPDK's AF\_XDP driver leak fill buffers until it stops receiving
+(\S\ref{sec:method}).
+\end{itemize}

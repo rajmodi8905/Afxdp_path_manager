@@ -1,0 +1,36 @@
+\section{Background and Motivation}
+\label{sec:background}
+
+\parhead{DPDK-based NF platforms} ONVM~\cite{onvm} runs a manager as a DPDK
+primary process that owns the NIC through a poll-mode driver. NFs are DPDK
+secondary processes that map the same hugepage memory; the manager moves mbuf
+pointers between per-NF receive and transmit rings according to service-chain
+rules. Packets never leave shared memory, which is why ONVM chains are fast,
+but the NIC is invisible to the kernel.
+
+\parhead{AF\_XDP} An AF\_XDP socket~\cite{afxdpdoc} is bound to one NIC
+queue. User space registers a UMEM, an array of equally sized frames, and four
+single-producer/single-consumer rings: \emph{fill} (frames handed to the kernel
+for reception), \emph{RX}, \emph{TX}, and \emph{completion} (frames the NIC has
+finished sending). An XDP program redirects packets to a socket through an
+\texttt{XSKMAP}. With zero-copy driver support the NIC writes into UMEM frames
+taken from the fill ring and reads transmit frames in place. Several sockets
+can share one UMEM, each with its own fill and completion ring. The kernel's
+side of this work---running the XDP program, refilling the NIC from the fill
+ring, posting transmit descriptors and reaping completions---runs in the
+softirq context of the queue's interrupt, on one core per queue.
+
+\parhead{Connecting the two worlds} Three options exist today, each with a
+cost. (i)~DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets a DPDK application, such as
+the ONVM manager, use an AF\_XDP socket as a port. Each application then owns
+a separate UMEM built from its own mempool, so packets cannot be shared with a
+native AF\_XDP NF without a copy. (ii)~KNI or TAP devices pass packets between
+a DPDK process and the kernel by copying them, and the kernel must then forward
+them, possibly back out through a NIC. (iii)~FLASH~\cite{flash} chains
+AF\_XDP NFs, zero-copy when they share a UMEM, but it targets AF\_XDP NFs
+rather than DPDK NFs, so a DPDK NF still needs (i) or (ii).
+
+\parhead{Goal} We want (a)~NICs that stay under their kernel drivers,
+(b)~unmodified ONVM NFs, (c)~native AF\_XDP NFs, (d)~chains that cross between
+the two in either direction, and (e)~no payload copies after the NIC's DMA, on
+a stock kernel.
