@@ -117,8 +117,8 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def loss_load(base):
-    stage = base / '01-loss-load'
+def loss_load(base, stage=None):
+    stage = stage or base / '01-loss-load'
     state = json.loads((stage / 'campaign-status.json').read_text())
     pdr, latency = [], []
     for case in state['cases'].values():
@@ -227,6 +227,22 @@ def macros(out, tables):
             continue
         if values.get(f'll-native-{size}'):  # two native NFs vs FLASH's one NF, same stage
             values[f'll-native-vs-flash-{size}'] = f"{float(values[f'll-native-{size}']) / float(flash):.2f}"
+    for row in tables.get('copy_crossing_pdr', []):  # control E1: O2A with a copying crossing
+        if row.get('pdr_demonstrated'):
+            size = row['frame_size']
+            put(f'cc-o2a-{size}', row['rx_mpps'])
+            if 'active_core_equivalents' in row:
+                put(f'cc-o2a-{size}-cores', row['active_core_equivalents'], 1)
+            if values.get(f'll-o2a-{size}'):  # the text adds the times sign
+                put(f'o2a-vs-copy-{size}',
+                    float(values[f'll-o2a-{size}']) / float(values[f'cc-o2a-{size}']), 2)
+    for row in tables.get('copy_crossing_latency', []):
+        pct = round(row['load_fraction_of_pdr'] * 100)
+        key = f"cc-o2a-{row['frame_size']}-lat{pct}"
+        put(key + '-rate', row['rx_mpps'], 3 if row['rx_mpps'] < 1 else 2)
+        for q in ('p50', 'p99'):
+            if f'latency_{q}_us' in row:
+                put(f'{key}-{q}', row[f'latency_{q}_us'], 1)
     gaps = [100.0 * (1 - float(values[f'll-native-{s}']) / float(values[f'll-flash-{s}']))
             for s in (64, 128, 512, 1024) if values.get(f'll-native-{s}') and values.get(f'll-flash-{s}')]
     if gaps:
@@ -401,6 +417,8 @@ def main():
     parser.add_argument('base', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--no-figures', action='store_true')
+    parser.add_argument('--copy-crossing', type=Path,
+                        help='ndrpdr base of the E1 control run (zero_copy_ipc_o2a with --crossing-copy)')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     tables = {}
@@ -410,6 +428,14 @@ def main():
         tables['chains_pdr'], tables['chains_latency'] = staged(
             args.base, '02-chain-length', {'native': 'Ours: native NFs', 'onvm': 'Ours: ONVM NFs',
                                           'mixed-o2a': 'Ours: mixed chain (O2A crossing)'})
+    if args.copy_crossing:
+        protocol = json.loads((args.copy_crossing / 'acquisition-manifest.json').read_text())['protocol']
+        if protocol.get('crossing_handoff') != 'copy':
+            raise SystemExit(f'{args.copy_crossing}: not a copying-crossing campaign')
+        rows, lat = loss_load(None, args.copy_crossing)
+        if any(r['variant'] != 'zero_copy_ipc_o2a' for r in rows):
+            raise SystemExit('copying-crossing campaign must contain only zero_copy_ipc_o2a')
+        tables['copy_crossing_pdr'], tables['copy_crossing_latency'] = rows, lat
     if (args.base / '04-matched-stock-kernel/campaign-status.json').exists():
         tables['matched_pdr'], tables['matched_latency'] = staged(args.base, '04-matched-stock-kernel', MATCHED)
         tables['matched_survey_peaks'] = survey_peaks(args.base, '04-matched-stock-kernel')

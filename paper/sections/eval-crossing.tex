@@ -5,15 +5,17 @@ frame to two native AF\_XDP NFs by transferring its ownership, and leaves on
 port~0. Both ports' queue interrupts and one manager thread share CPU~23.
 
 \parhead{Ownership transfer versus a copy} To isolate what ownership transfer
-contributes, we rebuild \sys with one change: at the crossing, the hand-off
-thread copies each packet into a frame of the destination slice and frees the
-source frame, instead of transferring the source frame. NFs, CPU placement,
-rings, offered traffic and the per-run audits are otherwise identical, and we
-measure both directions that \sys supports (O2A and A2O).
+contributes, we run \sys with one switch set: at the crossing, the importing
+thread copies each packet into a fresh frame of the destination slice and
+frees the source frame at once, as a design with one buffer pool per port
+would, instead of taking over the source frame. The binary, NFs, CPU
+placement, rings, offered traffic and the per-run audits are otherwise
+identical; the audit additionally requires every handed-off packet to have
+been copied. We measure the O2A chain of this section.
 \pending{copy-versus-transfer PDR, latency at common offered rates and CPU cost
-for O2A and A2O at 64 and 1024\,B; expected: the copying crossing saturates
+at 64, 128, 512 and 1024\,B; expected: the copying crossing saturates
 earlier, more so at 1024\,B, since the copy adds a per-byte demand to the
-hand-off thread (P3, \S\ref{sec:model})}
+importing thread (P3, \S\ref{sec:model})}
 
 \parhead{The KNI detour} The alternative that needs no new manager keeps the
 DPDK NFs under DPDK and reaches the native NFs through the kernel: KNI copies

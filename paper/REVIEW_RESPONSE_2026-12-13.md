@@ -31,7 +31,7 @@ Review: `PAPER_REVIEW_2026-12-13.md` (on amma, against revision `a814f20`). This
 
 | # | Experiment | Code change | Answers |
 |---|---|---|---|
-| E1 | Copy vs ownership-transfer crossing, O2A and A2O, 64–1024 B: PDR, latency at common rates, CPU | Build flag that copies at the crossing hand-off into a destination-slice frame and frees the source; everything else identical | Points 2, 6; model T3 |
+| E1 | Copy vs ownership-transfer crossing on the O2A chain, 64–1024 B: PDR, latency at common rates, CPU | Runtime switch (same binary) that copies at the crossing import into a fresh destination-slice frame and frees the source; audit requires every hand-off copied. Implemented for A2O too, but the harness has no A2O traffic variant, so only O2A is measured | Points 2, 6; model T3 |
 | E2 | Stock ONVM over the 20.05 PMD with the TX routine changed in isolation (submit before wakeup; reap all completions), 1 NF, 64 and 1024 B, with socket sizes, bursts, completions and drops traced | Patch to the baseline's DPDK 20.05 PMD only | Point 3 |
 | E3 | Model tests: T1 native NF demand sweep W = 0–1000 ns; T2 O2A port-0 IRQ moved off CPU 23; busy-poll cycle counters | Spin knob in native `simple_forward`; profiling counters in manager threads; IRQ placement env | Point 5 |
 | E4 | Kernel traffic (ARP, SSH, a second queue) served while O2A runs at its PDR | Generator side only | Point 1 |
