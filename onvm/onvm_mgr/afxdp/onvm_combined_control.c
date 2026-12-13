@@ -8,9 +8,13 @@
 #include <rte_memzone.h>
 
 #include <fcntl.h>
+#include <inttypes.h>
 #include <signal.h>
 #include <limits.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <sys/wait.h>
+#include <time.h>
 
 #define COMBINED_ONVM_MAX_NFS AFXDP_MAX_CHAIN_LENGTH
 _Static_assert(COMBINED_ONVM_MAX_NFS <= ONVM_MAX_CHAIN_LENGTH,
@@ -27,6 +31,10 @@ struct combined_onvm_child {
         uint16_t service;
         uint16_t core;
         const char *path;
+        /* Restarts so far (0 = the NF launched at startup). */
+        uint32_t generation;
+        /* Set by a restart until the replacement emits its first packet. */
+        bool await_first_packet;
 };
 
 struct combined_onvm_control {
@@ -92,13 +100,62 @@ expected_child(const struct combined_onvm_control *ctl, uint16_t service) {
         return NULL;
 }
 
+/*
+ * Supervision timeline. One JSON line on stdout per rare control-plane
+ * transition of a supervised ONVM NF (exit detected, reclaim start/done,
+ * restart spawned, NF starting/ready, first packet after a restart), each
+ * stamped with CLOCK_REALTIME nanoseconds so it can be aligned with the time
+ * a test signalled the NF and with the generator's receive series. Only the
+ * manager control thread emits these, and only on those transitions; the
+ * packet path is not touched.
+ */
+static uint64_t
+supervision_clock_ns(void) {
+        struct timespec now;
+        clock_gettime(CLOCK_REALTIME, &now);
+        return (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
+}
+
+static void __attribute__((format(printf, 4, 5)))
+supervision_event(const char *event, uint64_t realtime_ns, uint16_t service,
+                  const char *fields, ...) {
+        va_list args;
+
+        flockfile(stdout);
+        printf("{\"onvm_supervision\":true,\"event\":\"%s\","
+               "\"realtime_ns\":%" PRIu64 ",\"service\":%u",
+               event, realtime_ns, (unsigned)service);
+        va_start(args, fields);
+        vprintf(fields, args);
+        va_end(args);
+        printf("}\n");
+        fflush(stdout);
+        funlockfile(stdout);
+}
+
 static void
+report_nf_lifecycle(const struct combined_onvm_control *ctl, const char *event,
+                    uint16_t service, uint16_t instance) {
+        const struct combined_onvm_child *child = expected_child(ctl, service);
+
+        supervision_event(event, supervision_clock_ns(), service,
+                          ",\"instance\":%u,\"pid\":%ld,\"generation\":%u",
+                          (unsigned)instance, child ? (long)child->pid : 0L,
+                          child ? child->generation : 0u);
+}
+
+/* Returns the number of packets (frames) freed back to their pool. */
+static unsigned
 drain_packet_ring(struct rte_ring *ring) {
         struct rte_mbuf *m;
+        unsigned drained = 0;
         if (!ring)
-                return;
-        while (rte_ring_dequeue(ring, (void **)&m) == 0)
+                return 0;
+        while (rte_ring_dequeue(ring, (void **)&m) == 0) {
                 rte_pktmbuf_free(m);
+                drained++;
+        }
+        return drained;
 }
 
 static void
@@ -154,15 +211,24 @@ wait_datapath_quiescent(struct combined_onvm_control *ctl) {
         return true;
 }
 
+/* cause: "exit_detected", "nf_stopping" or "shutdown" (supervision events). */
 static void
-stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf) {
+stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
+        const char *cause) {
         uint8_t status;
+        uint16_t service, instance;
+        unsigned rx_frames, tx_frames;
 
         if (!nf)
                 return;
         status = __atomic_load_n(&nf->status, __ATOMIC_ACQUIRE);
         if (status != NF_RUNNING && status != NF_STARTING)
                 return;
+        service = nf->service_id;
+        instance = nf->instance_id;
+        supervision_event("reclaim_start", supervision_clock_ns(), service,
+                          ",\"instance\":%u,\"cause\":\"%s\"",
+                          (unsigned)instance, cause);
         remove_service_instance(ctl, nf->service_id, nf->instance_id);
         if (status == NF_RUNNING && ctl->running > 0)
                 ctl->running--;
@@ -173,16 +239,29 @@ stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf) {
         if (!wait_datapath_quiescent(ctl)) {
                 nf->rx_q = nf->tx_q = NULL;
                 nf->msg_q = NULL;
+                supervision_event("reclaim_done", supervision_clock_ns(), service,
+                                  ",\"instance\":%u,\"cause\":\"%s\","
+                                  "\"quiescent\":false,\"frames_reclaimed\":0,"
+                                  "\"rx_ring_frames\":0,\"tx_ring_frames\":0",
+                                  (unsigned)instance, cause);
                 return;
         }
-        drain_packet_ring(nf->rx_q);
-        drain_packet_ring(nf->tx_q);
+        rx_frames = drain_packet_ring(nf->rx_q);
+        tx_frames = drain_packet_ring(nf->tx_q);
         if (nf->rx_q) rte_ring_free(nf->rx_q);
         if (nf->tx_q) rte_ring_free(nf->tx_q);
         if (nf->msg_q) rte_ring_free(nf->msg_q);
         if (nf->tag) rte_free(nf->tag);
         memset(nf, 0, sizeof(*nf));
         nf->status = NF_STOPPED;
+        /* frames_reclaimed counts the packets still queued on the NF's rings;
+         * packets the NF process itself held when it died are not included. */
+        supervision_event("reclaim_done", supervision_clock_ns(), service,
+                          ",\"instance\":%u,\"cause\":\"%s\","
+                          "\"quiescent\":true,\"frames_reclaimed\":%u,"
+                          "\"rx_ring_frames\":%u,\"tx_ring_frames\":%u",
+                          (unsigned)instance, cause, rx_frames + tx_frames,
+                          rx_frames, tx_frames);
 }
 
 static int
@@ -254,9 +333,14 @@ process_messages(struct combined_onvm_control *ctl) {
         struct onvm_nf_msg *msg;
         while (rte_ring_dequeue(ctl->incoming, (void **)&msg) == 0) {
                 switch (msg->msg_type) {
-                case MSG_NF_STARTING:
-                        (void)start_nf(ctl, msg->msg_data);
+                case MSG_NF_STARTING: {
+                        struct onvm_nf_init_cfg *cfg = msg->msg_data;
+                        if (start_nf(ctl, cfg) == 0)
+                                report_nf_lifecycle(ctl, "nf_starting",
+                                                    cfg->service_id,
+                                                    cfg->instance_id);
                         break;
+                }
                 case MSG_NF_READY: {
                         struct onvm_nf *nf = msg->msg_data;
                         if (nf && nf->status == NF_STARTING &&
@@ -267,11 +351,14 @@ process_messages(struct combined_onvm_control *ctl) {
                                 ctl->running++;
                                 AFXDP_LOG_INFO("ONVM NF READY: instance=%u service=%u",
                                                nf->instance_id, nf->service_id);
+                                report_nf_lifecycle(ctl, "nf_ready",
+                                                    nf->service_id,
+                                                    nf->instance_id);
                         }
                         break;
                 }
                 case MSG_NF_STOPPING:
-                        stop_nf(ctl, msg->msg_data);
+                        stop_nf(ctl, msg->msg_data, "nf_stopping");
                         break;
                 default:
                         AFXDP_LOG_WARN("unsupported ONVM control message %u",
@@ -536,6 +623,46 @@ combined_onvm_launch_and_wait(struct afxdp_manager_ctx *ctx) {
         return -ETIMEDOUT;
 }
 
+static void
+report_nf_exit(const struct combined_onvm_child *child,
+               const struct onvm_nf *nf, int status, uint64_t realtime_ns) {
+        char exit_code[16] = "null", signal_number[16] = "null";
+
+        if (WIFEXITED(status))
+                snprintf(exit_code, sizeof(exit_code), "%d", WEXITSTATUS(status));
+        if (WIFSIGNALED(status))
+                snprintf(signal_number, sizeof(signal_number), "%d",
+                         WTERMSIG(status));
+        supervision_event("nf_exit_detected", realtime_ns, child->service,
+                          ",\"instance\":%u,\"pid\":%ld,\"generation\":%u,"
+                          "\"exit_code\":%s,\"signal\":%s",
+                          nf ? (unsigned)nf->instance_id : 0u, (long)child->pid,
+                          child->generation, exit_code, signal_number);
+}
+
+/* Polled from the control step (every ~10 ms) while a restarted NF has not
+ * yet transmitted: the NF's own TX counter lives in the shared NF table. */
+static void
+watch_first_packet(struct combined_onvm_control *ctl,
+                   struct combined_onvm_child *child) {
+        struct onvm_nf *nf = service_nf(ctl, child->service);
+        uint64_t tx;
+
+        if (!nf)
+                return;
+        tx = ONVM_STAT_LOAD(nf, tx);
+        if (tx == 0)
+                return;
+        child->await_first_packet = false;
+        supervision_event("first_packet_after_restart", supervision_clock_ns(),
+                          child->service,
+                          ",\"instance\":%u,\"pid\":%ld,\"generation\":%u,"
+                          "\"nf_tx\":%" PRIu64 ",\"nf_rx\":%" PRIu64,
+                          (unsigned)nf->instance_id, (long)child->pid,
+                          child->generation, tx,
+                          (uint64_t)ONVM_STAT_LOAD(nf, rx));
+}
+
 void
 combined_onvm_control_step(struct afxdp_manager_ctx *ctx) {
         struct combined_onvm_control *ctl = ctx->onvm_control;
@@ -543,21 +670,39 @@ combined_onvm_control_step(struct afxdp_manager_ctx *ctx) {
                 return;
         process_messages(ctl);
         for (unsigned i = 0; i < ctl->expected_nfs; i++) {
+                struct combined_onvm_child *child = &ctl->children[i];
+                struct onvm_nf *nf;
+                pid_t previous_pid;
                 int status;
-                if (ctl->children[i].pid <= 0)
+                if (child->pid <= 0)
                         continue;
-                if (waitpid(ctl->children[i].pid, &status, WNOHANG) <= 0)
+                if (waitpid(child->pid, &status, WNOHANG) <= 0) {
+                        if (child->await_first_packet)
+                                watch_first_packet(ctl, child);
                         continue;
+                }
+                nf = service_nf(ctl, child->service);
+                report_nf_exit(child, nf, status, supervision_clock_ns());
                 AFXDP_LOG_WARN("supervised ONVM NF service %u exited; restarting",
-                               ctl->children[i].service);
-                stop_nf(ctl, service_nf(ctl, ctl->children[i].service));
-                ctl->children[i].pid = 0;
+                               child->service);
+                stop_nf(ctl, nf, "exit_detected");
+                previous_pid = child->pid;
+                child->pid = 0;
+                child->await_first_packet = false;
                 if (!ctx->global_exit &&
-                    launch_child(&ctl->children[i],
-                                 i + 1 == ctl->expected_nfs) != 0) {
+                    launch_child(child, i + 1 == ctl->expected_nfs) != 0) {
                         AFXDP_LOG_ERR("failed to restart ONVM NF service %u",
-                                      ctl->children[i].service);
+                                      child->service);
                         ctx->global_exit = true;
+                } else if (child->pid > 0) {
+                        child->generation++;
+                        child->await_first_packet = true;
+                        supervision_event("restart_spawned",
+                                          supervision_clock_ns(), child->service,
+                                          ",\"pid\":%ld,\"previous_pid\":%ld,"
+                                          "\"generation\":%u",
+                                          (long)child->pid, (long)previous_pid,
+                                          child->generation);
                 }
         }
 }
@@ -807,7 +952,7 @@ combined_onvm_control_cleanup(struct afxdp_manager_ctx *ctx) {
                 }
         }
         for (uint16_t id = 1; ctl->nfs && id < MAX_NFS; id++)
-                stop_nf(ctl, &ctl->nfs[id]);
+                stop_nf(ctl, &ctl->nfs[id], "shutdown");
         if (ctl->incoming) rte_ring_free(ctl->incoming);
         if (ctl->msg_pool) rte_mempool_free(ctl->msg_pool);
         if (ctl->nf_cfg_pool) rte_mempool_free(ctl->nf_cfg_pool);

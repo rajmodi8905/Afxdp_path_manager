@@ -20,6 +20,7 @@
 #include <rte_lcore.h>
 #include <rte_mbuf.h>
 #include "../../common/bench_packet.h"
+#include "../../common/rx_series.h"
 
 #define BURST 64
 #define MAX_SAMPLES 1000000u
@@ -60,6 +61,7 @@ static _Atomic bool warmup_done, measurement_requested, transmission_done;
 static _Atomic uint64_t measurement_start, measurement_end;
 static _Atomic bool stopping;
 _Static_assert(ATOMIC_BOOL_LOCK_FREE == 2, "signal stop flag must be lock-free");
+static struct rx_series series;         /* opt-in --rx-series; off by default */
 
 static void handle_signal(int value) { (void)value; stopping=1; }
 
@@ -85,7 +87,8 @@ static unsigned integer(const char *text) {
 
 static int parse_args(int argc, char **argv) {
     enum {TX_DEV=1000, RX_DEV, DEST, SOURCE, FINAL_SOURCE, DIRECTORY, RATE,
-          FRAME, DURATION, WARMUP, PATH, FINAL_PATH, HOPS, RECIRC, TX_CORE, RX_CORE};
+          FRAME, DURATION, WARMUP, PATH, FINAL_PATH, HOPS, RECIRC, TX_CORE, RX_CORE,
+          SERIES, SERIES_MS};
     const struct option options[] = {
         {"tx-device",1,0,TX_DEV}, {"rx-device",1,0,RX_DEV},
         {"destination",1,0,DEST}, {"source",1,0,SOURCE},
@@ -94,7 +97,8 @@ static int parse_args(int argc, char **argv) {
         {"duration",1,0,DURATION}, {"warmup",1,0,WARMUP},
         {"path",1,0,PATH}, {"final-path",1,0,FINAL_PATH},
         {"hops",1,0,HOPS}, {"recirculate",0,0,RECIRC},
-        {"tx-core",1,0,TX_CORE}, {"rx-core",1,0,RX_CORE}, {0,0,0,0}};
+        {"tx-core",1,0,TX_CORE}, {"rx-core",1,0,RX_CORE},
+        {"rx-series",1,0,SERIES}, {"rx-series-interval-ms",1,0,SERIES_MS}, {0,0,0,0}};
     int option; bool destination=false, source=false, final_source=false;
     optind=1;
     while ((option=getopt_long(argc,argv,"",options,NULL))!=-1) {
@@ -117,6 +121,8 @@ static int parse_args(int argc, char **argv) {
         case TX_CORE: cfg.tx_core=integer(optarg); break;
         case RX_CORE: cfg.rx_core=integer(optarg); break;
         case RECIRC: cfg.recirculate=true; break;
+        case SERIES: series.path=optarg; break;
+        case SERIES_MS: series.interval_ms=integer(optarg); break;
         default: return -1;
         }
     }
@@ -130,6 +136,8 @@ static int parse_args(int argc, char **argv) {
         cfg.tx_core==cfg.rx_core || cfg.tx_core==rte_get_master_lcore() ||
         cfg.rx_core==rte_get_master_lcore() || !rte_lcore_is_enabled(cfg.tx_core) ||
         !rte_lcore_is_enabled(cfg.rx_core)) return -1;
+    if (series.interval_ms && (!series.path || series.interval_ms<10 || series.interval_ms>1000))
+        return -1;
     return 0;
 }
 
@@ -301,6 +309,14 @@ static void receive_packet(struct rte_mbuf *packet, uint64_t observed) {
     rte_pktmbuf_free(packet);
 }
 
+/* Sampler-thread view of the counters the workers already maintain. */
+static void read_series(struct rx_series_counts *counts) {
+    for (unsigned phase=0; phase<2; phase++) {
+        counts->offered[phase]=atomic_load_explicit(&sent[phase],memory_order_relaxed);
+        counts->received[phase]=__atomic_load_n(&final_rx[phase],__ATOMIC_RELAXED);
+    }
+}
+
 static int receive_loop(void *unused) {
     (void)unused;
     while (!stopping) {
@@ -425,6 +441,9 @@ int main(int argc,char **argv) {
         rte_exit(EXIT_FAILURE,"physical TX counter unavailable on generator port\n");
     char name[32]; snprintf(name,sizeof(name),"pointgen_%u",tx_port);
     struct rte_mempool *pool=rte_mempool_lookup(name);
+    series.read=read_series;
+    if (rx_series_start(&series))
+        rte_exit(EXIT_FAILURE,"cannot start receive series %s: %s\n",series.path,strerror(errno));
     if (!pool || rte_eal_remote_launch(receive_loop,NULL,cfg.rx_core) ||
         rte_eal_remote_launch(transmit,pool,cfg.tx_core))
         rte_exit(EXIT_FAILURE,"generator workers failed to launch\n");
@@ -446,6 +465,7 @@ int main(int argc,char **argv) {
         usleep(2000000);
     }
     stopping=1;
+    if (rx_series_stop(&series)) fprintf(stderr,"receive series %s incomplete\n",series.path);
     rte_eal_wait_lcore(cfg.tx_core); rte_eal_wait_lcore(cfg.rx_core);
     bool complete=atomic_load(&transmission_done) && atomic_load(&measurement_end)>atomic_load(&measurement_start);
     int result=complete ? write_results() : -1;

@@ -130,6 +130,25 @@ def command(arguments, **kwargs):
     return subprocess.run([str(value) for value in arguments], check=True, **kwargs)
 
 
+RX_SERIES_FILE = "rx-series.csv"
+
+
+def rx_series_arguments(environment, raw):
+    """Opt-in receive-counter time series (NF-failure timeline, E6).
+
+    BENCH_RX_SERIES=1 makes the generator append its cumulative offered and
+    received counters, stamped with CLOCK_REALTIME, to raw/rx-series.csv every
+    BENCH_RX_SERIES_INTERVAL_MS milliseconds (default 100). Unset, this returns
+    no arguments and the generator command is exactly the historical one.
+    """
+    if environment.get("BENCH_RX_SERIES") != "1":
+        return []
+    interval = int(environment.get("BENCH_RX_SERIES_INTERVAL_MS", "100"))
+    if not 10 <= interval <= 1000:
+        raise RuntimeError("BENCH_RX_SERIES_INTERVAL_MS must be within 10..1000")
+    return ["--rx-series", str(Path(raw)/RX_SERIES_FILE), "--rx-series-interval-ms", str(interval)]
+
+
 def proc_stat(pid):
     try:
         text = Path(f"/proc/{pid}/stat").read_text()
@@ -334,12 +353,18 @@ def main():
         argv += ["--recirculate"]
     if capacity:
         argv += ['--queues',config['BENCH_GEN_QUEUES'],'--flows',config['BENCH_GEN_FLOWS']]
+    rx_series = rx_series_arguments(os.environ, raw)
+    argv += rx_series
     metadata.update({"generator_type": "multi-queue-sequenced-capacitygen" if capacity else "sequenced-dpdk-pointgen", "warmup_seconds": warmup,
                      "duration_seconds": args.duration, "capacity_claim": False,
                      "generator_command": argv, "generator_binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
                      "generator_source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
                      "running_dut_executables":executables,
                      "generator_recirculation": "DPDK collector outside DUT" if recirculate else "none"})
+    if rx_series:
+        metadata["rx_series"] = {"file": "raw/"+RX_SERIES_FILE, "interval_ms": int(rx_series[-1]),
+                                 "clock": "CLOCK_REALTIME", "source_sha256": hashlib.sha256(
+                                     (ROOT/"bench/common/rx_series.h").read_bytes()).hexdigest()}
     if capacity:
         metadata['run'] = int(os.environ['BENCH_PAPER_REPETITION'])
     if os.environ.get('BENCH_IMPLEMENTATION_ROOT'):
