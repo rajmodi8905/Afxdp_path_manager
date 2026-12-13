@@ -23,6 +23,8 @@ import ndrpdr as ndr
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'bench/common'))
 from metadata import parse_env
+sys.path.insert(0, str(ROOT / 'bench/baselines/onvm_af_xdp'))
+import pmd_build
 ONVM_REVISION = '61ce33a4ca6d3d7662bb091bdd8bcfc9a61c792d'
 DPDK_REVISION = 'e2a234488854fdeee267a2aa582aa082fce01d6e'
 
@@ -47,6 +49,8 @@ def point_environment(plan, inputs, root, baseline):
     })
     if plan['kind'] in ('native', 'onvm'):
         environment['BENCH_REQUIRE_ZERO_COPY_AUDIT'] = '1'
+    if plan['kind'] == 'onvm-af-xdp' and pmd_build.ENV in os.environ:  # opt-in E2 PMD build
+        environment[pmd_build.ENV] = os.environ[pmd_build.ENV]
     return environment
 
 
@@ -59,7 +63,8 @@ def expected_executables(plan, inputs, root, baseline):
         if plan['length'] > 1:
             result[str(root / 'examples/simple_forward/build/simple_forward')] = plan['length'] - 1
         return result
-    return Counter({str(baseline / 'upstream/onvm/onvm_mgr/build/onvm_mgr'): 1,
+    variant = pmd_build.selection(os.environ) if plan['kind'] == 'onvm-af-xdp' else 'stock'
+    return Counter({str(pmd_build.manager(baseline, variant)): 1,
                     str(root / 'bench/baselines/open_netvm/build/amma_onvm_l2fwd'): plan['length']})
 
 
@@ -186,6 +191,11 @@ class Matched(Chains):
         paths.update({sdk / 'x86_64-native-linuxapp-gcc/.config',
                       sdk / 'x86_64-native-linuxapp-gcc/include/rte_config.h'})
         paths.update(p for p in self.inputs.iterdir() if p.is_file())
+        variant = pmd_build.selection(os.environ)
+        if variant != 'stock':  # opt-in E2 PMD build: verify and pin it
+            pmd_build.verify(baseline, variant)
+            paths.update({pmd_build.manager(baseline, variant), pmd_build.root(baseline, variant) / 'build-manifest.json',
+                          *pmd_build.patches(variant)})
         protocol = {'experiment': '4-stock-kernel-subset', 'plans': all_plans(),
                     'frame_sizes_including_fcs': [64, 1024], 'planned_cases': 32,
                     'qualifications': 'Zero loss at 100kpps for 5s: lengths1/4, both sizes, all four kinds (16 points)',
@@ -200,6 +210,8 @@ class Matched(Chains):
                     'review_item_4_complete': False,
                     'claims': 'Finite observed PDR bounds and delivered-packet RTT; no RFC2544 certification. Native1 integrated fast path disclosed in plan.',
                     'git_sha': subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()}
+        if variant != 'stock':
+            protocol['onvm_af_xdp_pmd'] = variant
         manifest = {'created_utc': ndr.now(), 'protocol': protocol,
                     'sha256': {str(p.resolve()): ndr.digest(p) for p in sorted(paths)}}
         ndr.save(self.manifest_path, manifest)
@@ -209,6 +221,8 @@ class Matched(Chains):
         super().verify()
         if str(self.args.baseline.resolve()) != self.manifest['protocol']['baseline_root']:
             raise RuntimeError('Matched baseline root changed')
+        if self.manifest['protocol'].get('onvm_af_xdp_pmd', 'stock') != pmd_build.selection(os.environ):
+            raise RuntimeError('Matched AF_XDP PMD build selection changed')
 
     def environment(self, plan):
         return point_environment(plan, self.inputs, ROOT, self.args.baseline.resolve())

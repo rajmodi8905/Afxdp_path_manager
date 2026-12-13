@@ -1,0 +1,219 @@
+Experiment E2, patch 2 of 2: optional TX diagnostic counters. Apply after
+patch 1. Every added statement is inside `#ifdef AF_XDP_TX_DIAG`; without
+the macro the compiled code is identical to patch 1, so timing runs use the
+`fixed` build (patch 1 only) and the `fixed-counters` build adds this patch
+and -DAF_XDP_TX_DIAG.
+
+Per TX queue of the zero-copy routine:
+  bursts         calls to the TX routine
+  short_bursts   calls that sent fewer packets than requested
+  no_slot_drops  packets returned unsent because the TX ring had no free slot
+  cq_reaped      completions released during TX calls (sum), including those
+                 kick_tx() reaps while the ring is full
+  cq_reaped_max  most completions released in one TX call
+plus the PMD's tx_pkts/tx_dropped and the socket's TX, RX, fill and
+completion ring sizes. The counters are plain fields written only by the
+queue's TX thread and read unsynchronised at the end (diagnostic only).
+
+One JSON line per queue is printed to stdout when the port is closed, or at
+process exit if it never is (the ONVM manager does not close its ports):
+  {"af_xdp_pmd_tx_diag":true,"phase":"process-exit","port_id":0,"queue":0,...}
+A copy-mode build (headers without XDP_UMEM_UNALIGNED_CHUNK_FLAG) with the
+macro defined stops with #error rather than print counters it never updates.
+
+diff --git a/drivers/net/af_xdp/rte_eth_af_xdp.c b/drivers/net/af_xdp/rte_eth_af_xdp.c
+index 1758a7d..7fff2c1 100644
+--- a/drivers/net/af_xdp/rte_eth_af_xdp.c
++++ b/drivers/net/af_xdp/rte_eth_af_xdp.c
+@@ -101,11 +101,32 @@ struct tx_stats {
+ 	uint64_t tx_dropped;
+ };
+ 
++#ifdef AF_XDP_TX_DIAG
++#ifndef XDP_UMEM_UNALIGNED_CHUNK_FLAG
++#error "AF_XDP_TX_DIAG instruments the zero-copy TX routine only"
++#endif
++#include <stdio.h>
++
++/* Diagnostic TX counters, printed once per queue at port close or exit. */
++struct tx_diag {
++	uint64_t bursts;	/* calls to the TX routine */
++	uint64_t short_bursts;	/* calls that sent fewer than requested */
++	uint64_t no_slot_drops;	/* packets returned unsent: no TX slot */
++	uint64_t cq_reaped;	/* completions reaped, summed over calls */
++	uint64_t cq_reaped_max;	/* most completions reaped in one call */
++	uint16_t port_id;
++	uint16_t queue_id;
++};
++#endif
++
+ struct pkt_tx_queue {
+ 	struct xsk_ring_prod tx;
+ 	struct xsk_umem_info *umem;
+ 
+ 	struct tx_stats stats;
++#ifdef AF_XDP_TX_DIAG
++	struct tx_diag diag;
++#endif
+ 
+ 	struct pkt_rx_queue *pair;
+ 	int xsk_queue_idx;
+@@ -414,6 +435,94 @@ kick_tx(struct pkt_tx_queue *txq)
+ #endif
+ }
+ 
++#ifdef AF_XDP_TX_DIAG
++static struct pkt_tx_queue *tx_diag_queues[64]; /* more are not reported */
++
++static inline void
++tx_diag_burst(struct tx_diag *d, uint16_t requested, uint16_t sent,
++	      uint16_t no_slot, uint32_t reaped)
++{
++	d->bursts++;
++	d->short_bursts += sent < requested;
++	d->no_slot_drops += no_slot;
++	d->cq_reaped += reaped;
++	if (reaped > d->cq_reaped_max)
++		d->cq_reaped_max = reaped;
++}
++
++static void
++tx_diag_print(struct pkt_tx_queue *txq, const char *phase)
++{
++	const struct tx_diag *d = &txq->diag;
++	const struct xsk_umem_info *umem = txq->umem;
++
++	printf("{\"af_xdp_pmd_tx_diag\":true,\"phase\":\"%s\",\"port_id\":%u,"
++	       "\"queue\":%u,\"bursts\":%llu,\"short_bursts\":%llu,"
++	       "\"no_slot_drops\":%llu,\"cq_reaped\":%llu,\"cq_reaped_max\":%llu,"
++	       "\"tx_pkts\":%llu,\"tx_dropped\":%llu,\"tx_ring_size\":%u,"
++	       "\"rx_ring_size\":%u,\"fq_size\":%u,\"cq_size\":%u}\n",
++	       phase, d->port_id, d->queue_id,
++	       (unsigned long long)d->bursts,
++	       (unsigned long long)d->short_bursts,
++	       (unsigned long long)d->no_slot_drops,
++	       (unsigned long long)d->cq_reaped,
++	       (unsigned long long)d->cq_reaped_max,
++	       (unsigned long long)txq->stats.tx_pkts,
++	       (unsigned long long)txq->stats.tx_dropped,
++	       umem ? txq->tx.size : 0, umem ? txq->pair->rx.size : 0,
++	       umem ? umem->fq.size : 0, umem ? umem->cq.size : 0);
++	fflush(stdout);
++}
++
++/* Print and forget one queue; called before its memory is released. */
++static void
++tx_diag_retire(struct pkt_tx_queue *txq, const char *phase)
++{
++	unsigned int i;
++
++	for (i = 0; i < RTE_DIM(tx_diag_queues); i++) {
++		if (tx_diag_queues[i] == txq) {
++			tx_diag_print(txq, phase);
++			tx_diag_queues[i] = NULL;
++		}
++	}
++}
++
++/* The ONVM manager never closes its port, so also report at exit. */
++static void
++tx_diag_exit(void)
++{
++	unsigned int i;
++
++	for (i = 0; i < RTE_DIM(tx_diag_queues); i++)
++		if (tx_diag_queues[i] != NULL)
++			tx_diag_retire(tx_diag_queues[i], "process-exit");
++}
++
++static void
++tx_diag_register(struct rte_eth_dev *dev, uint16_t queue_id,
++		 struct pkt_tx_queue *txq)
++{
++	static int exit_registered;
++	unsigned int i, free_slot = RTE_DIM(tx_diag_queues);
++
++	memset(&txq->diag, 0, sizeof(txq->diag));
++	txq->diag.port_id = dev->data->port_id;
++	txq->diag.queue_id = queue_id;
++	for (i = 0; i < RTE_DIM(tx_diag_queues); i++) {
++		if (tx_diag_queues[i] == txq)
++			return;
++		if (tx_diag_queues[i] == NULL &&
++		    free_slot == RTE_DIM(tx_diag_queues))
++			free_slot = i;
++	}
++	if (free_slot < RTE_DIM(tx_diag_queues))
++		tx_diag_queues[free_slot] = txq;
++	if (!exit_registered && atexit(tx_diag_exit) == 0)
++		exit_registered = 1;
++}
++#endif
++
+ #if defined(XDP_UMEM_UNALIGNED_CHUNK_FLAG)
+ static uint16_t
+ af_xdp_tx_zc(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+@@ -427,6 +536,10 @@ af_xdp_tx_zc(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+ 	uint16_t count = 0;
+ 	struct xdp_desc *desc;
+ 	uint64_t addr, offset;
++#ifdef AF_XDP_TX_DIAG
++	uint32_t cq_consumer = *umem->cq.consumer;
++	uint16_t no_slot = 0;
++#endif
+ 
+ 	/* Reap every ready completion, not at most one burst's worth. */
+ 	pull_umem_cq(umem, umem->cq.size);
+@@ -436,6 +549,9 @@ af_xdp_tx_zc(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+ 
+ 		if (mbuf->pool == umem->mb_pool) {
+ 			if (!xsk_ring_prod__reserve(&txq->tx, 1, &idx_tx)) {
++#ifdef AF_XDP_TX_DIAG
++				no_slot = nb_pkts - count;
++#endif
+ 				goto out;
+ 			}
+ 			desc = xsk_ring_prod__tx_desc(&txq->tx, idx_tx);
+@@ -458,6 +574,9 @@ af_xdp_tx_zc(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+ 
+ 			if (!xsk_ring_prod__reserve(&txq->tx, 1, &idx_tx)) {
+ 				rte_pktmbuf_free(local_mbuf);
++#ifdef AF_XDP_TX_DIAG
++				no_slot = nb_pkts - count;
++#endif
+ 				goto out;
+ 			}
+ 
+@@ -489,6 +608,11 @@ out:
+ 	txq->stats.tx_pkts += count;
+ 	txq->stats.tx_bytes += tx_bytes;
+ 	txq->stats.tx_dropped += nb_pkts - count;
++#ifdef AF_XDP_TX_DIAG
++	/* Includes completions kick_tx() reaped while the ring was full. */
++	tx_diag_burst(&txq->diag, nb_pkts, count, no_slot,
++		      *umem->cq.consumer - cq_consumer);
++#endif
+ 
+ 	return count;
+ }
+@@ -708,6 +832,10 @@ eth_dev_close(struct rte_eth_dev *dev)
+ 	AF_XDP_LOG(INFO, "Closing AF_XDP ethdev on numa socket %u\n",
+ 		rte_socket_id());
+ 
++#ifdef AF_XDP_TX_DIAG
++	for (i = 0; i < internals->queue_cnt; i++)
++		tx_diag_retire(&internals->tx_queues[i], "port-close");
++#endif
+ 	for (i = 0; i < internals->queue_cnt; i++) {
+ 		rxq = &internals->rx_queues[i];
+ 		if (rxq->umem == NULL)
+@@ -976,6 +1104,9 @@ eth_tx_queue_setup(struct rte_eth_dev *dev,
+ 	struct pkt_tx_queue *txq;
+ 
+ 	txq = &internals->tx_queues[tx_queue_id];
++#ifdef AF_XDP_TX_DIAG
++	tx_diag_register(dev, tx_queue_id, txq);
++#endif
+ 
+ 	dev->data->tx_queues[tx_queue_id] = txq;
+ 	return 0;

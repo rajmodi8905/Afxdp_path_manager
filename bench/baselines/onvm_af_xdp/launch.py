@@ -16,6 +16,8 @@ sys.path.insert(0, str(ROOT / 'bench/common'))
 from metadata import parse_env
 sys.path.insert(0, str(ROOT / 'bench/review'))
 from matched_plan import plan
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pmd_build
 
 
 def wait_text(process, path, predicate, description, seconds=30):
@@ -65,12 +67,22 @@ def main():
     for directory in (upstream, upstream / 'dpdk'):
         if subprocess.check_output(['git', '-C', str(directory), 'status', '--porcelain'], text=True).strip():
             parser.error('upstream baseline checkout is dirty')
+    # Opt-in E2 PMD build (BENCH_ONVM_AFXDP_PMD); unset keeps the stock manager.
+    try:
+        _, selected, pmd_evidence = pmd_build.select(build, os.environ, mode)
+    except pmd_build.BuildError as error:
+        parser.error(str(error))
+    if pmd_evidence is not None:
+        manager = selected
     os.sched_setaffinity(0, {0})
     resource.setrlimit(resource.RLIMIT_MEMLOCK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
     common = ROOT / 'bench/common'
     state = output / 'raw/state'
     state.mkdir(parents=True, exist_ok=True)
     (output / 'raw/nf').mkdir(exist_ok=True)
+    if pmd_evidence is not None:
+        pmd_build.record(output, pmd_evidence)
+    completed = False
     environment = dict(os.environ, BENCH_DURATION_SECONDS=str(args.duration),
                        BENCH_CHAIN_LENGTH=str(count), BENCHMARK='matched-open-netvm', VARIANT=variant,
                        BENCH_DUT_IRQ_CPU='29', BENCH_MATCHED_BASELINES='1')
@@ -147,6 +159,7 @@ def main():
         for process in processes:
             if process.wait(timeout=5) != 0:
                 raise RuntimeError('matched baseline exited nonzero')
+        completed = True
     finally:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -163,6 +176,8 @@ def main():
                         process.kill()
                         process.wait(timeout=5)
         command(['bash', common / 'cleanup.sh', state])
+        if pmd_evidence is not None:
+            pmd_build.annotate(output, pmd_evidence, require_diag=completed)
     return 0
 
 
