@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are UTC.
 
-Last update: 2026-12-13 19:45 UTC.
+Last update: 2026-12-13 19:55 UTC.
 
 ## Final campaign r3 (running on amma)
 
@@ -42,7 +42,7 @@ grant. All build and pass their tests in the local Docker build check.
 | ID | Branch | What it measures | Switches |
 |---|---|---|---|
 | E1 | `e1-copy-crossing` | Same binary, crossing copies into a fresh frame instead of transferring ownership: isolates the copy | manager `AFXDP_CROSSING_COPY=1`; harness `ndrpdr.py --crossing-copy --variants zero_copy_ipc_o2a`; audit requires every hand-off copied |
-| E2 | `e2-pmd-fix` (pending push) | Stock ONVM with DPDK 20.05's AF_XDP PMD TX path fixed (submit before kick, reap all completions): is the 7.7x gap the old PMD? | selectable baseline build, recorded in the audit |
+| E2 | `e2-pmd-fix` | Stock ONVM with DPDK 20.05's AF_XDP PMD TX path fixed (submit before kick, reap all completions): is the 7.7x gap the old PMD? | `setup_pmd.sh fixed|fixed-counters`; `BENCH_ONVM_AFXDP_PMD=stock|fixed|fixed-counters`, recorded in the audit and point.json |
 | E3 | `e3-model-tests` | Bottleneck model tests: per-packet spin in one native NF (T1), per-port IRQ CPU (T2), per-thread demand counters | `--nf-spin-ns/--nf-spin-index`, `--dut-af-xdp-irq-cpu/--dut-dpdk-irq-cpu`, build with `-DAFXDP_PROFILE_DEMAND`; `paper/analysis/model.py` |
 | E5 | `e5-real-nfs` | Unmodified upstream openNetVM `payload_scan` -> `aes_encrypt` in the combined chain, byte-exact output check (low rate, correctness only) | `BENCH_E5_REAL_NFS=1`, `AFXDP_ONVM_NF_BINARIES` |
 | E6 | `e6-kill-timeline` | NF-failure outage split into phases: exit detected, reclaim, restart, ready, first packet; 100 ms receive series | supervision JSON events in `manager.log`; `BENCH_RX_SERIES=1`; `bench/review/nfkill_timeline.py` |
