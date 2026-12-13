@@ -1,4 +1,10 @@
-"""Zero-copy ownership and four-hop workload gates, retaining legitimate DUT loss."""
+"""Zero-copy ownership and four-hop workload gates, retaining legitimate DUT loss.
+
+With BENCH_CROSSING_COPY=1 (control experiment E1) the O2A crossing must instead
+copy every handed-off packet; the socket, frame-conservation and NF gates are
+unchanged.
+"""
+import os
 
 SOCKET_ERRORS=('invalid_frame_returns','duplicate_frame_returns','wrong_slice_returns',
                'illegal_frame_transitions','kernel_rx_invalid_descs','kernel_tx_invalid_descs','unsupported_mbuf')
@@ -41,13 +47,19 @@ def audit_records(records,variant,delivered,native_nfs=2,onvm_nfs=2):
                     errors.append(f'zero-copy audit: native NF {i} controlled hop accounting')
     crosses=[r for r in records if r.get('crosschain_ready')]
     cross=None
+    copy_crossing=os.environ.get('BENCH_CROSSING_COPY')=='1'
+    if copy_crossing and variant!='zero_copy_ipc_o2a':
+        errors.append('zero-copy audit: copying crossing requested for a variant without a crossing')
     if variant=='zero_copy_ipc_o2a':
         if {r['port'] for r in sockets}!={'port0','port1'}:errors.append('zero-copy audit: both ports required')
         if not crosses:errors.append('zero-copy audit: IPC records absent')
+        expected=dict(mode='o2a',unsupported_mbuf=0,malformed_desc=0,wrong_owner_slice=0,hop_guard_rejects=0,
+                      a2o_enqueued=0,a2o_dequeued=0)
+        expected.update(dict(handoff_mechanism='copy',handoff_zero_copy_packets=0) if copy_crossing else
+                        dict(handoff_mechanism='zero-copy',handoff_copy_packets=0,handoff_copy_bytes=0,
+                             benchmark_handoff_copy_packets=0,benchmark_handoff_copy_bytes=0))
         for r in crosses:
-            for field,value in dict(mode='o2a',handoff_mechanism='zero-copy',handoff_copy_packets=0,handoff_copy_bytes=0,
-                benchmark_handoff_copy_packets=0,benchmark_handoff_copy_bytes=0,unsupported_mbuf=0,
-                malformed_desc=0,wrong_owner_slice=0,hop_guard_rejects=0,a2o_enqueued=0,a2o_dequeued=0).items():
+            for field,value in expected.items():
                 if r.get(field)!=value:errors.append('zero-copy audit: IPC '+field)
         if crosses:
             cross=crosses[-1]
@@ -55,9 +67,14 @@ def audit_records(records,variant,delivered,native_nfs=2,onvm_nfs=2):
                 errors.append('zero-copy audit: controlled IPC handoffs do not cover delivered packets')
             if cross.get('o2a_depth')!=0 or cross.get('a2o_depth')!=0 or cross.get('o2a_enqueued')!=cross.get('o2a_dequeued'):
                 errors.append('zero-copy audit: IPC queues not drained')
-            if cross.get('handoff_zero_copy_packets',-1)<cross.get('handoff_packets',0):
+            if copy_crossing:
+                if cross.get('handoff_copy_packets',-1)<cross.get('handoff_packets',0) or \
+                        cross.get('benchmark_handoff_copy_packets',-1)<cross.get('benchmark_dpdk_to_afxdp_handoffs',0):
+                    errors.append('zero-copy audit: copying-crossing coverage')
+            elif cross.get('handoff_zero_copy_packets',-1)<cross.get('handoff_packets',0):
                 errors.append('zero-copy audit: zero-copy handoff coverage')
         if not frames or frames[-1].get('frames')!=65536:errors.append('zero-copy audit: full two-slice UMEM required')
     return sorted(set(errors)),dict(variant=variant,delivered_including_warmup=delivered,
+        crossing_handoff='copy' if copy_crossing else 'zero-copy',
         frames=frames,allocator='pinned mbuf pool' if frames else 'native-only ring allocator; pinned-pool audit not applicable',
         final_crosschain=cross,stages={k:list(v.values()) for k,v in stages.items()})

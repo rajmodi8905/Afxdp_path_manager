@@ -195,6 +195,10 @@ class Campaign:
         else:
             self.prepare()
         self.verify()
+        recorded = self.manifest['protocol'].get('crossing_handoff', 'zero-copy')
+        if recorded != ('copy' if args.crossing_copy else 'zero-copy'):
+            raise RuntimeError(f'campaign was created with crossing_handoff={recorded}; '
+                               'resume it with the same --crossing-copy setting')
         self.state.update(status='running', worker_pid=os.getpid(), error=None)
         self.flush()
 
@@ -232,6 +236,9 @@ class Campaign:
         hashes[str(Path(__file__).resolve())] = digest(Path(__file__))
         protocol = {
             'variants': list(VARIANTS), 'sizes_including_fcs': list(SIZES),
+            # Control experiment E1: the O2A crossing copies into a fresh
+            # destination-slice frame instead of transferring ownership.
+            'crossing_handoff': 'copy' if self.args.crossing_copy else 'zero-copy',
             'survey_seconds': 5, 'measurement_seconds': 30, 'warmup_seconds': 5,
             'repetitions': 5, 'ndr_loss_pct': 0, 'pdr_loss_pct': 0.1,
             'search': 'Seed from historical stress throughput only as a starting guess. '
@@ -334,6 +341,8 @@ class Campaign:
             environment['BENCH_PAIRED_IRQ_CPU'] = '23'
         if variant in ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a'):
             environment['BENCH_REQUIRE_ZERO_COPY_AUDIT'] = '1'
+        if variant == 'zero_copy_ipc_o2a' and self.args.crossing_copy:
+            environment['BENCH_CROSSING_COPY'] = '1'
         self.state['current'] = dict(variant=variant, frame_size=size, requested_pps=rate,
                                      duration=duration, phase=phase, repetition=rep, directory=relative)
         self.flush()
@@ -490,7 +499,12 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--variants', nargs='+', choices=VARIANTS, default=list(VARIANTS))
     parser.add_argument('--sizes', nargs='+', type=int, choices=SIZES, default=list(SIZES))
+    parser.add_argument('--crossing-copy', action='store_true',
+                        help='control experiment: the O2A crossing copies each packet into a fresh '
+                             'destination-slice frame (recorded in the protocol; zero_copy_ipc_o2a only)')
     args = parser.parse_args()
+    if args.crossing_copy and args.variants != ['zero_copy_ipc_o2a']:
+        parser.error('--crossing-copy applies only to --variants zero_copy_ipc_o2a')
     if os.geteuid() != 0:
         parser.error('root required for hardware acquisition')
     os.sched_setaffinity(0, {0})

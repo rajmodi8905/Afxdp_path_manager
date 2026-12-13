@@ -372,6 +372,7 @@ struct afxdp_config {
 
         /* Environment-configured manager-side cross-chain handoff rules. */
         enum crosschain_mode crosschain_mode;
+        bool crossing_copy;                    /* control: copy at crossing  */
         uint16_t a2o_after_native;
         uint16_t a2o_target_service;
         uint16_t o2a_after_service;

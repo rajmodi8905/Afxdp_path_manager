@@ -44,6 +44,43 @@ record_handoff_zero_copy(struct crosschain_ipc_ctx *ipc) {
 }
 
 /*
+ * Copying crossing (control experiment). Copies the packet at data_addr into
+ * a fresh frame of dest's slice, at the same offset within the frame, and
+ * moves the fresh frame to next_state. The source frame is NOT released here.
+ * Returns the copy's data address, or AFXDP_INVALID_UMEM_FRAME if dest's slice
+ * has no free frame.
+ */
+static uint64_t
+copy_into_slice(struct afxdp_manager_ctx *ctx, struct afxdp_socket_info *dest,
+                uint64_t data_addr, uint32_t len,
+                enum afxdp_frame_state next_state) {
+        uint8_t *umem = ctx->xsk_socket->umem->buffer;
+        uint64_t source_base, fresh;
+
+        if (!afxdp_umem_addr_to_frame(data_addr, &source_base))
+                return AFXDP_INVALID_UMEM_FRAME;
+        fresh = afxdp_alloc_umem_frame(dest);
+        if (fresh == AFXDP_INVALID_UMEM_FRAME)
+                return AFXDP_INVALID_UMEM_FRAME;
+        fresh += data_addr - source_base;
+        memcpy(umem + fresh, umem + data_addr, len);
+        (void)afxdp_frame_transition(dest, fresh, AFXDP_FRAME_ALLOCATED,
+                                     next_state);
+        return fresh;
+}
+
+static void
+record_handoff_copy(struct crosschain_ipc_ctx *ipc, uint32_t len,
+                    bool benchmark) {
+        CROSSCHAIN_STAT_INC(ipc, handoff_copy_packets);
+        CROSSCHAIN_STAT_ADD(ipc, handoff_copy_bytes, len);
+        if (benchmark) {
+                CROSSCHAIN_STAT_INC(ipc, benchmark_handoff_copy_packets);
+                CROSSCHAIN_STAT_ADD(ipc, benchmark_handoff_copy_bytes, len);
+        }
+}
+
+/*
  * Zero copy: present a UMEM frame to ONVM as its own permanent pinned mbuf.
  * Only mbuf metadata is written; the payload stays where the NIC put it.
  */
@@ -169,6 +206,7 @@ load_crosschain_config(struct afxdp_manager_ctx *ctx) {
         int ret;
 
         cfg->crosschain_mode = CROSSCHAIN_MODE_OFF;
+        cfg->crossing_copy = false;
         cfg->a2o_after_native = 0;
         cfg->a2o_target_service = 2;
         cfg->o2a_after_service = 1;
@@ -187,6 +225,16 @@ load_crosschain_config(struct afxdp_manager_ctx *ctx) {
                 return -EINVAL;
         }
 
+        {
+                const char *copy = getenv("AFXDP_CROSSING_COPY");
+
+                if (copy && *copy && strcmp(copy, "0") != 0 &&
+                    strcmp(copy, "1") != 0) {
+                        AFXDP_LOG_ERR("invalid AFXDP_CROSSING_COPY='%s'", copy);
+                        return -EINVAL;
+                }
+                cfg->crossing_copy = copy && strcmp(copy, "1") == 0;
+        }
         ret = parse_u16_env("AFXDP_A2O_AFTER_NATIVE", 0,
                             &cfg->a2o_after_native);
         if (ret)
@@ -300,6 +348,7 @@ crosschain_ipc_init(struct afxdp_manager_ctx *ctx) {
         ipc->a2o_eventfd = -1;
         ipc->o2a_eventfd = -1;
         ipc->mode = ctx->cfg.crosschain_mode;
+        ipc->copy_crossing = ctx->cfg.crossing_copy;
         ipc->a2o_rule.enabled = mode_has_a2o(ipc->mode);
         ipc->a2o_rule.source_stage = ctx->cfg.a2o_after_native;
         ipc->a2o_rule.target_stage = ctx->cfg.a2o_target_service;
@@ -329,8 +378,9 @@ crosschain_ipc_init(struct afxdp_manager_ctx *ctx) {
         }
 
         ctx->crosschain = ipc;
-        AFXDP_LOG_INFO("Cross-chain IPC ready: mode=%s A2O=%u->%u O2A=%u->%u",
+        AFXDP_LOG_INFO("Cross-chain IPC ready: mode=%s handoff=%s A2O=%u->%u O2A=%u->%u",
                        crosschain_mode_name(ipc->mode),
+                       ipc->copy_crossing ? "copy" : "zero-copy",
                        ipc->a2o_rule.source_stage, ipc->a2o_rule.target_stage,
                        ipc->o2a_rule.source_stage, ipc->o2a_rule.target_stage);
         return 0;
@@ -576,17 +626,54 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                  * packet into ONVM. No mbuf allocation, no payload copy, and
                  * the frame stays in use; it returns to Pool A when an NF
                  * frees the mbuf or after Port 1 TX completion. */
-                mbuf = frame_as_mbuf(ctx->xsk_socket, desc->data_addr,
-                                     desc->len, desc->origin_port);
-                if (!mbuf) {
-                        CROSSCHAIN_STAT_INC(ipc, a2o_mbuf_exhausted);
-                        record_handoff_failure(ipc, false, true);
-                        afxdp_free_umem_frame(ctx->xsk_socket,
-                                              desc->data_addr);
-                        CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
-                        continue;
+                if (ipc->copy_crossing) {
+                        /* Control: copy into a Slice-B frame and release the
+                         * Slice-A source frame to Pool A at once. */
+                        uint64_t copy = copy_into_slice(
+                                ctx, ctx->xsk_socket_dpdk, desc->data_addr,
+                                desc->len, AFXDP_FRAME_DPDK_OWNED);
+
+                        if (afxdp_frame_transition(ctx->xsk_socket,
+                                                   desc->data_addr,
+                                                   AFXDP_FRAME_DPDK_OWNED,
+                                                   AFXDP_FRAME_ALLOCATED))
+                                afxdp_free_umem_frame(ctx->xsk_socket,
+                                                      desc->data_addr);
+                        if (copy == AFXDP_INVALID_UMEM_FRAME) {
+                                CROSSCHAIN_STAT_INC(ipc, a2o_mbuf_exhausted);
+                                record_handoff_failure(ipc, false, true);
+                                CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                                continue;
+                        }
+                        mbuf = frame_as_mbuf(ctx->xsk_socket_dpdk, copy,
+                                             desc->len, desc->origin_port);
+                        if (!mbuf) {
+                                if (afxdp_frame_transition(
+                                            ctx->xsk_socket_dpdk, copy,
+                                            AFXDP_FRAME_DPDK_OWNED,
+                                            AFXDP_FRAME_ALLOCATED))
+                                        afxdp_free_umem_frame(
+                                                ctx->xsk_socket_dpdk, copy);
+                                CROSSCHAIN_STAT_INC(ipc, a2o_mbuf_exhausted);
+                                record_handoff_failure(ipc, false, true);
+                                CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                                continue;
+                        }
+                        record_handoff_copy(ipc, desc->len,
+                                (desc->flags & CROSSCHAIN_DESC_FLAG_BENCHMARK) != 0);
+                } else {
+                        mbuf = frame_as_mbuf(ctx->xsk_socket, desc->data_addr,
+                                             desc->len, desc->origin_port);
+                        if (!mbuf) {
+                                CROSSCHAIN_STAT_INC(ipc, a2o_mbuf_exhausted);
+                                record_handoff_failure(ipc, false, true);
+                                afxdp_free_umem_frame(ctx->xsk_socket,
+                                                      desc->data_addr);
+                                CROSSCHAIN_STAT_INC(ipc, a2o_import_drops);
+                                continue;
+                        }
+                        record_handoff_zero_copy(ipc);
                 }
-                record_handoff_zero_copy(ipc);
                 {
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(mbuf);
                         memset(meta, 0, sizeof(*meta));
@@ -767,7 +854,9 @@ export_o2a_chunk(struct afxdp_manager_ctx *ctx,
         if (enqueued) {
                 CROSSCHAIN_STAT_ADD(ipc, o2a_enqueued, enqueued);
                 CROSSCHAIN_STAT_ADD(ipc, o2a_bytes, bytes);
-                CROSSCHAIN_STAT_ADD(ipc, handoff_zero_copy_packets, enqueued);
+                if (!ipc->copy_crossing)
+                        CROSSCHAIN_STAT_ADD(ipc, handoff_zero_copy_packets,
+                                            enqueued);
         }
         return enqueued;
 }
@@ -862,6 +951,31 @@ crosschain_import_o2a(struct afxdp_manager_ctx *ctx, unsigned budget) {
                         record_handoff_failure(ipc, false, false);
                         continue;
                 }
+                if (ipc->copy_crossing) {
+                        /* Control: copy into a Slice-A frame (Port 0's pool)
+                         * and release the source frame to its home pool. */
+                        uint64_t copy = copy_into_slice(
+                                ctx, ctx->xsk_socket, desc->data_addr,
+                                desc->len, AFXDP_FRAME_NATIVE_NF);
+
+                        if (afxdp_frame_transition(ctx->xsk_socket,
+                                                   desc->data_addr,
+                                                   AFXDP_FRAME_NATIVE_NF,
+                                                   AFXDP_FRAME_ALLOCATED))
+                                afxdp_free_umem_frame(ctx->xsk_socket,
+                                                      desc->data_addr);
+                        if (copy == AFXDP_INVALID_UMEM_FRAME) {
+                                (void)afxdp_holder_free_burst(ctx->chain,
+                                                              &holder, 1);
+                                CROSSCHAIN_STAT_INC(ipc, o2a_frame_exhausted);
+                                CROSSCHAIN_STAT_INC(ipc, o2a_import_drops);
+                                record_handoff_failure(ipc, false, true);
+                                continue;
+                        }
+                        holder->desc.umem_addr = copy;
+                        record_handoff_copy(ipc, desc->len,
+                                (desc->flags & CROSSCHAIN_DESC_FLAG_BENCHMARK) != 0);
+                }
                 /* The holder becomes the sole frame owner before the
                  * descriptor returns to the pool. */
                 lengths[valid_count] = holder->desc.len;
@@ -909,11 +1023,9 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                 return;
         if (json) {
                 printf("{\"crosschain_ready\":true,\"mode\":\"%s\","
-                       "\"handoff_mechanism\":\"zero-copy\","
-                       "\"afxdp_to_dpdk_mechanism\":"
-                       "\"zero-copy-umem-frame-as-mbuf\","
-                       "\"dpdk_to_afxdp_mechanism\":"
-                       "\"zero-copy-mbuf-frame-as-umem\","
+                       "\"handoff_mechanism\":\"%s\","
+                       "\"afxdp_to_dpdk_mechanism\":\"%s\","
+                       "\"dpdk_to_afxdp_mechanism\":\"%s\","
                        "\"handoff_descriptor_conversion\":true,"
                        "\"dpdk_to_afxdp_handoffs\":%lu,"
                        "\"afxdp_to_dpdk_handoffs\":%lu,"
@@ -952,6 +1064,11 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                        "\"shutdown_desc_drained\":%lu,"
                        "\"unsupported_mbuf\":%lu}\n",
                        crosschain_mode_name(ipc->mode),
+                       ipc->copy_crossing ? "copy" : "zero-copy",
+                       ipc->copy_crossing ? "copy-into-slice-b-frame"
+                                          : "zero-copy-umem-frame-as-mbuf",
+                       ipc->copy_crossing ? "copy-into-slice-a-frame"
+                                          : "zero-copy-mbuf-frame-as-umem",
                        CROSSCHAIN_STAT_LOAD(ipc, dpdk_to_afxdp_handoffs),
                        CROSSCHAIN_STAT_LOAD(ipc, afxdp_to_dpdk_handoffs),
                        CROSSCHAIN_STAT_LOAD(ipc, handoff_packets),
