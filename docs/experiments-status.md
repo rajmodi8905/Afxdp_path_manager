@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are UTC.
 
-Last update: 2026-12-13 20:15 UTC.
+Last update: 2026-12-13 20:50 UTC.
 
 ## Final campaign r3 (running on amma)
 
@@ -16,7 +16,6 @@ Last update: 2026-12-13 20:15 UTC.
 | matched (ONVM vs stock ONVM) | 32 | complete | `sections/eval-matched.tex` |
 | loss-load (native vs FLASH, crossing vs KNI, all systems) | 32 | complete 2026-12-13 18:53 | `eval-flash.tex`, `eval-crossing.tex` |
 | chains (1-4 NFs) | 22 | running, expected end ~04:00 | `eval-chains.tex` |
-| copy attribution (zero copy vs copy, perf counters) | 24 | queued, expected end ~07:30-08:00 | `eval-zc.tex` |
 
 Headline results so far (PDR at <=0.1% loss, 64 B unless noted):
 
@@ -33,7 +32,16 @@ Paper numbers come only from `paper/generated/`, written by
 bound and offered rate against the campaign's own records
 (`paper/generated/provenance.json`).
 
+r3 has only these three stages. The zero-copy vs copy comparison
+(`eval-zc.tex`, 24 cases) is not part of it: the table in the draft still
+comes from the review campaign on build `341ee4b` without host isolation. It
+is rerun on the final build as follow-up C1 (`copy_profiles.py
+--zero-revision 033c600...`).
+
 ## Follow-up experiments (prepared, not yet run on hardware)
+
+The order and exact settings are in `docs/runbook-followups.md` on
+`experiments-final`.
 
 Each is on its own branch off `paper-final` at `6013cfa`, and all five are
 merged into `experiments-final`, the branch that will be built on amma. None
