@@ -3,6 +3,7 @@
  "harness_git_sha": "033c6009ad3a14729725183be5cd322a3c6b598a",
  "acquisition_manifest_sha256": {
   "01-loss-load": "71bcaac2598101c143037a2464534dac0fd64111f4cdbe03cc9b6fdfc95f8402",
+  "02-chain-length": "63af2c83dfd7b52d089f4c631e04d406d821aa71785e4068d559db12ad100492",
   "04-matched-stock-kernel": "206f06536094ea2ac64e0f61a818eed52f5251225a2c7382314cf8592b307500"
  },
  "checks": {
@@ -1742,6 +1743,546 @@
   },
   {
    "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/1024 PDR",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/1024/01830-pdr-refine-389397-r1",
+     "sha256": "8614eeebf29dffb10dcb1d325d1b6aa613b0112c351c875ff1e5fcca3a163aca"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01831-pdr-refine-389397-r2",
+     "sha256": "6df20724f1e88d225487efc1762ae1f8358cc211c83eefa8e3a2675ad8f2bdea"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01832-pdr-refine-389397-r3",
+     "sha256": "812dbe63a50524f4b2a6e3b9fd7296e1e1261451312de248c7d0d548eb5212c4"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01833-pdr-refine-389397-r4",
+     "sha256": "bf7fffd311439d7f451fbf2346e1ae3d6a31fff3c98e6cee45c4c183bfcdb24c"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01834-pdr-refine-389397-r5",
+     "sha256": "77e52e11db0a9e98bfd066b28bcdf4469911e4faeec2f707cf1bf55ba3956593"
+    }
+   ],
+   "rate_pps": 389397
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/1024 latency 0.1",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/1024/01835-latency-0.1-38940-r1",
+     "sha256": "4f726a70d59e69d811cb865b6ce53ba2fca3d7cab99308bad260d9f258e9d90a"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01836-latency-0.1-38940-r2",
+     "sha256": "c28fa10821b0b19dfa56cf4dd74b3c4ec206f5e878dfe61bbb8cc6c2bfd9edb5"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01837-latency-0.1-38940-r3",
+     "sha256": "7e788d2c8569d42611f6deb3a5114a4b6307cbbc55dcc0cde2d153c1ea6e3888"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01838-latency-0.1-38940-r4",
+     "sha256": "279bda07f6f656d1cbee2440d99cd43b5b8b7ee01fe808faf16f44e48191db54"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01839-latency-0.1-38940-r5",
+     "sha256": "b3f23a0a71d1bb8765cedddb0f37639cd44c62ab2efdf732ba20e6b1eedac322"
+    }
+   ],
+   "rate_pps": 38939.700000000004
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/1024/01840-latency-0.5-194698-r1",
+     "sha256": "537e6e5c5202f9f15a9bd021d07103bc403942d662bc302c1fca0f011d3e19eb"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01841-latency-0.5-194698-r2",
+     "sha256": "fe25de777056591edc07d4872ad0da92e8370cd8b451790f182e24fd9e07acf6"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01842-latency-0.5-194698-r3",
+     "sha256": "91db95a92d07e818bf27fa9f775491661e8b9734692f63a85271cabacb0cb746"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01843-latency-0.5-194698-r4",
+     "sha256": "ebac63f8cf8916ebc33a386577cb604ee93f7ddde65d915c70e7a4ea2941d203"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01844-latency-0.5-194698-r5",
+     "sha256": "2b306f43267e1336d676373e4737e835352bc8cd1fbf7ca7b67f6d9ddc3a1e1f"
+    }
+   ],
+   "rate_pps": 194698.5
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/1024 latency 0.9",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/1024/01845-latency-0.9-350457-r1",
+     "sha256": "e90971d638ec9197648d08ceedf0c4710ba980b6057e9ca5c418995c6c800926"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01846-latency-0.9-350457-r2",
+     "sha256": "c73551d72881c1e77843d3d8c4e961d21ddbfe205e9adb1ca25cadfa8aba272d"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01847-latency-0.9-350457-r3",
+     "sha256": "c9fe051b0185123333489e7dcab6cd2e6dead6febc5335c6e0146a7bd78e540b"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01848-latency-0.9-350457-r4",
+     "sha256": "1b614db4a371dce5cfda8cf6fedfb7d2a72c7a6b59bb059e9d714e0b13d749a6"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/1024/01849-latency-0.9-350457-r5",
+     "sha256": "70adaacf6acb360b7c89264fe559e01853ae03a5cbce4d64bea62b76bd853cce"
+    }
+   ],
+   "rate_pps": 350457.3
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/128 PDR",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/128/01697-pdr-refine-406263-r1",
+     "sha256": "d48e364c7a2b731db4ba1130060a0bbaa4644b09a619bbe60ebeaa28cf87209c"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01698-pdr-refine-406263-r2",
+     "sha256": "318183a90f43e042ae6908e01558a9220e483b7edeafb0421473cdf279bed80d"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01699-pdr-refine-406263-r3",
+     "sha256": "8f2585a2f62b8338a4e0968ac0eedb950b455b451ab031bdf34876041cd85641"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01700-pdr-refine-406263-r4",
+     "sha256": "981d78616c59de235b5e625316049cf0387d8744cf13c9f48fbc108a4cf1bc5b"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01701-pdr-refine-406263-r5",
+     "sha256": "81fe5372edadf6b1939bf9abfddc3fec80b840d474e8f5ce1de54c0dc83006a6"
+    }
+   ],
+   "rate_pps": 406263
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/128 latency 0.1",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/128/01707-latency-0.1-40626-r1",
+     "sha256": "14e94238baf6091300910781d84be2e6fc1e826f7d015db9cb5d69a42095c173"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01708-latency-0.1-40626-r2",
+     "sha256": "86f08c3e8d0b92635b211578de3c24d533365399cdeeb2c54a20a0a4eb536621"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01709-latency-0.1-40626-r3",
+     "sha256": "6919186d47bc3764afce9d6b4f02e8a8da71b9226ffcf1928707fac5af6c1fd5"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01710-latency-0.1-40626-r4",
+     "sha256": "6639da00e48d67dd6a9dc4166c0420c914f0b3ad293647eb1d13f98f2908e0e4"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01711-latency-0.1-40626-r5",
+     "sha256": "6ec91ec7d5f413605456ea5a4c94232b50a57608f3d6726017f3f1d006cd0513"
+    }
+   ],
+   "rate_pps": 40626.3
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/128 latency 0.5",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/128/01712-latency-0.5-203131-r1",
+     "sha256": "aadb50bad11e55671caea26d47732a779a3c2e4063dc2962b70729c952b6800e"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01713-latency-0.5-203131-r2",
+     "sha256": "1c8e993731392d774b4ccf5b877d266c9d57f711632c8cdd3941c846d3944a75"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01714-latency-0.5-203131-r3",
+     "sha256": "96497b9a3750d874ad2ed6937fd9c78ef50e233d38a2f524e458e4e1534ffa34"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01715-latency-0.5-203131-r4",
+     "sha256": "5d83bc81d3c2714f907268978b3082340fa9651f173daa576648ab0676d215a0"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01716-latency-0.5-203131-r5",
+     "sha256": "bf5df9bfed2cf5b64221c301c472a0a4002dabf67191d29da42dc64d69832970"
+    }
+   ],
+   "rate_pps": 203131.5
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/128 latency 0.9",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/128/01717-latency-0.9-365637-r1",
+     "sha256": "ee96a96fbd12a17ef4738bc29df0c514dc202423fd6a36ef1e2d28908696c569"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01718-latency-0.9-365637-r2",
+     "sha256": "96c6b136bd4c756b3b517d54f95f1bae9f84ea7f793c6f8b4fcffb7b857fd16f"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01719-latency-0.9-365637-r3",
+     "sha256": "feceddaaeaf740bffee415c2d9e46615afa025713e265c7f935f31febff5d9a0"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01720-latency-0.9-365637-r4",
+     "sha256": "9bf4a9aa9cb48a36d7c99afa990aa2c625357ba6dc022eef875d1fd3580f68bb"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/128/01721-latency-0.9-365637-r5",
+     "sha256": "fa16260fd3f16d6c80cf23824983bb5e3996bc3bb92fdb5e5ac637518ebcd531"
+    }
+   ],
+   "rate_pps": 365636.7
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/512 PDR",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/512/01754-pdr-399818-r1",
+     "sha256": "a743c87e49689b2f75c6cb50701b8442cf1eac0513af9959213f0382f49958a0"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01755-pdr-399818-r2",
+     "sha256": "0f81c46ceba164131bd2c37b67a4cb7d403e7764840553ecaa1aa7373dbc699e"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01756-pdr-399818-r3",
+     "sha256": "c1cc875467ebaf548bbba36cf6c7b078603ec4a19cda26c056a4a61dc6235db8"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01757-pdr-399818-r4",
+     "sha256": "21452408438e19fd7a406adf5a5c5ed38b97749617051f2b744035e3880a8a95"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01758-pdr-399818-r5",
+     "sha256": "50160d5c5330fa969a3d11dfaeb590fdcfb8a0c8a88adde524099838ade67e32"
+    }
+   ],
+   "rate_pps": 399818
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/512 latency 0.1",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/512/01759-latency-0.1-39982-r1",
+     "sha256": "6b3e8efd3b274e7f233125c6e3d253b45ca5fb7ea65640bdd885fa0f864ab8fb"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01760-latency-0.1-39982-r2",
+     "sha256": "d537d9bfe329c2abe345e3263ec20daa4d89fef5b938c4ec4342fd37f151a90a"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01761-latency-0.1-39982-r3",
+     "sha256": "4b13f369e1af889f3ed0525ec1a34f20d82028b4bb6889488829b1b2f03b0681"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01762-latency-0.1-39982-r4",
+     "sha256": "fbc9ab97de411b11e4bdece6b7a56ece6ca595a25db5e33f184867c2b834c0d8"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01763-latency-0.1-39982-r5",
+     "sha256": "bab7962d5f18f7ac26544955ed03dd591ed633996779549d450eb90a58eed853"
+    }
+   ],
+   "rate_pps": 39981.8
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/512 latency 0.5",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/512/01764-latency-0.5-199909-r1",
+     "sha256": "e8374d6eb0f0e946e85dacdbffa4236efba63e1d74e9f13a7a4c51d8bc9e0b3d"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01765-latency-0.5-199909-r2",
+     "sha256": "40bd26ceceb46e82a974145acf009ba05a826ded3c579ba24f00c76cb97b7ccd"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01766-latency-0.5-199909-r3",
+     "sha256": "8263009a9317d082fadd2f15bce4f016107a3f76026617f82b9c39344d789d9d"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01767-latency-0.5-199909-r4",
+     "sha256": "b95e63296545d59713009a12efd7db30c72536640149110e5515f9b4470aa775"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01768-latency-0.5-199909-r5",
+     "sha256": "879bbb62d252b3983f0f32274ce8a4c2d973d5e06d6d3cfc42bca1d319d200c1"
+    }
+   ],
+   "rate_pps": 199909.0
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/512 latency 0.9",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/512/01769-latency-0.9-359836-r1",
+     "sha256": "1e4bd2269d6d9f48a92568b8b836fb47e032aa2bc388586212f21792ca8c2821"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01770-latency-0.9-359836-r2",
+     "sha256": "97a4b9471be4c8b875459ba659d19ab6876e854577707c10a098e1a710139642"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01771-latency-0.9-359836-r3",
+     "sha256": "d2ded33aea4bf4af1af5f24a82e02ed2fb9b27c7d5948119df8f07eb13aa20d3"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01772-latency-0.9-359836-r4",
+     "sha256": "192e0e89c637f199f02f8e9213bc612c95a67559ac1fdb20833bd52c20fc53bc"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/512/01773-latency-0.9-359836-r5",
+     "sha256": "1080ecc204bd41a6d430b2486b0c36ef91796ee83a9c344bf5e6d07784b6cc60"
+    }
+   ],
+   "rate_pps": 359836.2
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/64 PDR",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/64/01635-pdr-401852-r1",
+     "sha256": "680900afc25ac45234004a145a59e73522c76953e3799a8dc1c1091b9ac052b5"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01636-pdr-401852-r2",
+     "sha256": "7ad7707213944437377d1a35b8f3ace87f40b81dc5f4e3b25ac8337f4507f324"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01637-pdr-401852-r3",
+     "sha256": "b335ffc4bb75d2b497edf4e8e6e54a9aa3be7f50817ee68869b32d5ea0552560"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01638-pdr-401852-r4",
+     "sha256": "260487c8ad7d30b04c2866a4abdc5b5f91e80f012f83a64119093de62797e16e"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01639-pdr-401852-r5",
+     "sha256": "979cd58b8a0bf39a957845efe3c171d0a36386caac29e940d4f157173f024b56"
+    }
+   ],
+   "rate_pps": 401852
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/64 latency 0.1",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/64/01640-latency-0.1-40185-r1",
+     "sha256": "10c8dfb60270ece972ed26c5850805216aeae15dadc4eac2286a2264a3bffdd1"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01641-latency-0.1-40185-r2",
+     "sha256": "78b4654401365ca4dec5015f1331fd8dd67752a515f3450505e7c91913851e65"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01642-latency-0.1-40185-r3",
+     "sha256": "63087f698b9d2e70933ddb29ed15233bdf5938055606d7db2882afed3fc401bd"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01643-latency-0.1-40185-r4",
+     "sha256": "8f054f5025425fa2bd995d6c608d1412862d791db55a5aaf1a59dd5cd691082e"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01644-latency-0.1-40185-r5",
+     "sha256": "aac5c358919f73d149d38d3ac05206db93630100f8357d73485d17fe9438537c"
+    }
+   ],
+   "rate_pps": 40185.200000000004
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/64/01645-latency-0.5-200926-r1",
+     "sha256": "80b34f13cb072715506dabbddc6836badc8efa30967b79f101d338c5cb55aa69"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01646-latency-0.5-200926-r2",
+     "sha256": "4b19f4115e873ff358509e2a996b73faab8c2fc5589b8966e7343499dfca8b29"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01647-latency-0.5-200926-r3",
+     "sha256": "8e7cb786dd6feecd006ec543e2f12a636cef683de20d3964aa2e2927fc167f66"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01648-latency-0.5-200926-r4",
+     "sha256": "a54828855eac2b517e450826fe581dcc7cf47e245a25c4caead4d37c3d7fcd8b"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01649-latency-0.5-200926-r5",
+     "sha256": "fdc5e939867f7ed454cc30372efbef44ad2ef76d79a329902585f8d137e5c79e"
+    }
+   ],
+   "rate_pps": 200926.0
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "kni_physical_recirculation/64 latency 0.9",
+   "records": [
+    {
+     "relative": "points/kni_physical_recirculation/64/01650-latency-0.9-361667-r1",
+     "sha256": "d605563a9b5386e4b1f8cc25ee60cdf4d35fd4317ee1c9b52ba73633266bc8f2"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01651-latency-0.9-361667-r2",
+     "sha256": "6ae8dfcbe15b544726e1c3cfe0ec3e0b850d64412a9513b9b80cd8b4e444d603"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01652-latency-0.9-361667-r3",
+     "sha256": "f863a531c9635e30272b5469ad79a84ceef7c8753cd065c57bc6a3f2ce7449e0"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01653-latency-0.9-361667-r4",
+     "sha256": "6b6bf011d54cdcfd2eabe8006606d8ad3b82dc86278e26c2a5afc356f84270b4"
+    },
+    {
+     "relative": "points/kni_physical_recirculation/64/01654-latency-0.9-361667-r5",
+     "sha256": "1c3e8ebab7ca3d4e3785b050ad4b115fe10506632889dea0104a7f1963d4d2b8"
+    }
+   ],
+   "rate_pps": 361666.8
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/1024 PDR",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/1024/01584-pdr-5713169-r1",
+     "sha256": "9f1d7e662e361abf28331bc977ac5dc36eaac7f71b25e6787f93a4ab97510cbc"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01585-pdr-5713169-r2",
+     "sha256": "f46dab794cc8f43b8eb55f8ba34f1b77a576830444757455044103c01c00c40d"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01586-pdr-5713169-r3",
+     "sha256": "d6e59da3495f817ca63d48945af5f18767166089780ca690f516b3d7bba45dfb"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01587-pdr-5713169-r4",
+     "sha256": "36b74dbbc915ca27a08a6135a890f804086b669b9ccd7abeb1b6d501be9ed726"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01588-pdr-5713169-r5",
+     "sha256": "ef0f2bd8d834490512c234065f459e906e40b89c45bfacc4cc4f6ab925d30d31"
+    }
+   ],
+   "rate_pps": 5713169
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/1024 latency 0.1",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/1024/01589-latency-0.1-571317-r1",
+     "sha256": "dec4231f9eba6a0f55c76551cb845a34213dc90ef879f8a0349505045562fbde"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01590-latency-0.1-571317-r2",
+     "sha256": "daca35910fdb38c22fa367e6d1d93672e42ecdab7c560ece2eba7447b7ddf302"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01591-latency-0.1-571317-r3",
+     "sha256": "8f74def22e401339a50ea3dea9176f3457bebe1ddf5925ebd7af4cc07c66f15a"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01592-latency-0.1-571317-r4",
+     "sha256": "da39c31779f877254216a6d44d8cb199ad553112e0974447304fb56f4af77a30"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01593-latency-0.1-571317-r5",
+     "sha256": "2fd6f043f76df6da883c8b2dca2ba661166ba2a8ef8782612532f7a098ff51bc"
+    }
+   ],
+   "rate_pps": 571316.9
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/1024/01594-latency-0.5-2856584-r1",
+     "sha256": "e3b15e3e5359b82f849b85fb041eba8de6a6a2e48e4617f0011833c64f777baa"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01595-latency-0.5-2856584-r2",
+     "sha256": "b09350ed95e54a58797bef999a119c1913f1cd5a55ec7261b1e8393ca76495bf"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01596-latency-0.5-2856584-r3",
+     "sha256": "e24142d55e9106d60e67d6acf0943a48195f15bac1ae326416aae6e74c6d3ad0"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01597-latency-0.5-2856584-r4",
+     "sha256": "e327a77752c37bdb5dc711d5aee2973d068cb9cf48b9cc64e7cea416a68bd4c2"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01598-latency-0.5-2856584-r5",
+     "sha256": "369800c40d485fbbfdcbc30fd144fe0d0bec8149e7c29c8433814a692df531bd"
+    }
+   ],
+   "rate_pps": 2856584.5
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/1024 latency 0.9",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/1024/01599-latency-0.9-5141852-r1",
+     "sha256": "ac49d663df6a27ffa873c162354f8768c993243f2736fc1b926d3ee34804b40f"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01600-latency-0.9-5141852-r2",
+     "sha256": "d7556b588734dcfbfe86dc16ba8adf535f55ba15354f9c4e7d27853415b791d0"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01601-latency-0.9-5141852-r3",
+     "sha256": "a53a2fec2dcdbe6ac9267ec0fb92912a16f1c5e8f5b49a96e8f805b3e5061fa9"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01602-latency-0.9-5141852-r4",
+     "sha256": "73b469b6521f29f899f865d9270e4664f2854b1cec68950e12904ada0bc3d01e"
+    },
+    {
+     "relative": "points/upstream_open_netvm/1024/01603-latency-0.9-5141852-r5",
+     "sha256": "f05965abd23594b6839741512322433268ce0613e75e1c00a17ed99d5728e0f4"
+    }
+   ],
+   "rate_pps": 5141852.100000001
+  },
+  {
+   "stage": "01-loss-load",
    "result": "upstream_open_netvm/128 PDR",
    "records": [
     {
@@ -1847,6 +2388,114 @@
     }
    ],
    "rate_pps": 6246626.4
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/512 PDR",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/512/01522-pdr-6411641-r1",
+     "sha256": "5ba91618b02434b01cd0ffca34a5d93e5852db318e3ad5d4ad5cf93005082db6"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01523-pdr-6411641-r2",
+     "sha256": "e5f99428bb1bfcb32c7d38526dde54fe6d7bd684054a99e73a9d494f69f7d494"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01524-pdr-6411641-r3",
+     "sha256": "4991b51033fac376db73c9f5d1e89d405ba5a53a7ba8a24a303744ef18e503fd"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01525-pdr-6411641-r4",
+     "sha256": "13a88e3fd071a8eaff444fb4935e52809275896a764c51bf97280439d89938c2"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01526-pdr-6411641-r5",
+     "sha256": "afec954f881010fc3d84186ba9f02bb80f97400bd6b1442fb9282f3b53e1821e"
+    }
+   ],
+   "rate_pps": 6411641
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/512 latency 0.1",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/512/01527-latency-0.1-641164-r1",
+     "sha256": "a50bf006da81fc2796e5429c06a553c9eccecb9a079617908313fd05bf1c70e4"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01528-latency-0.1-641164-r2",
+     "sha256": "ec59db3d690155b5d4ad82b75e29371cd9940bf34dcaa10cbe982046a32589af"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01529-latency-0.1-641164-r3",
+     "sha256": "f49d01847644cc53ee56529d0bd6cb87b66d286cc99c0ec56d51bd12aa094a81"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01530-latency-0.1-641164-r4",
+     "sha256": "1c31a405f75074910bf169bbbb7c86243b35cc72993788ab6e8bf63cd1eeb4c6"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01531-latency-0.1-641164-r5",
+     "sha256": "b6acf6c621d5daf37efd8137ee2bedbf97a538fd7c6310a3f3f130fac59242b2"
+    }
+   ],
+   "rate_pps": 641164.1000000001
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/512 latency 0.5",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/512/01532-latency-0.5-3205820-r1",
+     "sha256": "6e6764de4806821373487041a1cd889e43bf99c8d81bb4a7bf615781c2d6a632"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01533-latency-0.5-3205820-r2",
+     "sha256": "9e15be574bd5cbb6667cfde4b7610d18367011069ca6b6ba4d56c6906022682d"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01534-latency-0.5-3205820-r3",
+     "sha256": "a183883458376c276722f97485da1af040e99db9f2358374e662c4bd3806fe88"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01535-latency-0.5-3205820-r4",
+     "sha256": "d9368228cb90ba4176f00a736b09e46af6d71d8b491d2fdf191a011a141cb6d7"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01536-latency-0.5-3205820-r5",
+     "sha256": "9f9e7cbc3fefc15ee7b874fa015153f489d421ee0c425d31385af896bc983e3f"
+    }
+   ],
+   "rate_pps": 3205820.5
+  },
+  {
+   "stage": "01-loss-load",
+   "result": "upstream_open_netvm/512 latency 0.9",
+   "records": [
+    {
+     "relative": "points/upstream_open_netvm/512/01537-latency-0.9-5770477-r1",
+     "sha256": "6e80bf7abc39f561b3cab902d9dc85969c8489cea0950bf67b1972623737771a"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01538-latency-0.9-5770477-r2",
+     "sha256": "eeb0006f364b1e82e21d9c4435280768ae5c35744255d13a680395e3adb3ad06"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01539-latency-0.9-5770477-r3",
+     "sha256": "48b14fb599e744d1034445648a05e00cbf4decde850d898d290434111d99ff64"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01540-latency-0.9-5770477-r4",
+     "sha256": "2e77ce5f80c31f8290a376fac28547b030441ee72582d93ffa969e305c34c1c5"
+    },
+    {
+     "relative": "points/upstream_open_netvm/512/01541-latency-0.9-5770477-r5",
+     "sha256": "3abf2baaaa69f7f922d49305447730694e64bbaed36bbce41dce4d8376ea7cf5"
+    }
+   ],
+   "rate_pps": 5770476.9
   },
   {
    "stage": "01-loss-load",
@@ -2819,6 +3468,210 @@
     }
    ],
    "rate_pps": 3285671.4
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/1/1024 PDR",
+   "records": [
+    {
+     "relative": "points/native/1/1024/00041-pdr-3981250-r1",
+     "sha256": "fe0e6fd0696ea9a0ddeceb2d6220c071fadf60b79f733c56b386cf4ccf383ff0"
+    },
+    {
+     "relative": "points/native/1/1024/00042-pdr-3981250-r2",
+     "sha256": "fe9d2fca984fdfad44eb58f1d7bf73e2884347afe1189103054a35112b6dfa62"
+    },
+    {
+     "relative": "points/native/1/1024/00043-pdr-3981250-r3",
+     "sha256": "6886bbefd6819fc60406131a89699f26c62aec98c663b249207cfe72572f3e27"
+    },
+    {
+     "relative": "points/native/1/1024/00044-pdr-3981250-r4",
+     "sha256": "7eb8781f3371a6b97e3427b43d901775b082f9891339b5a8f1f6d150d595d0c0"
+    },
+    {
+     "relative": "points/native/1/1024/00045-pdr-3981250-r5",
+     "sha256": "f3690d813f17cd0a533a6c268eb30d86245d712ba194e493ecfa8f0fa65e5410"
+    }
+   ],
+   "rate_pps": 3981250,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/1/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/1/1024/00046-latency-0.5-pdr-1990625-r1",
+     "sha256": "ed1a1c838952a45821f3fca052f25bf6719523bd1958eab2ce6714dba9f3202c"
+    },
+    {
+     "relative": "points/native/1/1024/00047-latency-0.5-pdr-1990625-r2",
+     "sha256": "c2f4638fc25c75278a104d5b3f4b3c6a3bfcc09d53aeb6b338ef005d1d9c1002"
+    },
+    {
+     "relative": "points/native/1/1024/00048-latency-0.5-pdr-1990625-r3",
+     "sha256": "e2b0b905c5d7afffa84a8d6ab61ff8176f7387eb94f450f56b4d83b14ad4339d"
+    },
+    {
+     "relative": "points/native/1/1024/00049-latency-0.5-pdr-1990625-r4",
+     "sha256": "024fe354a6d14cdb1acb257f0857e7332c680ed7f2c011b9d6dd70ff1b7a3701"
+    },
+    {
+     "relative": "points/native/1/1024/00050-latency-0.5-pdr-1990625-r5",
+     "sha256": "7a63111e5f7c5498ec9c2db4700becaa5abd0a2e2bb90660c17093b6d51d1e5e"
+    }
+   ],
+   "rate_pps": 1990625.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/1/64 PDR",
+   "records": [
+    {
+     "relative": "points/native/1/64/00022-pdr-3958280-r1",
+     "sha256": "6aeec145289674750af1a29395691234c55595d26fcb5c87c768f0e0eaca5256"
+    },
+    {
+     "relative": "points/native/1/64/00023-pdr-3958280-r2",
+     "sha256": "7da56841f96c214b3bf8b2a4f4dfc99d6838f9faa6d1947e90a6813f4194a0db"
+    },
+    {
+     "relative": "points/native/1/64/00024-pdr-3958280-r3",
+     "sha256": "98d3a32b77951b65c209c714c14849a38619757b59c8906f989a63a7fa1b60f7"
+    },
+    {
+     "relative": "points/native/1/64/00025-pdr-3958280-r4",
+     "sha256": "d456ffc4f2216697228328d77eabcb0babaec9f1fba1b9fb94159b17beb96785"
+    },
+    {
+     "relative": "points/native/1/64/00026-pdr-3958280-r5",
+     "sha256": "42e2c30ab1e57cee8179a607289ff5e400ee30c30458d03a45d969bae89e302b"
+    }
+   ],
+   "rate_pps": 3958280,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/1/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/1/64/00027-latency-0.5-pdr-1979140-r1",
+     "sha256": "244231e7e035aacf010acd76640c0dc56a6d23e1eaff811faf5d4fa3f0ced85f"
+    },
+    {
+     "relative": "points/native/1/64/00028-latency-0.5-pdr-1979140-r2",
+     "sha256": "36b4374ad785bd1f0c1f45cf93135d5a3fe23c6d0cb687b048e9362f566ade75"
+    },
+    {
+     "relative": "points/native/1/64/00029-latency-0.5-pdr-1979140-r3",
+     "sha256": "3d3925ea08e55fed58ee1cefd87acf72f4221aafaf1addceac694a92ce3b71d8"
+    },
+    {
+     "relative": "points/native/1/64/00030-latency-0.5-pdr-1979140-r4",
+     "sha256": "16b6835b0d734a969dc596fc94f1f949adcdd36e543f27a628eb719814875df9"
+    },
+    {
+     "relative": "points/native/1/64/00031-latency-0.5-pdr-1979140-r5",
+     "sha256": "62ae95d6278f8acc2171de78bebb7c58c9b7ea9fcae6f259a03adda7733d578f"
+    }
+   ],
+   "rate_pps": 1979140.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
   },
   {
    "stage": "04-matched-stock-kernel",

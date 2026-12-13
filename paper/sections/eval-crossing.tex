@@ -40,9 +40,12 @@ load the comparison is direct: at \res{ll-o2a-64-lat10-rate}\,Mpps (10\% of its
 PDR) \sys's median and p99 latency are \res{ll-o2a-64-lat10-p50} and
 \res{ll-o2a-64-lat10-p99}\,$\mu$s, while the KNI detour at
 \res{ll-kni-64-lat90-rate}\,Mpps (90\% of its PDR) measures
-\res{ll-kni-64-lat90-p50} and \res{ll-kni-64-lat90-p99}\,$\mu$s.
-At its PDR \sys's crossing uses \res{ll-o2a-64-cores} core-equivalents and the
-KNI detour \res{ll-kni-64-cores}.
+\res{ll-kni-64-lat90-p50} and \res{ll-kni-64-lat90-p99}\,$\mu$s, a
+\res{kni-vs-o2a-common-p50-64}$\times$ higher median at about the same offered
+rate. At its PDR \sys's chain uses \res{ll-o2a-64-cores} core-equivalents, most
+of them busy-polling, and the KNI detour \res{ll-kni-64-cores}; per
+core-equivalent \sys still forwards \res{o2a-vs-kni-per-core-64}$\times$ as many
+packets.
 
 \parhead{A hand-off detail that mattered} Separately from copy removal, an
 earlier build of \sys moved packets between ONVM rings, and across the

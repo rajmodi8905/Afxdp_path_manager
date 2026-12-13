@@ -218,6 +218,14 @@ def macros(out, tables):
             values[f'o2a-pdr-{size}'] = values[f'll-o2a-{size}']
             if f'll-kni-{size}' in values:
                 put(f'o2a-vs-kni-{size}', float(values[f'll-o2a-{size}']) / float(values[f'll-kni-{size}']), 1)
+                if values.get(f'll-o2a-{size}-cores') and values.get(f'll-kni-{size}-cores'):
+                    put(f'o2a-vs-kni-per-core-{size}',
+                        (float(values[f'll-o2a-{size}']) / float(values[f'll-o2a-{size}-cores'])) /
+                        (float(values[f'll-kni-{size}']) / float(values[f'll-kni-{size}-cores'])), 1)
+                for q in ('p50', 'p99'):  # common load: ours at 10% of its PDR, KNI at 90% of its own
+                    ours, kni = values.get(f'll-o2a-{size}-lat10-{q}'), values.get(f'll-kni-{size}-lat90-{q}')
+                    if ours and kni:
+                        put(f'kni-vs-o2a-common-{q}-{size}', float(kni) / float(ours), 0)
             for q in ('p50', 'p99'):
                 if f'll-o2a-{size}-lat50-{q}' in values:
                     values[f'o2a-lat50-{q}-{size}'] = values[f'll-o2a-{size}-lat50-{q}']

@@ -4,23 +4,8 @@
 % expected value prints in blue; in submission mode (\placeholdersfalse) using
 % one is a build error. "--" means no defensible expectation exists.
 % Sources:
-%   KNI: the separate KNI check on an earlier build with the same harness
-%        (PDR 0.41 / 0.39 Mpps; 846 / 1992 us p50 / p99 at 0.205 Mpps);
 %   chains: drops from the matched stage's one- and four-NF chains;
 %   model: computed by analysis/model.py once the busy-poll counters exist.
-
-% KNI detour (loss-load stage, last cases of the running campaign)
-\expect{ll-kni-64}{0.41}
-\expect{ll-kni-1024}{0.39}
-\expect{o2a-vs-kni-64}{8.9}
-\expect{o2a-vs-kni-1024}{9.2}
-\expect{ll-kni-64-lat50-rate}{0.205}
-\expect{ll-kni-64-lat50-p50}{846}
-\expect{ll-kni-64-lat50-p99}{1992}
-\expect{ll-kni-64-lat90-rate}{0.37}
-\expect{ll-kni-64-lat90-p50}{--}
-\expect{ll-kni-64-lat90-p99}{--}
-\expect{ll-kni-64-cores}{--}
 
 % Chain length (chain stage)
 \expect{chains-native-drop-64}{9.9}
