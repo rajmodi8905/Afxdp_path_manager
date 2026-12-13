@@ -1,0 +1,13 @@
+diff --git a/drivers/net/af_xdp/rte_eth_af_xdp.c b/drivers/net/af_xdp/rte_eth_af_xdp.c
+index 06124ba..5b335ec 100644
+--- a/drivers/net/af_xdp/rte_eth_af_xdp.c
++++ b/drivers/net/af_xdp/rte_eth_af_xdp.c
+@@ -889,7 +889,7 @@ xsk_configure(struct pmd_internals *internals, struct pkt_rx_queue *rxq,
+ 			rxq->xsk_queue_idx, rxq->umem->umem, &rxq->rx,
+ 			&txq->tx, &cfg);
+ 	if (ret) {
+-		AF_XDP_LOG(ERR, "Failed to create xsk socket.\n");
++		AF_XDP_LOG(ERR, "Failed to create xsk socket (selftest).\n");
+ 		goto err;
+ 	}
+ 
