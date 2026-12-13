@@ -1,0 +1,76 @@
+# Experiments status (paper-final)
+
+Living index of what is measured, what is prepared, and where each piece of
+code lives. Updated with every change; times are UTC.
+
+Last update: 2026-12-13 20:10 UTC.
+
+## Final campaign r3 (running on amma)
+
+- systemd unit `pr1-paper-final`, harness commit `033c600`, results in
+  `~/Afxdp_path_manager/bench/results/paper-final-r3-20261212` on amma.
+- Host isolation on for the whole run (turbo off, other processes on CPU 0).
+
+| Stage | Cases | Status | Used by |
+|---|---:|---|---|
+| matched (ONVM vs stock ONVM) | 32 | complete | `sections/eval-matched.tex` |
+| loss-load (native vs FLASH, crossing vs KNI, all systems) | 32 | complete 2026-12-13 18:53 | `eval-flash.tex`, `eval-crossing.tex` |
+| chains (1-4 NFs) | 22 | running, expected end ~04:00 | `eval-chains.tex` |
+| copy attribution (zero copy vs copy, perf counters) | 24 | queued, expected end ~07:30-08:00 | `eval-zc.tex` |
+
+Headline results so far (PDR at <=0.1% loss, 64 B unless noted):
+
+- Native 2-NF chain vs vanilla FLASH 1 NF: 3.95 vs 4.05 Mpps (2-4% below at
+  all sizes, with twice the NFs).
+- ONVM 1-NF chain on XPM vs stock ONVM over DPDK 20.05's AF_XDP PMD: 4.23 vs
+  0.55 Mpps (7.7x; see E2 for the PMD question).
+- ONVM-to-native crossing vs KNI detour: 3.65 vs 0.40 Mpps (7.8-9.2x across
+  sizes); 6.1x per core-equivalent; 31x lower median latency at about the same
+  offered rate.
+
+Paper numbers come only from `paper/generated/`, written by
+`paper/analysis/make_paper_data.py`, which checks every point's hash, loss
+bound and offered rate against the campaign's own records
+(`paper/generated/provenance.json`).
+
+## Follow-up experiments (prepared, not yet run on hardware)
+
+Each is on its own branch off `paper-final` at `6013cfa`. None has run on
+amma yet; they run after the campaign, one at a time, with a fresh root
+grant. All build and pass their tests in the local Docker build check.
+
+| ID | Branch | What it measures | Switches |
+|---|---|---|---|
+| E1 | `e1-copy-crossing` | Same binary, crossing copies into a fresh frame instead of transferring ownership: isolates the copy | manager `AFXDP_CROSSING_COPY=1`; harness `ndrpdr.py --crossing-copy --variants zero_copy_ipc_o2a`; audit requires every hand-off copied |
+| E2 | `e2-pmd-fix` (pending push) | Stock ONVM with DPDK 20.05's AF_XDP PMD TX path fixed (submit before kick, reap all completions): is the 7.7x gap the old PMD? | selectable baseline build, recorded in the audit |
+| E3 | `e3-model-tests` | Bottleneck model tests: per-packet spin in one native NF (T1), per-port IRQ CPU (T2), per-thread demand counters | `--nf-spin-ns/--nf-spin-index`, `--dut-af-xdp-irq-cpu/--dut-dpdk-irq-cpu`, build with `-DAFXDP_PROFILE_DEMAND`; `paper/analysis/model.py` |
+| E5 | `e5-real-nfs` | Unmodified upstream openNetVM `payload_scan` -> `aes_encrypt` in the combined chain, byte-exact output check (low rate, correctness only) | `BENCH_E5_REAL_NFS=1`, `AFXDP_ONVM_NF_BINARIES` |
+| E6 | `e6-kill-timeline` | NF-failure outage split into phases: exit detected, reclaim, restart, ready, first packet; 100 ms receive series | supervision JSON events in `manager.log`; `BENCH_RX_SERIES=1`; `bench/review/nfkill_timeline.py` |
+
+Known limits found while preparing:
+
+- E3 T2 needs a CPU layout with one free DUT CPU; in the paired O2A profile
+  CPUs 23-31 are all in use.
+- E5: ONVM's `firewall`, `flow_tracker` and `load_balancer` compile but wait
+  for LPM / flow-table regions the XPM manager does not serve; the paper's
+  definition of an unmodified NF now says so.
+- E5's NFs need IPv4/UDP frames, which pointgen does not produce, so E5 is a
+  correctness run, not a throughput run.
+- ONVM's NF library sleeps 1 s after READY, so about 1 s of the ~2 s restart
+  outage is expected to be that sleep; E6 will show it.
+- E4 (kernel traffic on the same NICs during the O2A run) is not prepared; it
+  needs IP configuration on the test NICs.
+
+## Also pending after the campaign
+
+- Rerun the 20 NF-kill trials on the final build (with E6 instrumentation).
+- Check why the 1-NF native chain measures 3.96 Mpps in the chains stage but
+  4.67 Mpps in the matched stage (different CPU layouts) before quoting both.
+- Replace every remaining `\pending` and `\expect` in the paper; submission
+  builds refuse to compile while any remain.
+
+## Other branches
+
+- `final-manager-release` (PR #1): the manager release and Harsh's results.
+- `review-matched-baselines`: the two stock-ONVM-on-AF_XDP adapter fixes.
+- `pr1-e2e-review-tooling`: end-to-end review scripts and notes.
