@@ -94,7 +94,13 @@ in the expected slice, and its data lies within the frame. Rejected shapes are
 dropped and counted, never silently copied. This defines the NF contract: NFs
 may edit packets in place and adjust headroom, but may not chain segments,
 replace buffers, or keep clones beyond a handoff. ONVM's
-\texttt{simple\_\allowbreak forward} and \texttt{bridge} NFs comply unmodified.
+\texttt{simple\_\allowbreak forward} and \texttt{bridge} NFs comply unmodified,
+as do its \texttt{payload\_\allowbreak scan} and \texttt{aes\_\allowbreak encrypt}
+NFs, which drop packets by payload signature and encrypt payloads in place.
+\pending{byte-exact output check of payload\_scan feeding aes\_encrypt on \sys}
+ONVM's \texttt{firewall}, \texttt{flow\_\allowbreak tracker} and
+\texttt{load\_\allowbreak balancer} compile against \sys's library but wait
+for lookup tables that \sys's manager does not provide.
 
 \subsection{Bounding the fill ring}
 \label{sec:fillbound}

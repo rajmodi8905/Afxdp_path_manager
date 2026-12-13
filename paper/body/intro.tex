@@ -44,8 +44,10 @@ NIC wrote, \texttt{rte\_\allowbreak pktmbuf\_\allowbreak free} returns the frame
 handing a packet across the native/DPDK boundary reduces to transferring
 ownership of a frame. Throughout, an \emph{unmodified} ONVM NF means a
 source-compatible one: it is rebuilt, without source changes, against \sys's
-version of ONVM's NF library and must respect a single-segment,
-single-reference packet contract (\S\ref{sec:ownership}). Native NFs are
+version of ONVM's NF library, must respect a single-segment,
+single-reference packet contract (\S\ref{sec:ownership}), and may use ONVM's
+start, ready and stop control messages but not the manager-provided lookup
+tables (ONVM's LPM and flow-table regions), which \sys does not serve yet. Native NFs are
 written against \sys's in-process API; \sys does not host existing standalone
 AF\_XDP programs.
 
