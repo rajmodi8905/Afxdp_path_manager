@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are UTC.
 
-Last update: 2026-12-13 20:10 UTC.
+Last update: 2026-12-13 19:45 UTC.
 
 ## Final campaign r3 (running on amma)
 
