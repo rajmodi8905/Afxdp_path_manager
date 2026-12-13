@@ -1,5 +1,20 @@
 # Paper
 
+## For reviewers
+
+Read the compiled drafts in `drafts/`:
+
+- `drafts/XPM-SIGMETRICS2027-draft.pdf`: the main target (16 of 20 pages).
+- `drafts/XPM-ICDCS2027-draft.pdf`: the backup (10 of 11 pages).
+
+They were built from the source in this directory as committed. The final benchmark campaign is still running, so:
+
+- **Blue numbers are expected values,** not measurements. Each will be replaced by the measured value from the campaign.
+- **Figures watermarked "EXPECTED VALUES"** have no data yet and will be redrawn from the campaign.
+- Everything else (black numbers and unwatermarked figures) is measured.
+
+Please review the argument, structure, claims, wording and figures. Comments on the blue values are most useful if they question whether a claim would still hold if a value came out differently.
+
 One shared body, two venue versions:
 
 | File | Venue | Format and limit |
