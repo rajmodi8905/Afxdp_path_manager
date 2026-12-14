@@ -1,12 +1,13 @@
 #!/bin/bash
 # Fourth follow-up phase (review of 14 Dec, second round), as root in unit pr1-followups4.
 # Waits for phases 1-3 to stop, applies the same host isolation, then:
-#   e2xpm  XPM's own matched kinds (onvm, native) on the experiments build, so that XPM, the fixed
+#   e2xpm  XPM's ONVM chains (matched kind onvm) on the experiments build, so that XPM, the fixed
 #          PMD (e2r) and the unfixed PMD (e2old) are measured in one follow-up period with one
 #          generator and one isolation setup
 #   e1c    copy vs zero-copy O2A crossing at one shared sustainable load (1.2 Mpps), 64 and 1024 B,
 #          five 30 s runs per mode, modes alternating; same build, binaries and config, only
-#          BENCH_CROSSING_COPY differs; each run records cycles, cache misses, loss and RTT
+#          BENCH_CROSSING_COPY differs; each run records cycles, cache misses, loss and RTT;
+#          the r3 generator binary, as in E1/E1z
 #   e6r    the NF-kill series again, keeping the signal times and with a 10 ms receive series
 # Isolation is restored on exit. No step starts after the cut-off, so nothing runs as root
 # near the end of the sudo grant.
@@ -65,7 +66,7 @@ e2xpm() {
     [ -d $out/points ] && quarantine $out
     irq_cont
     $PY $E/bench/review/matched_baselines.py --output $out --generator $GEN --baseline $MB \
-      --implementation-sdk $SDK --kinds onvm native
+      --implementation-sdk $SDK --kinds onvm
     rc=$?
     [ $rc -eq 0 ] && break
     echo "== e2xpm attempt $try rc=$rc"
@@ -87,9 +88,9 @@ e1c() {
         [ -e $F/e1c/$name ] && continue
         irq_cont
         if [ $mode = copy ]; then
-          BENCH_CROSSING_COPY=1 $V/smoke-e.sh e1c/$name zero_copy_ipc_o2a $size 1200000 30 paired.env > $F/e1c/$name.log 2>&1
+          GEN=$GEN BENCH_CROSSING_COPY=1 $V/smoke-e.sh e1c/$name zero_copy_ipc_o2a $size 1200000 30 paired.env > $F/e1c/$name.log 2>&1
         else
-          $V/smoke-e.sh e1c/$name zero_copy_ipc_o2a $size 1200000 30 paired.env > $F/e1c/$name.log 2>&1
+          GEN=$GEN $V/smoke-e.sh e1c/$name zero_copy_ipc_o2a $size 1200000 30 paired.env > $F/e1c/$name.log 2>&1
         fi
         rc=$?
         [ $rc -eq 0 ] || failed=$((failed + 1))
