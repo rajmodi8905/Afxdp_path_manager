@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-14 14:55 IST.
+Last update: 2026-12-14 17:05 IST.
 
 ## Final campaign r3 (complete)
 
@@ -59,8 +59,8 @@ step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
 | Step | What | Status | Paper |
 |---|---|---|---|
 | C1 | zero copy (033c600) vs copy (cc8b53a), ONVM 2-NF, 1 and 8 Mpps | complete 13:43 IST, 252/252 points valid | `eval-zc.tex` filled; `generated/copy.tex`, `copy-provenance.json` |
-| E1 | copying crossing, O2A | running | pending |
-| E2 | stock ONVM, fixed AF_XDP PMD, 8 cases | queued | pending |
+| E1 | copying crossing, O2A | complete 16:35 IST, all four sizes confirmed | `eval-crossing.tex`, Fig. 4 (dashed), abstract, conclusion |
+| E2 | stock ONVM, fixed AF_XDP PMD, 8 cases | running | pending |
 | E6 | NF-kill series with timeline | queued | pending |
 | E5 | real ONVM NFs, correctness | queued | pending |
 | E3 | demand profile, then T1 spin W = 0-400 ns | queued | pending |
@@ -70,6 +70,13 @@ C1 result (8 Mpps offered, median of five paired runs): zero copy forwards
 +38% (128 B) to +66% (1024 B) more, with 28-40% fewer cycles and 59-86% fewer
 cache misses per packet. At 1 Mpps both forward everything; zero copy has
 27-70% fewer cache misses per packet.
+
+E1 result (PDR, copying crossing vs ownership transfer): 3.76 vs 3.65 Mpps at
+64 B (0.97x, the 64-byte copy costs nothing measurable), 2.55 vs 3.19 at 128 B
+(1.25x), 3.23 vs 3.65 at 512 B (1.13x), 2.41 vs 3.58 at 1024 B (1.49x). Same
+core-equivalents (8.8-9.0); median latency at half of PDR at 1024 B 143 vs
+84 us. The copying run used the experiments build; E1z re-measures transfer
+on that build at 64 and 1024 B.
 
 ## Follow-up experiments: code
 
