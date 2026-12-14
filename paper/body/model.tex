@@ -74,12 +74,11 @@ model around would be weak evidence. We therefore also test it under controlled
 perturbations whose outcome the model predicts in advance. (T1)~A native NF
 spins for $W$ extra nanoseconds per packet; by (P1) capacity should stay at
 $X^{*}$ until the NF core's demand $D_{NF}+W$ exceeds the current maximum, and
-then follow $1/(D_{NF}+W)$. (T2)~We move the port-0 queue interrupt of the O2A
-crossing off CPU~23 onto an otherwise idle core; by (P4) capacity should rise
-to the next-largest core demand, or not at all if CPU~23 was not the
-bottleneck. (T3)~The copying crossing of \S\ref{sec:crossing} adds a per-byte
-demand to the hand-off thread; by (P3) its capacity should fall with frame
-size once that thread becomes the maximum.
+then follow $1/(D_{NF}+W)$. (T2)~The copying crossing of \S\ref{sec:crossing}
+adds a per-byte demand to the hand-off thread; by (P3) its capacity should fall
+with frame size once that thread becomes the maximum. We do not test (P4): in
+the O2A layout the generator occupies CPUs 1--22 and the crossing CPUs 23--31,
+so no idle core is left to move a stage onto without moving another one.
 
 \parhead{Latency} The model does not predict latency. A packet's response time
 adds its service times, the batching delay of every polling stage, the NIC's
