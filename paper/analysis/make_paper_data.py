@@ -244,6 +244,19 @@ def macros(out, tables):
             if values.get(f'll-o2a-{size}'):  # the text adds the times sign
                 put(f'o2a-vs-copy-{size}',
                     float(values[f'll-o2a-{size}']) / float(values[f'cc-o2a-{size}']), 2)
+    for row in tables.get('zero_crossing_pdr', []):  # E1z: zero-copy O2A on the E1 build, same campaign settings
+        if row.get('pdr_demonstrated'):
+            size = row['frame_size']
+            put(f'zc-o2a-{size}', row['rx_mpps'])
+            if values.get(f'cc-o2a-{size}'):
+                put(f'o2a-vs-copy-same-build-{size}', float(row['rx_mpps']) / float(values[f'cc-o2a-{size}']), 2)
+            if values.get(f'll-o2a-{size}'):
+                put(f'zc-o2a-vs-r3-{size}', 100.0 * (float(row['rx_mpps']) / float(values[f'll-o2a-{size}']) - 1), 1)
+    for row in tables.get('pmd_fixed_pdr', []):  # E2: stock ONVM over the AF_XDP PMD with the TX fix
+        if row.get('pdr_demonstrated'):
+            key = f"e2-{row['kind']}-{row['nfs']}-{row['frame_size']}"
+            put(key, row['rx_mpps'])
+            put(key + '-cores', row['active_core_equivalents'], 1)
     for row in tables.get('copy_crossing_latency', []):
         pct = round(row['load_fraction_of_pdr'] * 100)
         key = f"cc-o2a-{row['frame_size']}-lat{pct}"
@@ -313,6 +326,20 @@ def macros(out, tables):
     if penalty:  # NF workers on the remote NUMA node (chain stage) against NIC-local (matched stage)
         put('chains-placement-penalty-min', min(penalty), 0)
         put('chains-placement-penalty-max', max(penalty), 0)
+    for size in (64, 1024):
+        fixed = [(n, float(values[f'e2-onvm-af-xdp-{n}-{size}'])) for n in (1, 2, 3, 4)
+                 if values.get(f'e2-onvm-af-xdp-{n}-{size}')]
+        if fixed:
+            gain = [v / float(values[f'matched-onvm-af-xdp-{n}-{size}']) for n, v in fixed
+                    if values.get(f'matched-onvm-af-xdp-{n}-{size}')]
+            ours = [float(values[f'matched-onvm-{n}-{size}']) / v for n, v in fixed
+                    if values.get(f'matched-onvm-{n}-{size}')]
+            if gain:
+                put(f'e2-fix-gain-min-{size}', min(gain))
+                put(f'e2-fix-gain-max-{size}', max(gain))
+            if ours:
+                put(f'matched-onvm-vs-fixed-min-{size}', min(ours))
+                put(f'matched-onvm-vs-fixed-max-{size}', max(ours))
     for row in tables.get('matched_survey_peaks', []):
         key = f"matched-{row['kind']}-{row['nfs']}-{row['frame_size']}"
         put(key + '-peak', row['peak_rx_mpps'])
@@ -451,6 +478,10 @@ def main():
     parser.add_argument('--no-figures', action='store_true')
     parser.add_argument('--copy-crossing', type=Path,
                         help='ndrpdr base of the E1 control run (zero_copy_ipc_o2a with --crossing-copy)')
+    parser.add_argument('--zero-crossing', type=Path,
+                        help='ndrpdr base of E1z (zero_copy_ipc_o2a, zero-copy, on the E1 build)')
+    parser.add_argument('--pmd-fixed', type=Path,
+                        help='matched campaign of E2 (BENCH_ONVM_AFXDP_PMD=fixed, --kinds onvm-af-xdp)')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     tables = {}
@@ -468,6 +499,16 @@ def main():
         if any(r['variant'] != 'zero_copy_ipc_o2a' for r in rows):
             raise SystemExit('copying-crossing campaign must contain only zero_copy_ipc_o2a')
         tables['copy_crossing_pdr'], tables['copy_crossing_latency'] = rows, lat
+    if args.zero_crossing:
+        protocol = json.loads((args.zero_crossing / 'acquisition-manifest.json').read_text())['protocol']
+        if protocol.get('crossing_handoff', 'zero-copy') != 'zero-copy':
+            raise SystemExit(f'{args.zero_crossing}: not a zero-copy crossing campaign')
+        tables['zero_crossing_pdr'], tables['zero_crossing_latency'] = loss_load(None, args.zero_crossing)
+    if args.pmd_fixed:
+        protocol = json.loads((args.pmd_fixed / 'acquisition-manifest.json').read_text())['protocol']
+        if protocol.get('onvm_af_xdp_pmd') != 'fixed':
+            raise SystemExit(f'{args.pmd_fixed}: not a fixed-PMD matched campaign')
+        tables['pmd_fixed_pdr'], tables['pmd_fixed_latency'] = staged(args.pmd_fixed.parent, args.pmd_fixed.name, MATCHED)
     if (args.base / '04-matched-stock-kernel/campaign-status.json').exists():
         tables['matched_pdr'], tables['matched_latency'] = staged(args.base, '04-matched-stock-kernel', MATCHED)
         tables['matched_survey_peaks'] = survey_peaks(args.base, '04-matched-stock-kernel')
