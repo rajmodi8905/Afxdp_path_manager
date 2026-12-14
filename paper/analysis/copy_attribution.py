@@ -98,6 +98,10 @@ def main():
                 short = SHORT[metric]
                 macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmin-{rate}\\endcsname{{{min(abs(v) for v in agg):.0f}}}')
                 macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmax-{rate}\\endcsname{{{max(abs(v) for v in agg):.1f}}}')
+            per = [r['change_pct_median'] for r in rows
+                   if int(r['offered_mpps']) == rate and r['metric'] == metric]
+            if per:
+                macros.append(f'\\expandafter\\def\\csname res@zc-{SHORT[metric]}-absmax-{rate}\\endcsname{{{max(abs(v) for v in per):.1f}}}')
     rows.sort(key=lambda r: (r['offered_mpps'], r['frame_size'], r['metric']))
     with (out / 'copy-attribution.csv').open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))

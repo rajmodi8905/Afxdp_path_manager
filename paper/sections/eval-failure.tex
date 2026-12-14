@@ -1,10 +1,10 @@
 % NF failure and restart. Numbers come from generated/failure.tex
-% (paper/analysis/nf_failure.py over the NF-kill series).
+% (paper/analysis/nf_failure.py over the NF-kill series; provenance in
+% generated/failure-provenance.json).
 
 An NF that dies while it holds frames is the case most likely to leak frames or
 crash the manager, because its rings may still be referenced by a datapath
-thread. We ran \res{nf-trials} trials\pending{rerun on the final build; these trials
-used the build before the hand-off batching} at \res{nf-rate-mpps}\,Mpps of 64-byte
+thread. We ran \res{nf-trials} trials at \res{nf-rate-mpps}\,Mpps of 64-byte
 traffic for 30\,s each. In every trial one ONVM NF (bridge or simple\_forward)
 was sent SIGTERM (\res{nf-term} trials) or SIGKILL (\res{nf-kill} trials)
 about 7\,s into the measurement, alternating between an all-ONVM two-NF chain
@@ -13,21 +13,42 @@ ports.
 
 The manager survived all \res{nf-trials} trials (\res{nf-crashes} crashes) and
 restarted the NF in \res{nf-restarted} of them. The shutdown frame audit
-accounted for all 65{,}536 frames, none counted twice, in \res{nf-audit-clean}
+accounted for every frame of the pool (\res{nf-pool-onvm} in the ONVM chain,
+\res{nf-pool-o2a} in the crossing), none counted twice, in \res{nf-audit-clean}
 of \res{nf-trials} trials. Traffic through the failed NF stopped for
 \res{nf-outage-median}\,s (median; range \res{nf-outage-min}--\res{nf-outage-max}\,s),
 which we estimate as the packets lost divided by the offered rate; the
-generator saw no other loss. We have not yet split that gap into detection,
-reclamation and the replacement NF's start-up\pending{per-trial timeline from
-the manager's exit, reclaim and restart timestamps, the replacement NF's
-readiness, and 100\,ms receive counters at the generator}. In our trials
-SIGTERM and SIGKILL produced outages in the same range, consistent with the
-manager taking the same reclamation path for both. Out-of-order arrivals
-appeared in \res{nf-ooo-trials} trials, at most \res{nf-ooo-max} packet per
-trial.
+generator saw no other loss. Out-of-order arrivals appeared in
+\res{nf-ooo-trials} trial, at most \res{nf-ooo-max} packet.
+
+\parhead{Where the outage goes}
+The manager logs each supervision step, and the generator records its receive
+counters every \res{nf-series-ms}\,ms. The manager's first reaction (the
+NF's stop message under SIGTERM, the exit under SIGKILL) falls between
+\res{nf-react-before}\,ms before and \res{nf-react-after}\,ms after the moment
+delivery stops, inside one counter interval, so detection time is below the
+counters' resolution. Reclaiming the NF's
+frames took \res{nf-reclaim-ms-median}\,ms (median; at most
+\res{nf-reclaim-ms-max}\,ms) for \res{nf-reclaimed-min}--\res{nf-reclaimed-max}
+frames, and the replacement was spawned \res{nf-respawn-ms-median}\,ms after
+the first reaction (at most \res{nf-respawn-ms-max}\,ms). Its DPDK start-up took
+another \res{nf-spawn-ms-median}\,ms (\res{nf-spawn-ms-min}--\res{nf-spawn-ms-max}),
+so the new NF announced itself \res{nf-xpm-ms-median}\,ms after the manager's
+first reaction (\res{nf-xpm-ms-min}--\res{nf-xpm-ms-max}).
+
+Almost all of the remaining time is spent in OpenNetVM's NF library, not in
+the NF or the manager. The library checks once per second whether the manager
+has assigned the NF an ID (\res{nf-idwait-ms-median}\,ms, median) and then,
+again once per second, whether the manager has set it running
+(\res{nf-runwait-ms-median}\,ms), although the manager answers each message on
+its next 10\,ms control poll. These two waits make up at least
+\res{nf-library-share-min}\% of the time from failure to the first forwarded
+packet in every trial. Every OpenNetVM NF pays them when it starts. A shorter
+poll in the library, or a pre-forked standby NF, would remove most of the
+outage. We left these loops as OpenNetVM ships them; neither change touches the
+ownership protocol. SIGTERM and SIGKILL produced outages in the same range,
+consistent with the manager taking the same reclamation path for both.
 
 Before the epoch wait described in \S\ref{sec:design}, the same experiment
 crashed the manager in one of six kills: a port-1 thread could still be
-dequeuing from a ring that the supervisor had just freed. Restarting from a
-pre-forked standby NF would shorten the outage; it does not change the
-ownership protocol.
+dequeuing from a ring that the supervisor had just freed.

@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-14 18:40 IST.
+Last update: 2026-12-14 19:10 IST.
 
 ## Final campaign r3 (complete)
 
@@ -60,11 +60,14 @@ step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
 |---|---|---|---|
 | C1 | zero copy (033c600) vs copy (cc8b53a), ONVM 2-NF, 1 and 8 Mpps | complete 13:43 IST, 252/252 points valid | `eval-zc.tex` filled; `generated/copy.tex`, `copy-provenance.json` |
 | E1 | copying crossing, O2A | complete 16:35 IST, all four sizes confirmed | `eval-crossing.tex`, Fig. 4 (dashed), abstract, conclusion |
-| E2 | stock ONVM, fixed AF_XDP PMD, 8 cases | running | pending |
-| E6 | NF-kill series with timeline | queued | pending |
-| E5 | real ONVM NFs, correctness | queued | pending |
+| E2 | stock ONVM, fixed AF_XDP PMD, 8 cases | 4/8 cases (1-2 NFs: 4.00-4.07 Mpps); stopped at 3 NFs/64 B on a late collector window (integrity check), resumes in phase 2 | pending |
+| E6 | NF-kill series with timeline | done 17:51 IST: 20/20 trials, 0 crashes, 20 restarts, 20 clean audits, outage 2.02-2.06 s; reaction, reclaim (0.8 ms) and respawn (52 ms to the new NF's start) measured; ~2 s are two 1 s handshake polls in the OpenNetVM NF library | eval-failure updated |
+| E5 | real ONVM NFs, correctness | phase-1 step exited 64 at 17:51 IST (signature check broken by the en_IN locale; fixed in experiments-final 4bd6d20); rerun as `e5r` in phase 3 with LC_ALL=C | pending |
 | E3 | demand profile, then T1 spin W = 0-400 ns | queued | pending |
 | E1z | zero-copy O2A on the E1 build | queued | pending |
+| e2r (phase 2) | resume E2 after the stop | waits for `pr1-followups` | |
+| e2old (phase 2) | unfixed PMD, same period as E2 (review of 14 Dec) | waits for e2r | matched section |
+| e5r (phase 3) | E5 rerun after phases 1-2 stop | waits | design.tex note |
 
 C1 result (8 Mpps offered, median of five paired runs): zero copy forwards
 +38% (128 B) to +66% (1024 B) more, with 28-40% fewer cycles and 59-86% fewer
