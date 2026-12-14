@@ -85,9 +85,19 @@ caveats, the copying crossing sustains \res{cc-o2a-64}, \res{cc-o2a-128},
 on the main build, a ratio of \res{o2a-vs-copy-1024}$\times$ at 1024\,B and
 \res{o2a-vs-copy-64}$\times$ at 64\,B. Two follow-up runs separate the copy
 from the build. The first re-measures transfer on the copying run's build with
-the same search, giving \res{o2a-vs-copy-same-build-1024}$\times$ at
-1024\,B\pending{E1z: transfer on the copying run's build, 64 and 1024\,B;
-exporter refuses the ratio unless binaries, generator and settings match}. The
+the same search, and our exporter refuses the ratio unless both campaigns ran
+byte-identical manager, NF and generator binaries with identical settings.
+Transfer on that build sustains \res{zc-o2a-64} and \res{zc-o2a-1024}\,Mpps at
+64 and 1024\,B, changes of \res{zc-o2a-vs-r3-64}\% and \res{zc-o2a-vs-r3-1024}\%
+from the main build, so the build change explains none of the gap. On one build,
+transfer forwards \res{o2a-vs-copy-same-build-1024}$\times$ as many packets as
+copying at 1024\,B. At 64\,B, where the copy itself is cheap, the copying
+hand-off sustains \res{copy-vs-zc-same-build-pct-64}\% more
+(\res{o2a-vs-copy-same-build-64}$\times$), with non-overlapping ranges over the
+five runs; we have not isolated why, so we claim the benefit of transfer only
+for frames of 128\,B and larger, where the ratios are
+\res{o2a-vs-copy-128}, \res{o2a-vs-copy-512} and \res{o2a-vs-copy-1024}$\times$
+at 128, 512 and 1024\,B. The
 second offers both hand-offs the same load, which both sustain, so their CPU,
 cache misses, loss and latency per delivered packet compare directly
 (Table~\ref{tab:common}, bottom): transfer changes cycles per packet by

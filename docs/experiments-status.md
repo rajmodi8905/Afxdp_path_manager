@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-14 18:05 IST.
+Last update: 2026-12-15 00:55 IST.
 
 ## Final campaign r3 (complete)
 
@@ -63,9 +63,9 @@ step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
 | E2 | stock ONVM, fixed AF_XDP PMD, 8 cases | 4/8 cases (1-2 NFs: 4.00-4.07 Mpps); stopped at 3 NFs/64 B on a late collector window (integrity check), resumes in phase 2 | pending |
 | E6 | NF-kill series with timeline | done 17:51 IST: 20/20 trials, 0 crashes, 20 restarts, 20 clean audits, outage 2.02-2.06 s; reaction, reclaim (0.8 ms) and respawn (52 ms to the new NF's start) measured; ~2 s are two 1 s handshake polls in the OpenNetVM NF library | eval-failure updated |
 | E5 | real ONVM NFs, correctness | phase-1 step exited 64 at 17:51 IST (signature check broken by the en_IN locale; fixed in experiments-final 4bd6d20); rerun as `e5r` in phase 3 with LC_ALL=C | pending |
-| E3 | demand profile, then T1 spin W = 0-400 ns | queued | pending |
-| E1z | zero-copy O2A on the E1 build | queued | pending |
-| e2r (phase 2) | resume E2 after the stop | waits for `pr1-followups` | |
+| E3 | demand profile, then T1 spin W = 0-400 ns | done 23:01 IST 14 Dec (see E3 model test row) | eval-model.tex |
+| E1z | zero-copy O2A on the E1 build | done 00:17 IST 15 Dec; 64 and 1024 B confirmed; same-build check passed on 120 points (identical manager b2b8ae29, NF and generator hashes) | eval-crossing.tex: same-build ratio 1.48x at 1024 B; at 64 B copying is 3.0% faster; abstract and conclusion now say "with 1024-byte frames" |
+| e2r (phase 2) | resume E2 after the stop | running since 00:17 IST 15 Dec | |
 | e2old (phase 2) | unfixed PMD, same period as E2 (review of 14 Dec) | waits for e2r | matched section |
 | e5r (phase 3) | E5 rerun after phases 1-2 stop | waits | design.tex note |
 | E3 model test | done 23:01 IST 14 Dec. Predictions registered first (93d1cea); outcome 4e38203. H1 (model as designed, 10%-load demands) and H2 rejected; H3 (calibrated at W=0, 90%-load NF demand) within 3.1% at W=100-400. Model as designed under-predicts capacity 1.6-7.5x (busy-polling demand falls with load) | done | eval-model.tex rewritten; abstract/intro/conclusion/discussion claims narrowed |
@@ -82,8 +82,11 @@ E1 result (PDR, copying crossing vs ownership transfer): 3.76 vs 3.65 Mpps at
 64 B (0.97x, the 64-byte copy costs nothing measurable), 2.55 vs 3.19 at 128 B
 (1.25x), 3.23 vs 3.65 at 512 B (1.13x), 2.41 vs 3.58 at 1024 B (1.48x). Same
 core-equivalents (8.8-9.0); median latency at half of PDR at 1024 B 143 vs
-84 us. The copying run used the experiments build; E1z re-measures transfer
-on that build at 64 and 1024 B.
+84 us. The copying run used the experiments build; E1z re-measured transfer
+on that build: 3.65 Mpps at 64 B and 3.57 at 1024 B (0.0% and -0.5% from r3),
+so the same-build ratios are 0.97x and 1.48x, the same as across builds. The
+64 B ranges do not overlap (copy 3.758-3.759, transfer 3.6507-3.6507 Mpps), so
+the paper claims the benefit of transfer only from 128 B up.
 
 ## Follow-up experiments: code
 
