@@ -1,0 +1,16 @@
+{
+ "campaign": "paper-followups-20261214/c1-copy-attribution",
+ "step": "C1",
+ "harness_git_sha": "91f0da2332e797a899309cabb43d8ae1230cb398",
+ "implementation_revisions": {
+  "copy": "cc8b53a42e5f5bb550fe3cca6cc2344d11f440dc",
+  "zero": "033c6009ad3a14729725183be5cd322a3c6b598a"
+ },
+ "measurement_seconds": 30,
+ "offered_pps": [
+  1000000,
+  8000000
+ ],
+ "acquisition_manifest_sha256": "bd713953154e4ddcde935e49b7cfa904fe9f44b741f9c3aba7e091312c3d0ef9",
+ "points": 252
+}

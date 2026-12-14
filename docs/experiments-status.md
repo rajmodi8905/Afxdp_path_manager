@@ -1,11 +1,11 @@
 # Experiments status (paper-final)
 
 Living index of what is measured, what is prepared, and where each piece of
-code lives. Updated with every change; times are UTC.
+code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-14 10:45 IST.
+Last update: 2026-12-14 14:55 IST.
 
-## Final campaign r3 (running on amma)
+## Final campaign r3 (complete)
 
 - systemd unit `pr1-paper-final`, harness commit `033c600`, results in
   `~/Afxdp_path_manager/bench/results/paper-final-r3-20261212` on amma.
@@ -46,12 +46,32 @@ bound and offered rate against the campaign's own records
 (`paper/generated/provenance.json`).
 
 r3 has only these three stages. The zero-copy vs copy comparison
-(`eval-zc.tex`, 24 cases) is not part of it: the table in the draft still
-comes from the review campaign on build `341ee4b` without host isolation. It
-is rerun on the final build as follow-up C1 (`copy_profiles.py
---zero-revision 033c600...`).
+(`eval-zc.tex`) ran afterwards as follow-up C1 on the final build.
 
-## Follow-up experiments (prepared, not yet run on hardware)
+## Follow-up runs on amma (`pr1-followups`, started 2026-12-14 10:32 IST)
+
+Unit `pr1-followups` runs the steps of `review/followups/steps.txt`
+(tooling branch) one at a time under host isolation; results in
+`~/Afxdp_path_manager/bench/results/paper-followups-20261214` on amma,
+step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
+(release manager b2b8ae29, profiling manager 07751a0a).
+
+| Step | What | Status | Paper |
+|---|---|---|---|
+| C1 | zero copy (033c600) vs copy (cc8b53a), ONVM 2-NF, 1 and 8 Mpps | complete 13:43 IST, 252/252 points valid | `eval-zc.tex` filled; `generated/copy.tex`, `copy-provenance.json` |
+| E1 | copying crossing, O2A | running | pending |
+| E2 | stock ONVM, fixed AF_XDP PMD, 8 cases | queued | pending |
+| E6 | NF-kill series with timeline | queued | pending |
+| E5 | real ONVM NFs, correctness | queued | pending |
+| E3 | demand profile, then T1 spin W = 0-400 ns | queued | pending |
+| E1z | zero-copy O2A on the E1 build | queued | pending |
+
+C1 result (8 Mpps offered, median of five paired runs): zero copy forwards
++38% (128 B) to +66% (1024 B) more, with 28-40% fewer cycles and 59-86% fewer
+cache misses per packet. At 1 Mpps both forward everything; zero copy has
+27-70% fewer cache misses per packet.
+
+## Follow-up experiments: code
 
 The order and exact settings are in `docs/runbook-followups.md` on
 `experiments-final`.
