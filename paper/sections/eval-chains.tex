@@ -25,9 +25,10 @@ packet's path: at half the PDR the p99 latency of the native chain grows from
 \res{matched-native-4-64-lat50-p99}\,$\mu$s with four, and that of the ONVM
 chain from \res{matched-onvm-1-64-lat50-p99} to
 \res{matched-onvm-4-64-lat50-p99}\,$\mu$s. A flat PDR is what the model predicts
-if a stage other than the NFs saturates (P1, \S\ref{sec:model}), but by itself it
-does not identify that stage; \S\ref{sec:validation} tests the prediction
-directly.
+while no NF core is the bottleneck (P1, \S\ref{sec:model}). By itself it does
+not identify what limits the chain; \S\ref{sec:validation} shows that no
+user-space core is saturated at the PDR, and that raising one NF's demand moves
+the PDR as the model predicts.
 
 A mixed chain starts with ONVM NFs, crosses to native NFs through O2A, and needs
 up to nine cores, more than the NIC's node has. We therefore measure it with the

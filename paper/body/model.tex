@@ -44,9 +44,9 @@ X \;\le\; X^{*} \;=\; \frac{1}{\max_c D_c}.
 \end{equation}
 $X^{*}$ is a capacity: the highest rate the pipeline can sustain at all. It does
 not predict the rate at which loss first exceeds 0.1\%, which also depends on
-burstiness and on how much the queues ahead of the bottleneck can absorb. We
-therefore compare $X^{*}$ with the highest rate a configuration delivers under
-overload, and report the PDR's distance below $X^{*}$ separately, as headroom.
+burstiness and on how much the queues ahead of the bottleneck can absorb.
+When one core is saturated, as in the perturbation test below, the PDR and
+$X^{*}$ coincide; otherwise the PDR can sit well below $X^{*}$.
 Equation~\ref{eq:bottleneck} makes four structural predictions. (P1)~Adding an
 NF on its own core changes $X^{*}$ only if that core's demand exceeds the
 current maximum. (P2)~A core whose stages touch only descriptors and headers has
@@ -58,23 +58,27 @@ raises $X^{*}$ to the next-largest core demand.
 
 \parhead{Estimating demands} The kernel stages and the KNI thread run only when
 there is work, so their demand is their CPU time divided by the packets they
-handled; we read it from per-core hard-IRQ, soft-IRQ and kernel-thread time in
-runs at 10\% of the confirmed PDR, where no core is close to saturation.
+handled; we read it from per-core hard-IRQ, soft-IRQ and kernel-thread time.
+We designed the model to take these estimates from runs at 10\% of the
+confirmed PDR, where no core is close to saturation.
 Busy-polling threads spin at 100\% utilization whatever their load, so their
 CPU time says nothing about their demand. For them we measure useful work
 directly: a profiling build counts the cycles each thread spends in loop
 iterations that move at least one packet, which is its demand once divided by
 the packets it moved. A core that runs both, such as CPU~23, sums both
-estimates. We compute every prediction from these low-load estimates before
-running the configuration it predicts, so no prediction is fitted to the
-capacity it predicts.
+estimates. Busy polling undermines the low-load choice: the per-packet demand
+of a polling thread includes the cost of loop iterations whose batches are
+small, and it falls as load rises and batches grow (\S\ref{sec:validation}).
+We therefore also estimate demands at 50\% and 90\% of the PDR, and we wrote
+down every prediction of the perturbation test, with its inputs, before
+running any perturbed configuration.
 
 \parhead{Falsification tests} Agreement on the configurations we built the
 model around would be weak evidence. We therefore also test it under controlled
 perturbations whose outcome the model predicts in advance. (T1)~A native NF
-spins for $W$ extra nanoseconds per packet; by (P1) capacity should stay at
-$X^{*}$ until the NF core's demand $D_{NF}+W$ exceeds the current maximum, and
-then follow $1/(D_{NF}+W)$. (T2)~The copying crossing of \S\ref{sec:crossing}
+spins for $W$ extra nanoseconds per packet; by (P1) capacity should not change
+until the NF core's demand $D_{NF}+W$ reaches the demand that limits the rest
+of the pipeline, and then follow $1/(D_{NF}+W)$. (T2)~The copying crossing of \S\ref{sec:crossing}
 adds a per-byte demand to the hand-off thread; by (P3) its capacity should fall
 with frame size once that thread becomes the maximum. We do not test (P4): in
 the O2A layout the generator occupies CPUs 1--22 and the crossing CPUs 23--31,

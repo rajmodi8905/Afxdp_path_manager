@@ -67,11 +67,15 @@ Understanding \emph{why} a configuration is as fast as it is matters as much as
 its speed. We model \sys and its alternatives as pipelines of stages mapped
 onto cores, where stages that share a core share its capacity, and apply the
 utilization and bottleneck laws~\cite{denning1978operational}
-(\S\ref{sec:model}). The model makes falsifiable predictions: which core
-saturates, that chain length and frame size should not change the capacity of
-a zero-copy path, and how capacity should respond when the demand of one stage
-is changed or a stage is moved to another core. We test these predictions by
-perturbing demands and placement\pending{model validation under perturbation, \S\ref{sec:validation}}.
+(\S\ref{sec:model}). The model makes falsifiable predictions: that chain
+length and frame size should not change the capacity of a zero-copy path, and
+how capacity should respond when the demand of one stage is raised. We wrote
+down its predictions for a perturbation test before running it. Calibrated by
+one measurement and fed demands measured near saturation, it predicts the
+perturbed capacities within \res{t1-h3-errmax}\%; fed demands measured at low
+load, as we designed it, it under-predicts capacity by
+\res{dem-ratio-min}--\res{dem-ratio-max}$\times$, because busy polling makes a
+thread's per-packet demand fall as load rises (\S\ref{sec:validation}).
 
 We evaluate \sys with an RFC~2544-style~\cite{rfc2544} search for the highest
 rate with at most 0.1\% loss (partial drop rate, PDR), five independent 30\,s
@@ -91,7 +95,9 @@ kernel (\S\ref{sec:design}).
 and failure-prone NF processes, with an epoch-based grace period for reclaiming
 the rings of a failed NF and a conservation audit (\S\ref{sec:design}).
 \item A bottleneck model of AF\_XDP NF chains in which stages share cores,
-with predictions tested under controlled perturbations of demand and placement
+tested against predictions written down before the runs: it predicts how
+capacity responds to a raised stage demand, and we show why low-load demand
+estimates of busy-polling threads cannot predict capacity
 (\S\ref{sec:model}, \S\ref{sec:validation}).
 \item An evaluation built around the mixed chain: \sys's crossing against the
 eligible alternatives, a KNI detour and the same chain with a copying crossing,

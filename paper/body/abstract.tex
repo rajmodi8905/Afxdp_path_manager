@@ -23,5 +23,7 @@ FLASH, and OpenNetVM NFs on \sys forward
 \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the rate
 of stock OpenNetVM over DPDK's AF\_XDP driver, once we fix a transmit-path flaw
 in that driver as DPDK~20.05 ships it. A bottleneck model that maps pipeline stages onto
-shared cores locates where each configuration saturates, and we test its
-predictions by perturbing stage demands.
+shared cores predicts, within \res{t1-h3-errmax}\%, how capacity falls when one
+stage's demand is raised, provided demands are measured near saturation; we
+show that demands measured at low load, which busy polling inflates,
+under-predict capacity by up to \res{dem-ratio-max}$\times$.
