@@ -1,36 +1,45 @@
-% Reference: ONVM NFs on XPM vs stock OpenNetVM over DPDK 20.05's AF_XDP PMD (matched stage).
+% Reference: ONVM NFs on XPM vs stock OpenNetVM over DPDK 20.05's AF_XDP PMD, as shipped and with
+% its transmit routine fixed. Main campaign: matched-*; follow-up period (one build, generator and
+% isolation setup for all three): fu-xpm-*, fu-fixed-*, fu-old-*.
 The reference for \sys's ONVM side runs the same unmodified ONVM NFs on stock
-OpenNetVM over DPDK~20.05's AF\_XDP PMD. That configuration also leaves the NIC
-to its kernel driver and receives through a zero-copy AF\_XDP socket; it
-differs from \sys in the manager and in the AF\_XDP glue. Both get CPUs 24--31
-and one queue, and we vary the chain from one to four NFs
-(Figure~\ref{fig:matched}).
+OpenNetVM over DPDK~20.05's AF\_XDP PMD, the DPDK version stock OpenNetVM builds
+against. That configuration also leaves the NIC to its kernel driver and
+receives through a zero-copy AF\_XDP socket; it differs from \sys in the manager
+and in the AF\_XDP glue. Both get CPUs 24--31 and one queue, and we vary the
+chain from one to four NFs (Figure~\ref{fig:matched}).
 
-At 64\,B, ONVM NFs on \sys forward \res{matched-onvm-1-64}\,Mpps at
-$\le$0.1\% loss with one NF and \res{matched-onvm-4-64}\,Mpps with four; stock
-OpenNetVM forwards \res{matched-onvm-af-xdp-1-64}\,Mpps with one NF. Across
-chain lengths \sys sustains
+\parhead{With the PMD as shipped} At 64\,B, ONVM NFs on \sys forward
+\res{matched-onvm-1-64}\,Mpps at $\le$0.1\% loss with one NF and
+\res{matched-onvm-4-64}\,Mpps with four; stock OpenNetVM forwards
+\res{matched-onvm-af-xdp-1-64}\,Mpps with one NF. Across chain lengths \sys
+sustains
 \res{matched-onvm-vs-afxdp-min-64}--\res{matched-onvm-vs-afxdp-max-64}$\times$
 stock OpenNetVM's rate at 64\,B and
 \res{matched-onvm-vs-afxdp-min-1024}--\res{matched-onvm-vs-afxdp-max-1024}$\times$
-at 1024\,B. Neither system's rate changes much with chain length.
+at 1024\,B. This gap belongs to the PMD as DPDK~20.05 ships it, not to AF\_XDP,
+as the next paragraph shows. Neither system's rate changes much with chain
+length. The gap is one of loss more than of capacity: offered 2\,Mpps, stock
+OpenNetVM still delivers \res{matched-onvm-af-xdp-1-64-peak}\,Mpps while losing
+\res{matched-onvm-af-xdp-1-64-peakloss}\% of the packets. Ring sizes are not
+the cause: the PMD sizes both socket rings from the receive descriptor count,
+and the runs log 8{,}192 receive and 8{,}192 transmit descriptors, the sizes
+\sys uses.
 
-The gap is one of loss more than of raw capacity. Survey runs just above stock
-OpenNetVM's confirmed rate stay close to the 0.1\% bound, and offered 2\,Mpps it
-still delivers \res{matched-onvm-af-xdp-1-64-peak}\,Mpps while losing
-\res{matched-onvm-af-xdp-1-64-peakloss}\% of the packets. We have not yet
-established where that loss comes from. Ring sizes are not the explanation: the
-PMD sizes both socket rings from the receive descriptor count, and the runs log
-8{,}192 receive and 8{,}192 transmit descriptors, the sizes \sys uses. A
-candidate is the PMD's zero-copy transmit routine, which reclaims at most one
-burst of completions per call and wakes the kernel before it submits the
-current burst's descriptors, so each burst is announced to the kernel only by
-the next call. We test this by changing that routine in isolation and
-re-measuring stock OpenNetVM\pending{PMD causal test: transmit routine with
-submit-before-wakeup and full completion reaping, same baseline otherwise;
-socket sizes, short bursts, completions and drops traced per run}. Until then
-we bound this comparison to DPDK~20.05's AF\_XDP PMD, the version stock
-OpenNetVM builds against, and do not read it as a property of AF\_XDP or of
-later DPDK releases. Native chains on \sys, shown for reference, forward
+\parhead{With the PMD's transmit routine fixed} The PMD's zero-copy transmit
+routine reclaims at most one burst of completions per call and wakes the kernel
+before it submits the current burst, so each burst is announced to the kernel
+only by the next call. We changed that routine alone, to submit before waking
+and to reclaim every completion, and re-measured stock OpenNetVM with the PMD
+as shipped, with the fixed PMD, and \sys, in one measurement period with one
+build, generator and host setup. The fix raises stock OpenNetVM's rate
+\res{fu-fix-gain-min-64}--\res{fu-fix-gain-max-64}$\times$ at 64\,B and
+\res{fu-fix-gain-min-1024}--\res{fu-fix-gain-max-1024}$\times$ at 1024\,B, to
+\res{fu-fixed-onvm-af-xdp-1-64}\,Mpps with one NF at 64\,B. Against the fixed
+PMD, ONVM NFs on \sys forward
+\res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ its rate at
+64\,B and \res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$
+at 1024\,B: on a kernel-owned NIC, \sys's manager and AF\_XDP glue are on par
+with stock OpenNetVM over a working AF\_XDP PMD, while also hosting native NFs.
+Native chains on \sys, shown for reference, forward
 \res{matched-native-1-64}\,Mpps with one NF and \res{matched-native-4-64}\,Mpps
 with four.

@@ -20,7 +20,8 @@ predictions (\S\ref{sec:validation}) and NF failure (\S\ref{sec:failure}).
 \genfig{width=\textwidth}{generated/fig-crossing.pdf}
 \caption{Crossing from ONVM NFs to native NFs on \sys versus the KNI detour.
 Left: PDR ($\le$0.1\% loss) by frame size, with \sys's chain also run with a
-copying crossing (dashed). Right: delivered-packet round-trip latency at 50\%
+copying crossing (dashed; follow-up build, so it differs from the solid line in
+build as well as hand-off). Right: delivered-packet round-trip latency at 50\%
 of each system's own PDR. KNI also includes a physical recirculation
 (\S\ref{sec:method}). Points are medians of five 30\,s runs; bars show the
 min--max range.}
@@ -50,8 +51,9 @@ medians of five 30\,s confirmation runs; bars show the min--max range.}
 \centering
 \genfig{width=\textwidth}{generated/fig-matched-pdr.pdf}
 \caption{PDR ($\le$0.1\% loss) versus chain length for unmodified ONVM NFs on
-\sys, stock OpenNetVM over DPDK~20.05's AF\_XDP PMD, and native NFs on \sys,
-each with eight DUT CPUs and one queue. Points are medians of five 30\,s
+\sys, stock OpenNetVM over DPDK~20.05's AF\_XDP PMD as shipped, and native NFs
+on \sys, each with eight DUT CPUs and one queue. Results with the PMD's transmit
+routine fixed are in the text. Points are medians of five 30\,s
 confirmation runs; bars show the min--max range.}
 \label{fig:matched}
 \end{figure*}

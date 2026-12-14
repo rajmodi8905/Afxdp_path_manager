@@ -1,43 +1,37 @@
 % The mixed chain: XPM's crossing vs a copying crossing vs KNI. Numbers: generated/results.tex.
+% cc-*: copying crossing (E1, follow-up build); zc-o2a-*: transfer on that build (E1z);
+% cl-*: both hand-offs at one shared load on one build (E1c); ll-*: main campaign.
 The case \sys was built for is a chain that crosses between the two worlds. Our
 four-stage chain enters on port~1, passes two unmodified ONVM NFs, hands each
 frame to two native AF\_XDP NFs by transferring its ownership, and leaves on
 port~0. Both ports' queue interrupts and one manager thread share CPU~23.
 
-\parhead{Ownership transfer versus a copy} To isolate what ownership transfer
-contributes, we run \sys with one switch set: at the crossing, the importing
-thread copies each packet into a fresh frame of the destination slice and
-frees the source frame at once, as a design with one buffer pool per port
-would, instead of taking over the source frame. The binary, NFs, CPU
-placement, rings, offered traffic and the per-run audits are otherwise
-identical; the audit additionally requires every handed-off packet to have
-been copied. The switch changes frame allocation and return at the crossing as
-well as adding the copy, so it measures the whole copying hand-off of a
-per-port-pool design. We measure the O2A chain of this section.
-
-With the copying crossing the chain sustains \res{cc-o2a-64}, \res{cc-o2a-128},
-\res{cc-o2a-512} and \res{cc-o2a-1024}\,Mpps at 64, 128, 512 and 1024\,B
-(Figure~\ref{fig:crossing}, dashed), against \res{o2a-pdr-64},
-\res{o2a-pdr-128}, \res{o2a-pdr-512} and \res{o2a-pdr-1024}\,Mpps with
-ownership transfer. Transfer therefore forwards \res{o2a-vs-copy-1024}$\times$
-as much at 1024\,B, \res{o2a-vs-copy-512}$\times$ at 512\,B and
-\res{o2a-vs-copy-128}$\times$ at 128\,B, but at 64\,B the copy costs nothing
-measurable (\res{o2a-vs-copy-64}$\times$): copying 64 bytes is cheap next to
-the per-packet work, so the importing thread does not become the busiest core.
-The cost does not grow smoothly with size, because at 128\,B every
-single-queue AF\_XDP configuration on this testbed, FLASH included, forwards
-less than at 64 or 512\,B, and the copying crossing follows that pattern. Both variants use the same cores
-(\res{cc-o2a-1024-cores} and \res{ll-o2a-1024-cores} core-equivalents at
-1024\,B), since busy-polling threads spin either way, so the copy shows up as
-lost capacity rather than extra CPU. It also costs latency: at half of its own
-PDR, \res{cc-o2a-1024-lat50-rate}\,Mpps, the copying crossing's median at
-1024\,B is \res{cc-o2a-1024-lat50-p50}\,$\mu$s, against
-\res{ll-o2a-1024-lat50-p50}\,$\mu$s for transfer at a higher
-\res{ll-o2a-1024-lat50-rate}\,Mpps; at 10\% of each PDR the two are within a
-few microseconds. The copying run used the follow-up build, whose crossing
-differs from the evaluated build only by this switch.
-\pending{E1z: ownership transfer re-measured on the same build as the copying
-run, at 64 and 1024\,B}
+\begin{table}[t]
+\centering\small
+\caption{The mixed chain at a common load. Top: \sys's crossing at 10\% of its
+PDR against the KNI detour at 90\% of its PDR, about the same offered rate
+(main campaign). Bottom: \sys's chain with ownership transfer and with a copying
+crossing, both offered \res{cl-zero-64-offered}\,Mpps on the same build. Cycles
+and cache misses are per delivered packet; latency is the delivered-packet
+round trip. Medians of five 30\,s runs; loss is the worst of the five.}
+\label{tab:common}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Crossing & Bytes & Mpps & Loss \% & Cores & Cycles/pkt & Misses/pkt & p50 $\mu$s & p99 $\mu$s \\
+\midrule
+\sys & 64 & \res{ll-o2a-64-lat10-rate} & \res{ll-o2a-64-lat10-lossmax} & \res{ll-o2a-64-lat10-cores} & \res{ll-o2a-64-lat10-cyc} & \res{ll-o2a-64-lat10-llc} & \res{ll-o2a-64-lat10-p50} & \res{ll-o2a-64-lat10-p99} \\
+KNI  & 64 & \res{ll-kni-64-lat90-rate} & \res{ll-kni-64-lat90-lossmax} & \res{ll-kni-64-lat90-cores} & \res{ll-kni-64-lat90-cyc} & \res{ll-kni-64-lat90-llc} & \res{ll-kni-64-lat90-p50} & \res{ll-kni-64-lat90-p99} \\
+\sys & 1024 & \res{ll-o2a-1024-lat10-rate} & \res{ll-o2a-1024-lat10-lossmax} & \res{ll-o2a-1024-lat10-cores} & \res{ll-o2a-1024-lat10-cyc} & \res{ll-o2a-1024-lat10-llc} & \res{ll-o2a-1024-lat10-p50} & \res{ll-o2a-1024-lat10-p99} \\
+KNI  & 1024 & \res{ll-kni-1024-lat90-rate} & \res{ll-kni-1024-lat90-lossmax} & \res{ll-kni-1024-lat90-cores} & \res{ll-kni-1024-lat90-cyc} & \res{ll-kni-1024-lat90-llc} & \res{ll-kni-1024-lat90-p50} & \res{ll-kni-1024-lat90-p99} \\
+\midrule
+Transfer & 64 & \res{cl-zero-64-rx} & \res{cl-zero-64-lossmax} & \res{cl-zero-64-cores} & \res{cl-zero-64-cyc} & \res{cl-zero-64-llc} & \res{cl-zero-64-p50} & \res{cl-zero-64-p99} \\
+Copy     & 64 & \res{cl-copy-64-rx} & \res{cl-copy-64-lossmax} & \res{cl-copy-64-cores} & \res{cl-copy-64-cyc} & \res{cl-copy-64-llc} & \res{cl-copy-64-p50} & \res{cl-copy-64-p99} \\
+Transfer & 1024 & \res{cl-zero-1024-rx} & \res{cl-zero-1024-lossmax} & \res{cl-zero-1024-cores} & \res{cl-zero-1024-cyc} & \res{cl-zero-1024-llc} & \res{cl-zero-1024-p50} & \res{cl-zero-1024-p99} \\
+Copy     & 1024 & \res{cl-copy-1024-rx} & \res{cl-copy-1024-lossmax} & \res{cl-copy-1024-cores} & \res{cl-copy-1024-cyc} & \res{cl-copy-1024-llc} & \res{cl-copy-1024-p50} & \res{cl-copy-1024-p99} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \parhead{The KNI detour} The alternative that needs no new manager keeps the
 DPDK NFs under DPDK and reaches the native NFs through the kernel: KNI copies
@@ -49,38 +43,58 @@ the KNI detour's \res{ll-kni-64}\,Mpps; at 1024\,B it sustains
 \res{o2a-pdr-1024}\,Mpps against \res{ll-kni-1024}\,Mpps
 (\res{o2a-vs-kni-1024}$\times$; Figure~\ref{fig:crossing}). The KNI detour's
 rate barely changes with frame size, which points to per-packet rather than
-per-byte work.
+per-byte work. At its PDR \sys's chain uses \res{ll-o2a-64-cores}
+core-equivalents, most of them busy-polling, and the KNI detour
+\res{ll-kni-64-cores}; per core-equivalent \sys still forwards
+\res{o2a-vs-kni-per-core-64}$\times$ as many packets.
 
-Latency differs as well, but the two systems' PDRs are an order of magnitude
-apart, so latency at a fraction of each system's own PDR compares different
-loads. At half of its PDR (\res{ll-o2a-64-lat50-rate}\,Mpps) \sys's median
-round-trip latency is \res{ll-o2a-64-lat50-p50}\,$\mu$s and its 99th percentile
-\res{ll-o2a-64-lat50-p99}\,$\mu$s at 64\,B; at half of its own PDR
-(\res{ll-kni-64-lat50-rate}\,Mpps) the KNI detour's are
-\res{ll-kni-64-lat50-p50} and \res{ll-kni-64-lat50-p99}\,$\mu$s. At a common
-load the comparison is direct: at \res{ll-o2a-64-lat10-rate}\,Mpps (10\% of its
-PDR) \sys's median and p99 latency are \res{ll-o2a-64-lat10-p50} and
-\res{ll-o2a-64-lat10-p99}\,$\mu$s, while the KNI detour at
-\res{ll-kni-64-lat90-rate}\,Mpps (90\% of its PDR) measures
-\res{ll-kni-64-lat90-p50} and \res{ll-kni-64-lat90-p99}\,$\mu$s, a
-\res{kni-vs-o2a-common-p50-64}$\times$ higher median at about the same offered
-rate. At its PDR \sys's chain uses \res{ll-o2a-64-cores} core-equivalents, most
-of them busy-polling, and the KNI detour \res{ll-kni-64-cores}; per
-core-equivalent \sys still forwards \res{o2a-vs-kni-per-core-64}$\times$ as many
-packets.
+\parhead{At a common load} Figure~\ref{fig:crossing} (right) shows latency at
+half of each system's own PDR, loads an order of magnitude apart. To compare
+latency and CPU directly we use the runs in which both systems carry about the
+same traffic: \sys at 10\% of its PDR and the KNI detour at 90\% of its own
+(Table~\ref{tab:common}, top). There \sys's median round-trip latency is
+\res{kni-vs-o2a-common-p50-64}$\times$ lower at 64\,B and its 99th percentile
+\res{kni-vs-o2a-common-p99-64}$\times$ lower, with no more loss. It pays for
+this with CPU: it keeps \res{ll-o2a-64-lat10-cores} core-equivalents busy
+against the KNI detour's \res{ll-kni-64-lat90-cores} and spends
+\res{o2a-vs-kni-common-cyc-pct-64}\% more cycles per delivered packet at 64\,B
+(\res{o2a-vs-kni-common-cyc-pct-1024}\% at 1024\,B), while incurring
+\res{o2a-vs-kni-common-llc-pct-64}--\res{o2a-vs-kni-common-llc-pct-1024}\%
+fewer cache misses per packet. An operator who runs the mixed chain near
+capacity gets more packets per core from \sys; one who runs it lightly loaded
+trades CPU for an order of magnitude lower latency, and could recover part of
+that CPU by polling adaptively, which \sys does not do today.
 
-\parhead{CPU cost at light load} Busy polling has a price when the offered
-rate is low. At the common rate above, \sys keeps
-\res{ll-o2a-64-lat10-cores} core-equivalents busy against the KNI detour's
-\res{ll-kni-64-lat90-cores} and spends \res{o2a-vs-kni-common-cyc-pct-64}\% more
-cycles per delivered packet, while incurring
-\res{o2a-vs-kni-common-llc-pct-64}\% fewer cache misses per packet; at 512 and
-1024\,B, where the two systems' anchor rates also match, it spends
-\res{o2a-vs-kni-common-cyc-pct-1024}--\res{o2a-vs-kni-common-cyc-pct-512}\% more
-cycles with \res{o2a-vs-kni-common-llc-pct-512}--\res{o2a-vs-kni-common-llc-pct-1024}\%
-fewer misses. \sys therefore buys its throughput and latency with dedicated
-cores: it delivers more per core near its capacity and costs more CPU than the
-KNI detour at light load.
+\parhead{Ownership transfer versus a copy} To isolate what ownership transfer
+contributes, we add one switch to \sys: at the crossing, the importing thread
+copies each packet into a fresh frame of the destination slice and frees the
+source frame at once, as a design with one buffer pool per port would, instead
+of taking over the source frame. The switch changes frame allocation and return
+at the crossing as well as adding the copy, so it measures the whole copying
+hand-off of a per-port-pool design; the audit additionally requires every
+handed-off packet to have been copied. NFs, CPU placement, rings, offered
+traffic and the per-run audits are as in the main campaign.
+
+The copying runs used the follow-up build, which carries this switch and other
+changes made after the main campaign, so comparing them with the main
+campaign's transfer numbers compares builds as well as hand-offs. With these
+caveats, the copying crossing sustains \res{cc-o2a-64}, \res{cc-o2a-128},
+\res{cc-o2a-512} and \res{cc-o2a-1024}\,Mpps at 64, 128, 512 and 1024\,B
+(Figure~\ref{fig:crossing}, dashed), against \res{o2a-pdr-64},
+\res{o2a-pdr-128}, \res{o2a-pdr-512} and \res{o2a-pdr-1024}\,Mpps for transfer
+on the main build, a ratio of \res{o2a-vs-copy-1024}$\times$ at 1024\,B and
+\res{o2a-vs-copy-64}$\times$ at 64\,B. Two follow-up runs separate the copy
+from the build. The first re-measures transfer on the copying run's build with
+the same search, giving \res{o2a-vs-copy-same-build-1024}$\times$ at
+1024\,B\pending{E1z: transfer on the copying run's build, 64 and 1024\,B;
+exporter refuses the ratio unless binaries, generator and settings match}. The
+second offers both hand-offs the same load, which both sustain, so their CPU,
+cache misses, loss and latency per delivered packet compare directly
+(Table~\ref{tab:common}, bottom): transfer changes cycles per packet by
+\res{cl-change-cyc-1024}\%, cache misses by \res{cl-change-llc-1024}\% and
+99th-percentile latency by \res{cl-change-p99-1024}\% at
+1024\,B\pending{E1c: both hand-offs at one shared load, same build, five
+alternating runs}.
 
 \parhead{A hand-off detail that mattered} Separately from copy removal, an
 earlier build of \sys moved packets between ONVM rings, and across the

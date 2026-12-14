@@ -48,3 +48,24 @@ changed.
 | Two-NF FLASH chaining on a FLASH-enabled kernel | Out of scope by author decision: the evaluation uses the vanilla FLASH release on the stock kernel, and no kernel changes are made on the test host. The paper says it compares against single-NF FLASH and does not evaluate FLASH's own chaining. |
 | Source-limited flags for DPDK l2fwd and XDP_TX | Those two systems do not appear in the paper. |
 | Rebuild both PDFs | Only the SIGMETRICS draft is maintained for now. |
+
+## Second round (Harsh's four follow-up concerns, 14 December)
+
+All four concerns are valid and adopted. Nothing below changes a measured
+value; numbers that still need hardware print in blue (expected) in the draft,
+and a submission build refuses to compile while any remain.
+
+| Concern | Paper change | Measurement or tooling change |
+|---|---|---|
+| 1. The 7.7x ONVM headline is a legacy-PMD result; the fixed-PMD margin needs a same-epoch comparison | `eval-matched.tex` is split into "With the PMD as shipped" (the 6.92-7.87x range, labelled as DPDK 20.05's PMD as shipped) and "With the PMD's transmit routine fixed" (fix gain and XPM vs fixed PMD, both same-epoch). Abstract: the 7.4x claim is replaced by XPM vs the fixed PMD (expected 1.03-1.07x, from Harsh's cross-campaign figures) and says we fixed a transmit-path flaw in the PMD. Intro bullet, figure caption and Limitations updated to match. | Phase 4 step `e2xpm` re-measures XPM's own matched kinds (onvm, native) in the follow-up period, after `e2r` (fixed PMD) and `e2old` (PMD as shipped). Exporter options `--pmd-stock` and `--xpm-matched`; `same_epoch()` refuses the comparison unless all three campaigns share git sha, implementation root, generator, matched.env, manager binary and BPF object. Macros `fu-*`. |
+| 2. The mixed-chain copy experiment cannot establish CPU or cache savings; the same-build ratio is generated without checking binaries | `eval-crossing.tex`: the E1 vs main-campaign comparison is stated as cross-build ("compares builds as well as hand-offs"); the claims that the copy shows up as lost capacity rather than CPU and that it costs latency are removed. New Table 1 (bottom) and text for both hand-offs at one shared load, cycles, misses, loss, p50 and p99 per delivered packet, pending. | `same_build()`: `--zero-crossing` now requires `--copy-crossing` and refuses the ratio unless both manifests have identical input hashes and protocols (except hand-off and sizes) and every point has the same DUT executables and sha256, generator sha, configuration and environment, with `BENCH_CROSSING_COPY` 1 in E1 and unset in E1z. Phase 4 step `e1c`: both hand-offs at 1.2 Mpps, 64 and 1024 B, five 30 s runs each, modes alternating, same build; `common_load()` applies the same identity check per run. |
+| 3. "Best" is defined by throughput; the abstract omits the cache result; CPU cost at common goodput should sit next to p99 RTT | Abstract adds the C1 result: 27-70% fewer cache misses per packet at equal goodput for the same cycles, 38-66% more delivered under overload. Intro now defines the comparison as rate at <=0.1% loss and, at a load all systems sustain, cycles, misses and latency per delivered packet, and says a rate winner can lose on CPU. Table 1 (top) puts XPM vs KNI at the common load side by side: cores, cycles, misses, loss, p50, p99 at 64 and 1024 B. The text states the trade-off (51% / 48% more cycles, 31x / 46x lower p50 / p99) and what it means for an operator; the conclusion says busy polling is the main cost. | Exporter emits worst-run loss for every latency row (`-lossmax`), used in Table 1. |
+| 4. The failure experiment overstates what it timed | `eval-failure.tex`: says the signal times were lost, so restarts are timed from the manager's first reaction and detection latency is not bounded; the "below the counters' resolution" claim is removed. The end event is described as the manager seeing the replacement's transmit counter advance (10 ms poll), distinguished from the receiver-measured outage. Restart and audit results are unchanged. | Phase 4 step `e6r`: the 20-trial series again, trial log opened for append, kill time also written to `NAME.kill.json`, 10 ms receive series. The overwrite was reproduced and the fix tested locally (truncating writer: kill line lost; appending writer: kept). |
+
+FLASH: kept as the one-NF stock-kernel reference, with the measured CPU
+trade-off; no CPU-saving claim against FLASH chaining is made.
+
+Checks: the three identity checks were tested on synthetic campaigns (identical
+inputs pass; a different manager sha, generator, IRQ CPU setting, input hash or
+copy flag each fails). The exporter's output for the existing data is unchanged
+apart from the added loss values (1,362 -> 1,458 macros, 96 new, none changed).
