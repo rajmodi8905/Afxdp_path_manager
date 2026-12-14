@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are UTC.
 
-Last update: 2026-12-13 20:50 UTC.
+Last update: 2026-12-14 10:45 IST.
 
 ## Final campaign r3 (running on amma)
 
@@ -14,10 +14,13 @@ Last update: 2026-12-13 20:50 UTC.
 | Stage | Cases | Status | Used by |
 |---|---:|---|---|
 | matched (ONVM vs stock ONVM) | 32 | complete | `sections/eval-matched.tex` |
-| loss-load (native vs FLASH, crossing vs KNI, all systems) | 32 | complete 2026-12-13 18:53 | `eval-flash.tex`, `eval-crossing.tex` |
-| chains (1-4 NFs) | 22 | running, expected end ~04:00 | `eval-chains.tex` |
+| loss-load (native vs FLASH, crossing vs KNI, all systems) | 32 | complete 2026-12-14 00:23 IST | `eval-flash.tex`, `eval-crossing.tex` |
+| chains (1-4 NFs) | 22 | complete 2026-12-14 05:36 IST | `eval-chains.tex` (mixed chains only) |
 
-Headline results so far (PDR at <=0.1% loss, 64 B unless noted):
+r3 finished 2026-12-14 05:36 IST; host isolation was restored and the root
+grant expired at 06:10 IST. Times here are IST.
+
+Headline results (PDR at <=0.1% loss, 64 B unless noted):
 
 - Native 2-NF chain vs vanilla FLASH 1 NF: 3.95 vs 4.05 Mpps (2-4% below at
   all sizes, with twice the NFs).
@@ -26,6 +29,16 @@ Headline results so far (PDR at <=0.1% loss, 64 B unless noted):
 - ONVM-to-native crossing vs KNI detour: 3.65 vs 0.40 Mpps (7.8-9.2x across
   sizes); 6.1x per core-equivalent; 31x lower median latency at about the same
   offered rate.
+- Chain length, NIC-local (matched stage, CPUs 24-31 on the NIC's NUMA node 3):
+  native 4.67 -> 4.21 Mpps from 1 to 4 NFs (10%; the 1-NF chain runs its NF in
+  the RX thread), ONVM 4.23 -> 4.21 (flat).
+- The chain stage puts NF workers on NUMA node 1 (CPUs 8-15; `chain_plan.py`
+  "NF workers on NUMA1; NIC/UMEM on NUMA3") because a 4-NF mixed chain needs 9
+  cores. That costs 7-30% against NIC-local, and ONVM 4-NF chains drop to
+  3.21/2.93 Mpps there. The paper takes native/ONVM scaling from the matched
+  stage and uses the chain stage only for mixed chains: within -3% to +2% of a
+  native chain of the same length at 64 B (1024 B: -14% at 3 NFs, else -1 to -3%).
+  The generator offered 5 Mpps in those surveys, so it was not the limit.
 
 Paper numbers come only from `paper/generated/`, written by
 `paper/analysis/make_paper_data.py`, which checks every point's hash, loss
@@ -77,8 +90,6 @@ Known limits found while preparing:
 ## Also pending after the campaign
 
 - Rerun the 20 NF-kill trials on the final build (with E6 instrumentation).
-- Check why the 1-NF native chain measures 3.96 Mpps in the chains stage but
-  4.67 Mpps in the matched stage (different CPU layouts) before quoting both.
 - Replace every remaining `\pending` and `\expect` in the paper; submission
   builds refuse to compile while any remain.
 

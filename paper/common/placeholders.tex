@@ -4,24 +4,7 @@
 % expected value prints in blue; in submission mode (\placeholdersfalse) using
 % one is a build error. "--" means no defensible expectation exists.
 % Sources:
-%   chains: drops from the matched stage's one- and four-NF chains;
 %   model: computed by analysis/model.py once the busy-poll counters exist.
-
-% Chain length (chain stage)
-\expect{chains-native-drop-64}{9.9}
-\expect{chains-native-drop-1024}{10.9}
-\expect{chains-onvm-drop-64}{0.5}
-\expect{chains-onvm-drop-1024}{3.0}
-\expect{chains-mixed-o2a-drop-64}{4}
-\expect{chains-mixed-o2a-drop-1024}{4}
-\expect{chains-native-1-64-cores}{--}
-\expect{chains-native-4-64-cores}{--}
-\expect{chains-onvm-1-64-cores}{--}
-\expect{chains-onvm-4-64-cores}{--}
-\expect{chains-native-1-64-lat50-p99}{--}
-\expect{chains-native-4-64-lat50-p99}{--}
-\expect{chains-onvm-1-64-lat50-p99}{--}
-\expect{chains-onvm-4-64-lat50-p99}{--}
 
 % Bottleneck model (analysis/model.py): no values until the model is computed
 \expect{model-core-native-64}{--}

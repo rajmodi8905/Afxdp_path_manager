@@ -3471,6 +3471,710 @@
   },
   {
    "stage": "02-chain-length",
+   "result": "mixed-o2a/2/1024 PDR",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/2/1024/00415-pdr-3843437-r1",
+     "sha256": "67ad2ad81f0fcc43e7a171d7fbdcb6aac697299ccebd8c8b5f566e80cee48111"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00416-pdr-3843437-r2",
+     "sha256": "008ed7f52720dcbd2fe64ccf77ebedaf979e5f42c9479e84d7dcfd5af62a409d"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00417-pdr-3843437-r3",
+     "sha256": "843b5d4c0d04bffc39628161ad916f1c9b6621b742101a75f940df045de7b3c9"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00418-pdr-3843437-r4",
+     "sha256": "7fa234be76847c8c11f0ffe2789b7ee23a6d80a253eac987a7e360721fb86e59"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00419-pdr-3843437-r5",
+     "sha256": "43366323e8a2cc151d1a6e7c33a46c8d5490be3f1a84e03edb9aadd769b0fb24"
+    }
+   ],
+   "rate_pps": 3843437,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/2/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/2/1024/00420-latency-0.5-pdr-1921718-r1",
+     "sha256": "cd3ab3f2dbcf0c2b59659faf205aff1d387903a2c19941443d8e9b359e4b20a1"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00421-latency-0.5-pdr-1921718-r2",
+     "sha256": "61038431b0589ff292104b9e3297f1842e548b9e6b6996fcffd877d4d9d7137a"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00422-latency-0.5-pdr-1921718-r3",
+     "sha256": "5df38d0fd51fdb2b053948001986c49daa1eb9164484457e72427b3796497c4b"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00423-latency-0.5-pdr-1921718-r4",
+     "sha256": "36f55c6b58ac3fb31d21bb253d071e27d2d07316fc496dab2ca468cfacedd93a"
+    },
+    {
+     "relative": "points/mixed-o2a/2/1024/00424-latency-0.5-pdr-1921718-r5",
+     "sha256": "87403c2bd2c8f57af72568fde77dd82cb7eeab4c22031e72dcc1cab053258a47"
+    }
+   ],
+   "rate_pps": 1921718.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/2/64 PDR",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/2/64/00396-pdr-3705625-r1",
+     "sha256": "967f46bdc68e1605e6c5f0c2fc1fa5e39ef5c5ec3062945277a62a73719f8c51"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00397-pdr-3705625-r2",
+     "sha256": "0bcaf473bd724c00acbcd574e4f49e6990f76a4062a249518f1027be3156c920"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00398-pdr-3705625-r3",
+     "sha256": "0f6a26b469b6f4e1067173c3d9c89c496aeb3850244c2fe852723c831767f9f0"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00399-pdr-3705625-r4",
+     "sha256": "b81ed78ec5d4acb0ed3f05cf3122951a53b84efc649032fcc28ab842e08059a6"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00400-pdr-3705625-r5",
+     "sha256": "2edeae993aca5bbf6e1bc3e13b366f8c018818022ac4e049898000f9abf2352d"
+    }
+   ],
+   "rate_pps": 3705625,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/2/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/2/64/00401-latency-0.5-pdr-1852812-r1",
+     "sha256": "95155165f3934cebf579b72e09a21fc800ab0d53a82d76f567ccd50b6c08e7c0"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00402-latency-0.5-pdr-1852812-r2",
+     "sha256": "384009f1c5380e6030572d00fa3c996e8ff060cd608c024b8601d20442b97e85"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00403-latency-0.5-pdr-1852812-r3",
+     "sha256": "09d0151432bebda389916cbc13dcaeacd0e6f608eb64fb61a4a207ead7b3d8b3"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00404-latency-0.5-pdr-1852812-r4",
+     "sha256": "fd654a40208f6d1d96988018d813f224f72d57bbf380400189d55f6daf7fe39b"
+    },
+    {
+     "relative": "points/mixed-o2a/2/64/00405-latency-0.5-pdr-1852812-r5",
+     "sha256": "882f099c9543ff8130a0d088a787de6ddfb0f9f6571f106a296fb84c09667561"
+    }
+   ],
+   "rate_pps": 1852812.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/3/1024 PDR",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/3/1024/00461-pdr-3314957-r1",
+     "sha256": "3f5fa03b7810f7698ecd8a7a55366f6093795fbde33009cbcf6b28f9a425099c"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00462-pdr-3314957-r2",
+     "sha256": "6d5720c535f1f463b9ec53f78fb8eee69f88c28904e7119da93b7960657b98e1"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00463-pdr-3314957-r3",
+     "sha256": "633ec3b1b0373e3d7347818189aca24b757140464a250d1b7dfad84a8238f4ac"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00464-pdr-3314957-r4",
+     "sha256": "091a9393659beead747c304767444ce70c71c2c289010dcf52dcdbab55608e82"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00465-pdr-3314957-r5",
+     "sha256": "fecbdd6b8b6c939f7807f135283415bb763ac8072a1ac386a3f2acf3c9422325"
+    }
+   ],
+   "rate_pps": 3314957,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-nf-2": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9,
+     10
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/3/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/3/1024/00471-latency-0.5-pdr-1657478-r1",
+     "sha256": "84cbcdaa14b5725f6dd8e5ba66bf74a383d00024a0e9aff7d3bb76c5265b667f"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00472-latency-0.5-pdr-1657478-r2",
+     "sha256": "ffc44656ee85db30b35e203c33ba0fc15e6a21d15bad03b601a861dbde5b1e66"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00473-latency-0.5-pdr-1657478-r3",
+     "sha256": "ebf8ddde2a2d474c3cba28cccb0b87035865d1f1f765c81964414a850a12274c"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00474-latency-0.5-pdr-1657478-r4",
+     "sha256": "4e57370e041d9eb86defcb387f02cddfb8e1ebf802ce1532312c81dd8f05d978"
+    },
+    {
+     "relative": "points/mixed-o2a/3/1024/00475-latency-0.5-pdr-1657478-r5",
+     "sha256": "de9a95824edaf656085eea59c5759e3a2f874281e4c2a8f370422f9c32222964"
+    }
+   ],
+   "rate_pps": 1657478.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-nf-2": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9,
+     10
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/3/64 PDR",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/3/64/00434-pdr-3820468-r1",
+     "sha256": "cd200ada8cf63e429680bb22e8d4ffa1b423492aff119e8f2671a98047cf438f"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00435-pdr-3820468-r2",
+     "sha256": "bd2f4a1189c8de6de27ea0447a5b47945ade8a796d04ce869157a30ba27b9fb9"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00436-pdr-3820468-r3",
+     "sha256": "9a8b6b523cb3b06ff45689fca97bb188322bce6992f0c796a03825f6e7d9a40f"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00437-pdr-3820468-r4",
+     "sha256": "3d04c0ff5e37cb7c1643ef1bb64f34783be1b8d36b929814a3a4c60520635a0e"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00438-pdr-3820468-r5",
+     "sha256": "5dd73960a6309f659301bbfc720d54327232c5f505e82fc0b1871ed956cba2d0"
+    }
+   ],
+   "rate_pps": 3820468,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-nf-2": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9,
+     10
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/3/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/3/64/00439-latency-0.5-pdr-1910234-r1",
+     "sha256": "cf76f07d49fbd7eb8f011167098aa902ace2d3fef1caf35ae67419bcbb6359a1"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00440-latency-0.5-pdr-1910234-r2",
+     "sha256": "2b7844479af5b0023d6f78fbaf41e7b64bd7f59c4feb8a1f098f8cf44b2ae67d"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00441-latency-0.5-pdr-1910234-r3",
+     "sha256": "9b99318cef16cbf6dea4a99685c5bc33b7ae6fb679b2437e9dd96bc036c9e308"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00442-latency-0.5-pdr-1910234-r4",
+     "sha256": "9dbc28e35792baf67487197e6ddcaa6bec18506db61149b68a4e9e0ffeb93c38"
+    },
+    {
+     "relative": "points/mixed-o2a/3/64/00443-latency-0.5-pdr-1910234-r5",
+     "sha256": "12c114eef791e659fcb980d1074dc04c8c0df3230e51d8e14bc13671ada008f1"
+    }
+   ],
+   "rate_pps": 1910234.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-rx": 24,
+     "onvm-nf-1": 9,
+     "onvm-nf-2": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8
+    ],
+    "native_nfs": 1,
+    "onvm_nf_cores": [
+     9,
+     10
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/4/1024 PDR",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/4/1024/00504-pdr-3866405-r1",
+     "sha256": "b7821b0bb944f844f666b992ce3ea768cc9018b832aabb500f0f34b80b4b74d9"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00505-pdr-3866405-r2",
+     "sha256": "4cfe26b480fd3d9d43be00b6216a1d60f1cecd15091d0af8da71ef56dd5fb084"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00506-pdr-3866405-r3",
+     "sha256": "f4da727c359f115153364417f74924a76d64fe13f1a1e6ffec16bb7a920553a6"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00507-pdr-3866405-r4",
+     "sha256": "916f659655b377edeb29b212891d5e0fe8d21b40c312aca6595aa1e390456d59"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00508-pdr-3866405-r5",
+     "sha256": "b708320880e1eb327a89166e2ed68517373f9b1c296ceb7cc689f38eeecb4367"
+    }
+   ],
+   "rate_pps": 3866405,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25,
+     "onvm-nf-1": 10,
+     "onvm-nf-2": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [
+     10,
+     11
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/4/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/4/1024/00509-latency-0.5-pdr-1933202-r1",
+     "sha256": "16b291fb8787ba707226a0c8318886bda8ca90c45235dbe8fe9561fc66161a58"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00510-latency-0.5-pdr-1933202-r2",
+     "sha256": "e9e605d5c08c5592b16998ab3b4c3917aa3e490d64855f63220764f4f923c7cb"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00511-latency-0.5-pdr-1933202-r3",
+     "sha256": "85daa5fb97cadf57aa73aa702b1c8d507a7ff07c11b5ae8aaf15bf0d268ae165"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00512-latency-0.5-pdr-1933202-r4",
+     "sha256": "a3f08170d86185e8d9d8621dd23f8702f8f0912264896d166f127af8b1722f25"
+    },
+    {
+     "relative": "points/mixed-o2a/4/1024/00513-latency-0.5-pdr-1933202-r5",
+     "sha256": "67a168654a84336d4e770c4b2c0f197d33e9327b6a6ad85d77f5ab5ee612d064"
+    }
+   ],
+   "rate_pps": 1933202.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25,
+     "onvm-nf-1": 10,
+     "onvm-nf-2": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [
+     10,
+     11
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/4/64 PDR",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/4/64/00485-pdr-3866405-r1",
+     "sha256": "b4755e3696e9e764e05bd338a73fe182942033fac89a2d8482b0547b17a3fa3c"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00486-pdr-3866405-r2",
+     "sha256": "8496478517b56e49c0ff6feeb1ef7b49e33a156f9c3724e5c32b56e75b9c3070"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00487-pdr-3866405-r3",
+     "sha256": "33ec29b3166ab3cb0fcf21f01fd373e58fc1627dccc3ae67161e40d37b93689f"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00488-pdr-3866405-r4",
+     "sha256": "4b8990092ca04d877f846d58b8064a8026ab829c99023abd2dff9a9173cf3968"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00489-pdr-3866405-r5",
+     "sha256": "6dc840747a74ed61a8cd1406df2623828f967b7413411c748dd365afae7f3748"
+    }
+   ],
+   "rate_pps": 3866405,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25,
+     "onvm-nf-1": 10,
+     "onvm-nf-2": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [
+     10,
+     11
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "mixed-o2a/4/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/mixed-o2a/4/64/00490-latency-0.5-pdr-1933202-r1",
+     "sha256": "73bdb8c2d645ac6907e8a5ead94feb4846f7562a528f59304a8b2af5a917280a"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00491-latency-0.5-pdr-1933202-r2",
+     "sha256": "68a73357b8fdd4b94884a6c2061c9c1aab9b080a23d72b9031684956c3f839a0"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00492-latency-0.5-pdr-1933202-r3",
+     "sha256": "03197515ee6f4ad32e32534a45fe58b5e72c8445197bee677ac3a5d2ca826b0d"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00493-latency-0.5-pdr-1933202-r4",
+     "sha256": "7afcf02ef9a2d115785ad754570c029dd30d37ea6991e19961dca6e03f33822c"
+    },
+    {
+     "relative": "points/mixed-o2a/4/64/00494-latency-0.5-pdr-1933202-r5",
+     "sha256": "d4dbb71bc19b8b4f70486f51a95ac6833c7008680d6763b8079779e1b7a1327e"
+    }
+   ],
+   "rate_pps": 1933202.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25,
+     "onvm-nf-1": 10,
+     "onvm-nf-2": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "mixed-o2a",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [
+     10,
+     11
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "zero_copy_ipc_o2a"
+   }
+  },
+  {
+   "stage": "02-chain-length",
    "result": "native/1/1024 PDR",
    "records": [
     {
@@ -3671,6 +4375,1586 @@
     "onvm_nfs": 0,
     "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
     "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/2/1024 PDR",
+   "records": [
+    {
+     "relative": "points/native/2/1024/00079-pdr-3935312-r1",
+     "sha256": "afb2d6e24c2c4dc5f58a34402ab7a34973c7503a7c6f4ee7e72d8f3f29821ccf"
+    },
+    {
+     "relative": "points/native/2/1024/00080-pdr-3935312-r2",
+     "sha256": "9501fb335ef8deab2cf3901a800ef6634d98dcc1258e73502968c9365cfb5536"
+    },
+    {
+     "relative": "points/native/2/1024/00081-pdr-3935312-r3",
+     "sha256": "a01e56de1a42fb964b981c923cf1c3aae83b32fadde8524c27fad40d08001ad3"
+    },
+    {
+     "relative": "points/native/2/1024/00082-pdr-3935312-r4",
+     "sha256": "1f98f7fc08bffd5f0e75a25055f07be9aee307cba5d066f207e9b4d7aa14ee4b"
+    },
+    {
+     "relative": "points/native/2/1024/00083-pdr-3935312-r5",
+     "sha256": "12baaa7001e6338ba2edca967165508e6755e8df7724a1527e1eb082db5b3dab"
+    }
+   ],
+   "rate_pps": 3935312,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/2/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/2/1024/00084-latency-0.5-pdr-1967656-r1",
+     "sha256": "6a0d5bcf4942f9b5d3c047f159cef429f041bb919369a524ca45e2a03687a7e9"
+    },
+    {
+     "relative": "points/native/2/1024/00085-latency-0.5-pdr-1967656-r2",
+     "sha256": "a199454174b9043574254bec4e15836c06a6332dda8ef291bdafc9cff84e05d3"
+    },
+    {
+     "relative": "points/native/2/1024/00086-latency-0.5-pdr-1967656-r3",
+     "sha256": "57cc830b1b4667e2243021c76d1d449cdd9d5d5df299259f18d9688532d6557d"
+    },
+    {
+     "relative": "points/native/2/1024/00087-latency-0.5-pdr-1967656-r4",
+     "sha256": "01d6de7aa33b3516949b4eff7efc3968b93531fd163bcbaa67a8c2845653ed19"
+    },
+    {
+     "relative": "points/native/2/1024/00088-latency-0.5-pdr-1967656-r5",
+     "sha256": "ac40b4385e5ab0c3c53187659c13104332b3268494d600fa41e802ae77965e10"
+    }
+   ],
+   "rate_pps": 1967656.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/2/64 PDR",
+   "records": [
+    {
+     "relative": "points/native/2/64/00060-pdr-3843437-r1",
+     "sha256": "dd4ef701d3463affbdebf12ceeefab06e4d61e4b27f397b0955c841b6b60034d"
+    },
+    {
+     "relative": "points/native/2/64/00061-pdr-3843437-r2",
+     "sha256": "d20b16a46d8d7f079570e3dda1252ed1734d24c7a9a7c32d07cf61aa3454781c"
+    },
+    {
+     "relative": "points/native/2/64/00062-pdr-3843437-r3",
+     "sha256": "286e907f8ec589dd599ddbc6fe4c013bc2ca11bf51bf67c16602586566ad0116"
+    },
+    {
+     "relative": "points/native/2/64/00063-pdr-3843437-r4",
+     "sha256": "c2fa7788c6c6333086c2a154493776ed0e7bec246b5f1b596549a654019124dd"
+    },
+    {
+     "relative": "points/native/2/64/00064-pdr-3843437-r5",
+     "sha256": "9976fe4439b116dff6fa326c2f6086432c97c032a878be2d0521f293ba7ab4ce"
+    }
+   ],
+   "rate_pps": 3843437,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/2/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/2/64/00065-latency-0.5-pdr-1921718-r1",
+     "sha256": "febe8b2d978fe21dd80a44e8588f183cb147a5f0fd616d0b53e69daba77bfbfd"
+    },
+    {
+     "relative": "points/native/2/64/00066-latency-0.5-pdr-1921718-r2",
+     "sha256": "d178330b96a14a6bc00174ca010f055eb0a00703acd758e453d253196f98431d"
+    },
+    {
+     "relative": "points/native/2/64/00067-latency-0.5-pdr-1921718-r3",
+     "sha256": "95947496372b52f8d4c9ff8a8467ca949364a1a9d349ab25013f5235450769e0"
+    },
+    {
+     "relative": "points/native/2/64/00068-latency-0.5-pdr-1921718-r4",
+     "sha256": "2b1ea2beedcba4a81fe013b891c4ab5d75644ee2c4ec41641363a53a5301a46a"
+    },
+    {
+     "relative": "points/native/2/64/00069-latency-0.5-pdr-1921718-r5",
+     "sha256": "039149b5295418d6d53832b3f709e3ca97f4e49268c35c36b0d2df527a2ca88f"
+    }
+   ],
+   "rate_pps": 1921718.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9
+    ],
+    "native_nfs": 2,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/3/1024 PDR",
+   "records": [
+    {
+     "relative": "points/native/3/1024/00117-pdr-3866405-r1",
+     "sha256": "e9ac0dc343caf53eae4f2faaa795cfb58a8a3128dcdc67632f084f4e999fd8b1"
+    },
+    {
+     "relative": "points/native/3/1024/00118-pdr-3866405-r2",
+     "sha256": "2041fc451ce93e3a33623cde9fd24a0430d86891af29ef6e01719d08e2bf2da1"
+    },
+    {
+     "relative": "points/native/3/1024/00119-pdr-3866405-r3",
+     "sha256": "dbb902992f769d8f1bf6043f26c06ee73e7e58b94d333929bfdfed48cfb16223"
+    },
+    {
+     "relative": "points/native/3/1024/00120-pdr-3866405-r4",
+     "sha256": "44b238ff7c57f05023158cf676d486715ba79ae336dd7b96ffb4a8745bef438f"
+    },
+    {
+     "relative": "points/native/3/1024/00121-pdr-3866405-r5",
+     "sha256": "56272ae964155e977a659f43e11b28402265db2da0eaf1fdd93a31fb3fb29ef3"
+    }
+   ],
+   "rate_pps": 3866405,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "native_nfs": 3,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/3/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/3/1024/00122-latency-0.5-pdr-1933202-r1",
+     "sha256": "80b2734198adc0b474aa1f89bca7f523a472b1f182034ba9e3fd2af6c9780048"
+    },
+    {
+     "relative": "points/native/3/1024/00123-latency-0.5-pdr-1933202-r2",
+     "sha256": "b116bbd3951011a4af9d95504759f8669fd750cdebd28b2b995cde6c332f18ef"
+    },
+    {
+     "relative": "points/native/3/1024/00124-latency-0.5-pdr-1933202-r3",
+     "sha256": "455821a08db9fe1412ad7430f9a7bf83643488caca2029aeb567fcf75e5891fa"
+    },
+    {
+     "relative": "points/native/3/1024/00125-latency-0.5-pdr-1933202-r4",
+     "sha256": "55a072ce267330c8b3e3095185464d672faf93640f1a48a38a044c6b8b3f86c0"
+    },
+    {
+     "relative": "points/native/3/1024/00126-latency-0.5-pdr-1933202-r5",
+     "sha256": "400a0b0d344fc6008f35c5b6e58c7a21c4fcbe9bc6898cf066054057311b4d7e"
+    }
+   ],
+   "rate_pps": 1933202.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "native_nfs": 3,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/3/64 PDR",
+   "records": [
+    {
+     "relative": "points/native/3/64/00098-pdr-3751562-r1",
+     "sha256": "ddb0aed378507c012169361ccb077de91726e100dcf4983b8939e343a55dac02"
+    },
+    {
+     "relative": "points/native/3/64/00099-pdr-3751562-r2",
+     "sha256": "6100d99d541557023a06aedff3cde8badba6410477fcf8c29ed2449e7de83e3c"
+    },
+    {
+     "relative": "points/native/3/64/00100-pdr-3751562-r3",
+     "sha256": "949e02e7cbb51f891836044b81b8aa689c45f691104b1187f60d8d5c95f4b545"
+    },
+    {
+     "relative": "points/native/3/64/00101-pdr-3751562-r4",
+     "sha256": "fb92bf5dc48f56f0ea8fa238c0a87192022af38feb724a42fab8078ddaec466d"
+    },
+    {
+     "relative": "points/native/3/64/00102-pdr-3751562-r5",
+     "sha256": "91bcc98212e0b89942637b911415f2a8a92c8ab62ebecf47cf4f1b599e0af288"
+    }
+   ],
+   "rate_pps": 3751562,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "native_nfs": 3,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/3/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/3/64/00103-latency-0.5-pdr-1875781-r1",
+     "sha256": "e9badd3c7bca9a551aa3a021f9753039edf6f2870c6d52496dbc42e78b757e85"
+    },
+    {
+     "relative": "points/native/3/64/00104-latency-0.5-pdr-1875781-r2",
+     "sha256": "f1bb7ba68a4cc4d3b55e45f77d68235deba1e3d7a93d453f1e1348c194e33c9c"
+    },
+    {
+     "relative": "points/native/3/64/00105-latency-0.5-pdr-1875781-r3",
+     "sha256": "8713ed77054544ba13844ac0c6ba875b1a162dbd1dbc996f87d4b8cc85ac9d3d"
+    },
+    {
+     "relative": "points/native/3/64/00106-latency-0.5-pdr-1875781-r4",
+     "sha256": "5a4026b865c905e317c7e35ef84ce83f6498744a73b04f903899204020db9602"
+    },
+    {
+     "relative": "points/native/3/64/00107-latency-0.5-pdr-1875781-r5",
+     "sha256": "38bc482f91c148435f104abbe91e4d2dc20ccd071e8ebf188cfb93bf3df6fda6"
+    }
+   ],
+   "rate_pps": 1875781.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "native_nfs": 3,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/4/1024 PDR",
+   "records": [
+    {
+     "relative": "points/native/4/1024/00155-pdr-3912343-r1",
+     "sha256": "84b43d7dcd28b6c7ff74927f391db3a686bb3e384e151e3660c4e90ec9db19ef"
+    },
+    {
+     "relative": "points/native/4/1024/00156-pdr-3912343-r2",
+     "sha256": "fe9b2c9ae35816659f9b52f8d59f3265140fbf868bd2ac241fe15c65beca2722"
+    },
+    {
+     "relative": "points/native/4/1024/00157-pdr-3912343-r3",
+     "sha256": "0e6635989718a475c292f826fffc3258f417833b74a7b7adf7daa8ac827f948d"
+    },
+    {
+     "relative": "points/native/4/1024/00158-pdr-3912343-r4",
+     "sha256": "6dd6aaaf4a45504dab1e1e34b0fb2c7d36c810a498d9f862667b9339a0907758"
+    },
+    {
+     "relative": "points/native/4/1024/00159-pdr-3912343-r5",
+     "sha256": "9cb032f758ad728cb6d35513eb200713e7133685bd16fd45cc8ed5c95e50cf5c"
+    }
+   ],
+   "rate_pps": 3912343,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-nf-4": 11,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "native_nfs": 4,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/4/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/4/1024/00160-latency-0.5-pdr-1956171-r1",
+     "sha256": "dc9de675cf5dd892d57c1be590130af78a11ba7e6175973df12cce8428ae76ce"
+    },
+    {
+     "relative": "points/native/4/1024/00161-latency-0.5-pdr-1956171-r2",
+     "sha256": "7686a6e8f3342ee0024b38aaf855dabeb2a77388f9692aafd04350214dab87fe"
+    },
+    {
+     "relative": "points/native/4/1024/00162-latency-0.5-pdr-1956171-r3",
+     "sha256": "5b7ab2d8754260bc59dd249036d97cd532497c8781aa4060bcb26c330f5d4208"
+    },
+    {
+     "relative": "points/native/4/1024/00163-latency-0.5-pdr-1956171-r4",
+     "sha256": "87ace5e21a013b5c318d48a30096d331439ed240a3497ea8d200c380e9d8c0a4"
+    },
+    {
+     "relative": "points/native/4/1024/00164-latency-0.5-pdr-1956171-r5",
+     "sha256": "8ad04639628938cda0a2bebe6cb699aa212955ed3b79641bcf969aaaca8ede73"
+    }
+   ],
+   "rate_pps": 1956171.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-nf-4": 11,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "native_nfs": 4,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/4/64 PDR",
+   "records": [
+    {
+     "relative": "points/native/4/64/00136-pdr-3866405-r1",
+     "sha256": "9859f0323692d1123404642ac30ccfdd9c791afdb70e288e35c1745b7d0497d4"
+    },
+    {
+     "relative": "points/native/4/64/00137-pdr-3866405-r2",
+     "sha256": "22882b9e04f59d1562b8760e5cea89a6c28b495eba95e01a9350fdb437422a47"
+    },
+    {
+     "relative": "points/native/4/64/00138-pdr-3866405-r3",
+     "sha256": "d4c09a9761bb1d39ccb1e8a030db73631463a6a5a96d110660bd2d76a63a6c9c"
+    },
+    {
+     "relative": "points/native/4/64/00139-pdr-3866405-r4",
+     "sha256": "29757ca8faccd0d466541260f2ca987ab3752fee6d8c528abf43661c25092391"
+    },
+    {
+     "relative": "points/native/4/64/00140-pdr-3866405-r5",
+     "sha256": "bfa66a8ffba719d748f5b24462343194f016861733f165e849b1169bcd534014"
+    }
+   ],
+   "rate_pps": 3866405,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-nf-4": 11,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "native_nfs": 4,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "native/4/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/native/4/64/00141-latency-0.5-pdr-1933202-r1",
+     "sha256": "a89c79ecd3f65675ca3ee0320f3e8e046ce5ef90bb814d1e4e40a97d871e4031"
+    },
+    {
+     "relative": "points/native/4/64/00142-latency-0.5-pdr-1933202-r2",
+     "sha256": "724217972babbeeedc89a8c3088a09baf72abb967cacf1fa9c23b46441c8273a"
+    },
+    {
+     "relative": "points/native/4/64/00143-latency-0.5-pdr-1933202-r3",
+     "sha256": "b7d40e893e8a2515b44a63f015f66343783555d3f1de854390145eaf83386d56"
+    },
+    {
+     "relative": "points/native/4/64/00144-latency-0.5-pdr-1933202-r4",
+     "sha256": "6e11f23f24c25444501f229f9a1ec6b05a792ac294158056191140c0dbb37468"
+    },
+    {
+     "relative": "points/native/4/64/00145-latency-0.5-pdr-1933202-r5",
+     "sha256": "ad83fd0a882a673dc299f9e6bfd1e5cc74dc9fe6cf5efed8905d3f431329f123"
+    }
+   ],
+   "rate_pps": 1933202.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "native-nf-1": 8,
+     "native-nf-2": 9,
+     "native-nf-3": 10,
+     "native-nf-4": 11,
+     "native-rx": 24,
+     "native-tx": 25
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "native",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "native_nfs": 4,
+    "onvm_nf_cores": [],
+    "onvm_nfs": 0,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_native_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/1/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/1/1024/00211-pdr-refine-4002017-r1",
+     "sha256": "aba11896def551661f1a64c0b7e5490862c9535624b8fa234fbcb7145daa6b21"
+    },
+    {
+     "relative": "points/onvm/1/1024/00212-pdr-refine-4002017-r2",
+     "sha256": "2c9c81667ce42299a88cd0480233705ab45886fd531fd6a8ec1e8b5293c3bc0e"
+    },
+    {
+     "relative": "points/onvm/1/1024/00213-pdr-refine-4002017-r3",
+     "sha256": "ab905bde697a3f90a346753444483e66d277d6128c4eecbdfccd31a8e6a29d09"
+    },
+    {
+     "relative": "points/onvm/1/1024/00214-pdr-refine-4002017-r4",
+     "sha256": "bebbb50782540d214b6402758c2847f7057855c30d583004032eac01da2951ce"
+    },
+    {
+     "relative": "points/onvm/1/1024/00215-pdr-refine-4002017-r5",
+     "sha256": "5289f57b5775b22d5ef95ef53b4ca4135a7e3151b8c55c7dfe7b3b419982da0d"
+    }
+   ],
+   "rate_pps": 4002017,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/1/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/1/1024/00216-latency-0.5-pdr-2001008-r1",
+     "sha256": "6f5984eb9a791e6a5c04df272acc603635f0249605371cd0a2c2514c497d47da"
+    },
+    {
+     "relative": "points/onvm/1/1024/00217-latency-0.5-pdr-2001008-r2",
+     "sha256": "041131f49acbb67ce90fa6943d5566defada037279a3426a3f2bceefcb693084"
+    },
+    {
+     "relative": "points/onvm/1/1024/00218-latency-0.5-pdr-2001008-r3",
+     "sha256": "530d2472631f948f03570b840ea1461862e5ae062d80c625fd369143777624fd"
+    },
+    {
+     "relative": "points/onvm/1/1024/00219-latency-0.5-pdr-2001008-r4",
+     "sha256": "e65f388a5884a5c9fcae42b25c75bf168ef0878d36515f1ac6647ace2265b2d2"
+    },
+    {
+     "relative": "points/onvm/1/1024/00220-latency-0.5-pdr-2001008-r5",
+     "sha256": "bc5cce08463431acf60f15e956a9d24c0b3d90ae453ea4667fbf3a155035a4bd"
+    }
+   ],
+   "rate_pps": 2001008.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/1/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/1/64/00174-pdr-3820468-r1",
+     "sha256": "50a2fc4a25e8c3a401fcc27fd7ad4a55ecad987b4251ed4889301d206157d602"
+    },
+    {
+     "relative": "points/onvm/1/64/00175-pdr-3820468-r2",
+     "sha256": "60e2f52733e8ae1fed2a69a01eb9c3bc9b2e49905820cb37e3b9769f1c9a26fb"
+    },
+    {
+     "relative": "points/onvm/1/64/00176-pdr-3820468-r3",
+     "sha256": "573d63849cee76ca6b3edaeddb909e2f2ab415e969e43815b6c4dc7a1299a940"
+    },
+    {
+     "relative": "points/onvm/1/64/00177-pdr-3820468-r4",
+     "sha256": "62a8024dee59562a298d7ce996f3079a68ee3c403a1ed97233462dad55d56ed7"
+    },
+    {
+     "relative": "points/onvm/1/64/00178-pdr-3820468-r5",
+     "sha256": "47673921fc128361d7a1f9ea59e6f0814cc5a577f72c582e33d39dc40be5e584"
+    }
+   ],
+   "rate_pps": 3820468,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/1/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/1/64/00179-latency-0.5-pdr-1910234-r1",
+     "sha256": "8eb7877a4cc50b67aefd5cf59f54362bbb56ff35debd3873d5f5c75ee7ded8e2"
+    },
+    {
+     "relative": "points/onvm/1/64/00180-latency-0.5-pdr-1910234-r2",
+     "sha256": "f9b0100e1e88e610e352735c88a11bed70b6e60fcbda8bbb50c196c5d2912679"
+    },
+    {
+     "relative": "points/onvm/1/64/00181-latency-0.5-pdr-1910234-r3",
+     "sha256": "7ebe1ad5f60af676046c29d51adea0ed4456acae1542183a87d242f903080246"
+    },
+    {
+     "relative": "points/onvm/1/64/00182-latency-0.5-pdr-1910234-r4",
+     "sha256": "76adf6a040811a8580ba33e5434438b4e9224255c8b61142c1e521c14e033438"
+    },
+    {
+     "relative": "points/onvm/1/64/00183-latency-0.5-pdr-1910234-r5",
+     "sha256": "6022cf1797967bf19424a083a55944b575d0b63ff23672452d09d89aa2b1b4b4"
+    }
+   ],
+   "rate_pps": 1910234.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 1,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8
+    ],
+    "onvm_nfs": 1,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/2/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/2/1024/00265-pdr-refine-3842239-r1",
+     "sha256": "3cac72d0f7f07e88681f8ebb007a040f788f8071bc477054a1b1f8758d70380f"
+    },
+    {
+     "relative": "points/onvm/2/1024/00266-pdr-refine-3842239-r2",
+     "sha256": "3dd2e74bd46df4fe8bcac3e3a6163f0d36d7d4e9110d7857227669297c373bba"
+    },
+    {
+     "relative": "points/onvm/2/1024/00267-pdr-refine-3842239-r3",
+     "sha256": "aff36adc12da89711925849e3b6b0a48ac9f7c50a7bfb3d53cec346498bc7c91"
+    },
+    {
+     "relative": "points/onvm/2/1024/00268-pdr-refine-3842239-r4",
+     "sha256": "098d6a56a7fda4cbca4856da328160d8905627cf3f111cbfb1478ae9fd7f81de"
+    },
+    {
+     "relative": "points/onvm/2/1024/00269-pdr-refine-3842239-r5",
+     "sha256": "157cef82d3f5e5aa0415f6b7f3c001c38e6be647c76cbefe73c629f08099df33"
+    }
+   ],
+   "rate_pps": 3842239,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/2/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/2/1024/00270-latency-0.5-pdr-1921119-r1",
+     "sha256": "3f6141a3b67066aca9215bf96b8f2858ad7b29c150189eac53300fd3b2628705"
+    },
+    {
+     "relative": "points/onvm/2/1024/00271-latency-0.5-pdr-1921119-r2",
+     "sha256": "65f6262518774dbb8bd32f6ea7e724c8f39239203053b454e6d7bb2a70742233"
+    },
+    {
+     "relative": "points/onvm/2/1024/00272-latency-0.5-pdr-1921119-r3",
+     "sha256": "f38c45c81f5288d81def4291f1261d62cbb8b1596f87b8932390a22fcf3f13c4"
+    },
+    {
+     "relative": "points/onvm/2/1024/00273-latency-0.5-pdr-1921119-r4",
+     "sha256": "44f0b2b53cd7638a97b6937bbd8fbbbc347c71f2268e6fcd0d08d9291fd63baa"
+    },
+    {
+     "relative": "points/onvm/2/1024/00274-latency-0.5-pdr-1921119-r5",
+     "sha256": "47875fc84fd19f9af3ced08d12beef7d19fab3f69372c236e399f26dfc58beee"
+    }
+   ],
+   "rate_pps": 1921119.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/2/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/2/64/00230-pdr-3751562-r1",
+     "sha256": "5c844d3e07500687454d437b9bd38925a0b6a63899c71c9a8e873b7370d15712"
+    },
+    {
+     "relative": "points/onvm/2/64/00231-pdr-3751562-r2",
+     "sha256": "ce7811171439c6d3b552226f7dc00a782fbc125c5fa8905f7c88b93549160467"
+    },
+    {
+     "relative": "points/onvm/2/64/00232-pdr-3751562-r3",
+     "sha256": "82e5684f3c3fc996e3e9131d1464947d05885fedb1cd5edb56b11245948e62cb"
+    },
+    {
+     "relative": "points/onvm/2/64/00233-pdr-3751562-r4",
+     "sha256": "ade2f26d2cc8c9e4e6c094e6f1d8e6051f0c4f73bdb7990985c8c76cefbf39d7"
+    },
+    {
+     "relative": "points/onvm/2/64/00234-pdr-3751562-r5",
+     "sha256": "27b907762468b3a99a655f76f786f32fb6f41beebbf7bd7b0f0d2fbf1005a202"
+    }
+   ],
+   "rate_pps": 3751562,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/2/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/2/64/00235-latency-0.5-pdr-1875781-r1",
+     "sha256": "17b5ee9cc5dfe5b7d294bedf4ea57ffa7d3a2cc04a84ac7898d390fcd0b9cb9c"
+    },
+    {
+     "relative": "points/onvm/2/64/00236-latency-0.5-pdr-1875781-r2",
+     "sha256": "d39d153991b8d2d6cb29f2137eed394c7a8f6a66c2fa100f767272971008cdc5"
+    },
+    {
+     "relative": "points/onvm/2/64/00237-latency-0.5-pdr-1875781-r3",
+     "sha256": "4d8f0f239086dfe89165f91448c9e904a4c56336f15a190bb6754bc4d1542da7"
+    },
+    {
+     "relative": "points/onvm/2/64/00238-latency-0.5-pdr-1875781-r4",
+     "sha256": "5eb8ade00e83fbcfb2aa6170b7f06aaf375fe153c953bc12bdb5cf46a32a5e02"
+    },
+    {
+     "relative": "points/onvm/2/64/00239-latency-0.5-pdr-1875781-r5",
+     "sha256": "8b1aaba9bba5b2c720fca045387095bb2accce427af2ce85d7a969889d570dfc"
+    }
+   ],
+   "rate_pps": 1875781.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 2,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9
+    ],
+    "onvm_nfs": 2,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/3/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/3/1024/00303-pdr-3935312-r1",
+     "sha256": "d3be58b74829de1cb7268e71c559e11f86fdd317aed685c89b5ac02f3ff84f50"
+    },
+    {
+     "relative": "points/onvm/3/1024/00304-pdr-3935312-r2",
+     "sha256": "3232610295b7d1dd7b6b6218301614daaa934d95a469d381355dd39abbf91977"
+    },
+    {
+     "relative": "points/onvm/3/1024/00305-pdr-3935312-r3",
+     "sha256": "790d48971373416798ab72007d6c5f087a61b85b4fc95d49394122fa21b7a949"
+    },
+    {
+     "relative": "points/onvm/3/1024/00306-pdr-3935312-r4",
+     "sha256": "a145b273574610933b6351c0d863af5daf679f7048019fc40e7591809ee7f613"
+    },
+    {
+     "relative": "points/onvm/3/1024/00307-pdr-3935312-r5",
+     "sha256": "250946a903e2a842218262d734fbd541a1e40c0d10a99cd49caf3528aef9a4cb"
+    }
+   ],
+   "rate_pps": 3935312,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "onvm_nfs": 3,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/3/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/3/1024/00308-latency-0.5-pdr-1967656-r1",
+     "sha256": "67ec0f2428deb095ae98591ab3f5e7f75f39b43a200248ca87a3a1318f085be7"
+    },
+    {
+     "relative": "points/onvm/3/1024/00309-latency-0.5-pdr-1967656-r2",
+     "sha256": "d62894c0b91e65012bb73fb6b92ad99642f99ba7efd9d73eb01d5aabfe75b240"
+    },
+    {
+     "relative": "points/onvm/3/1024/00310-latency-0.5-pdr-1967656-r3",
+     "sha256": "df0e1d7d6273c349ec672d629a5ed8a038af0be3004914c32c56e805c36b3671"
+    },
+    {
+     "relative": "points/onvm/3/1024/00311-latency-0.5-pdr-1967656-r4",
+     "sha256": "c2a12658779d2af0cc1fcdad68ab3b894c1d473cd69ab0d47ee6be7cbf314a4b"
+    },
+    {
+     "relative": "points/onvm/3/1024/00312-latency-0.5-pdr-1967656-r5",
+     "sha256": "eb6880a50827f506cf656ef85b1e21fb1829143d649b9929ef2f46c146c8a07e"
+    }
+   ],
+   "rate_pps": 1967656.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "onvm_nfs": 3,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/3/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/3/64/00284-pdr-3866405-r1",
+     "sha256": "ac78f337e82712e6bfbe87d8aff1c40bd08ac4a315961fbb375b0392c77386dd"
+    },
+    {
+     "relative": "points/onvm/3/64/00285-pdr-3866405-r2",
+     "sha256": "4f9f2f2a2c7bb652c038742ea07158ffb0525ed53a2f9921614ab02c20ff36ee"
+    },
+    {
+     "relative": "points/onvm/3/64/00286-pdr-3866405-r3",
+     "sha256": "97c6d0c7380e0bb159b67cc167113d8fe371be32e12f0ada7a4a577fcd5e4f36"
+    },
+    {
+     "relative": "points/onvm/3/64/00287-pdr-3866405-r4",
+     "sha256": "2341e855ec6e269f7c730d7ccf3453f9b95211de1de604c3dbe5979291b2aef5"
+    },
+    {
+     "relative": "points/onvm/3/64/00288-pdr-3866405-r5",
+     "sha256": "0bd48703f029bf646a6af602564e2ef122a29abf82ff9260c4ccabd77be647dd"
+    }
+   ],
+   "rate_pps": 3866405,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "onvm_nfs": 3,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/3/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/3/64/00289-latency-0.5-pdr-1933202-r1",
+     "sha256": "b39f273bbda5d9e9e6e43e7d9192d59b9ae1d74604c92785fedbd82006ed6a47"
+    },
+    {
+     "relative": "points/onvm/3/64/00290-latency-0.5-pdr-1933202-r2",
+     "sha256": "c4b33fb594249cd602fa4b391de5a67dc7dc7ab55b25c886cb397355ff656de5"
+    },
+    {
+     "relative": "points/onvm/3/64/00291-latency-0.5-pdr-1933202-r3",
+     "sha256": "f843773f8ca72522e07a1986f359b8f006d3e8ab0d4d68ab318677c6522ad70a"
+    },
+    {
+     "relative": "points/onvm/3/64/00292-latency-0.5-pdr-1933202-r4",
+     "sha256": "19424c1ae3947318d25526cce8df74912b406ef503120173bc054f7d55ac8fdb"
+    },
+    {
+     "relative": "points/onvm/3/64/00293-latency-0.5-pdr-1933202-r5",
+     "sha256": "d30b8469a1ab784317b78ce8206164ab61a8ffc40426638ae19c790565969212"
+    }
+   ],
+   "rate_pps": 1933202.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 3,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10
+    ],
+    "onvm_nfs": 3,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/4/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/4/1024/00377-pdr-refine-2932689-r1",
+     "sha256": "b58709b26bf67857790fa854eb2666858248221fce47539b8fc37febecd83fae"
+    },
+    {
+     "relative": "points/onvm/4/1024/00378-pdr-refine-2932689-r2",
+     "sha256": "88472459c20e1ac2645f6041378827c24eae4730fc412d2f5739ffe8ed30e18c"
+    },
+    {
+     "relative": "points/onvm/4/1024/00379-pdr-refine-2932689-r3",
+     "sha256": "1ec3a3df55bedbdc4b68deb6cd207664a8413f813b58644d599680f7eaf845a1"
+    },
+    {
+     "relative": "points/onvm/4/1024/00380-pdr-refine-2932689-r4",
+     "sha256": "16cdc248b156dabb333aa0dfce2ff940da42f7bedc0e92ece78b99087e3c6d1e"
+    },
+    {
+     "relative": "points/onvm/4/1024/00381-pdr-refine-2932689-r5",
+     "sha256": "6a3e82defa65bd977732dbaa411aca4f5a1c8dc4b1b37d7a2a09a56989ed20d9"
+    }
+   ],
+   "rate_pps": 2932689,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-nf-4": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "onvm_nfs": 4,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/4/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/4/1024/00382-latency-0.5-pdr-1466344-r1",
+     "sha256": "2dde901f8736aaf5c830e8f618da0ae090771748fc759d5668b3651ed5f129bc"
+    },
+    {
+     "relative": "points/onvm/4/1024/00383-latency-0.5-pdr-1466344-r2",
+     "sha256": "716f0cff00d8d77101a226e14d7234fdfd427530b6de2daad198ccbe79affe51"
+    },
+    {
+     "relative": "points/onvm/4/1024/00384-latency-0.5-pdr-1466344-r3",
+     "sha256": "abf9512ecace9d1439a69bad360843024b7ecb1c7047c0eca2e1f812d6a505e0"
+    },
+    {
+     "relative": "points/onvm/4/1024/00385-latency-0.5-pdr-1466344-r4",
+     "sha256": "4de33bd7a8d027b5f4698ced39edfedb8901d33d517f9a2b3c24d65e19b74635"
+    },
+    {
+     "relative": "points/onvm/4/1024/00386-latency-0.5-pdr-1466344-r5",
+     "sha256": "b3761c2f8300945226f24aee2f9e41b9f38b3e3826626400d5f9892a2b56a56c"
+    }
+   ],
+   "rate_pps": 1466344.5,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-nf-4": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "onvm_nfs": 4,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/4/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/4/64/00337-pdr-refine-3209602-r1",
+     "sha256": "bd8dbe34ae85e079eefcadc3a3d0edb756cac95a0e0b7c8515e640d75f97aba6"
+    },
+    {
+     "relative": "points/onvm/4/64/00338-pdr-refine-3209602-r2",
+     "sha256": "85a988fe5f95c60b62fce7606dca3ff2b04ad0c0bf3ec5d5a36e5536e266f348"
+    },
+    {
+     "relative": "points/onvm/4/64/00339-pdr-refine-3209602-r3",
+     "sha256": "5ba9273da0dfa5c29289206ebb8835a654712df81c7417ccfd8717cc9a6901bb"
+    },
+    {
+     "relative": "points/onvm/4/64/00340-pdr-refine-3209602-r4",
+     "sha256": "abd54e11bfa893b2214527e2df6fe1da6a74832b79261f7926f0baee440f886b"
+    },
+    {
+     "relative": "points/onvm/4/64/00341-pdr-refine-3209602-r5",
+     "sha256": "144409d4b8e1d3a6155971672a7476b3280de1a159877fc0c2bb53c2b4eff0b6"
+    }
+   ],
+   "rate_pps": 3209602,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-nf-4": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "onvm_nfs": 4,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "02-chain-length",
+   "result": "onvm/4/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/4/64/00343-latency-0.5-pdr-1604801-r1",
+     "sha256": "38706e2867b1bd3a371dac79ea95dfb384a2f79fb9dc05ee2c3d0559a4533d1f"
+    },
+    {
+     "relative": "points/onvm/4/64/00344-latency-0.5-pdr-1604801-r2",
+     "sha256": "aebffa80c4613a4ebb304626a4fa67a1a4f19dbaacf3bd2ac33be39b643a4807"
+    },
+    {
+     "relative": "points/onvm/4/64/00345-latency-0.5-pdr-1604801-r3",
+     "sha256": "8425b5cce1a545c057832cb2603f7055b5ec8153abe39c5a7d5943a0c61f1f90"
+    },
+    {
+     "relative": "points/onvm/4/64/00346-latency-0.5-pdr-1604801-r4",
+     "sha256": "a1db252f4502242ed50d878583ee394fb6acb1393292241443553dbbde78a4e9"
+    },
+    {
+     "relative": "points/onvm/4/64/00347-latency-0.5-pdr-1604801-r5",
+     "sha256": "aebce708b23da733300cb81fed1d7a2510b2c876236e2d88623afd5225e2ba4e"
+    }
+   ],
+   "rate_pps": 1604801.0,
+   "plan": {
+    "active_roles": {
+     "irq": 31,
+     "manager": 27,
+     "onvm-nf-1": 8,
+     "onvm-nf-2": 9,
+     "onvm-nf-3": 10,
+     "onvm-nf-4": 11,
+     "onvm-rx": 28,
+     "onvm-tx": 29
+    },
+    "dut_cpu_budget": "8-15,24-31",
+    "eal_master_core": 24,
+    "generator_cpu_budget": "1-7,16-23",
+    "generator_master_core": 23,
+    "generator_queues": 7,
+    "irq_core": 31,
+    "kind": "onvm",
+    "length": 4,
+    "manager_core": 27,
+    "native_nf_cores": [],
+    "native_nfs": 0,
+    "onvm_nf_cores": [
+     8,
+     9,
+     10,
+     11
+    ],
+    "onvm_nfs": 4,
+    "placement_note": "NF workers on NUMA1; NIC/UMEM on NUMA3. Native length 1 executes inside RX on CPU24. All lengths have the same enabled CPU budgets; active worker counts grow with length.",
+    "variant": "combined_manager_onvm_only"
    }
   },
   {

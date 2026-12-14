@@ -62,8 +62,11 @@ confirmation runs; bars show the min--max range.}
 \begin{figure*}[t]
 \centering
 \genfig{width=\textwidth}{generated/fig-chains-pdr.pdf}
-\caption{PDR versus chain length on \sys for native chains, ONVM chains and
-mixed chains that cross from ONVM NFs to native NFs.}
+\caption{PDR versus chain length on \sys. Solid: native and ONVM chains with
+every thread on the NIC's NUMA node. Dashed: native chains and mixed chains (ONVM
+NFs, then O2A, then native NFs) with the NF workers on a second NUMA node, the
+only layout with enough cores for a four-NF mixed chain. Bars: min--max of five
+runs.}
 \label{fig:chains}
 \end{figure*}
 

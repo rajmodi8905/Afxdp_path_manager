@@ -1,25 +1,41 @@
-% Chain length on XPM (chain-length stage). Numbers: generated/results.tex.
-Figure~\ref{fig:chains} varies the chain from one to four NFs for native chains
-and ONVM chains, and from two to four for mixed chains that start with ONVM NFs
-and end with native NFs (a mixed chain needs one NF on each side). From the
-shortest chain to four NFs, the PDR at 64\,B changes by
-\res{chains-native-drop-64}\% for native chains, \res{chains-onvm-drop-64}\% for
-ONVM chains and \res{chains-mixed-o2a-drop-64}\% for mixed chains; at 1024\,B by
-\res{chains-native-drop-1024}\%, \res{chains-onvm-drop-1024}\% and
-\res{chains-mixed-o2a-drop-1024}\%.
+% Chain length on XPM. Numbers: generated/results.tex. Native and ONVM chains on
+% the eight NIC-local CPUs come from the matched stage (same run, same build);
+% mixed chains exist only in the chain-length stage.
+Figure~\ref{fig:chains} varies the chain from one to four NFs. With every thread
+on the eight CPUs of the NIC's NUMA node (the layout of \S\ref{sec:matched}),
+going from one NF to four lowers the PDR by \res{scale-native-drop-64}\% for
+native chains and by \res{scale-onvm-drop-64}\% for ONVM chains at 64\,B
+(\res{scale-native-drop-1024}\% and \res{scale-onvm-drop-1024}\% at 1024\,B):
+from \res{matched-native-1-64} to \res{matched-native-4-64}\,Mpps and from
+\res{matched-onvm-1-64} to \res{matched-onvm-4-64}\,Mpps. Most of the native
+drop is the step from one NF to two: a one-NF native chain runs its NF inside the
+port's receive thread and so skips one ring hand-off. From two to four NFs both
+kinds stay flat.
 
 Flat throughput does not mean the extra NFs are free. Each NF in \sys has its
 own busy-polling core, so a longer chain holds its rate by spending more CPU:
-at the PDR a four-NF native chain uses \res{chains-native-4-64-cores}
-core-equivalents against \res{chains-native-1-64-cores} for one NF, and a
-four-NF ONVM chain \res{chains-onvm-4-64-cores} against
-\res{chains-onvm-1-64-cores}. Each added stage also adds a ring hand-off to every
+at the PDR a four-NF native chain uses \res{matched-native-4-64-cores}
+core-equivalents against \res{matched-native-1-64-cores} for one NF, and a
+four-NF ONVM chain \res{matched-onvm-4-64-cores} against
+\res{matched-onvm-1-64-cores}. Each added stage also adds a ring hand-off to every
 packet's path: at half the PDR the p99 latency of the native chain grows from
-\res{chains-native-1-64-lat50-p99}\,$\mu$s with one NF to
-\res{chains-native-4-64-lat50-p99}\,$\mu$s with four, and that of the ONVM
-chain from \res{chains-onvm-1-64-lat50-p99} to
-\res{chains-onvm-4-64-lat50-p99}\,$\mu$s\pending{ring occupancy per stage at the
-PDR, to show where queues build}. A flat PDR is what the model predicts if a
-stage other than the NFs saturates (P1, \S\ref{sec:model}), but by itself it
+\res{matched-native-1-64-lat50-p99}\,$\mu$s with one NF to
+\res{matched-native-4-64-lat50-p99}\,$\mu$s with four, and that of the ONVM
+chain from \res{matched-onvm-1-64-lat50-p99} to
+\res{matched-onvm-4-64-lat50-p99}\,$\mu$s. A flat PDR is what the model predicts
+if a stage other than the NFs saturates (P1, \S\ref{sec:model}), but by itself it
 does not identify that stage; \S\ref{sec:validation} tests the prediction
 directly.
+
+A mixed chain starts with ONVM NFs, crosses to native NFs through O2A, and needs
+up to nine cores, more than the NIC's node has. We therefore measure it with the
+NF workers on a second NUMA node and the NIC, UMEM and manager on the NIC's node.
+That placement alone costs \res{chains-placement-penalty-min}--\res{chains-placement-penalty-max}\%
+of the PDR for native and ONVM chains, so the mixed-chain numbers likely
+understate a NIC-local deployment. On the same layout a mixed chain forwards within
+\res{chains-mixed-vs-native-min-64}\% to $+$\res{chains-mixed-vs-native-max-64}\%
+of a native chain of the same length at 64\,B (\res{chains-mixed-o2a-4-64}
+against \res{chains-native-4-64}\,Mpps with four NFs). At 1024\,B the range is
+\res{chains-mixed-vs-native-min-1024}\% to \res{chains-mixed-vs-native-max-1024}\%; the low end
+is the three-NF mixed chain, the only point where the crossing costs a visible
+share of the PDR.
