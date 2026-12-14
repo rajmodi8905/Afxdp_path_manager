@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-14 17:05 IST.
+Last update: 2026-12-14 18:40 IST.
 
 ## Final campaign r3 (complete)
 
@@ -26,9 +26,9 @@ Headline results (PDR at <=0.1% loss, 64 B unless noted):
   all sizes, with twice the NFs).
 - ONVM 1-NF chain on XPM vs stock ONVM over DPDK 20.05's AF_XDP PMD: 4.23 vs
   0.55 Mpps (7.7x; see E2 for the PMD question).
-- ONVM-to-native crossing vs KNI detour: 3.65 vs 0.40 Mpps (7.8-9.2x across
-  sizes); 6.1x per core-equivalent; 31x lower median latency at about the same
-  offered rate.
+- ONVM-to-native crossing vs KNI detour: 3.65 vs 0.40 Mpps (7.9-9.2x across
+  sizes); 6.1x per core-equivalent at PDR; 31x lower median latency at about the
+  same offered rate, where XPM spends 51% more cycles per packet (polling).
 - Chain length, NIC-local (matched stage, CPUs 24-31 on the NIC's NUMA node 3):
   native 4.67 -> 4.21 Mpps from 1 to 4 NFs (10%; the 1-NF chain runs its NF in
   the RX thread), ONVM 4.23 -> 4.21 (flat).
@@ -36,7 +36,7 @@ Headline results (PDR at <=0.1% loss, 64 B unless noted):
   "NF workers on NUMA1; NIC/UMEM on NUMA3") because a 4-NF mixed chain needs 9
   cores. That costs 7-30% against NIC-local, and ONVM 4-NF chains drop to
   3.21/2.93 Mpps there. The paper takes native/ONVM scaling from the matched
-  stage and uses the chain stage only for mixed chains: within -3% to +2% of a
+  stage and uses the chain stage only for mixed chains: within -4% to +2% of a
   native chain of the same length at 64 B (1024 B: -14% at 3 NFs, else -1 to -3%).
   The generator offered 5 Mpps in those surveys, so it was not the limit.
 
@@ -73,7 +73,7 @@ cache misses per packet. At 1 Mpps both forward everything; zero copy has
 
 E1 result (PDR, copying crossing vs ownership transfer): 3.76 vs 3.65 Mpps at
 64 B (0.97x, the 64-byte copy costs nothing measurable), 2.55 vs 3.19 at 128 B
-(1.25x), 3.23 vs 3.65 at 512 B (1.13x), 2.41 vs 3.58 at 1024 B (1.49x). Same
+(1.25x), 3.23 vs 3.65 at 512 B (1.13x), 2.41 vs 3.58 at 1024 B (1.48x). Same
 core-equivalents (8.8-9.0); median latency at half of PDR at 1024 B 143 vs
 84 us. The copying run used the experiments build; E1z re-measures transfer
 on that build at 64 and 1024 B.

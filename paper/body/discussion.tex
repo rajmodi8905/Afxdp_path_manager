@@ -24,8 +24,15 @@ The current build limits packet data to 1{,}024 bytes although frames are
 every other packet that arrives on the served queue; queues without a socket
 stay entirely with the kernel. A deployment that needs other kernel traffic on
 the served queue must extend that policy. We did not measure kernel traffic
-alongside a loaded chain\pending{kernel traffic (ARP, SSH, a second queue)
-served while the O2A chain runs at its PDR}.
+alongside a loaded chain, so we claim only that the NIC stays under its kernel
+driver, not that kernel services keep their performance while a chain runs.
+
+\parhead{CPU cost of polling} Every \sys thread busy-polls, so its CPU cost is
+set by the cores it holds, not by the offered rate. Near capacity this yields
+more packets per core than the KNI detour (\S\ref{sec:crossing}); at light
+load it costs more cycles per packet than KNI and than single-NF FLASH
+(\S\ref{sec:flash}). Adaptive polling or interrupt-driven wake-up would
+reduce the light-load cost and is future work.
 
 \parhead{Scope of the novelty} Recent DPDK releases can share one UMEM among
 the AF\_XDP sockets of a single application~\cite{dpdkafxdp}. \sys's contribution is not UMEM
