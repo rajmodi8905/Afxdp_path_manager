@@ -196,20 +196,30 @@ def survey_peaks(base, directory):
 def macros(out, tables):
     """generated/results.tex: one \\res{key} per number the paper quotes, from the same rows."""
     values = {}
+    exact = {}  # unrounded value of every number put(), so no ratio is computed from a rounded macro
+    raw = exact
 
     def put(key, value, digits=2):
         values[key] = f'{value:.{digits}f}'
+        exact[key] = float(value)
+
+    def counters(key, row):
+        for metric, suffix, digits in (('active_core_equivalents', 'cores', 1),
+                                       ('cycles_per_packet', 'cyc', 0),
+                                       ('cache_misses_per_packet', 'llc', 1)):
+            if isinstance(row.get(metric), (int, float)):
+                put(f'{key}-{suffix}', row[metric], digits)
 
     for row in tables.get('loss_load_pdr', []):
         if row.get('pdr_demonstrated'):
             key = f"ll-{SHORT[row['variant']]}-{row['frame_size']}"
             put(key, row['rx_mpps'])
-            if 'active_core_equivalents' in row:
-                put(key + '-cores', row['active_core_equivalents'], 1)
+            counters(key, row)
     for row in tables.get('loss_load_latency', []):
         pct = round(row['load_fraction_of_pdr'] * 100)
         key = f"ll-{SHORT[row['variant']]}-{row['frame_size']}-lat{pct}"
         put(key + '-rate', row['rx_mpps'], 3 if row['rx_mpps'] < 1 else 2)
+        counters(key, row)
         for q in ('p50', 'p99'):
             if f'latency_{q}_us' in row:
                 put(f"{key}-{q}", row[f'latency_{q}_us'], 1)
@@ -217,41 +227,51 @@ def macros(out, tables):
         if f'll-o2a-{size}' in values:
             values[f'o2a-pdr-{size}'] = values[f'll-o2a-{size}']
             if f'll-kni-{size}' in values:
-                put(f'o2a-vs-kni-{size}', float(values[f'll-o2a-{size}']) / float(values[f'll-kni-{size}']), 1)
-                if values.get(f'll-o2a-{size}-cores') and values.get(f'll-kni-{size}-cores'):
+                put(f'o2a-vs-kni-{size}', exact[f'll-o2a-{size}'] / exact[f'll-kni-{size}'], 1)
+                if exact.get(f'll-o2a-{size}-cores') and exact.get(f'll-kni-{size}-cores'):
                     put(f'o2a-vs-kni-per-core-{size}',
-                        (float(values[f'll-o2a-{size}']) / float(values[f'll-o2a-{size}-cores'])) /
-                        (float(values[f'll-kni-{size}']) / float(values[f'll-kni-{size}-cores'])), 1)
+                        (exact[f'll-o2a-{size}'] / exact[f'll-o2a-{size}-cores']) /
+                        (exact[f'll-kni-{size}'] / exact[f'll-kni-{size}-cores']), 1)
+                ours, kni = raw.get(f'll-o2a-{size}-lat10-cyc'), raw.get(f'll-kni-{size}-lat90-cyc')
+                if ours and kni:  # common load: XPM polls, so it spends more cycles per packet at light load
+                    put(f'o2a-vs-kni-common-cyc-pct-{size}', 100.0 * (ours / kni - 1), 0)
+                ours, kni = raw.get(f'll-o2a-{size}-lat10-llc'), raw.get(f'll-kni-{size}-lat90-llc')
+                if ours and kni:
+                    put(f'o2a-vs-kni-common-llc-pct-{size}', 100.0 * (1 - ours / kni), 0)
                 for q in ('p50', 'p99'):  # common load: ours at 10% of its PDR, KNI at 90% of its own
-                    ours, kni = values.get(f'll-o2a-{size}-lat10-{q}'), values.get(f'll-kni-{size}-lat90-{q}')
+                    ours, kni = exact.get(f'll-o2a-{size}-lat10-{q}'), exact.get(f'll-kni-{size}-lat90-{q}')
                     if ours and kni:
                         put(f'kni-vs-o2a-common-{q}-{size}', float(kni) / float(ours), 0)
             for q in ('p50', 'p99'):
                 if f'll-o2a-{size}-lat50-{q}' in values:
                     values[f'o2a-lat50-{q}-{size}'] = values[f'll-o2a-{size}-lat50-{q}']
     for size in (64, 128, 512, 1024):
-        flash = values.get(f'll-flash-{size}')
+        flash = exact.get(f'll-flash-{size}')
         if not flash:
             continue
-        if values.get(f'll-native-{size}'):  # two native NFs vs FLASH's one NF, same stage
-            values[f'll-native-vs-flash-{size}'] = f"{float(values[f'll-native-{size}']) / float(flash):.2f}"
+        if exact.get(f'll-native-{size}'):  # two native NFs vs FLASH's one NF, same stage
+            values[f'll-native-vs-flash-{size}'] = f"{exact[f'll-native-{size}'] / float(flash):.2f}"
+        for at in ('', '-lat50'):  # cycles per delivered packet, two-NF XPM over one-NF FLASH
+            ours, theirs = raw.get(f'll-native-{size}{at}-cyc'), raw.get(f'll-flash-{size}{at}-cyc')
+            if ours and theirs:
+                put(f'native-vs-flash-cyc{at}-{size}', ours / theirs, 2)
     for row in tables.get('copy_crossing_pdr', []):  # control E1: O2A with a copying crossing
         if row.get('pdr_demonstrated'):
             size = row['frame_size']
             put(f'cc-o2a-{size}', row['rx_mpps'])
             if 'active_core_equivalents' in row:
                 put(f'cc-o2a-{size}-cores', row['active_core_equivalents'], 1)
-            if values.get(f'll-o2a-{size}'):  # the text adds the times sign
+            if exact.get(f'll-o2a-{size}'):  # the text adds the times sign
                 put(f'o2a-vs-copy-{size}',
-                    float(values[f'll-o2a-{size}']) / float(values[f'cc-o2a-{size}']), 2)
+                    exact[f'll-o2a-{size}'] / exact[f'cc-o2a-{size}'], 2)
     for row in tables.get('zero_crossing_pdr', []):  # E1z: zero-copy O2A on the E1 build, same campaign settings
         if row.get('pdr_demonstrated'):
             size = row['frame_size']
             put(f'zc-o2a-{size}', row['rx_mpps'])
-            if values.get(f'cc-o2a-{size}'):
-                put(f'o2a-vs-copy-same-build-{size}', float(row['rx_mpps']) / float(values[f'cc-o2a-{size}']), 2)
-            if values.get(f'll-o2a-{size}'):
-                put(f'zc-o2a-vs-r3-{size}', 100.0 * (float(row['rx_mpps']) / float(values[f'll-o2a-{size}']) - 1), 1)
+            if exact.get(f'cc-o2a-{size}'):
+                put(f'o2a-vs-copy-same-build-{size}', float(row['rx_mpps']) / exact[f'cc-o2a-{size}'], 2)
+            if exact.get(f'll-o2a-{size}'):
+                put(f'zc-o2a-vs-r3-{size}', 100.0 * (float(row['rx_mpps']) / exact[f'll-o2a-{size}'] - 1), 1)
     for row in tables.get('pmd_fixed_pdr', []):  # E2: stock ONVM over the AF_XDP PMD with the TX fix
         if row.get('pdr_demonstrated'):
             key = f"e2-{row['kind']}-{row['nfs']}-{row['frame_size']}"
@@ -264,8 +284,8 @@ def macros(out, tables):
         for q in ('p50', 'p99'):
             if f'latency_{q}_us' in row:
                 put(f'{key}-{q}', row[f'latency_{q}_us'], 1)
-    gaps = [100.0 * (1 - float(values[f'll-native-{s}']) / float(values[f'll-flash-{s}']))
-            for s in (64, 128, 512, 1024) if values.get(f'll-native-{s}') and values.get(f'll-flash-{s}')]
+    gaps = [100.0 * (1 - exact[f'll-native-{s}'] / exact[f'll-flash-{s}'])
+            for s in (64, 128, 512, 1024) if exact.get(f'll-native-{s}') and exact.get(f'll-flash-{s}')]
     if gaps:
         put('ll-native-vs-flash-gap-min', min(gaps), 0)
         put('ll-native-vs-flash-gap-max', max(gaps), 0)
@@ -274,8 +294,7 @@ def macros(out, tables):
             if row.get('pdr_demonstrated'):
                 key = f"{prefix}-{row['kind']}-{row['nfs']}-{row['frame_size']}"
                 put(key, row['rx_mpps'])
-                if 'active_core_equivalents' in row:
-                    put(key + '-cores', row['active_core_equivalents'], 1)
+                counters(key, row)
     for table, prefix in (('matched_latency', 'matched'), ('chains_latency', 'chains')):
         for row in tables.get(table, []):
             pct = round(row['load_fraction_of_pdr'] * 100)
@@ -283,24 +302,24 @@ def macros(out, tables):
                 if f'latency_{q}_us' in row:
                     put(f"{prefix}-{row['kind']}-{row['nfs']}-{row['frame_size']}-lat{pct}-{q}",
                         row[f'latency_{q}_us'], 1)
-    for key in [k for k in values if k.startswith('matched-onvm-af-xdp-')]:
+    for key in [k for k in list(exact) if k.startswith('matched-onvm-af-xdp-')]:
         tail = key[len('matched-onvm-af-xdp-'):]
         for kind in ('onvm', 'native'):
-            ours = values.get(f'matched-{kind}-{tail}')
+            ours = exact.get(f'matched-{kind}-{tail}')
             if ours:
-                values[f'matched-{kind}-vs-afxdp-{tail}'] = f'{float(ours) / float(values[key]):.2f}$\\times$'
-        stock = values.get(f'matched-stock-onvm-{tail}')
-        if stock and values.get(f'matched-onvm-{tail}'):
-            values[f'matched-onvm-vs-stock-{tail}'] = f"{float(values[f'matched-onvm-{tail}']) / float(stock):.2f}$\\times$"
+                values[f'matched-{kind}-vs-afxdp-{tail}'] = f'{float(ours) / exact[key]:.2f}$\\times$'
+        stock = exact.get(f'matched-stock-onvm-{tail}')
+        if stock and exact.get(f'matched-onvm-{tail}'):
+            values[f'matched-onvm-vs-stock-{tail}'] = f"{exact[f'matched-onvm-{tail}'] / float(stock):.2f}$\\times$"
     for size in (64, 128, 512, 1024):  # latency of the KNI crossing relative to ours, at 50% of each PDR
         for q in ('p50', 'p99'):
-            ours, kni = values.get(f'll-o2a-{size}-lat50-{q}'), values.get(f'll-kni-{size}-lat50-{q}')
+            ours, kni = exact.get(f'll-o2a-{size}-lat50-{q}'), exact.get(f'll-kni-{size}-lat50-{q}')
             if ours and kni:
                 put(f'kni-vs-o2a-lat50-{q}-{size}', float(kni) / float(ours), 1)
     for size in (64, 1024):  # ONVM on our manager vs stock ONVM over the AF_XDP PMD, across chain lengths
-        ratios = [float(values[f'matched-onvm-{n}-{size}']) / float(values[f'matched-onvm-af-xdp-{n}-{size}'])
+        ratios = [exact[f'matched-onvm-{n}-{size}'] / exact[f'matched-onvm-af-xdp-{n}-{size}']
                   for n in (1, 2, 3, 4)
-                  if values.get(f'matched-onvm-{n}-{size}') and values.get(f'matched-onvm-af-xdp-{n}-{size}')]
+                  if exact.get(f'matched-onvm-{n}-{size}') and exact.get(f'matched-onvm-af-xdp-{n}-{size}')]
         if ratios:
             put(f'matched-onvm-vs-afxdp-min-{size}', min(ratios))
             put(f'matched-onvm-vs-afxdp-max-{size}', max(ratios))
@@ -311,29 +330,29 @@ def macros(out, tables):
                 shortest, four = values[f'chains-{kind}-{lengths[0]}-{size}'], values[f'chains-{kind}-4-{size}']
                 put(f'chains-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(shortest)), 0)
         for kind in ('native', 'onvm'):  # chain scaling on the eight NIC-local CPUs (matched stage)
-            one, four = values.get(f'matched-{kind}-1-{size}'), values.get(f'matched-{kind}-4-{size}')
+            one, four = exact.get(f'matched-{kind}-1-{size}'), exact.get(f'matched-{kind}-4-{size}')
             if one and four:
                 put(f'scale-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(one)), 0)
-        gaps = [100.0 * (float(values[f'chains-mixed-o2a-{n}-{size}']) / float(values[f'chains-native-{n}-{size}']) - 1)
+        gaps = [100.0 * (exact[f'chains-mixed-o2a-{n}-{size}'] / exact[f'chains-native-{n}-{size}'] - 1)
                 for n in (2, 3, 4)
-                if values.get(f'chains-mixed-o2a-{n}-{size}') and values.get(f'chains-native-{n}-{size}')]
+                if exact.get(f'chains-mixed-o2a-{n}-{size}') and exact.get(f'chains-native-{n}-{size}')]
         if gaps:  # mixed chain against a native chain of the same length, same two-node layout
             put(f'chains-mixed-vs-native-min-{size}', min(gaps), 0)
             put(f'chains-mixed-vs-native-max-{size}', max(gaps), 0)
-    penalty = [100.0 * (1 - float(values[f'chains-{k}-{n}-{s}']) / float(values[f'matched-{k}-{n}-{s}']))
+    penalty = [100.0 * (1 - exact[f'chains-{k}-{n}-{s}'] / exact[f'matched-{k}-{n}-{s}'])
                for k in ('native', 'onvm') for n in (1, 2, 3, 4) for s in (64, 1024)
-               if values.get(f'chains-{k}-{n}-{s}') and values.get(f'matched-{k}-{n}-{s}')]
+               if exact.get(f'chains-{k}-{n}-{s}') and exact.get(f'matched-{k}-{n}-{s}')]
     if penalty:  # NF workers on the remote NUMA node (chain stage) against NIC-local (matched stage)
         put('chains-placement-penalty-min', min(penalty), 0)
         put('chains-placement-penalty-max', max(penalty), 0)
     for size in (64, 1024):
-        fixed = [(n, float(values[f'e2-onvm-af-xdp-{n}-{size}'])) for n in (1, 2, 3, 4)
-                 if values.get(f'e2-onvm-af-xdp-{n}-{size}')]
+        fixed = [(n, exact[f'e2-onvm-af-xdp-{n}-{size}']) for n in (1, 2, 3, 4)
+                 if exact.get(f'e2-onvm-af-xdp-{n}-{size}')]
         if fixed:
-            gain = [v / float(values[f'matched-onvm-af-xdp-{n}-{size}']) for n, v in fixed
-                    if values.get(f'matched-onvm-af-xdp-{n}-{size}')]
-            ours = [float(values[f'matched-onvm-{n}-{size}']) / v for n, v in fixed
-                    if values.get(f'matched-onvm-{n}-{size}')]
+            gain = [v / exact[f'matched-onvm-af-xdp-{n}-{size}'] for n, v in fixed
+                    if exact.get(f'matched-onvm-af-xdp-{n}-{size}')]
+            ours = [exact[f'matched-onvm-{n}-{size}'] / v for n, v in fixed
+                    if exact.get(f'matched-onvm-{n}-{size}')]
             if gain:
                 put(f'e2-fix-gain-min-{size}', min(gain))
                 put(f'e2-fix-gain-max-{size}', max(gain))

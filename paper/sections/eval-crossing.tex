@@ -11,7 +11,9 @@ frees the source frame at once, as a design with one buffer pool per port
 would, instead of taking over the source frame. The binary, NFs, CPU
 placement, rings, offered traffic and the per-run audits are otherwise
 identical; the audit additionally requires every handed-off packet to have
-been copied. We measure the O2A chain of this section.
+been copied. The switch changes frame allocation and return at the crossing as
+well as adding the copy, so it measures the whole copying hand-off of a
+per-port-pool design. We measure the O2A chain of this section.
 
 With the copying crossing the chain sustains \res{cc-o2a-64}, \res{cc-o2a-128},
 \res{cc-o2a-512} and \res{cc-o2a-1024}\,Mpps at 64, 128, 512 and 1024\,B
@@ -67,11 +69,25 @@ of them busy-polling, and the KNI detour \res{ll-kni-64-cores}; per
 core-equivalent \sys still forwards \res{o2a-vs-kni-per-core-64}$\times$ as many
 packets.
 
+\parhead{CPU cost at light load} Busy polling has a price when the offered
+rate is low. At the common rate above, \sys keeps
+\res{ll-o2a-64-lat10-cores} core-equivalents busy against the KNI detour's
+\res{ll-kni-64-lat90-cores} and spends \res{o2a-vs-kni-common-cyc-pct-64}\% more
+cycles per delivered packet, while incurring
+\res{o2a-vs-kni-common-llc-pct-64}\% fewer cache misses per packet; at 512 and
+1024\,B, where the two systems' anchor rates also match, it spends
+\res{o2a-vs-kni-common-cyc-pct-1024}--\res{o2a-vs-kni-common-cyc-pct-512}\% more
+cycles with \res{o2a-vs-kni-common-llc-pct-512}--\res{o2a-vs-kni-common-llc-pct-1024}\%
+fewer misses. \sys therefore buys its throughput and latency with dedicated
+cores: it delivers more per core near its capacity and costs more CPU than the
+KNI detour at light load.
+
 \parhead{A hand-off detail that mattered} Separately from copy removal, an
 earlier build of \sys moved packets between ONVM rings, and across the
 crossing, one at a time. Under a short overload the hand-off threads, on
-different core complexes, began trading a cache line per packet; in a paired
-A/B test at 3.2\,Mpps offered that build collapsed to 2.3\,Mpps with 27\% loss
+different core complexes, began trading a cache line per packet; in a single
+paired A/B test at 3.2\,Mpps offered, separate from the campaigns above, that
+build collapsed to 2.3\,Mpps with 27\% loss
 and a 7.6\,ms 99th-percentile latency, while batched hand-offs forwarded all
 3.2\,Mpps with under 0.001\% loss and halved cache misses per packet. Every
 result in this paper uses batched hand-offs, including the copying crossing.

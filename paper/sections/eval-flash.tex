@@ -18,7 +18,10 @@ the four frame sizes it stays within
 (Figure~\ref{fig:flash}) while running one more NF. The second NF is not free:
 at its PDR the native chain uses \res{ll-native-64-cores} core-equivalents
 against FLASH's \res{ll-flash-64-cores}, because \sys dedicates busy-polling
-threads to reception, each NF and transmission. At half of each system's PDR,
+threads to reception, each NF and transmission, and per delivered 64-byte packet
+it spends \res{native-vs-flash-cyc-64}$\times$ FLASH's cycles at each system's
+PDR and \res{native-vs-flash-cyc-lat50-64}$\times$ at half of it. These are two
+NFs against one, so they price \sys's extra stages, not a copy. At half of each system's PDR,
 which here is nearly the same offered rate (\res{ll-native-64-lat50-rate} and
 \res{ll-flash-64-lat50-rate}\,Mpps), the native chain's median and p99 latency
 are \res{ll-native-64-lat50-p50} and \res{ll-native-64-lat50-p99}\,$\mu$s, and
