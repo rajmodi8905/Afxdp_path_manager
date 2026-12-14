@@ -193,7 +193,7 @@ def same_epoch(stages):
 def common_load(stage):
     """Copy vs zero-copy O2A runs at one offered rate (E1 at a shared load): rows per mode and size."""
     series = list(csv.DictReader((stage / 'series.tsv').open(), delimiter='\t'))
-    groups, identities, hashes = {}, {}, {}
+    groups, identities, hashes, reps = {}, {}, {}, {}
     for run in series:
         point = stage / run['name']
         if run['rc'] != '0' or not (point / 'measurement-summary.json').is_file():
@@ -209,6 +209,7 @@ def common_load(stage):
             raise SystemExit(f'{point}: offered {record["offered_mpps"]} Mpps, declared {run["offered_pps"]} pps')
         identities.setdefault(json.dumps(identity, sort_keys=True), []).append(run['name'])
         key = (run['mode'], int(run['frame_size']))
+        reps.setdefault(key, set()).add(run['repetition'])  # smoke runs all record repetition 1
         groups.setdefault(key, []).append(record)
         hashes.setdefault(key, []).append(dict(relative=run['name'], sha256=hashlib.sha256(data).hexdigest()))
     if len(identities) != 1:
@@ -216,7 +217,7 @@ def common_load(stage):
                          + '; '.join(v[0] for v in identities.values()))
     rows = []
     for (mode, size), records in sorted(groups.items()):
-        if len(records) != RUNS or len({r.get('repetition', i) for i, r in enumerate(records)}) != RUNS:
+        if len(records) != RUNS or len(reps[(mode, size)]) != RUNS:
             raise SystemExit(f'common load {mode}/{size}: expected {RUNS} runs, got {len(records)}')
         row = dict(mode=mode, frame_size=size, offered_mpps=statistics.median(r['offered_mpps'] for r in records))
         row.update(summary(records))

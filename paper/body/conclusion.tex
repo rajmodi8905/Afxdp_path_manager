@@ -13,7 +13,8 @@ stages. Its busy-polling threads are also its main cost: at a light load the
 crossing spends \res{o2a-vs-kni-common-cyc-pct-64}\% more cycles per packet
 than the KNI detour, in exchange for a \res{kni-vs-o2a-common-p99-64}$\times$
 lower 99th-percentile latency, so adaptive polling is a natural next step. A bottleneck model
-that maps stages onto cores locates where each configuration saturates;
+that maps stages onto cores predicts how capacity responds once a stage
+saturates, provided its demands are measured near the operating point;
 spreading the per-queue kernel work over several queues is the limit to remove
 next.
 
