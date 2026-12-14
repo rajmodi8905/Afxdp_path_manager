@@ -23,11 +23,15 @@ generator saw no other loss. Out-of-order arrivals appeared in
 
 \parhead{Where the outage goes}
 The manager logs each supervision step, and the generator records its receive
-counters every \res{nf-series-ms}\,ms. The manager's first reaction (the
-NF's stop message under SIGTERM, the exit under SIGKILL) falls between
-\res{nf-react-before}\,ms before and \res{nf-react-after}\,ms after the moment
-delivery stops, inside one counter interval, so detection time is below the
-counters' resolution. Reclaiming the NF's
+counters every \res{nf-series-ms}\,ms. The signal times of this series were
+lost (the trial log overwrote them), so we time each restart from the manager's
+first reaction, the NF's stop message under SIGTERM and its exit under SIGKILL,
+and do not bound how long the manager takes to notice a failure. That reaction
+falls between \res{nf-react-before}\,ms before and \res{nf-react-after}\,ms
+after the moment the receive counters show delivery stopping, within one
+counter interval\pending{E6r: the series again with signal times kept and a
+10\,ms receive series, for signal-to-reaction and signal-to-recovery at the
+receiver}. Reclaiming the NF's
 frames took \res{nf-reclaim-ms-median}\,ms (median; at most
 \res{nf-reclaim-ms-max}\,ms) for \res{nf-reclaimed-min}--\res{nf-reclaimed-max}
 frames, and the replacement was spawned \res{nf-respawn-ms-median}\,ms after
@@ -42,8 +46,10 @@ has assigned the NF an ID (\res{nf-idwait-ms-median}\,ms, median) and then,
 again once per second, whether the manager has set it running
 (\res{nf-runwait-ms-median}\,ms), although the manager answers each message on
 its next 10\,ms control poll. These two waits make up at least
-\res{nf-library-share-min}\% of the time from failure to the first forwarded
-packet in every trial. Every OpenNetVM NF pays them when it starts. A shorter
+\res{nf-library-share-min}\% of the time from the manager's first reaction to
+the moment it sees the replacement NF's transmit counter advance, which it
+polls every 10\,ms, in every trial. That moment is the manager's view; the
+outage above is the receiver's. Every OpenNetVM NF pays them when it starts. A shorter
 poll in the library, or a pre-forked standby NF, would remove most of the
 outage. We left these loops as OpenNetVM ships them; neither change touches the
 ownership protocol. SIGTERM and SIGKILL produced outages in the same range,

@@ -98,10 +98,13 @@ def main():
                 short = SHORT[metric]
                 macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmin-{rate}\\endcsname{{{min(abs(v) for v in agg):.0f}}}')
                 macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmax-{rate}\\endcsname{{{max(abs(v) for v in agg):.1f}}}')
+        for metric, short in SHORT.items():  # unsigned ranges of the per-packet changes, for running text
             per = [r['change_pct_median'] for r in rows
                    if int(r['offered_mpps']) == rate and r['metric'] == metric]
             if per:
-                macros.append(f'\\expandafter\\def\\csname res@zc-{SHORT[metric]}-absmax-{rate}\\endcsname{{{max(abs(v) for v in per):.1f}}}')
+                digits = 1 if short == 'cyc' else 0  # cycles change by under 1% at equal goodput
+                macros.append(f'\\expandafter\\def\\csname res@zc-{short}-absmin-{rate}\\endcsname{{{min(abs(v) for v in per):.{digits}f}}}')
+                macros.append(f'\\expandafter\\def\\csname res@zc-{short}-absmax-{rate}\\endcsname{{{max(abs(v) for v in per):.{digits}f}}}')
     rows.sort(key=lambda r: (r['offered_mpps'], r['frame_size'], r['metric']))
     with (out / 'copy-attribution.csv').open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))

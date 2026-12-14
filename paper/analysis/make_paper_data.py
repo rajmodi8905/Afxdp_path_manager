@@ -22,6 +22,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import statistics
 from pathlib import Path
 
@@ -115,6 +116,116 @@ def write_csv(path, rows):
         writer = csv.DictWriter(stream, fieldnames=keys)
         writer.writeheader()
         writer.writerows(rows)
+
+
+PER_POINT_ENV = re.compile(r'(OUTPUT|RATE|PPS|DURATION|REPETITION|LABEL|PACKET_COUNT|SEED|LOAD|WARMUP|RESULT|POINT_DIR)')
+
+
+def point_identity(point_dir):
+    """(executables, generator sha, configuration, environment without per-point keys) of a point."""
+    meta = json.loads((point_dir / 'metadata.json').read_text())
+    env = {k: v for k, v in meta.get('environment_overrides', {}).items() if not PER_POINT_ENV.search(k)}
+    copy = env.pop('BENCH_CROSSING_COPY', '0')
+    executables = tuple(sorted((x['path'], x['sha256']) for x in meta['running_dut_executables']))
+    return dict(executables=executables, generator=meta['generator_binary_sha256'],
+                configuration=json.dumps(meta.get('configuration'), sort_keys=True),
+                environment=json.dumps(env, sort_keys=True)), copy
+
+
+def campaign_relatives(stage):
+    state = json.loads((stage / 'campaign-status.json').read_text())
+    selected = []
+    for case in state['cases'].values():
+        if case['pdr']['rate_pps'] is not None:
+            selected += case['pdr']['records']
+            for group in (case.get('latency') or {}).values() if isinstance(case.get('latency'), dict) else [case.get('latency') or []]:
+                selected += group
+    return selected
+
+
+def same_build(copy_stage, zero_stage):
+    """Refuse a same-build ratio unless E1 and E1z ran the same binaries, generator and settings."""
+    manifests = [json.loads((s / 'acquisition-manifest.json').read_text()) for s in (copy_stage, zero_stage)]
+    ignore = {'crossing_handoff', 'sizes_including_fcs'}
+    protocols = [{k: v for k, v in m['protocol'].items() if k not in ignore} for m in manifests]
+    if protocols[0] != protocols[1]:
+        diff = sorted(k for k in set(protocols[0]) | set(protocols[1]) if protocols[0].get(k) != protocols[1].get(k))
+        raise SystemExit(f'E1/E1z protocols differ in {diff}')
+    if manifests[0]['sha256'] != manifests[1]['sha256']:
+        diff = sorted(k for k in set(manifests[0]['sha256']) | set(manifests[1]['sha256'])
+                      if manifests[0]['sha256'].get(k) != manifests[1]['sha256'].get(k))
+        raise SystemExit(f'E1/E1z input hashes differ: {diff[:5]}')
+    identities = {}
+    for stage, mode in ((copy_stage, '1'), (zero_stage, '0')):
+        for relative in campaign_relatives(stage):
+            identity, copy = point_identity(stage / relative)
+            if copy != mode:
+                raise SystemExit(f'{stage.name}/{relative}: BENCH_CROSSING_COPY={copy}, expected {mode}')
+            identities.setdefault(json.dumps(identity, sort_keys=True), []).append(f'{stage.name}/{relative}')
+    if len(identities) != 1:
+        raise SystemExit('E1/E1z points differ in binaries, generator or settings: '
+                         + '; '.join(v[0] for v in identities.values()))
+    identity = json.loads(next(iter(identities)))
+    PROVENANCE.append(dict(stage=f'{copy_stage.name}+{zero_stage.name}', result='same-build check',
+                           records=[], executables=identity['executables'], generator_sha256=identity['generator'],
+                           points_checked=sum(len(v) for v in identities.values())))
+
+
+def same_epoch(stages):
+    """Refuse a same-epoch matched comparison unless the campaigns share build, generator and config."""
+    shared = ('bench_capacitygen', 'matched.env', 'onvm_mgr_combined', 'af_xdp_kern.o')
+    seen = {}
+    for stage in stages:
+        manifest = json.loads((stage / 'acquisition-manifest.json').read_text())
+        inputs = {Path(k).name: v for k, v in manifest['sha256'].items() if '/inputs/' in k}
+        key = (manifest['protocol']['git_sha'], manifest['protocol']['implementation_root'],
+               tuple(inputs.get(name) for name in shared))
+        if None in key[2]:
+            raise SystemExit(f'{stage}: manifest lacks one of {shared}')
+        seen.setdefault(key, []).append(stage.name)
+    if len(seen) != 1:
+        raise SystemExit(f'matched follow-ups differ in build, generator or config: {list(seen.values())}')
+    (git_sha, root, hashes), = seen
+    PROVENANCE.append(dict(stage='+'.join(s.name for s in stages), result='same-epoch check', records=[],
+                           git_sha=git_sha, implementation_root=root, input_sha256=dict(zip(shared, hashes))))
+
+
+def common_load(stage):
+    """Copy vs zero-copy O2A runs at one offered rate (E1 at a shared load): rows per mode and size."""
+    series = list(csv.DictReader((stage / 'series.tsv').open(), delimiter='\t'))
+    groups, identities, hashes = {}, {}, {}
+    for run in series:
+        point = stage / run['name']
+        if run['rc'] != '0' or not (point / 'measurement-summary.json').is_file():
+            raise SystemExit(f'{point}: run failed (rc {run["rc"]}); the common-load comparison needs every run')
+        data = (point / 'measurement-summary.json').read_bytes()
+        record = json.loads(data)
+        identity, copy = point_identity(point)
+        if copy != ('1' if run['mode'] == 'copy' else '0'):
+            raise SystemExit(f'{point}: BENCH_CROSSING_COPY={copy} does not match mode {run["mode"]}')
+        if not record.get('correctness_pass') or record.get('errors'):
+            raise SystemExit(f'{point}: not a valid measurement')
+        if abs(record['offered_mpps'] * 1e6 / float(run['offered_pps']) - 1) > RATE_TOLERANCE:
+            raise SystemExit(f'{point}: offered {record["offered_mpps"]} Mpps, declared {run["offered_pps"]} pps')
+        identities.setdefault(json.dumps(identity, sort_keys=True), []).append(run['name'])
+        key = (run['mode'], int(run['frame_size']))
+        groups.setdefault(key, []).append(record)
+        hashes.setdefault(key, []).append(dict(relative=run['name'], sha256=hashlib.sha256(data).hexdigest()))
+    if len(identities) != 1:
+        raise SystemExit('common-load runs differ in binaries, generator or settings: '
+                         + '; '.join(v[0] for v in identities.values()))
+    rows = []
+    for (mode, size), records in sorted(groups.items()):
+        if len(records) != RUNS or len({r.get('repetition', i) for i, r in enumerate(records)}) != RUNS:
+            raise SystemExit(f'common load {mode}/{size}: expected {RUNS} runs, got {len(records)}')
+        row = dict(mode=mode, frame_size=size, offered_mpps=statistics.median(r['offered_mpps'] for r in records))
+        row.update(summary(records))
+        rows.append(row)
+        provenance(stage, f'common load {mode}/{size}', hashes[(mode, size)])
+    identity = json.loads(next(iter(identities)))
+    PROVENANCE.append(dict(stage=stage.name, result='common-load same-build check', records=[],
+                           executables=identity['executables'], generator_sha256=identity['generator']))
+    return rows
 
 
 def loss_load(base, stage=None):
@@ -220,6 +331,8 @@ def macros(out, tables):
         key = f"ll-{SHORT[row['variant']]}-{row['frame_size']}-lat{pct}"
         put(key + '-rate', row['rx_mpps'], 3 if row['rx_mpps'] < 1 else 2)
         counters(key, row)
+        if isinstance(row.get('loss_pct_max'), (int, float)):
+            put(key + '-lossmax', row['loss_pct_max'], 3)
         for q in ('p50', 'p99'):
             if f'latency_{q}_us' in row:
                 put(f"{key}-{q}", row[f'latency_{q}_us'], 1)
@@ -277,6 +390,48 @@ def macros(out, tables):
             key = f"e2-{row['kind']}-{row['nfs']}-{row['frame_size']}"
             put(key, row['rx_mpps'])
             put(key + '-cores', row['active_core_equivalents'], 1)
+    for prefix, table in (('fu-xpm', 'xpm_matched_pdr'), ('fu-fixed', 'pmd_fixed_pdr'), ('fu-old', 'pmd_stock_pdr')):
+        if not (tables.get('xpm_matched_pdr') and tables.get(table)):
+            continue  # same-epoch values only when XPM was re-measured with the PMDs
+        for row in tables[table]:
+            if row.get('pdr_demonstrated'):
+                key = f"{prefix}-{row['kind']}-{row['nfs']}-{row['frame_size']}"
+                put(key, row['rx_mpps'])
+                counters(key, row)
+    for size in (64, 1024):
+        for pmd in ('fixed', 'old'):
+            pairs = [(n, exact[f'fu-xpm-onvm-{n}-{size}'], exact[f'fu-{pmd}-onvm-af-xdp-{n}-{size}'])
+                     for n in (1, 2, 3, 4)
+                     if exact.get(f'fu-xpm-onvm-{n}-{size}') and exact.get(f'fu-{pmd}-onvm-af-xdp-{n}-{size}')]
+            for n, ours, base in pairs:
+                put(f'fu-onvm-vs-{pmd}-{n}-{size}', ours / base)
+            if pairs:
+                put(f'fu-onvm-vs-{pmd}-min-{size}', min(a / b for _, a, b in pairs))
+                put(f'fu-onvm-vs-{pmd}-max-{size}', max(a / b for _, a, b in pairs))
+            rates = [exact[f'fu-{pmd}-onvm-af-xdp-{n}-{size}'] for n in (1, 2, 3, 4)
+                     if exact.get(f'fu-{pmd}-onvm-af-xdp-{n}-{size}')]
+            if rates:
+                put(f'fu-{pmd}-min-{size}', min(rates))
+                put(f'fu-{pmd}-max-{size}', max(rates))
+        gain = [exact[f'fu-fixed-onvm-af-xdp-{n}-{size}'] / exact[f'fu-old-onvm-af-xdp-{n}-{size}']
+                for n in (1, 2, 3, 4)
+                if exact.get(f'fu-fixed-onvm-af-xdp-{n}-{size}') and exact.get(f'fu-old-onvm-af-xdp-{n}-{size}')]
+        if gain:
+            put(f'fu-fix-gain-min-{size}', min(gain))
+            put(f'fu-fix-gain-max-{size}', max(gain))
+    for row in tables.get('copy_common', []):  # E1 at a shared load: same build, only the hand-off differs
+        key = f"cl-{row['mode']}-{row['frame_size']}"
+        put(key + '-offered', row['offered_mpps'])
+        put(key + '-rx', row['rx_mpps'])
+        put(key + '-lossmax', row['loss_pct_max'], 3)
+        counters(key, row)
+        for q in ('p50', 'p99'):
+            put(f'{key}-{q}', row[f'latency_{q}_us'], 1)
+    for size in (64, 1024):
+        z, c = f'cl-zero-{size}', f'cl-copy-{size}'
+        for suffix in ('cyc', 'llc', 'p99', 'p50', 'cores'):
+            if exact.get(f'{z}-{suffix}') and exact.get(f'{c}-{suffix}'):
+                put(f'cl-change-{suffix}-{size}', 100.0 * (exact[f'{z}-{suffix}'] / exact[f'{c}-{suffix}'] - 1), 1)
     for row in tables.get('copy_crossing_latency', []):
         pct = round(row['load_fraction_of_pdr'] * 100)
         key = f"cc-o2a-{row['frame_size']}-lat{pct}"
@@ -504,6 +659,12 @@ def main():
                         help='ndrpdr base of E1z (zero_copy_ipc_o2a, zero-copy, on the E1 build)')
     parser.add_argument('--pmd-fixed', type=Path,
                         help='matched campaign of E2 (BENCH_ONVM_AFXDP_PMD=fixed, --kinds onvm-af-xdp)')
+    parser.add_argument('--pmd-stock', type=Path,
+                        help='matched campaign of the unfixed PMD in the follow-up period (--kinds onvm-af-xdp)')
+    parser.add_argument('--xpm-matched', type=Path,
+                        help='matched campaign of XPM (--kinds onvm native) in the same follow-up period')
+    parser.add_argument('--copy-common', type=Path,
+                        help='E1 at a shared load: copy and zero-copy runs with series.tsv')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     tables = {}
@@ -526,11 +687,26 @@ def main():
         if protocol.get('crossing_handoff', 'zero-copy') != 'zero-copy':
             raise SystemExit(f'{args.zero_crossing}: not a zero-copy crossing campaign')
         tables['zero_crossing_pdr'], tables['zero_crossing_latency'] = loss_load(None, args.zero_crossing)
+        if not args.copy_crossing:
+            raise SystemExit('--zero-crossing needs --copy-crossing: its only use is the same-build ratio')
+        same_build(args.copy_crossing, args.zero_crossing)
     if args.pmd_fixed:
         protocol = json.loads((args.pmd_fixed / 'acquisition-manifest.json').read_text())['protocol']
         if protocol.get('onvm_af_xdp_pmd') != 'fixed':
             raise SystemExit(f'{args.pmd_fixed}: not a fixed-PMD matched campaign')
         tables['pmd_fixed_pdr'], tables['pmd_fixed_latency'] = staged(args.pmd_fixed.parent, args.pmd_fixed.name, MATCHED)
+    if args.pmd_stock:
+        protocol = json.loads((args.pmd_stock / 'acquisition-manifest.json').read_text())['protocol']
+        if protocol.get('onvm_af_xdp_pmd', 'stock') != 'stock':
+            raise SystemExit(f'{args.pmd_stock}: not an unfixed-PMD matched campaign')
+        tables['pmd_stock_pdr'], tables['pmd_stock_latency'] = staged(args.pmd_stock.parent, args.pmd_stock.name, MATCHED)
+    if args.xpm_matched:
+        if not (args.pmd_fixed and args.pmd_stock):
+            raise SystemExit('--xpm-matched needs --pmd-fixed and --pmd-stock from the same period')
+        same_epoch([args.xpm_matched, args.pmd_fixed, args.pmd_stock])
+        tables['xpm_matched_pdr'], tables['xpm_matched_latency'] = staged(args.xpm_matched.parent, args.xpm_matched.name, MATCHED)
+    if args.copy_common:
+        tables['copy_common'] = common_load(args.copy_common)
     if (args.base / '04-matched-stock-kernel/campaign-status.json').exists():
         tables['matched_pdr'], tables['matched_latency'] = staged(args.base, '04-matched-stock-kernel', MATCHED)
         tables['matched_survey_peaks'] = survey_peaks(args.base, '04-matched-stock-kernel')

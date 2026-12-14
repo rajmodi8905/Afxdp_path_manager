@@ -27,3 +27,51 @@
 % Copying crossing (not yet run)
 % E1z: transfer re-measured on the copying run's build; until then the cross-build E1 ratio.
 \expect{o2a-vs-copy-same-build-1024}{1.48}
+
+% Same-epoch ONVM reference (phase 2 e2r/e2old + phase 4 e2xpm). Expected values: E2 partial
+% (4 of 8 cases, 1-2 NFs, fixed PMD 4.00-4.07 Mpps) against the main campaign's XPM rates,
+% i.e. cross-campaign, as reproduced in Harsh's review of 14 Dec. Gains: no defensible value
+% for 3-4 NFs yet.
+\expect{fu-fixed-onvm-af-xdp-1-64}{4.00}
+\expect{fu-onvm-vs-fixed-min-64}{1.03}
+\expect{fu-onvm-vs-fixed-max-64}{1.07}
+\expect{fu-onvm-vs-fixed-min-1024}{1.03}
+\expect{fu-onvm-vs-fixed-max-1024}{1.07}
+\expect{fu-fix-gain-min-64}{--}
+\expect{fu-fix-gain-max-64}{--}
+\expect{fu-fix-gain-min-1024}{--}
+\expect{fu-fix-gain-max-1024}{--}
+
+% Both hand-offs at one shared load on one build (phase 4 e1c): not run yet.
+\expect{cl-zero-64-offered}{1.20}
+\expect{cl-change-cyc-1024}{--}
+\expect{cl-change-llc-1024}{--}
+\expect{cl-change-p99-1024}{--}
+\expect{cl-zero-64-rx}{--}
+\expect{cl-zero-64-lossmax}{--}
+\expect{cl-zero-64-cores}{--}
+\expect{cl-zero-64-cyc}{--}
+\expect{cl-zero-64-llc}{--}
+\expect{cl-zero-64-p50}{--}
+\expect{cl-zero-64-p99}{--}
+\expect{cl-zero-1024-rx}{--}
+\expect{cl-zero-1024-lossmax}{--}
+\expect{cl-zero-1024-cores}{--}
+\expect{cl-zero-1024-cyc}{--}
+\expect{cl-zero-1024-llc}{--}
+\expect{cl-zero-1024-p50}{--}
+\expect{cl-zero-1024-p99}{--}
+\expect{cl-copy-64-rx}{--}
+\expect{cl-copy-64-lossmax}{--}
+\expect{cl-copy-64-cores}{--}
+\expect{cl-copy-64-cyc}{--}
+\expect{cl-copy-64-llc}{--}
+\expect{cl-copy-64-p50}{--}
+\expect{cl-copy-64-p99}{--}
+\expect{cl-copy-1024-rx}{--}
+\expect{cl-copy-1024-lossmax}{--}
+\expect{cl-copy-1024-cores}{--}
+\expect{cl-copy-1024-cyc}{--}
+\expect{cl-copy-1024-llc}{--}
+\expect{cl-copy-1024-p50}{--}
+\expect{cl-copy-1024-p99}{--}

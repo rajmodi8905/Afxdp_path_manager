@@ -68,6 +68,9 @@ step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
 | e2r (phase 2) | resume E2 after the stop | waits for `pr1-followups` | |
 | e2old (phase 2) | unfixed PMD, same period as E2 (review of 14 Dec) | waits for e2r | matched section |
 | e5r (phase 3) | E5 rerun after phases 1-2 stop | waits | design.tex note |
+| e2xpm (phase 4) | XPM's matched kinds (onvm, native) in the same period as e2r/e2old (Harsh, second round, point 1) | written (`sequence4.sh`), not yet installed: amma unreachable (VPN down) since about 18:30 IST 14 Dec | matched section, abstract |
+| e1c (phase 4) | copy vs transfer at one shared load, 1.2 Mpps, 64/1024 B, 5 alternating runs (point 2) | as above | Table 1 bottom |
+| e6r (phase 4) | NF-kill series with signal times kept and a 10 ms receive series (point 4) | as above | failure section |
 
 C1 result (8 Mpps offered, median of five paired runs): zero copy forwards
 +38% (128 B) to +66% (1024 B) more, with 28-40% fewer cycles and 59-86% fewer
