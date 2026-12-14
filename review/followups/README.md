@@ -10,6 +10,7 @@ Scripts that run follow-ups C1 and E1-E6 of `docs/runbook-followups.md`
 | `sequence.sh` | root | Runs the steps in `steps.txt` in order and records each in `paper-followups-20261214/sequence.tsv` (IST times, exit code). A failed step does not stop the rest; leftover XDP on a test port halts it. |
 | `nfkill-e6.sh`, `smoke-e.sh` | root | E6: the 20-trial NF-kill series on the experiments build, with `BENCH_RX_SERIES=1` and a `kill_realtime_ns=` line per trial for `nfkill_timeline.py`. |
 | `sequence2.sh` | root (unit `pr1-followups2`) | Waits for `pr1-followups`, re-applies isolation, resumes E2 after its integrity stop (unrecorded attempt moved aside) and runs the unfixed PMD (`e2old`) in the same period; records `e2r`/`e2old` in `sequence.tsv`. |
+| `sequence3.sh` | root (unit `pr1-followups3`) | After phases 1 and 2 have fully stopped, reruns E5 (`e5r`) with `LC_ALL=C`: the phase-1 E5 step exited 64 on a locale-dependent signature check (fixed in experiments-final 4bd6d20). No host isolation for this 100 pps correctness run. |
 | `watch-seq.sh` | raj.modi (Mac) | Polls amma every 10 min and exits when a step finishes, the unit stops, or amma is unreachable for 3 h. |
 
 Results: `~/Afxdp_path_manager/bench/results/paper-followups-20261214/` on amma.
