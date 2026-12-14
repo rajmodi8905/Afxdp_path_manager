@@ -119,14 +119,19 @@ def write_csv(path, rows):
 
 
 PER_POINT_ENV = re.compile(r'(OUTPUT|RATE|PPS|DURATION|REPETITION|LABEL|PACKET_COUNT|SEED|LOAD|WARMUP|RESULT|POINT_DIR)')
+# Each campaign runs from a hashed snapshot of its inputs inside its own results directory; the
+# snapshot path names the campaign, so it is reduced to the file name (the hash still has to match).
+SNAPSHOT = re.compile(r'^.*/bench/results/.*/inputs/')
 
 
 def point_identity(point_dir):
     """(executables, generator sha, configuration, environment without per-point keys) of a point."""
     meta = json.loads((point_dir / 'metadata.json').read_text())
-    env = {k: v for k, v in meta.get('environment_overrides', {}).items() if not PER_POINT_ENV.search(k)}
+    env = {k: SNAPSHOT.sub('inputs/', v) if isinstance(v, str) else v
+           for k, v in meta.get('environment_overrides', {}).items() if not PER_POINT_ENV.search(k)}
     copy = env.pop('BENCH_CROSSING_COPY', '0')
-    executables = tuple(sorted((x['path'], x['sha256']) for x in meta['running_dut_executables']))
+    executables = tuple(sorted((SNAPSHOT.sub('inputs/', x['path']), x['sha256'])
+                               for x in meta['running_dut_executables']))
     return dict(executables=executables, generator=meta['generator_binary_sha256'],
                 configuration=json.dumps(meta.get('configuration'), sort_keys=True),
                 environment=json.dumps(env, sort_keys=True)), copy
@@ -151,9 +156,11 @@ def same_build(copy_stage, zero_stage):
     if protocols[0] != protocols[1]:
         diff = sorted(k for k in set(protocols[0]) | set(protocols[1]) if protocols[0].get(k) != protocols[1].get(k))
         raise SystemExit(f'E1/E1z protocols differ in {diff}')
-    if manifests[0]['sha256'] != manifests[1]['sha256']:
-        diff = sorted(k for k in set(manifests[0]['sha256']) | set(manifests[1]['sha256'])
-                      if manifests[0]['sha256'].get(k) != manifests[1]['sha256'].get(k))
+    # Each campaign snapshots its inputs into its own results directory, so those keys carry the
+    # campaign's directory name; compare them by file name, everything else by full path.
+    hashes = [{SNAPSHOT.sub('inputs/', k): v for k, v in m['sha256'].items()} for m in manifests]
+    if hashes[0] != hashes[1]:
+        diff = sorted(k for k in set(hashes[0]) | set(hashes[1]) if hashes[0].get(k) != hashes[1].get(k))
         raise SystemExit(f'E1/E1z input hashes differ: {diff[:5]}')
     identities = {}
     for stage, mode in ((copy_stage, '1'), (zero_stage, '0')):
@@ -384,6 +391,7 @@ def macros(out, tables):
             put(f'zc-o2a-{size}', row['rx_mpps'])
             if exact.get(f'cc-o2a-{size}'):
                 put(f'o2a-vs-copy-same-build-{size}', float(row['rx_mpps']) / exact[f'cc-o2a-{size}'], 2)
+                put(f'copy-vs-zc-same-build-pct-{size}', 100.0 * (exact[f'cc-o2a-{size}'] / float(row['rx_mpps']) - 1), 1)
             if exact.get(f'll-o2a-{size}'):
                 put(f'zc-o2a-vs-r3-{size}', 100.0 * (float(row['rx_mpps']) / exact[f'll-o2a-{size}'] - 1), 1)
     for row in tables.get('pmd_fixed_pdr', []):  # E2: stock ONVM over the AF_XDP PMD with the TX fix

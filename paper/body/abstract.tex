@@ -13,7 +13,7 @@ audit, keeps every frame accounted for.
 On Linux~6.8 with 100\,GbE NICs, a chain that crosses from OpenNetVM NFs to
 native NFs sustains \res{o2a-pdr-64}\,Mpps of 64-byte frames at $\le$0.1\% loss,
 \res{o2a-vs-kni-64}$\times$ the rate of a KNI detour that keeps the same NICs
-with the kernel and up to \res{o2a-vs-copy-same-build-1024}$\times$ the same chain
+with the kernel and, with 1024-byte frames, \res{o2a-vs-copy-same-build-1024}$\times$ the same chain
 with a copying crossing. Zero copy also cuts memory traffic: on an OpenNetVM
 chain at equal goodput it incurs \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\%
 fewer cache misses per packet for the same cycles, and under overload it
