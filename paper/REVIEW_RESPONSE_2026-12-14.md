@@ -37,7 +37,7 @@ changed.
 | E2: ordering-only vs reaping-only | Not planned: it needs two more PMD builds. The paper will attribute the gap to the combined TX fix, not to either change alone. |
 | E1z | Queued last in tonight's sequence (64 and 1024 B, zero-copy crossing on the E1 build). The abstract's copy ratio switches to it automatically. Interleaved common-load runs of both modes are not planned. |
 | E3 | The predicted knee and bottleneck core will be computed from the demand profile (e3d) and committed before the spin sweep (e3s-*) is analysed. Residuals will be reported; if the test fails, the model is presented as qualitative, as the paper already says. The IRQ perturbation was dropped and the paper says so. |
-| E6 | Will report the 100 ms resolution of the receive series, all trials including any failed or censored ones, and frame-conservation and restart counts. A no-kill control is not in tonight's sequence; if E6 is used for the outage breakdown it will be added. |
+| E6 | Done (`eval-failure.tex`): all 20 trials reported, none failed or censored; frame-conservation (20/20) and restart (20/20) counts; the 100 ms series resolution is stated and the detection claim is limited to it. No separate no-kill control: within each trial the loss measured from the receive series' gap matches lost/offered packets to within 11 ms, so the loss is confined to the outage. The series runner's kill timestamps were overwritten by the trial output, so the breakdown starts at the manager's first reaction rather than the signal. |
 | E5 | Stays a correctness check at 100 pps; the paper does not use it for efficiency. |
 
 ## Not adopted
