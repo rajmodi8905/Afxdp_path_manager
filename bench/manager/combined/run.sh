@@ -80,7 +80,10 @@ if [[ $e5 == 1 ]]; then
     e5_check="$script_dir/e5_check.py"
     e5_nfs="$repo_dir/examples/upstream"
     e5_signature=${BENCH_E5_SIGNATURE:-E5-BLOCK}
-    [[ $e5_signature =~ ^[!-~]{1,23}$ ]] || { echo 'invalid BENCH_E5_SIGNATURE' >&2; exit 64; }
+    # Printable ASCII only. The range must be read in the C locale: under en_IN/en_US.UTF-8
+    # (systemd services inherit the system locale) bash's [!-~] does not match letters.
+    LC_ALL=C bash -c '[[ $1 =~ ^[!-~]{1,23}$ ]]' _ "$e5_signature" \
+        || { echo 'invalid BENCH_E5_SIGNATURE' >&2; exit 64; }
     variant+=_e5_upstream_nfs
     e5_generator=e5-af-packet-ipv4-udp-probe
     export AFXDP_ONVM_NF_BINARIES="1=$e5_nfs/payload_scan/payload_scan.sh,2=$e5_nfs/aes_encrypt/aes_encrypt.sh"
