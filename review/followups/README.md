@@ -9,6 +9,7 @@ Scripts that run follow-ups C1 and E1-E6 of `docs/runbook-followups.md`
 | `launch-followups.sh` | raj.modi (sudo) | Checks the hardware is idle, applies host isolation (as r3), and starts `sequence.sh` as unit `pr1-followups`; isolation is restored when the unit stops. |
 | `sequence.sh` | root | Runs the steps in `steps.txt` in order and records each in `paper-followups-20261214/sequence.tsv` (IST times, exit code). A failed step does not stop the rest; leftover XDP on a test port halts it. |
 | `nfkill-e6.sh`, `smoke-e.sh` | root | E6: the 20-trial NF-kill series on the experiments build, with `BENCH_RX_SERIES=1` and a `kill_realtime_ns=` line per trial for `nfkill_timeline.py`. |
+| `watch-seq.sh` | raj.modi (Mac) | Polls amma every 10 min and exits when a step finishes, the unit stops, or amma is unreachable for 3 h. |
 
 Results: `~/Afxdp_path_manager/bench/results/paper-followups-20261214/` on amma.
 Every step uses the r3 generator binary and configurations (same sha256),
