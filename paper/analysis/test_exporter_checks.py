@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 (p / 'metadata.json').write_text(json.dumps(meta(mode == 'copy')))
                 (p / 'measurement-summary.json').write_text(json.dumps({
                     'offered_mpps': 1.2, 'rx_mpps': 1.2, 'loss_pct': 0.0, 'correctness_pass': True, 'errors': [],
-                    'repetition': rep, 'cycles_per_packet': 9000 if mode == 'copy' else 8000,
+                    'repetition': 1, 'cycles_per_packet': 9000 if mode == 'copy' else 8000,
                     'cache_misses_per_packet': 30 if mode == 'copy' else 20, 'active_core_equivalents': 8.9,
                     'latency_p50_us': 40.0, 'latency_p99_us': 80.0 if mode == 'copy' else 60.0}))
                 rows.append([name, mode, size, rep, 1200000, 0])
