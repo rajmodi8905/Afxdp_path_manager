@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-14 19:10 IST.
+Last update: 2026-12-14 18:05 IST.
 
 ## Final campaign r3 (complete)
 
