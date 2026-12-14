@@ -5958,6 +5958,438 @@
    }
   },
   {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/1024 PDR",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00222-pdr-2414687-r1",
+     "sha256": "1ea13f67fb4f3c3adc01aa6e20afdaa418ff584c282ceb663c74fd4cfd619051"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00223-pdr-2414687-r2",
+     "sha256": "d0665d59c5a0a84154b8735f10b9ac886e09ce1de0ce73f91715dd9120ac51b1"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00224-pdr-2414687-r3",
+     "sha256": "57e5fc58272ec102f6730b8491aae5145f8c569ea25418c697a7641c7f2ebc18"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00225-pdr-2414687-r4",
+     "sha256": "be591e3e7e175b7c095c7be6d48b01c22ac75333acbc4d4d35e16b96899ffc21"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00226-pdr-2414687-r5",
+     "sha256": "d77042ea1bc4c7151b4df0e11e7704d72412acb74bfdf7e42b1a7f2e4dc7eaea"
+    }
+   ],
+   "rate_pps": 2414687
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/1024 latency 0.1",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00227-latency-0.1-241469-r1",
+     "sha256": "01bda501453483b81c02679f23f53fe1461fd41df9dfb4d5d577129ba3f2af62"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00228-latency-0.1-241469-r2",
+     "sha256": "e7137569b58ec76ef14aed7f28147b19a80348210a6658ac1ddfd3ae055e9840"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00229-latency-0.1-241469-r3",
+     "sha256": "0a723cc953b3039ee415e38b697f50fe518241011909ae316f22fa70e5c5d956"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00230-latency-0.1-241469-r4",
+     "sha256": "be574f241a200eba2b495820728be0e6a638616f3fb40816b129fb1fd7a4446f"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00231-latency-0.1-241469-r5",
+     "sha256": "e412d9da44793bc0a249c83a35e9bda323db93eb0b1107a05c97ce3d75f8285b"
+    }
+   ],
+   "rate_pps": 241468.7
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00232-latency-0.5-1207343-r1",
+     "sha256": "bcd269f8dbaa35a373bc79eb7312b2405baa4aa379b868f462ab50e6f5d8fa0c"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00233-latency-0.5-1207343-r2",
+     "sha256": "4fd9271448ef2dde99281bbd74cecf7cc6aaa64fb6fa9314ed2336455b41077e"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00234-latency-0.5-1207343-r3",
+     "sha256": "bc7ab443f48eb3d91771182cbff22eb3ce792e69ecbdad349ccca172e0444f33"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00235-latency-0.5-1207343-r4",
+     "sha256": "a217148fa5f912d0473044c936eeade7fe0c40bd4ebb55327f7e8e67a22eb319"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00236-latency-0.5-1207343-r5",
+     "sha256": "f00b62903576baecbb77e693cd8371b8cb468c441cdc0a016ee65f8df4d5c1d2"
+    }
+   ],
+   "rate_pps": 1207343.5
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/1024 latency 0.9",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00237-latency-0.9-2173218-r1",
+     "sha256": "70d7744dbb91c377a6a0373964a4835cbe093ddfdca6490f2f7b01da86fa8850"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00238-latency-0.9-2173218-r2",
+     "sha256": "cb46f7a58e5107e9fee0fffd616c8b305dc5aeca162d27768a9ab0f0069ae9ac"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00239-latency-0.9-2173218-r3",
+     "sha256": "4397956da498fa48726492f0d1824169104d6ff55471b8e5138d7253e6d6aca4"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00240-latency-0.9-2173218-r4",
+     "sha256": "8166a12b60e36918e54fb2faf2bd20e9598daa81082d9b9013654e6dee8a059a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/1024/00241-latency-0.9-2173218-r5",
+     "sha256": "bdb3454e87655e364a6a7e97978684dd4b4afde607f00fa60136da7f5dc1f1e3"
+    }
+   ],
+   "rate_pps": 2173218.3000000003
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/128 PDR",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00130-pdr-2546770-r1",
+     "sha256": "718b53d514fafbdf5a80659be9d1090aaf0eadef51e5f8c461f6d52ca5845822"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00131-pdr-2546770-r2",
+     "sha256": "1eb72aaad00b72595f41d54ed0e4e941b5dfea88c8bf3a2430540202ccbe260a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00132-pdr-2546770-r3",
+     "sha256": "520ee849f50b9b89ccf367fabb1ece5fcf132d0eeef05d3b2e91d5daf832cfa6"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00133-pdr-2546770-r4",
+     "sha256": "cd3aed7495a5a7e5f53b684c5023900e55da4c335cdd1e6bf29c9e857f988308"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00134-pdr-2546770-r5",
+     "sha256": "ed2f4cd2a82728bf77991dd72ab873a872dae4bbc5a82549fe2927fdde3191ae"
+    }
+   ],
+   "rate_pps": 2546770
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/128 latency 0.1",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00135-latency-0.1-254677-r1",
+     "sha256": "99b4be890c3372508f6191327234cbc9ab7aecdec1e89758e69b9188cc92b51a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00136-latency-0.1-254677-r2",
+     "sha256": "1ad9637ed877adb5e1735eff4f93c96f8988e196e2dcb274f827a3dcfde966a8"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00137-latency-0.1-254677-r3",
+     "sha256": "5ce9e0aad293a702dc6c3535ee072d51a765bd201d734035149322ae45007b58"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00138-latency-0.1-254677-r4",
+     "sha256": "29a4633943f49e966017416a1ba5ccd92c3be139621509a7725d863a36e51fc1"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00139-latency-0.1-254677-r5",
+     "sha256": "6c4279ff08c3871778ac68003f358844b8af766b592d9f1277b1b5154592bbc5"
+    }
+   ],
+   "rate_pps": 254677.0
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/128 latency 0.5",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00140-latency-0.5-1273385-r1",
+     "sha256": "52ec2488e72422178efe23861bc1a76e20dffe6f3c15152c51dca3885c064390"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00141-latency-0.5-1273385-r2",
+     "sha256": "7c5ceeeef92a8e315ab3047742485a073a6f2672f305fb137c5cfcd432524498"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00142-latency-0.5-1273385-r3",
+     "sha256": "5082e31f07bedd4cf1a469e593f21eac84d3fdbd19ee2c166125c7d7db57bd80"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00143-latency-0.5-1273385-r4",
+     "sha256": "59be1e4ffe8d1ac5bd682b62343572d7687fba4e95409fe685674d091f8ac97a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00144-latency-0.5-1273385-r5",
+     "sha256": "ced208f204cff4383297ef126d98dc61b63ff2b50e1e37bec43fa0a348dc1493"
+    }
+   ],
+   "rate_pps": 1273385.0
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/128 latency 0.9",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00145-latency-0.9-2292093-r1",
+     "sha256": "10b04e84456a367907db2c68e9c0860a3525265febd14062ae5f9a8345b8e0e5"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00146-latency-0.9-2292093-r2",
+     "sha256": "4a08f29ee37f0bede827dec084118e7c2a99b87bde3fbac4de29df55c10c73cf"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00147-latency-0.9-2292093-r3",
+     "sha256": "d2f8c796f58e7d63a739fc4c634ee2caaf4c3eb3bc4e9ac21ba49c603b0f9512"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00148-latency-0.9-2292093-r4",
+     "sha256": "1d5ee2e7646f9d1090f465ced7c3f4984cc44ebc1bd30f9e4edd25da4f533b8f"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/128/00149-latency-0.9-2292093-r5",
+     "sha256": "b154fbd4fc5854c84faba9d5a5eb163bd5072b9f09dc2c74e8f2b8edb761e3b1"
+    }
+   ],
+   "rate_pps": 2292093.0
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/512 PDR",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00187-pdr-3233363-r1",
+     "sha256": "48d6afb3278a7f5e6f28a9987d980d1c5e110b14631c31caba9fee3f878f099f"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00188-pdr-3233363-r2",
+     "sha256": "adbfa8c1bed646ea7d4c2f1b9838f26a11ee60e0a8df84a474da1f24d206a593"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00189-pdr-3233363-r3",
+     "sha256": "5bb3c4d4d8e93b01e30d4be12450596f1e714403a12c0a1417f6e26458e887f3"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00190-pdr-3233363-r4",
+     "sha256": "f0d869889ed4efed2f8275a1ad4ed11d8c6c74edd95303e2a61ef76c4a2916f9"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00191-pdr-3233363-r5",
+     "sha256": "cc0e763895d84a458de783d885ec9f46bd8e52517a6c77dfe5b633b678cf928f"
+    }
+   ],
+   "rate_pps": 3233363
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/512 latency 0.1",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00192-latency-0.1-323336-r1",
+     "sha256": "b3f1536d6f972b0e171a4856c6c81ef732c5029a5886aa1a90d335f8b2275c00"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00193-latency-0.1-323336-r2",
+     "sha256": "030f728b5f4f6bb35993c593b238661796313ef1da6fc2389f3d335199c7d3fb"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00194-latency-0.1-323336-r3",
+     "sha256": "103391e0faf43231a52ff4b8c8201573851c508cec5392e5728df8591eb58dd1"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00195-latency-0.1-323336-r4",
+     "sha256": "27e5b8abc31706baab1438357227040c1f9ec434a13a74d9da39fd425a5aecd3"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00196-latency-0.1-323336-r5",
+     "sha256": "e3d25a4c5dddc2d786fd413c126657754be9cd5aa6633e9ba9442baf152e0c17"
+    }
+   ],
+   "rate_pps": 323336.30000000005
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/512 latency 0.5",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00197-latency-0.5-1616681-r1",
+     "sha256": "c6c647f5801cd9cc3fb6c05f4c651effa298eded85e3e416ce5e339b96606f50"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00198-latency-0.5-1616681-r2",
+     "sha256": "b3fe558b8be7e9efe61e1c12ca19a4e8db6373cad5f6b183ca30d76feee90c9a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00199-latency-0.5-1616681-r3",
+     "sha256": "59bbc10aca8fe914ea3c7db92aa66c57522a3fd11d4e72c1a17974e9f50f7608"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00200-latency-0.5-1616681-r4",
+     "sha256": "6fb51333eb211a24018f78b351b17c89bf175610035cd9d583815fdd788ecb4c"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00201-latency-0.5-1616681-r5",
+     "sha256": "1936d4bf706f1df7036ecd31d8a870de6d443cb97e3a816a6a0e4cb29a0c53d9"
+    }
+   ],
+   "rate_pps": 1616681.5
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/512 latency 0.9",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00202-latency-0.9-2910027-r1",
+     "sha256": "3365a60f246040e09e0d034d3df1072c641ac1464f5c944ed40f277870cd58a8"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00203-latency-0.9-2910027-r2",
+     "sha256": "7d92e0d03766297126a46193c8cc6f8def93f7e6ac75d21916365118498a160c"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00204-latency-0.9-2910027-r3",
+     "sha256": "687fb1eba848439def23ef5c98f65ecfdef0807858c5ad9e9403b66c30363472"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00205-latency-0.9-2910027-r4",
+     "sha256": "a3ec29dd6ac9fccb28fccfa00203c4a207b5ce547a70ba438f38be122aab7d6e"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/512/00206-latency-0.9-2910027-r5",
+     "sha256": "85558c7a3145ae2b036359898ee5e9e4064f690f52855849a5110088961f739e"
+    }
+   ],
+   "rate_pps": 2910026.7
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/64 PDR",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00070-pdr-3759185-r1",
+     "sha256": "c5689161628cb0f2a19020d0a9eea5bfade41378bd1a9efcd555d6a530ae04f4"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00071-pdr-3759185-r2",
+     "sha256": "46e0ebe73add8ac172400f5f54bf3ed8c15d97818d89a1926d3c07c160fadd54"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00072-pdr-3759185-r3",
+     "sha256": "0c87f1d3d022fb11905a13e555782e02036aad317df6d29a13ad06c48cc52625"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00073-pdr-3759185-r4",
+     "sha256": "335466c7f309eebfaf421d9f43ebfff58d9ba9c9e984765d2a08d7250e49aefa"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00074-pdr-3759185-r5",
+     "sha256": "e56d85eb872e21500b55b568667324537b783b41be71023acd517304bb3453fe"
+    }
+   ],
+   "rate_pps": 3759185
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/64 latency 0.1",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00075-latency-0.1-375918-r1",
+     "sha256": "f29689b8d373ec5202bc141a0a79159eb67e4c3dc52f6bfe8bf0589273f49c4c"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00076-latency-0.1-375918-r2",
+     "sha256": "4deaebbcdc8c4cebda523f3c4bba485f01d1f36b2a0203b304228c6ca7bebb1a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00077-latency-0.1-375918-r3",
+     "sha256": "54c1f67493c8166813595aaed7c576fb4d41cf041c337b05a2d912e715e30ee4"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00078-latency-0.1-375918-r4",
+     "sha256": "b5ec977289bd648f2710149652e5a8b5d8357292922e0850284d0567d66f7044"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00079-latency-0.1-375918-r5",
+     "sha256": "76c4942c83469fa20dc0fc1e19ec7152396e9df006f9c159dbf942ade5d65a09"
+    }
+   ],
+   "rate_pps": 375918.5
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00080-latency-0.5-1879592-r1",
+     "sha256": "63678487ee01316ef71b541bbcccc57985e1bfe8dbcfc2516b39e09d674a5537"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00081-latency-0.5-1879592-r2",
+     "sha256": "0268a2a9a0d53b428dd6346f853bb1c9c861d5c485aadb97e1c12a70c839f244"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00082-latency-0.5-1879592-r3",
+     "sha256": "764d34908f82c8dd1097a6ee90c401d07f58d8da7e7478b25054a1620b97a06a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00083-latency-0.5-1879592-r4",
+     "sha256": "b5eea0fe02eaa1a2cc29f4451dffcde90d9e671c1dc6fb6d267896664b178d15"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00084-latency-0.5-1879592-r5",
+     "sha256": "540405e540df6aadbea604722f87c05483c9778645005b18b5c8d80b7034318b"
+    }
+   ],
+   "rate_pps": 1879592.5
+  },
+  {
+   "stage": "e1",
+   "result": "zero_copy_ipc_o2a/64 latency 0.9",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00085-latency-0.9-3383266-r1",
+     "sha256": "ed269929772b99a13b7dcf0686158090e23c6459a3b917e7063c953053ce0c29"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00086-latency-0.9-3383266-r2",
+     "sha256": "b4de1c2298c19300da82af9aff993ab89242339fc5d985662c9f2ea68a089600"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00087-latency-0.9-3383266-r3",
+     "sha256": "6a57da7daa904b2fb607ee256795491a8f8d3191cbea54ebd0409498a929b3a6"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00088-latency-0.9-3383266-r4",
+     "sha256": "e06c50d0f864eb50a292e2bde4a515f8161937dfbb662edda39c1c22783c53e3"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00089-latency-0.9-3383266-r5",
+     "sha256": "a7f42dd896efc84ef8d590ebf39bb35864dd44014a5278dc557ec72dbd0d65bc"
+    }
+   ],
+   "rate_pps": 3383266.5
+  },
+  {
    "stage": "04-matched-stock-kernel",
    "result": "native/1/1024 PDR",
    "records": [

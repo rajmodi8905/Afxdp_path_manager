@@ -7,7 +7,7 @@ the two representations interchangeable, and an explicit ownership protocol,
 with a grace period that fences off failed NFs, keeps every frame accounted
 for. For a chain that mixes ONVM NFs and native NFs on kernel-owned NICs,
 \sys's crossing delivers \res{o2a-vs-kni-64}$\times$ the rate of a KNI
-detour\pending{and the copying-crossing ratio}, and hosting both kinds of NF leaves each side's
+detour and up to \res{o2a-vs-copy-1024}$\times$ that of a copying crossing, and hosting both kinds of NF leaves each side's
 throughput on par with a single-kind reference, at the CPU cost of its extra
 stages. A bottleneck model
 that maps stages onto cores locates where each configuration saturates;

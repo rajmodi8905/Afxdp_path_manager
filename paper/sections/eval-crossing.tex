@@ -12,10 +12,30 @@ would, instead of taking over the source frame. The binary, NFs, CPU
 placement, rings, offered traffic and the per-run audits are otherwise
 identical; the audit additionally requires every handed-off packet to have
 been copied. We measure the O2A chain of this section.
-\pending{copy-versus-transfer PDR, latency at common offered rates and CPU cost
-at 64, 128, 512 and 1024\,B; expected: the copying crossing saturates
-earlier, more so at 1024\,B, since the copy adds a per-byte demand to the
-importing thread (P3, \S\ref{sec:model})}
+
+With the copying crossing the chain sustains \res{cc-o2a-64}, \res{cc-o2a-128},
+\res{cc-o2a-512} and \res{cc-o2a-1024}\,Mpps at 64, 128, 512 and 1024\,B
+(Figure~\ref{fig:crossing}, dashed), against \res{o2a-pdr-64},
+\res{o2a-pdr-128}, \res{o2a-pdr-512} and \res{o2a-pdr-1024}\,Mpps with
+ownership transfer. Transfer therefore forwards \res{o2a-vs-copy-1024}$\times$
+as much at 1024\,B, \res{o2a-vs-copy-512}$\times$ at 512\,B and
+\res{o2a-vs-copy-128}$\times$ at 128\,B, but at 64\,B the copy costs nothing
+measurable (\res{o2a-vs-copy-64}$\times$): copying 64 bytes is cheap next to
+the per-packet work, so the importing thread does not become the busiest core.
+The cost does not grow smoothly with size, because at 128\,B every
+single-queue AF\_XDP configuration on this testbed, FLASH included, forwards
+less than at 64 or 512\,B, and the copying crossing follows that pattern. Both variants use the same cores
+(\res{cc-o2a-1024-cores} and \res{ll-o2a-1024-cores} core-equivalents at
+1024\,B), since busy-polling threads spin either way, so the copy shows up as
+lost capacity rather than extra CPU. It also costs latency: at half of its own
+PDR, \res{cc-o2a-1024-lat50-rate}\,Mpps, the copying crossing's median at
+1024\,B is \res{cc-o2a-1024-lat50-p50}\,$\mu$s, against
+\res{ll-o2a-1024-lat50-p50}\,$\mu$s for transfer at a higher
+\res{ll-o2a-1024-lat50-rate}\,Mpps; at 10\% of each PDR the two are within a
+few microseconds. The copying run used the follow-up build, whose crossing
+differs from the evaluated build only by this switch.
+\pending{E1z: ownership transfer re-measured on the same build as the copying
+run, at 64 and 1024\,B}
 
 \parhead{The KNI detour} The alternative that needs no new manager keeps the
 DPDK NFs under DPDK and reaches the native NFs through the kernel: KNI copies

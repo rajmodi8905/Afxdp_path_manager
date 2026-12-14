@@ -416,12 +416,15 @@ def figures(out, tables):
     # (3) full architecture (ONVM-to-native crossing) vs KNI: PDR by size and latency at 50% of PDR.
     o2a = [r for r in ll if r['variant'] == 'zero_copy_ipc_o2a']
     kni = [r for r in ll if r['variant'] == 'kni_physical_recirculation']
+    copy = [r for r in tables.get('copy_crossing_pdr', []) if r.get('pdr_demonstrated')]
     if o2a or kni:
         fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.8, 2.2))
         for i, (label, selected) in enumerate((('Ours: ONVM-to-native crossing', o2a),
                                                ('KNI recirculation crossing', kni))):
             if selected:
                 errorbars(ax, selected, 'frame_size', label, marks[i])
+        if copy:  # E1 control: same chain on XPM with a copying crossing
+            errorbars(ax, copy, 'frame_size', 'Ours with a copying crossing', marks[2], ls='--')
         size_axis(ax)
         ax.set_ylabel('PDR throughput (Mpps)')
         ax.set_ylim(bottom=0)
