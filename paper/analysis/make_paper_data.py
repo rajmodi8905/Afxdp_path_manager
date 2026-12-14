@@ -297,6 +297,22 @@ def macros(out, tables):
             if lengths and lengths[-1] == 4 and lengths[0] < 4:
                 shortest, four = values[f'chains-{kind}-{lengths[0]}-{size}'], values[f'chains-{kind}-4-{size}']
                 put(f'chains-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(shortest)), 0)
+        for kind in ('native', 'onvm'):  # chain scaling on the eight NIC-local CPUs (matched stage)
+            one, four = values.get(f'matched-{kind}-1-{size}'), values.get(f'matched-{kind}-4-{size}')
+            if one and four:
+                put(f'scale-{kind}-drop-{size}', 100.0 * (1 - float(four) / float(one)), 0)
+        gaps = [100.0 * (float(values[f'chains-mixed-o2a-{n}-{size}']) / float(values[f'chains-native-{n}-{size}']) - 1)
+                for n in (2, 3, 4)
+                if values.get(f'chains-mixed-o2a-{n}-{size}') and values.get(f'chains-native-{n}-{size}')]
+        if gaps:  # mixed chain against a native chain of the same length, same two-node layout
+            put(f'chains-mixed-vs-native-min-{size}', min(gaps), 0)
+            put(f'chains-mixed-vs-native-max-{size}', max(gaps), 0)
+    penalty = [100.0 * (1 - float(values[f'chains-{k}-{n}-{s}']) / float(values[f'matched-{k}-{n}-{s}']))
+               for k in ('native', 'onvm') for n in (1, 2, 3, 4) for s in (64, 1024)
+               if values.get(f'chains-{k}-{n}-{s}') and values.get(f'matched-{k}-{n}-{s}')]
+    if penalty:  # NF workers on the remote NUMA node (chain stage) against NIC-local (matched stage)
+        put('chains-placement-penalty-min', min(penalty), 0)
+        put('chains-placement-penalty-max', max(penalty), 0)
     for row in tables.get('matched_survey_peaks', []):
         key = f"matched-{row['kind']}-{row['nfs']}-{row['frame_size']}"
         put(key + '-peak', row['peak_rx_mpps'])
@@ -315,13 +331,13 @@ def figures(out, tables):
                          'axes.spines.top': False, 'axes.spines.right': False})
     marks = 'osD^vP*X'
 
-    def errorbars(ax, rows, x, label, marker):
+    def errorbars(ax, rows, x, label, marker, ls='-'):
         rows = sorted(rows, key=lambda r: r[x])
         xs = [r[x] for r in rows]
         ys = [r['rx_mpps'] for r in rows]
         lo = [r['rx_mpps'] - r['rx_mpps_min'] for r in rows]
         hi = [r['rx_mpps_max'] - r['rx_mpps'] for r in rows]
-        ax.errorbar(xs, ys, yerr=[lo, hi], marker=marker, ms=3.5, lw=1.2, capsize=2, label=label)
+        ax.errorbar(xs, ys, yerr=[lo, hi], marker=marker, ms=3.5, lw=1.2, capsize=2, label=label, ls=ls)
 
     def save(fig, name):
         fig.savefig(out / name)
@@ -400,21 +416,29 @@ def figures(out, tables):
         fig.subplots_adjust(wspace=0.4)
         save(fig, 'fig-crossing.pdf')
 
-    # Chain length on our manager (characterization, no baseline).
+    # Chain length on our manager (characterization, no baseline). Native and ONVM
+    # chains on the eight NIC-local CPUs come from the matched stage; mixed chains
+    # need up to nine cores and exist only in the chain stage, whose NF workers run
+    # on the remote NUMA node, so its native chains are drawn as their reference.
     rows = [r for r in tables.get('chains_pdr', []) if r.get('pdr_demonstrated')]
     if rows:
+        local = [r for r in matched if r['kind'] in ('native', 'onvm')]
+        series = [('Native, NIC-local', [r for r in local if r['kind'] == 'native'], '-'),
+                  ('ONVM, NIC-local', [r for r in local if r['kind'] == 'onvm'], '-'),
+                  ('Native, remote node', [r for r in rows if r['kind'] == 'native'], '--'),
+                  ('Mixed (O2A), remote node', [r for r in rows if r['kind'] == 'mixed-o2a'], '--')]
         sizes = sorted({r['frame_size'] for r in rows})
         fig, axes = plt.subplots(1, len(sizes), figsize=(3.4 if len(sizes) == 1 else 6.8, 2.2), sharey=True)
         axes = axes if len(sizes) > 1 else [axes]
         for ax, size in zip(axes, sizes):
-            for i, kind in enumerate(sorted({r['kind'] for r in rows})):
-                selected = [r for r in rows if r['kind'] == kind and r['frame_size'] == size]
+            for i, (label, selected, style) in enumerate(series):
+                selected = [r for r in selected if r['frame_size'] == size]
                 if selected:
-                    errorbars(ax, selected, 'nfs', selected[0]['system'], marks[i])
+                    errorbars(ax, selected, 'nfs', label, marks[i], style)
             ax.set_title(f'{size}-byte frames')
             ax.set_xlabel('NFs in chain')
             ax.set_xticks([1, 2, 3, 4])
-            ax.set_ylim(bottom=0)
+            ax.set_ylim(0, 1.1 * max(r['rx_mpps_max'] for _, chosen, _ in series for r in chosen))
         axes[0].set_ylabel('PDR throughput (Mpps)')
         axes[-1].legend(fontsize=6, frameon=False)
         save(fig, 'fig-chains-pdr.pdf')
