@@ -231,13 +231,13 @@ def architecture():
     c.label(a2o_x - 8 - lw / 2, (l0 + nh + l1) / 2, 'A2O · NO COPY', accent=True)
     c.label((o2a_x + gd_cx) / 2, y_mid - 6 - lh / 2, 'O2A · NO COPY', accent=True)
 
-    c.node(rx_x, l0, rx_w, nh, 'RX socket', ['AF_XDP, port 0'])
+    c.node(rx_x, l0, rx_w, nh, 'Socket 0 · RX', ['AF_XDP, port 0'])
     c.node(ch_x, l0, ch_w, nh, 'Native NF chain', ['holders on rings'])
-    c.node(tx_x, l0, tx_w, nh, 'TX socket', ['AF_XDP, port 0'])
-    c.node(rx_x, l1, rx_w, nh, 'RX socket', ['AF_XDP, port 1'])
+    c.node(tx_x, l0, tx_w, nh, 'Socket 0 · TX', ['AF_XDP, port 0'])
+    c.node(rx_x, l1, rx_w, nh, 'Socket 1 · RX', ['AF_XDP, port 1'])
     c.node(ch_x, l1, ch_w, nh, 'ONVM NF chain', ['permanent mbufs'])
     c.node(gd_x, l1, gd_w, nh, 'Boundary guard', ['checks each mbuf'])
-    c.node(tx_x, l1, tx_w, nh, 'TX socket', ['AF_XDP, port 1'])
+    c.node(tx_x, l1, tx_w, nh, 'Socket 1 · TX', ['AF_XDP, port 1'])
     uw, sw_, kw_ = 200, 164, 156       # 200 + 164 + 156 + 2 * 8 = 536; varied widths, UMEM widest
     c.node(16, 248, uw, 56, 'One shared UMEM', ['slice A: frames of port 0', 'slice B: frames of port 1'],
            kind='store')

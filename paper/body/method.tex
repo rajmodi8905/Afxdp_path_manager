@@ -45,7 +45,7 @@ in two stages), so we compare systems only within one stage or session.
 carries the expected path identity, (ii)~for \sys, both sockets report active
 zero-copy mode and the ownership counters the release build keeps (invalid
 and wrong-slice frame returns, kernel invalid descriptors) are zero,
-(iii)~controlled packets never exceed physical NIC counters, and (iv)~all host
+(iii)~generator-counted packets never exceed physical NIC counters, and (iv)~all host
 state (XDP programs, channels, PAUSE, IRQ affinity, hugepages) is restored.
 Duplicate returns and illegal transitions are counted only by the validation
 build, which we use for correctness runs; performance results come from the

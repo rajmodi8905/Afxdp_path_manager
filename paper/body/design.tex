@@ -44,7 +44,7 @@ length and routing metadata through native rings.
 \centering
 \includegraphics[width=\ifsigm0.62\textwidth\else\columnwidth\fi]{figures/xpm-frame-states.pdf}
 \caption{Frame-ownership states. Each state names the frame's single owner
-(shaded: the kernel and NIC); every transfer is one transition. A failed
+(grey: the kernel and NIC); every transfer is one transition. A failed
 enqueue on a crossing ring is undone (dashed), and a frame an NF drops, or a
 killed NF held, returns to \textsc{Free}. The transient \textsc{Allocated} and \textsc{Rx} states are
 folded into the transitions. Validation builds check every transition with an
@@ -118,7 +118,7 @@ descriptors. With NVIDIA's \texttt{mlx5} driver on our kernel, our prototype obs
 overflow recycling frames that user space still owned, a violation of the
 single-owner rule. \sys therefore never posts more fill entries than RX
 descriptors it has consumed
-(\texttt{posted}$-$\texttt{received}$\le$ RX ring size), enforced by a refill
+(\texttt{posted}${}-{}$\texttt{received} $\le$ RX ring size), enforced by a refill
 debt counter and a static assertion that the fill ring is no larger than the
 RX ring. A stalled-worker reproduction failed without the bound and passed
 with it.

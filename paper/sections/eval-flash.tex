@@ -6,7 +6,7 @@ NFs and a crossing cost a native chain run alone? We compare within one campaign
 of \texttt{simple\_\allowbreak forward} NFs on one queue of port~0, in which each NF receives
 the frame by ownership transfer and the last one transmits from the same UMEM
 frame. Both have the DUT's eight CPUs. We do not compare one-NF \sys with FLASH:
-\sys runs a single native NF inside its combined RX/TX worker, so that
+\sys runs a single native NF inside its port's receive thread, so that
 configuration has fewer stages than FLASH's, and we do not evaluate FLASH's own
 chaining.
 

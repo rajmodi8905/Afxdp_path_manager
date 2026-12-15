@@ -6,7 +6,7 @@ An NF that dies while it holds frames is the case most likely to leak frames or
 crash the manager, because its rings may still be referenced by a datapath
 thread and frames it held itself are on no ring. We ran \res{nf-trials} trials
 at \res{nf-rate-mpps}\,Mpps of 64-byte traffic for 30\,s each. In every trial
-one ONVM NF (bridge or simple\_forward) was sent SIGTERM (\res{nf-term}
+one ONVM NF (\texttt{bridge} or \texttt{simple\_\allowbreak forward}) was sent SIGTERM (\res{nf-term}
 trials) or SIGKILL (\res{nf-kill} trials) about 7\,s into the measurement,
 alternating between an all-ONVM two-NF chain and the four-NF O2A crossing,
 in which the killed NF sits between the two ports.
@@ -17,8 +17,8 @@ restarted the NF in \res{nf-restarted} of them. It parked the other NFs in
 \res{nf-recovered-trials} of them the killed NF held frames that no ring
 recorded, \res{nf-recovered-total} in all, which the sweep returned. The
 shutdown frame audit
-accounted for every frame of the pool (\res{nf-pool-onvm} in the ONVM chain,
-\res{nf-pool-o2a} in the crossing), none counted twice, in \res{nf-audit-clean}
+accounted for every frame of the pool (slice~B's \res{nf-pool-onvm} in the ONVM-only chain,
+all \res{nf-pool-o2a} in the crossing), none counted twice, in \res{nf-audit-clean}
 of \res{nf-trials} trials. On the build before this recovery mechanism, the
 same series lost one burst of 32 frames in one SIGKILL trial, the case the
 sweep now covers. Traffic through the failed NF
@@ -58,6 +58,6 @@ starts; a shorter poll in the library or a pre-forked standby NF would remove
 most of the outage, and neither touches the ownership protocol. SIGTERM and
 SIGKILL produced outages in the same range.
 
-Before the epoch wait described in \S\ref{sec:design}, the same experiment
+Before the epoch wait of \S\ref{sec:failure-design}, the same experiment
 crashed the manager in one of six kills: a port-1 thread could still be
 dequeuing from a ring that the supervisor had just freed.
