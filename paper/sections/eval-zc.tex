@@ -8,10 +8,8 @@ comparison measures what our zero-copy work as a whole bought on this path;
 the copying crossing of \S\ref{sec:crossing}, which changes only the
 hand-off, isolates the copy itself. Each case alternates five copy and five
 zero-copy runs and pairs them by repetition; we report the median paired change
-and its min--max range. Cycles and cache misses (perf's generic events, counted
-on the DUT CPUs) come from separate profiled runs. Both builds run under the
-host isolation of \S\ref{sec:method}, and the zero-copy build is the one
-evaluated throughout this section.
+and its min--max range; cycles and cache misses come from separate profiled
+runs.
 
 \begin{table}[t]
 \centering\small

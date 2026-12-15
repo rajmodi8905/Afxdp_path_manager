@@ -36,8 +36,10 @@ NF workers on a second NUMA node and the NIC, UMEM and manager on the NIC's node
 That layout also gives the chain a larger CPU budget and the generator fewer
 queues, and against the NIC-local layout it costs native and ONVM chains
 \res{chains-placement-penalty-min}--\res{chains-placement-penalty-max}\% of the
-PDR. We did not isolate the NUMA effect from the other differences, but the
-mixed-chain numbers likely understate a NIC-local deployment. On the same layout a mixed chain forwards within
+PDR. We did not isolate the NUMA effect from the other differences, and layout
+matters as much as the crossing: the four-NF mixed chain forwards
+\res{chains-mixed-o2a-4-64}\,Mpps here and \res{o2a-pdr-64}\,Mpps in the layout of
+\S\ref{sec:crossing}. On the same layout a mixed chain forwards within
 \res{chains-mixed-vs-native-min-64}\% to $+$\res{chains-mixed-vs-native-max-64}\%
 of a native chain of the same length at 64\,B (\res{chains-mixed-o2a-4-64}
 against \res{chains-native-4-64}\,Mpps with four NFs). At 1024\,B the range is

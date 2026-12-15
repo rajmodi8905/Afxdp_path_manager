@@ -5,7 +5,9 @@
 \caption{Test T1: PDR ($\le$0.1\% loss, Mpps) of the two-NF native chain at
 64\,B with $W$ ns of spin per packet in its second NF, against three
 predictions written down before any run with $W>0$ was read. H1: the model as
-designed (demands at 10\% of the PDR). H2 and H3: the capacity of the other
+designed (demands at 10\% of the PDR), in which the NF stays below the TX
+thread's demand up to 400\,ns, so the PDR should stay at its $W=0$ value (its
+absolute bound, \res{dem-xstar-native}\,Mpps, is already below that PDR). H2 and H3: the capacity of the other
 stages calibrated to the measured PDR at $W=0$, with the NF's demand measured at
 10\% (H2) or 90\% (H3) of the PDR. In parentheses: how far the measured PDR
 lies above ($+$) or below ($-$) the prediction.}
@@ -59,17 +61,24 @@ knee at \res{t1-h3-knee}\,ns, the PDR is unchanged at 200\,ns and falls beyond
 it, and every prediction is within \res{t1-h3-errmax}\%. Past the knee the NF
 core is saturated: $(D_{NF}+W)$ times the PDR comes to about one full core
 (\res{t1-nfutil-300}\% and \res{t1-nfutil-400}\% at 300 and 400\,ns with the
-90\%-load demand estimate).
+90\%-load demand estimate). The test is a modest one: past the knee $W$
+dominates the NF's own demand, so the outcome mostly separates where the knee
+lies, and its main finding is that the low-load demands of H1 and H2 put it in
+the wrong place.
 
 \parhead{What the model supports} The bottleneck law predicts how capacity
 responds once a stage truly saturates, provided demands are measured near the
 operating point and the rest of the pipeline is calibrated by one measurement.
 It does not predict capacity from low-load measurements, and it does not
 explain the PDR of an unperturbed single-queue chain; we use it only in the
-first sense. The structural predictions agree with results reported above: by
-(P2) the zero-copy paths forward about the same rate at 64 and 1024\,B
-(\S\ref{sec:crossing}, \S\ref{sec:flash}), and by (P1) chains from two to four
-NFs keep their PDR while no NF core is saturated (\S\ref{sec:size}). T2 is
+first sense. Since it does not explain the unperturbed PDR, results reported
+above are consistent with its structural predictions but do not test them: the
+zero-copy paths forward about the same rate at 64, 512 and 1024\,B, as (P2)
+expects (\S\ref{sec:crossing}, \S\ref{sec:flash}), and chains from two to four
+NFs keep their PDR (P1, \S\ref{sec:size}). Every AF\_XDP path we measured,
+vanilla FLASH included, forwards less at 128\,B (FLASH \res{ll-flash-128}
+against \res{ll-flash-64}\,Mpps at 64\,B), so that dip lies below the stages we
+model. T2 is
 inconclusive: the copying crossing forwards less at 1024 than at 64\,B, as (P3)
 predicts, but not monotonically in frame size: like the transfer crossing it
 dips at 128\,B, and on its build we re-measured transfer only at 64 and
