@@ -96,8 +96,9 @@ def main():
                    if int(r['offered_mpps']) == rate and r['metric'] == metric]
             if agg:
                 short = SHORT[metric]
-                macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmin-{rate}\\endcsname{{{min(abs(v) for v in agg):.0f}}}')
-                macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmax-{rate}\\endcsname{{{max(abs(v) for v in agg):.1f}}}')
+                d = 1 if short == 'cyc' else 0  # same precision at both ends of a range
+                macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmin-{rate}\\endcsname{{{min(abs(v) for v in agg):.{d}f}}}')
+                macros.append(f'\\expandafter\\def\\csname res@zc-agg-{short}-absmax-{rate}\\endcsname{{{max(abs(v) for v in agg):.{d}f}}}')
         for metric, short in SHORT.items():  # unsigned ranges of the per-packet changes, for running text
             per = [r['change_pct_median'] for r in rows
                    if int(r['offered_mpps']) == rate and r['metric'] == metric]

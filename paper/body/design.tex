@@ -148,8 +148,8 @@ within about a second, the manager keeps the stopped NF's rings rather than
 free them: leaking one NF's rings is safe, freeing them under a reader is not.
 Otherwise the manager reclaims everything the NF owned and restarts it.
 Frames on the NF's rings are drained back to their home slices. Frames the NF
-held itself, the burst it was processing and packets it had staged for the
-next NF, are on no ring, so the manager finds them by owner: the NF library
+held itself (the burst it was processing and packets it had staged for the
+next NF) are on no ring, so the manager finds them by owner: the NF library
 writes the NF's instance ID into a spare byte of each packet's metadata right
 after dequeuing it, and every later consumer (the next NF, the manager, the
 library when it frees a packet) overwrites it. The library dequeues into a

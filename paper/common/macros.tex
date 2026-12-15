@@ -14,7 +14,10 @@
 \newif\ifplaceholders
 \placeholderstrue
 \makeatletter
-\newcommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else
+% A negative value prints with a typographic minus, not a hyphen.
+\def\xpm@sign{\@ifnextchar-{\textminus\@gobble}{}}
+\DeclareRobustCommand{\res}[1]{\ifcsname res@#1\endcsname
+  \expandafter\expandafter\expandafter\xpm@sign\csname res@#1\endcsname\else
   \ifplaceholders\textbf{[#1]}\else\PackageError{xpm}{no measured value for #1}{}\fi\fi}
 \newcommand{\expect}[2]{\ifcsname res@#1\endcsname\else
   \expandafter\def\csname res@#1\endcsname{\ifplaceholders\textcolor{blue}{#2}\else
@@ -30,7 +33,9 @@
   \fbox{\parbox{0.9\linewidth}{\centering missing #2}}\else\PackageError{xpm}{missing figure #2}{}\fi}}
 
 % Run-in paragraph heading: ACM prints our period; IEEEtran adds its own colon.
-\newcommand{\parhead}[1]{\ifsigm\paragraph{#1.}\else\paragraph{#1}\fi}
+% \protect\@ keeps the period a sentence end after a capital (AF_XDP., PMD.), so
+% acmart does not add a second one.
+\newcommand{\parhead}[1]{\ifsigm\paragraph{#1\protect\@.}\else\paragraph{#1}\fi}
 
 % Width of a figure that is one column wide in a two-column venue.
 \newlength{\smallfig}
