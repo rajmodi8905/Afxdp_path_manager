@@ -615,6 +615,39 @@ def figures(out, tables):
         axes[0].set_ylabel('PDR throughput (Mpps)')
         axes[-1].legend(fontsize=6, frameon=False, loc='center right')
         save(fig, 'fig-matched-pdr.pdf')
+        # The two reference comparisons in one row: native vs FLASH by frame size, then the
+        # same-session ONVM set by chain length at 64 and 1024 B.
+        native = [('Ours: native, 2 NFs', [r for r in ll if r['variant'] == 'combined_manager_native_only']),
+                  ('FLASH (vanilla), 1 NF', [r for r in ll if r['variant'] == 'flash_vanilla'])]
+        if all(rows for _, rows in native) and len(sizes) == 2:
+            fig = plt.figure(figsize=(6.8, 2.25))
+            grid = fig.add_gridspec(1, 3, wspace=0.28)
+            a0 = fig.add_subplot(grid[0, 0])
+            for i, (label, rows_) in enumerate(native):
+                errorbars(a0, rows_, 'frame_size', label, marks[i + 3], color=('C2', 'C3')[i])
+            size_axis(a0)
+            a0.set_ylabel('PDR throughput (Mpps)')
+            a0.set_ylim(bottom=0)
+            a0.set_title('(a) Native chain vs FLASH', fontsize=8)
+            a0.legend(fontsize=5.5, frameon=False, loc='lower left')
+            a1 = fig.add_subplot(grid[0, 1])
+            a2 = fig.add_subplot(grid[0, 2], sharey=a1)
+            for ax, size, tag in ((a1, sizes[0], '(b)'), (a2, sizes[1], '(c)')):
+                for i, (label, name, kind) in enumerate(session):
+                    selected = [r for r in tables[name] if r.get('pdr_demonstrated') and r['kind'] == kind
+                                and r['frame_size'] == size]
+                    if selected:
+                        errorbars(ax, selected, 'nfs', label, marks[i], ls='--' if i == 2 else '-',
+                                  color=('C0', 'C1', '0.45')[i])
+                ax.set_title(f'{tag} ONVM NFs, {size}-byte frames', fontsize=8)
+                ax.set_xlabel('NFs in chain')
+                ax.set_xticks([1, 2, 3, 4])
+                ax.set_ylim(bottom=0)
+            plt.setp(a2.get_yticklabels(), visible=False)
+            handles, _ = a1.get_legend_handles_labels()
+            a1.legend(handles, ['Ours: ONVM NFs', 'Stock ONVM, PMD with TX fix', 'Stock ONVM, PMD as shipped'],
+                      fontsize=5.5, frameon=False, loc='center')
+            save(fig, 'fig-references.pdf')
         rows = []
     if rows:
         sizes = sorted({r['frame_size'] for r in rows})

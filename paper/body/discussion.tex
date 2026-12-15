@@ -4,15 +4,16 @@
 \parhead{One queue per port} \sys binds one AF\_XDP socket per port, and a
 single queue tops out at roughly 4--5\,Mpps for 64-byte frames. The limit is
 not in the user-space threads: at 90\% of the PDR none of them is more than
-\res{util-max-90}\% busy (\S\ref{sec:validation}). We attribute it to the
-kernel work of that queue---XDP redirect, zero-copy transmit, fill-buffer
-allocation and IOMMU synchronization---which our per-core CPU-time accounting
-does not resolve finely enough to model. Kernel-bypass ONVM
-avoids this work entirely, which is why it forwards more packets per queue: with the same
+\res{util-max-90}\% busy (\S\ref{sec:validation}). We have not identified what
+sets it; the remaining candidate is the kernel work of that queue---XDP
+redirect, zero-copy transmit, fill-buffer allocation and IOMMU
+synchronization---which we did not profile finely enough to model. Stock ONVM
+with kernel bypass avoids this work entirely and forwards more packets per
+queue: with the same
 eight CPUs and one queue, stock ONVM over DPDK's mlx5 PMD forwards
 \res{matched-stock-onvm-1-64}\,Mpps of 64-byte frames and
 \res{matched-stock-onvm-1-1024}\,Mpps of 1024-byte frames with one NF, at the
-price of taking the NIC away from the kernel. Scaling \sys
+price of taking the port's traffic away from the kernel. Scaling \sys
 across queues requires per-queue sockets sharing the UMEM, each with its own
 fill and completion ring, and is future work; we do not claim it.
 

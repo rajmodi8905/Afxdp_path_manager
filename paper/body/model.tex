@@ -84,7 +84,5 @@ with frame size once that thread becomes the maximum. We do not test (P4): in
 the O2A layout the generator occupies CPUs 1--22 and the crossing CPUs 23--31,
 so no idle core is left to move a stage onto without moving another one.
 
-\parhead{Latency} The model does not predict latency. A packet's response time
-adds its service times, the batching delay of every polling stage, the NIC's
-interrupt moderation and queueing, and the arrival process is bursty; we report
-measured latency at fixed offered rates instead of deriving it.
+The model does not predict latency, which batching, interrupt moderation and
+bursty arrivals shape; we measure it instead.

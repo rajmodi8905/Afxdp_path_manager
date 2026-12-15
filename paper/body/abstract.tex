@@ -4,27 +4,31 @@ packets with a NIC that stays under its kernel driver, but the network function
 (NF) ecosystem is split: existing OpenNetVM NFs are written against DPDK's
 packet buffers, new NFs use AF\_XDP directly, and running both in one service
 chain on a kernel-owned NIC today means rewriting NFs or detouring every packet
-through the kernel, which copies it. Our insight is that a DPDK packet buffer
-with a pinned external buffer can describe an AF\_XDP frame exactly, so the two
-kinds of NF can share one packet memory and pass packets by transferring
-ownership of a frame. We present \sys, an NF manager that hosts native AF\_XDP
-NFs and source-unmodified OpenNetVM NFs on one shared UMEM, gives every frame
-one permanent \texttt{rte\_\allowbreak mbuf}, and keeps every frame accounted
-for with an explicit ownership protocol that also recovers the frames an NF
-held when it was killed.
-On Linux~6.8 with 100\,GbE NICs, a chain that crosses from OpenNetVM NFs to
-native NFs sustains \res{o2a-pdr-64}\,Mpps of 64-byte frames at $\le$0.1\% loss,
-\res{o2a-vs-kni-64}$\times$ the rate of a KNI detour that keeps the NICs with the
-kernel, with \res{kni-vs-o2a-common-p50-64}$\times$ lower median latency at equal
-load, and \res{o2a-vs-copy-same-build-1024}$\times$ the rate of a copying
-crossing with 1024-byte frames. Hosting both kinds of NF costs neither side its
-throughput: a two-NF native chain forwards within
+through the kernel's network stack. Our insight is that one permanent DPDK
+packet buffer per AF\_XDP frame, with the frame as its pinned external buffer,
+lets processes that use either representation share one packet memory and
+pass a packet by transferring ownership of its frame. We present \sys, an NF
+manager that hosts native AF\_XDP NFs and source-unmodified OpenNetVM NFs on one
+shared UMEM and keeps every frame accounted for with an explicit ownership
+protocol that also recovers the frames an NF held when it was killed.
+On Linux~6.8 with 100\,GbE NICs and one queue per port, a chain that crosses
+from OpenNetVM NFs to native NFs sustains \res{o2a-pdr-64}\,Mpps of 64-byte
+frames at $\le$0.1\% loss, \res{o2a-vs-kni-64}$\times$ the rate of a detour
+through DPDK's Kernel NIC Interface (KNI) and the kernel, with
+\res{kni-vs-o2a-common-p50-64}$\times$ lower median latency at equal load. With
+1024-byte frames it sustains \res{o2a-vs-copy-same-build-1024}$\times$ the rate
+of the same chain with a copying crossing. Run alone, neither side loses much
+throughput to \sys's generality: a two-NF native chain forwards within
 \res{ll-native-vs-flash-gap-max}\% of single-NF FLASH, and OpenNetVM NFs forward
 \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the rate of
-stock OpenNetVM over DPDK's AF\_XDP driver once we fix a transmit-path flaw in
-that driver. Against our earlier copying design, zero copy incurs
-\res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\% fewer cache misses per packet at
-equal goodput. A bottleneck model that maps pipeline stages onto shared cores
-predicts capacity under a controlled perturbation within \res{t1-h3-errmax}\%,
-provided demands are measured near saturation: demands of busy-polling threads
+stock OpenNetVM over DPDK's AF\_XDP driver, once we fix a transmit-path flaw
+that costs that driver a factor of
+\res{fu-fix-gain-min-64}--\res{fu-fix-gain-max-64}. Against our earlier copying
+design, zero copy incurs \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\% fewer
+cache misses per packet at equal goodput. Calibrated by one measurement, a
+bottleneck model that maps pipeline stages onto shared cores predicts the
+capacity of a deliberately saturated stage within \res{t1-h3-errmax}\%, but only
+when fed demands measured near saturation; busy-polling threads' demands
 measured at low load under-predict capacity by up to \res{dem-ratio-max}$\times$.
+We also diagnose two testbed effects that silently invalidate AF\_XDP
+measurements.

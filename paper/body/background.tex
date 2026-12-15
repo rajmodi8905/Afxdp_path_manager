@@ -20,17 +20,10 @@ side of this work---running the XDP program, refilling the NIC from the fill
 ring, posting transmit descriptors and reaping completions---runs in the
 softirq context of the queue's interrupt, on one core per queue.
 
-\parhead{Connecting the two worlds} Three options exist today, each with a
-cost. (i)~DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets a DPDK application, such as
-the ONVM manager, use an AF\_XDP socket as a port. Each application then owns
-a separate UMEM built from its own mempool, so packets cannot be shared with a
-native AF\_XDP NF without a copy. (ii)~KNI or TAP devices pass packets between
-a DPDK process and the kernel by copying them, and the kernel must then forward
-them, possibly back out through a NIC. (iii)~FLASH~\cite{flash} chains
-AF\_XDP NFs, zero-copy when they share a UMEM, but it targets AF\_XDP NFs
-rather than DPDK NFs, so a DPDK NF still needs (i) or (ii).
-
-\parhead{Goal} We want (a)~NICs that stay under their kernel drivers,
-(b)~unmodified ONVM NFs, (c)~native AF\_XDP NFs, (d)~chains that cross between
-the two in either direction, and (e)~no payload copies after the NIC's DMA, on
-a stock kernel.
+\parhead{Connecting the two worlds} DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets a
+DPDK application such as the ONVM manager use an AF\_XDP socket as a port, but
+over a private UMEM built from its own mempool; KNI or TAP devices pass packets
+between a DPDK process and the kernel by copying them; FLASH~\cite{flash} chains
+AF\_XDP NFs, zero-copy when they share a UMEM, but hosts no DPDK NFs. We want
+NICs under their kernel drivers, unmodified ONVM NFs and native AF\_XDP NFs in
+one chain, and no payload copies after the NIC's DMA, on a stock kernel.
