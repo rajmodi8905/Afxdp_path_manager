@@ -36,3 +36,15 @@ unit `pr1-followups5b` (`sequence5.sh`), under the same host isolation:
 `e5r2.sh` is the E5 rerun of 15 Dec 10:19 IST (the phase-3 E5 run omitted
 `BENCH_ZERO_COPY_O2A=1`, so its EAL master ran on a NUMA node without
 hugepages). `watch-phase5.sh` is the Mac-side watcher.
+
+## Phase 6 (15 Dec, after phase 5)
+
+Phase 5's `e6r2v` ran no trials: every benchmark run script refuses a validation manager build by design
+(`AFXDP_BUILD_MODE=release` check), so the frame-recovery evidence is the release build's per-trial frame
+audits and `reclaim_done` fields (e6r2: 20/20 audits clean, all trials parked, 11 frames swept in t02).
+Phase 5's `e2xpm2` stopped at setup in all three attempts: `matched_baselines.py` runs `git rev-parse` in the
+stock-ONVM checkout (`pr1-matched-baselines/bench/.build/onvm_af_xdp/upstream` and its `dpdk`), which root
+without SUDO_UID refused. Its output directory held only `inputs/` and was moved aside as
+`e2-xpm-fixed.setup-failed-1108`. `sequence6.sh` (unit `pr1-followups6`) waits for phase 5 to end and reruns
+that step alone as `e2xpm2r`, with run-local `safe.directory` entries for exactly the checkouts it reads.
+`watch-rows.sh N` waits for `sequence.tsv` to grow past N rows.
