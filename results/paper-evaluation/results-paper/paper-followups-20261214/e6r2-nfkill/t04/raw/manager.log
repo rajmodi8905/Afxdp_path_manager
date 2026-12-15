@@ -1,0 +1,759 @@
+[AFXDP INFO] Early configuration: port0=enp129s0f0np0 port1=enp129s0f1np1 NUMA=3
+[AFXDP INFO] Zero-copy combined mode: UMEM will be a DPDK memzone (EAL socket memory 420 MB)
+EAL: Detected 32 lcore(s)
+EAL: Detected 4 NUMA nodes
+EAL: Multi-process socket /var/run/dpdk/b4_combined_t04_/mp_socket
+EAL: Selected IOVA mode 'VA'
+EAL: No free hugepages reported in hugepages-2048kB
+EAL: No free hugepages reported in hugepages-2048kB
+EAL: No free hugepages reported in hugepages-2048kB
+EAL: No available hugepages reported in hugepages-1048576kB
+EAL: Probing VFIO support...
+EAL: VFIO support initialized
+EAL: No legacy callbacks, legacy socket not created
+[AFXDP INFO] ========================================
+[AFXDP INFO]   openNetVM AF_XDP Manager Initializing
+[AFXDP INFO] ========================================
+[AFXDP INFO] Configuration:
+[AFXDP INFO]   Interface:   enp129s0f0np0 (index 6)
+[AFXDP INFO]   RX Queue:    0
+[AFXDP INFO]   XDP Object:  /home/raj.modi/Afxdp_path_manager/bench/.build/pr1-reclaimfix/onvm/onvm_mgr/afxdp/af_xdp_kern.o
+[AFXDP INFO]   XDP Prog:    xdp_sock_prog
+[AFXDP INFO]   Poll Mode:   no
+[AFXDP INFO]   Verbose:     yes
+[AFXDP INFO]   NF Chain:    simple_forward,simple_forward
+[AFXDP INFO]   Combined:    yes
+[AFXDP INFO]   ONVM Port:   enp129s0f1np1 (index 7)
+[AFXDP INFO]   ONVM NFs:    2
+[AFXDP INFO]   TTL:         195 seconds
+[AFXDP INFO]   NF Chain:    simple_forward,simple_forward
+[AFXDP INFO] Core plan: p0-rx=24 p0-tx=25 manager=23 p1-rx=28 p1-tx=29
+[AFXDP INFO] Core plan: native NF 0=26
+[AFXDP INFO] Core plan: native NF 1=27
+[AFXDP INFO] Core plan: ONVM NF 1=30
+[AFXDP INFO] Core plan: ONVM NF 2=31
+AFXDP_BUILD_INFO_BEGIN
+commit=43ab24b33d12
+tree_state=clean
+build_mode=release
+dpdk_version=DPDK 20.05.0
+libxdp_version=1.6.3
+libbpf_version=0.5.0
+frame_size=4096
+frame_count=65536
+slice_a_start=0
+slice_a_frames=32768
+slice_b_start=32768
+slice_b_frames=32768
+rx_ring_size=8192
+tx_ring_size=8192
+fill_ring_size=8192
+completion_ring_size=8192
+rx_batch_size=256
+tx_batch_size=256
+nf_ring_size=16384
+nf_ring_burst=256
+onvm_nf_ring_size=16384
+port0=enp129s0f0np0
+port1=enp129s0f1np1
+benchmark_mode=combined
+queue=0
+wait_mode=busy-wait
+base_core=24
+native_chain_length=2
+onvm_chain_length=2
+AFXDP_BUILD_INFO_END
+[AFXDP INFO] Loading XDP program: /home/raj.modi/Afxdp_path_manager/bench/.build/pr1-reclaimfix/onvm/onvm_mgr/afxdp/af_xdp_kern.o (section: xdp_sock_prog)
+[AFXDP INFO] libbpf created maps without optional kernel map-BTF attachment
+[AFXDP INFO] XDP program attached to enp129s0f0np0
+[AFXDP INFO] Found xsks_map (fd=277)
+[AFXDP INFO] UMEM is DPDK memzone 'afxdp_umem' at 0x310b800000 (266240 KB, NUMA 3, 2048 KB pages)
+[AFXDP INFO] Combined mode: Socket 0 → Slice A (frames 0..32767)
+[AFXDP INFO] AF_XDP socket UMEM registration on enp129s0f0np0: owner (XDP_UMEM_REG)
+[AFXDP INFO] Socket inserted into manager-owned XSKMAP (fd=277)
+[AFXDP INFO] AF_XDP enp129s0f0np0 zero-copy active: yes
+[AFXDP INFO]   zero-copy frame pool 'afxdp_frames_A': 32768 pinned mbufs over frames 0..32767
+[AFXDP INFO] AF_XDP socket created on enp129s0f0np0 queue 0
+[AFXDP INFO]   RX ring: 8192  TX ring: 8192  Fill ring: 8192  Comp ring: 8192
+[AFXDP INFO]   UMEM slice: frames 0..32767 (32768 frames, 131072 KB)
+
++---------------------------------------------------------+
+|           UMEM Hugepage Status Report                   |
++---------------------------------------------------------+
+  Buffer address    : 0x310b800000
+  Buffer size       : 266240 KB (65536 frames x 4096 B)
+  Pre-allocated     : no
+  mmap(MAP_HUGETLB) : SUCCESS — kernel accepted hugepage request
+  /proc/meminfo     :
+    HugePages_Total:    1024
+    HugePages_Free:      604
+    HugePages_Rsvd:        0
+    HugePages_Surp:        0
+    Hugepagesize:       2048 kB
+  /proc/self/smaps  :
+    VMA: 310b800000-310ba00000 rw-s 00000000 00:55 63981247                       /home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/e6r2-nfkill/t04/raw/state/hugetlbfs/b4_combined_t04_map_98383
+    Size:               2048 kB
+    MMUPageSize:        2048 kB
+  VERIFIED: UMEM is backed by 2048 KiB hugepages ✓
+    AnonHugePages:         0 kB
++---------------------------------------------------------+
+
+[AFXDP INFO] --- Combined Mode: Initializing Port 1 ---
+[AFXDP INFO] Loading XDP program on Port 1: enp129s0f1np1
+[AFXDP INFO] XDP program attached to Port 1: enp129s0f1np1
+[AFXDP INFO] Found xsks_map for Port 1 (fd=283)
+[AFXDP INFO] Combined mode: Socket 1 → Slice B (frames 32768..65535)
+[AFXDP INFO] AF_XDP socket UMEM registration on enp129s0f1np1: shared (XDP_SHARED_UMEM)
+[AFXDP INFO] Socket inserted into manager-owned XSKMAP (fd=283)
+[AFXDP INFO] AF_XDP enp129s0f1np1 zero-copy active: yes
+[AFXDP INFO]   zero-copy frame pool 'MProc_pktmbuf_pool': 32768 pinned mbufs over frames 32768..65535
+[AFXDP INFO] AF_XDP socket created on enp129s0f1np1 queue 0
+[AFXDP INFO]   RX ring: 8192  TX ring: 8192  Fill ring: 8192  Comp ring: 8192
+[AFXDP INFO]   UMEM slice: frames 32768..65535 (32768 frames, 131072 KB)
+[AFXDP INFO] --- Port 1 Initialization Complete ---
+[AFXDP INFO] Chain [Port 0 (AF_XDP)]: holder pool embedded in UMEM buffer (32768 holders, 24 bytes each)
+[AFXDP INFO] Chain: NF 0 initialized
+[AFXDP INFO] Chain: NF 1 initialized
+[AFXDP INFO] ========================================
+[AFXDP INFO]   NF Chain [Port 0 (AF_XDP)] Initialized: 2 NFs
+[AFXDP INFO]   Topology: AF_XDP RX -> NF RX/TX rte_rings -> manager routing -> AF_XDP TX
+[AFXDP INFO]   Ring backend: DPDK rte_ring
+[AFXDP INFO]   Ring size: 16384  Burst: 256
+[AFXDP INFO] ========================================
+[AFXDP INFO] Chain[0]: simple_forward (handler=0x59d716178d70)
+[AFXDP INFO] Chain[1]: simple_forward (handler=0x59d716178d70)
+[AFXDP INFO] Chain initialized from spec: "simple_forward,simple_forward" (2 NFs)
+[AFXDP INFO] ========================================
+[AFXDP INFO]   Combined DPDK+AF_XDP Init Complete
+[AFXDP INFO] ========================================
+[AFXDP INFO] Combined DPDK wrapper initialized (zero copy):
+[AFXDP INFO]   ONVM packet pool 'MProc_pktmbuf_pool' = Slice-B UMEM frames (32768 mbufs)
+[AFXDP INFO] ONVM control plane ready: 2-NF standard shared ABI chain
+[AFXDP INFO] ONVM NF STARTING: instance=1 service=1 core=30
+{"onvm_supervision":true,"event":"nf_starting","realtime_ns":1797312268593133657,"service":1,"instance":1,"pid":192156,"generation":0}
+[AFXDP INFO] ONVM NF STARTING: instance=2 service=2 core=31
+{"onvm_supervision":true,"event":"nf_starting","realtime_ns":1797312268603206615,"service":2,"instance":2,"pid":192157,"generation":0}
+[AFXDP INFO] ONVM NF READY: instance=1 service=1
+{"onvm_supervision":true,"event":"nf_ready","realtime_ns":1797312269589529175,"service":1,"instance":1,"pid":192156,"generation":0}
+[AFXDP INFO] ONVM NF READY: instance=2 service=2
+{"onvm_supervision":true,"event":"nf_ready","realtime_ns":1797312269599593563,"service":2,"instance":2,"pid":192157,"generation":0}
+[AFXDP INFO] Cross-chain IPC ready: mode=o2a handoff=zero-copy A2O=0->2 O2A=2->0
+[AFXDP INFO] Launching worker threads: RX=1  native-TX=1  native-NF=2  Mgr=1  Wakeup=0
+[AFXDP INFO] Launching 2 native NF threads
+[AFXDP INFO] Thread pinned to core 24
+[AFXDP INFO] Entering main polling loop (mode: busy-wait)
+[AFXDP INFO] Thread pinned to core 25
+[AFXDP INFO] Linear native TX thread started (NFs=2, burst=256)
+[AFXDP INFO] Native NF 1 thread started
+[AFXDP INFO] Thread pinned to core 28
+[AFXDP INFO] ONVM compatibility RX thread started on core 28
+[AFXDP INFO] Thread pinned to core 29
+[AFXDP INFO] ONVM compatibility TX thread started on core 29
+[AFXDP INFO] Thread pinned to core 27
+[AFXDP INFO] Thread pinned to core 23
+[AFXDP INFO] Native NF 0 thread started
+[AFXDP INFO] Thread pinned to core 26
+Port 0 (AF_XDP) AF_XDP RX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.002093
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.002093
+
+port0 health: rx=0/0B tx=0/0B drops=0/0 fill_submitted=8192 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=32
+{"port":"port0","rx_packets":0,"rx_bytes":0,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8192,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":32}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 0 pkts (0 B)  TX 0 pkts (0 B)  Dropped 0  Benchmark 0 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":0,"rx_bytes":0,"tx_packets":0,"tx_bytes":0,"drops":0,"benchmark_packets":0,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":0,"tx_ring_high_water":0,"rx_bursts":0,"tx_bursts":0,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 0 pkts (0 B)  TX 0 pkts (0 B)  Dropped 0  Benchmark 0 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":0,"rx_bytes":0,"tx_packets":0,"tx_bytes":0,"drops":0,"benchmark_packets":0,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":0,"tx_ring_high_water":0,"rx_bursts":0,"tx_bursts":0,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.002201
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.002201
+
+port1 health: rx=0/0B tx=0/0B drops=0/0 fill_submitted=8192 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=9187
+{"port":"port1","rx_packets":0,"rx_bytes":0,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8192,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":9187}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=0 TX=0 drops=0
+  NF 2 service 2 core 31 RX=0 TX=0 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":0,"tx_packets":0,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":0,"tx_packets":0,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=0 AF_XDP->DPDK=0 packets=0 bytes=0 zero_copy=0 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=0 batch_packets=0; benchmark_DPDK->AF_XDP=0 benchmark_AF_XDP->DPDK=0 benchmark_packets=0 benchmark_bytes=0 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=0/0 bytes=0 depth=0 high=0 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":0,"afxdp_to_dpdk_handoffs":0,"handoff_packets":0,"handoff_bytes":0,"handoff_zero_copy_packets":0,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":0,"handoff_batch_packets":0,"benchmark_dpdk_to_afxdp_handoffs":0,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":0,"benchmark_handoff_bytes":0,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":0,"o2a_dequeued":0,"o2a_bytes":0,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":0,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             1 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.002238
+       TX:        694765 pkts (    346994 pps)       41686 Kbytes (   167 Mbits/s) period:2.002238
+
+port0 health: rx=1/73B tx=694887/41693510B drops=0/0 fill_submitted=8193 tx_completions=694887 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=36756
+{"port":"port0","rx_packets":1,"rx_bytes":73,"tx_packets":694887,"tx_bytes":41693510,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8193,"tx_completions":694887,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":36756}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 694949 pkts (41697230 B)  TX 694949 pkts (41697230 B)  Dropped 0  Benchmark 694946 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":694949,"rx_bytes":41697230,"tx_packets":694949,"tx_bytes":41697230,"drops":0,"benchmark_packets":694946,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":64,"tx_ring_high_water":64,"rx_bursts":30535,"tx_bursts":30238,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 694949 pkts (41697230 B)  TX 694949 pkts (41697230 B)  Dropped 0  Benchmark 694946 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":694979,"rx_bytes":41699030,"tx_packets":694979,"tx_bytes":41699030,"drops":0,"benchmark_packets":694976,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":64,"tx_ring_high_water":64,"rx_bursts":30233,"tx_bursts":30113,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:        694998 pkts (    347093 pps)       41700 Kbytes (   167 Mbits/s) period:2.002338
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.002338
+
+port1 health: rx=695044/41702917B tx=0/0B drops=0/0 fill_submitted=703236 tx_completions=0 free=24530 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=29120
+{"port":"port1","rx_packets":695044,"rx_bytes":41702917,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":703236,"tx_completions":0,"free_frames":24530,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":695044,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":29120}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=695100 TX=695054 drops=0
+  NF 2 service 2 core 31 RX=695054 TX=695054 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24530,"mbuf_in_use":8238}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":695100,"tx_packets":695100,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":695100,"tx_packets":695100,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=695086 AF_XDP->DPDK=0 packets=695086 bytes=41705437 zero_copy=695100 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=30561 batch_packets=695086; benchmark_DPDK->AF_XDP=695084 benchmark_AF_XDP->DPDK=0 benchmark_packets=695084 benchmark_bytes=41705040 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=695100/695086 bytes=41706277 depth=14 high=56 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":695100,"afxdp_to_dpdk_handoffs":0,"handoff_packets":695100,"handoff_bytes":41706277,"handoff_zero_copy_packets":695100,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":30562,"handoff_batch_packets":695100,"benchmark_dpdk_to_afxdp_handoffs":695098,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":695098,"benchmark_handoff_bytes":41705880,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":695100,"o2a_dequeued":695100,"o2a_bytes":41706277,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":56,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             4 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.004324
+       TX:       2699087 pkts (    999999 pps)      161945 Kbytes (   480 Mbits/s) period:2.004324
+
+port0 health: rx=4/292B tx=2699087/161945588B drops=0/0 fill_submitted=8196 tx_completions=2699087 free=24576 outstanding_tx=32 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=143696
+{"port":"port0","rx_packets":4,"rx_bytes":292,"tx_packets":2699087,"tx_bytes":161945588,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8196,"tx_completions":2699087,"free_frames":24576,"outstanding_tx":32,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":143696}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 2699123 pkts (161947748 B)  TX 2699123 pkts (161947748 B)  Dropped 0  Benchmark 2699138 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":2699155,"rx_bytes":161949668,"tx_packets":2699123,"tx_bytes":161947748,"drops":0,"benchmark_packets":2699147,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":64,"tx_ring_high_water":72,"rx_bursts":118445,"tx_bursts":117549,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 2699155 pkts (161949668 B)  TX 2699123 pkts (161947748 B)  Dropped 0  Benchmark 2699146 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":2699155,"rx_bytes":161949668,"tx_packets":2699123,"tx_bytes":161947748,"drops":0,"benchmark_packets":2699146,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":72,"tx_ring_high_water":72,"rx_bursts":117531,"tx_bursts":117047,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       2699191 pkts (    999985 pps)      161951 Kbytes (   480 Mbits/s) period:2.004224
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.004224
+
+port1 health: rx=2699238/161954596B tx=0/0B drops=0/0 fill_submitted=2707430 tx_completions=0 free=24529 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=86363
+{"port":"port1","rx_packets":2699238,"rx_bytes":161954596,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":2707430,"tx_completions":0,"free_frames":24529,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":2699238,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":86363}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=2699238 TX=2699238 drops=0
+  NF 2 service 2 core 31 RX=2699238 TX=2699238 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24529,"mbuf_in_use":8239}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":2699238,"tx_packets":2699238,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":2699238,"tx_packets":2699238,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=2699238 AF_XDP->DPDK=0 packets=2699238 bytes=161954596 zero_copy=2699238 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=118536 batch_packets=2699238; benchmark_DPDK->AF_XDP=2699233 benchmark_AF_XDP->DPDK=0 benchmark_packets=2699233 benchmark_bytes=161953980 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=2699238/2699238 bytes=161954596 depth=0 high=56 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":2699238,"afxdp_to_dpdk_handoffs":0,"handoff_packets":2699238,"handoff_bytes":161954596,"handoff_zero_copy_packets":2699238,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":118536,"handoff_batch_packets":2699238,"benchmark_dpdk_to_afxdp_handoffs":2699233,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":2699233,"benchmark_handoff_bytes":161953980,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":2699238,"o2a_dequeued":2699238,"o2a_bytes":161954596,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":56,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             6 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.004017
+       TX:       4703051 pkts (    999974 pps)      282183 Kbytes (   480 Mbits/s) period:2.004017
+
+port0 health: rx=6/438B tx=4703088/282185700B drops=0/0 fill_submitted=8198 tx_completions=4703088 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=250688
+{"port":"port0","rx_packets":6,"rx_bytes":438,"tx_packets":4703088,"tx_bytes":282185700,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8198,"tx_completions":4703088,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":250688}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32713 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32713,"holder_capacity":32768}
+  NF 0: RX 4703159 pkts (282189960 B)  TX 4703159 pkts (282189960 B)  Dropped 0  Benchmark 4703146 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":4703159,"rx_bytes":282189960,"tx_packets":4703159,"tx_bytes":282189960,"drops":0,"benchmark_packets":4703146,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":76,"tx_ring_high_water":76,"rx_bursts":206362,"tx_bursts":204797,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 4703159 pkts (282189960 B)  TX 4703159 pkts (282189960 B)  Dropped 0  Benchmark 4703146 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":4703159,"rx_bytes":282189960,"tx_packets":4703159,"tx_bytes":282189960,"drops":0,"benchmark_packets":4703146,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":118,"tx_ring_high_water":118,"rx_bursts":204764,"tx_bursts":203942,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       4703259 pkts (   1000003 pps)      282195 Kbytes (   480 Mbits/s) period:2.004061
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.004061
+
+port1 health: rx=4703259/282195882B tx=0/0B drops=0/0 fill_submitted=4711451 tx_completions=0 free=24520 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=143543
+{"port":"port1","rx_packets":4703259,"rx_bytes":282195882,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":4711451,"tx_completions":0,"free_frames":24520,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":4703259,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":143543}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=4703259 TX=4703259 drops=0
+  NF 2 service 2 core 31 RX=4703259 TX=4703259 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":4703259,"tx_packets":4703259,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":4703259,"tx_packets":4703259,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=4703259 AF_XDP->DPDK=0 packets=4703259 bytes=282195882 zero_copy=4703259 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=206519 batch_packets=4703259; benchmark_DPDK->AF_XDP=4703252 benchmark_AF_XDP->DPDK=0 benchmark_packets=4703252 benchmark_bytes=282195120 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=4703259/4703259 bytes=282195882 depth=0 high=76 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":4703259,"afxdp_to_dpdk_handoffs":0,"handoff_packets":4703259,"handoff_bytes":282195882,"handoff_zero_copy_packets":4703259,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":206519,"handoff_batch_packets":4703259,"benchmark_dpdk_to_afxdp_handoffs":4703252,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":4703252,"benchmark_handoff_bytes":282195120,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":4703259,"o2a_dequeued":4703259,"o2a_bytes":282195882,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":76,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.004112
+       TX:       6700907 pkts (    996878 pps)      402054 Kbytes (   479 Mbits/s) period:2.004112
+
+port0 health: rx=8/584B tx=6700983/402059452B drops=0/0 fill_submitted=8200 tx_completions=6700983 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=356841
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":6700983,"tx_bytes":402059452,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":6700983,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":356841}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32732 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32732,"holder_capacity":32768}
+  NF 0: RX 6701019 pkts (402061612 B)  TX 6701019 pkts (402061612 B)  Dropped 0  Benchmark 6701002 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":6701019,"rx_bytes":402061612,"tx_packets":6701019,"tx_bytes":402061612,"drops":0,"benchmark_packets":6701002,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":119,"tx_ring_high_water":178,"rx_bursts":293928,"tx_bursts":291569,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 6701019 pkts (402061612 B)  TX 6701019 pkts (402061612 B)  Dropped 0  Benchmark 6701002 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":6701019,"rx_bytes":402061612,"tx_packets":6701019,"tx_bytes":402061612,"drops":0,"benchmark_packets":6701002,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":178,"tx_ring_high_water":178,"rx_bursts":291528,"tx_bursts":290364,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       6701011 pkts (    996835 pps)      402061 Kbytes (   478 Mbits/s) period:2.004094
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.004094
+
+port1 health: rx=6701011/402061028B tx=0/0B drops=0/0 fill_submitted=6709203 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=201094
+{"port":"port1","rx_packets":6701011,"rx_bytes":402061028,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":6709203,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":6701011,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":201094}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=6701011 TX=6701011 drops=0
+  NF 2 service 2 core 31 RX=6701097 TX=6701097 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24490,"mbuf_in_use":8278}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":6701097,"tx_packets":6701097,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":6701123,"tx_packets":6701123,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=6701123 AF_XDP->DPDK=0 packets=6701123 bytes=402067748 zero_copy=6701123 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=294140 batch_packets=6701123; benchmark_DPDK->AF_XDP=6701114 benchmark_AF_XDP->DPDK=0 benchmark_packets=6701114 benchmark_bytes=402066840 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=6701123/6701123 bytes=402067748 depth=0 high=112 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":6701123,"afxdp_to_dpdk_handoffs":0,"handoff_packets":6701123,"handoff_bytes":402067748,"handoff_zero_copy_packets":6701123,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":294140,"handoff_batch_packets":6701123,"benchmark_dpdk_to_afxdp_handoffs":6701114,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":6701114,"benchmark_handoff_bytes":402066840,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":6701123,"o2a_dequeued":6701123,"o2a_bytes":402067748,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":112,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003986
+       TX:       8704827 pkts (    999967 pps)      522290 Kbytes (   480 Mbits/s) period:2.003986
+
+port0 health: rx=8/584B tx=8704867/522292492B drops=0/0 fill_submitted=8200 tx_completions=8704867 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=462033
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":8704867,"tx_bytes":522292492,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":8704867,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":462033}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32696 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32696,"holder_capacity":32768}
+  NF 0: RX 8704939 pkts (522296812 B)  TX 8704939 pkts (522296812 B)  Dropped 0  Benchmark 8704922 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":8704939,"rx_bytes":522296812,"tx_packets":8704939,"tx_bytes":522296812,"drops":0,"benchmark_packets":8704922,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":119,"tx_ring_high_water":178,"rx_bursts":381055,"tx_bursts":377796,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 8704939 pkts (522296812 B)  TX 8704939 pkts (522296812 B)  Dropped 0  Benchmark 8704922 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":8704939,"rx_bytes":522296812,"tx_packets":8704939,"tx_bytes":522296812,"drops":0,"benchmark_packets":8704922,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":178,"tx_ring_high_water":178,"rx_bursts":377752,"tx_bursts":376281,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       8704972 pkts (    999998 pps)      522298 Kbytes (   480 Mbits/s) period:2.003965
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003965
+
+port1 health: rx=8704972/522298688B tx=0/0B drops=0/0 fill_submitted=8713164 tx_completions=0 free=24535 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=259713
+{"port":"port1","rx_packets":8704972,"rx_bytes":522298688,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8713164,"tx_completions":0,"free_frames":24535,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":8704972,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":259713}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=8704972 TX=8704972 drops=0
+  NF 2 service 2 core 31 RX=8704972 TX=8704972 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":8705037,"tx_packets":8705004,"rx_drops":0,"tx_drops":0,"rx_ring_depth":33,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":8705004,"tx_packets":8705004,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=8705004 AF_XDP->DPDK=0 packets=8705004 bytes=522300608 zero_copy=8705047 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=381330 batch_packets=8705004; benchmark_DPDK->AF_XDP=8704995 benchmark_AF_XDP->DPDK=0 benchmark_packets=8704995 benchmark_bytes=522299700 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=8705047/8705036 bytes=522303188 depth=11 high=112 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":8705047,"afxdp_to_dpdk_handoffs":0,"handoff_packets":8705047,"handoff_bytes":522303188,"handoff_zero_copy_packets":8705047,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":381332,"handoff_batch_packets":8705047,"benchmark_dpdk_to_afxdp_handoffs":8705038,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":8705038,"benchmark_handoff_bytes":522302280,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":8705047,"o2a_dequeued":8705047,"o2a_bytes":522303188,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":112,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+{"onvm_supervision":true,"event":"nf_exit_detected","realtime_ns":1797312283196820795,"service":1,"instance":1,"pid":192156,"generation":0,"exit_code":null,"signal":9}
+[AFXDP WARN] supervised ONVM NF service 1 exited; restarting
+{"onvm_supervision":true,"event":"reclaim_start","realtime_ns":1797312283196877966,"service":1,"instance":1,"cause":"exit_detected"}
+{"onvm_supervision":true,"event":"reclaim_done","realtime_ns":1797312283198443009,"service":1,"instance":1,"cause":"exit_detected","quiescent":true,"frames_reclaimed":4602,"rx_ring_frames":4602,"tx_ring_frames":0,"recovery_armed":true,"parked":true,"untagged_frames":0,"swept_frames":0,"sweep_refused":0}
+{"onvm_supervision":true,"event":"restart_spawned","realtime_ns":1797312283199796139,"service":1,"pid":192373,"previous_pid":192156,"generation":1}
+[AFXDP INFO] ONVM NF STARTING: instance=3 service=1 core=30
+{"onvm_supervision":true,"event":"nf_starting","realtime_ns":1797312283275720725,"service":1,"instance":3,"pid":192373,"generation":1}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003310
+       TX:      10272475 pkts (    782529 pps)      616348 Kbytes (   376 Mbits/s) period:2.003310
+
+port0 health: rx=8/584B tx=10272475/616348972B drops=0/0 fill_submitted=8200 tx_completions=10272475 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=544435
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":10272475,"tx_bytes":616348972,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":10272475,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":544435}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 10272475 pkts (616348972 B)  TX 10272475 pkts (616348972 B)  Dropped 0  Benchmark 10272458 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":10272475,"rx_bytes":616348972,"tx_packets":10272475,"tx_bytes":616348972,"drops":0,"benchmark_packets":10272458,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":449200,"tx_bursts":445203,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 10272475 pkts (616348972 B)  TX 10272475 pkts (616348972 B)  Dropped 0  Benchmark 10272458 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":10272475,"rx_bytes":616348972,"tx_packets":10272475,"tx_bytes":616348972,"drops":0,"benchmark_packets":10272458,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":256,"rx_bursts":445158,"tx_bursts":443454,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      10708203 pkts (    999986 pps)      642492 Kbytes (   480 Mbits/s) period:2.003259
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003259
+
+port1 health: rx=10708203/642492548B tx=0/0B drops=0/0 fill_submitted=10716395 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=319043
+{"port":"port1","rx_packets":10708203,"rx_bytes":642492548,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":10716395,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":10708203,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":319043}
+ONVM control: 1/2 expected NFs ready
+  NF 2 service 2 core 31 RX=10272467 TX=10272467 drops=0
+{"onvm_ready":false,"running_nfs":1,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":10272467,"tx_packets":10272467,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=10272467 AF_XDP->DPDK=0 packets=10272467 bytes=616348388 zero_copy=10272467 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=449520 batch_packets=10272467; benchmark_DPDK->AF_XDP=10272458 benchmark_AF_XDP->DPDK=0 benchmark_packets=10272458 benchmark_bytes=616347480 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=10272467/10272467 bytes=616348388 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":10272467,"afxdp_to_dpdk_handoffs":0,"handoff_packets":10272467,"handoff_bytes":616348388,"handoff_zero_copy_packets":10272467,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":449520,"handoff_batch_packets":10272467,"benchmark_dpdk_to_afxdp_handoffs":10272458,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":10272458,"benchmark_handoff_bytes":616347480,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":10272467,"o2a_dequeued":10272467,"o2a_bytes":616348388,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+[AFXDP INFO] ONVM NF READY: instance=3 service=1
+{"onvm_supervision":true,"event":"nf_ready","realtime_ns":1797312284272206885,"service":1,"instance":3,"pid":192373,"generation":1}
+{"onvm_supervision":true,"event":"first_packet_after_restart","realtime_ns":1797312285270486651,"service":1,"instance":3,"pid":192373,"generation":1,"nf_tx":19859,"nf_rx":19859}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.005007
+       TX:      10654752 pkts (    190661 pps)      639285 Kbytes (    92 Mbits/s) period:2.005007
+
+port0 health: rx=8/584B tx=10654818/639289552B drops=0/0 fill_submitted=8200 tx_completions=10654818 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=563500
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":10654818,"tx_bytes":639289552,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":10654818,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":563500}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 10654858 pkts (639291952 B)  TX 10654858 pkts (639291952 B)  Dropped 0  Benchmark 10654841 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":10654858,"rx_bytes":639291952,"tx_packets":10654858,"tx_bytes":639291952,"drops":0,"benchmark_packets":10654841,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":465321,"tx_bursts":461173,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 10654858 pkts (639291952 B)  TX 10654858 pkts (639291952 B)  Dropped 0  Benchmark 10654841 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":10654858,"rx_bytes":639291952,"tx_packets":10654858,"tx_bytes":639291952,"drops":0,"benchmark_packets":10654841,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":461121,"tx_bursts":459330,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      12713227 pkts (    999988 pps)      762793 Kbytes (   480 Mbits/s) period:2.005048
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.005048
+
+port1 health: rx=12713247/762795188B tx=0/0B drops=0/0 fill_submitted=12721439 tx_completions=0 free=24500 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=380728
+{"port":"port1","rx_packets":12713247,"rx_bytes":762795188,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":12721439,"tx_completions":0,"free_frames":24500,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":12713247,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":380728}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=10654926 TX=10654926 drops=0
+  NF 3 service 1 core 30 RX=382502 TX=382459 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24533,"mbuf_in_use":8235}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":10654969,"tx_packets":10654969,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":11}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":382502,"tx_packets":382502,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=10654926 AF_XDP->DPDK=0 packets=10654926 bytes=639295928 zero_copy=10654969 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=465683 batch_packets=10654926; benchmark_DPDK->AF_XDP=10654917 benchmark_AF_XDP->DPDK=0 benchmark_packets=10654917 benchmark_bytes=639295020 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=10654969/10654958 bytes=639298508 depth=11 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":10654969,"afxdp_to_dpdk_handoffs":0,"handoff_packets":10654969,"handoff_bytes":639298508,"handoff_zero_copy_packets":10654969,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":465685,"handoff_batch_packets":10654969,"benchmark_dpdk_to_afxdp_handoffs":10654960,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":10654960,"benchmark_handoff_bytes":639297600,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":10654969,"o2a_dequeued":10654969,"o2a_bytes":639298508,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003873
+       TX:      12658594 pkts (    999984 pps)      759516 Kbytes (   480 Mbits/s) period:2.003873
+
+port0 health: rx=8/584B tx=12658670/759520672B drops=0/0 fill_submitted=8200 tx_completions=12658670 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=668695
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":12658670,"tx_bytes":759520672,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":12658670,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":668695}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 12658706 pkts (759522832 B)  TX 12658706 pkts (759522832 B)  Dropped 0  Benchmark 12658689 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":12658706,"rx_bytes":759522832,"tx_packets":12658706,"tx_bytes":759522832,"drops":0,"benchmark_packets":12658689,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":552046,"tx_bursts":547168,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 12658706 pkts (759522832 B)  TX 12658706 pkts (759522832 B)  Dropped 0  Benchmark 12658689 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":12658706,"rx_bytes":759522832,"tx_packets":12658706,"tx_bytes":759522832,"drops":0,"benchmark_packets":12658689,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":547093,"tx_bursts":545007,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      14717091 pkts (    999988 pps)      883025 Kbytes (   480 Mbits/s) period:2.003888
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003888
+
+port1 health: rx=14717091/883025828B tx=0/0B drops=0/0 fill_submitted=14725283 tx_completions=0 free=24568 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=438421
+{"port":"port1","rx_packets":14717091,"rx_bytes":883025828,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":14725283,"tx_completions":0,"free_frames":24568,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":14717091,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":438421}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=12658802 TX=12658802 drops=0
+  NF 3 service 1 core 30 RX=2386349 TX=2386349 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24530,"mbuf_in_use":8238}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":12658816,"tx_packets":12658816,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":2386349,"tx_packets":2386349,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=12658816 AF_XDP->DPDK=0 packets=12658816 bytes=759529328 zero_copy=12658816 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=552616 batch_packets=12658816; benchmark_DPDK->AF_XDP=12658807 benchmark_AF_XDP->DPDK=0 benchmark_packets=12658807 benchmark_bytes=759528420 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=12658816/12658816 bytes=759529328 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":12658816,"afxdp_to_dpdk_handoffs":0,"handoff_packets":12658816,"handoff_bytes":759529328,"handoff_zero_copy_packets":12658816,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":552616,"handoff_batch_packets":12658816,"benchmark_dpdk_to_afxdp_handoffs":12658807,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":12658807,"benchmark_handoff_bytes":759528420,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":12658816,"o2a_dequeued":12658816,"o2a_bytes":759529328,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.004187
+       TX:      14662788 pkts (   1000004 pps)      879767 Kbytes (   480 Mbits/s) period:2.004187
+
+port0 health: rx=8/584B tx=14662788/879767752B drops=0/0 fill_submitted=8200 tx_completions=14662788 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=774147
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":14662788,"tx_bytes":879767752,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":14662788,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":774147}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 14662834 pkts (879770512 B)  TX 14662834 pkts (879770512 B)  Dropped 0  Benchmark 14662817 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":14662834,"rx_bytes":879770512,"tx_packets":14662834,"tx_bytes":879770512,"drops":0,"benchmark_packets":14662817,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":639013,"tx_bursts":633359,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 14662834 pkts (879770512 B)  TX 14662834 pkts (879770512 B)  Dropped 0  Benchmark 14662817 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":14662834,"rx_bytes":879770512,"tx_packets":14662834,"tx_bytes":879770512,"drops":0,"benchmark_packets":14662817,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":633277,"tx_bursts":630845,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      16721219 pkts (    999987 pps)     1003273 Kbytes (   480 Mbits/s) period:2.004154
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.004154
+
+port1 health: rx=16721219/1003273508B tx=0/0B drops=0/0 fill_submitted=16729411 tx_completions=0 free=24504 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=496266
+{"port":"port1","rx_packets":16721219,"rx_bytes":1003273508,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":16729411,"tx_completions":0,"free_frames":24504,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":16721219,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":496266}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=14662898 TX=14662898 drops=0
+  NF 3 service 1 core 30 RX=4390477 TX=4390431 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24530,"mbuf_in_use":8238}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":14662944,"tx_packets":14662944,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":4390477,"tx_packets":4390477,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=14662944 AF_XDP->DPDK=0 packets=14662944 bytes=879777008 zero_copy=14662944 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=639776 batch_packets=14662944; benchmark_DPDK->AF_XDP=14662935 benchmark_AF_XDP->DPDK=0 benchmark_packets=14662935 benchmark_bytes=879776100 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=14662944/14662944 bytes=879777008 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":14662944,"afxdp_to_dpdk_handoffs":0,"handoff_packets":14662944,"handoff_bytes":879777008,"handoff_zero_copy_packets":14662944,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":639776,"handoff_batch_packets":14662944,"benchmark_dpdk_to_afxdp_handoffs":14662935,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":14662935,"benchmark_handoff_bytes":879776100,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":14662944,"o2a_dequeued":14662944,"o2a_bytes":879777008,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003912
+       TX:      16666590 pkts (    999945 pps)      999995 Kbytes (   480 Mbits/s) period:2.003912
+
+port0 health: rx=8/584B tx=16666738/1000004752B drops=0/0 fill_submitted=8200 tx_completions=16666738 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=877990
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":16666738,"tx_bytes":1000004752,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":16666738,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":877990}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 16666738 pkts (1000004752 B)  TX 16666738 pkts (1000004752 B)  Dropped 0  Benchmark 16666721 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":16666770,"rx_bytes":1000006672,"tx_packets":16666738,"tx_bytes":1000004752,"drops":0,"benchmark_packets":16666753,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":724893,"tx_bursts":718500,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 16666794 pkts (1000008112 B)  TX 16666794 pkts (1000008112 B)  Dropped 0  Benchmark 16666777 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":16666794,"rx_bytes":1000008112,"tx_packets":16666794,"tx_bytes":1000008112,"drops":0,"benchmark_packets":16666777,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":718402,"tx_bursts":715649,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      18725107 pkts (    999964 pps)     1123506 Kbytes (   480 Mbits/s) period:2.003961
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003961
+
+port1 health: rx=18725182/1123511288B tx=0/0B drops=0/0 fill_submitted=18733374 tx_completions=0 free=24501 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=551075
+{"port":"port1","rx_packets":18725182,"rx_bytes":1123511288,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":18733374,"tx_completions":0,"free_frames":24501,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":18725182,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":551075}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=16666861 TX=16666861 drops=0
+  NF 3 service 1 core 30 RX=6394394 TX=6394394 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24565,"mbuf_in_use":8203}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":16666893,"tx_packets":16666861,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":6394431,"tx_packets":6394431,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=16666861 AF_XDP->DPDK=0 packets=16666861 bytes=1000012028 zero_copy=16666893 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=725838 batch_packets=16666861; benchmark_DPDK->AF_XDP=16666852 benchmark_AF_XDP->DPDK=0 benchmark_packets=16666852 benchmark_bytes=1000011120 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=16666893/16666861 bytes=1000013948 depth=32 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":16666898,"afxdp_to_dpdk_handoffs":0,"handoff_packets":16666898,"handoff_bytes":1000014248,"handoff_zero_copy_packets":16666898,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":725840,"handoff_batch_packets":16666898,"benchmark_dpdk_to_afxdp_handoffs":16666889,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":16666889,"benchmark_handoff_bytes":1000013340,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":16666898,"o2a_dequeued":16666898,"o2a_bytes":1000014248,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003900
+       TX:      18670560 pkts (   1000035 pps)     1120234 Kbytes (   480 Mbits/s) period:2.003900
+
+port0 health: rx=8/584B tx=18670586/1120235632B drops=0/0 fill_submitted=8200 tx_completions=18670586 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=981307
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":18670586,"tx_bytes":1120235632,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":18670586,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":981307}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 18670586 pkts (1120235632 B)  TX 18670586 pkts (1120235632 B)  Dropped 0  Benchmark 18670569 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":18670586,"rx_bytes":1120235632,"tx_packets":18670586,"tx_bytes":1120235632,"drops":0,"benchmark_packets":18670569,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":810433,"tx_bursts":803386,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 18670586 pkts (1120235632 B)  TX 18670586 pkts (1120235632 B)  Dropped 0  Benchmark 18670569 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":18670586,"rx_bytes":1120235632,"tx_packets":18670586,"tx_bytes":1120235632,"drops":0,"benchmark_packets":18670569,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":803274,"tx_bursts":800230,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      20728955 pkts (    999999 pps)     1243737 Kbytes (   480 Mbits/s) period:2.003850
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003850
+
+port1 health: rx=20728955/1243737668B tx=0/0B drops=0/0 fill_submitted=20737147 tx_completions=0 free=24520 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=604960
+{"port":"port1","rx_packets":20728955,"rx_bytes":1243737668,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":20737147,"tx_completions":0,"free_frames":24520,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":20728955,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":604960}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=18670706 TX=18670706 drops=0
+  NF 3 service 1 core 30 RX=8398239 TX=8398239 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24504,"mbuf_in_use":8264}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":18670706,"tx_packets":18670706,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":8398239,"tx_packets":8398239,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=18670706 AF_XDP->DPDK=0 packets=18670706 bytes=1120242728 zero_copy=18670706 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=811532 batch_packets=18670706; benchmark_DPDK->AF_XDP=18670697 benchmark_AF_XDP->DPDK=0 benchmark_packets=18670697 benchmark_bytes=1120241820 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=18670706/18670706 bytes=1120242728 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":18670706,"afxdp_to_dpdk_handoffs":0,"handoff_packets":18670706,"handoff_bytes":1120242728,"handoff_zero_copy_packets":18670706,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":811532,"handoff_batch_packets":18670706,"benchmark_dpdk_to_afxdp_handoffs":18670697,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":18670697,"benchmark_handoff_bytes":1120241820,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":18670706,"o2a_dequeued":18670706,"o2a_bytes":1120242728,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003990
+       TX:      20671662 pkts (    998559 pps)     1240300 Kbytes (   479 Mbits/s) period:2.003990
+
+port0 health: rx=8/584B tx=20671744/1240305112B drops=0/0 fill_submitted=8200 tx_completions=20671744 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1084521
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":20671744,"tx_bytes":1240305112,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":20671744,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1084521}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 20671784 pkts (1240307512 B)  TX 20671784 pkts (1240307512 B)  Dropped 0  Benchmark 20671767 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":20671784,"rx_bytes":1240307512,"tx_packets":20671784,"tx_bytes":1240307512,"drops":0,"benchmark_packets":20671767,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":896425,"tx_bursts":888810,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 20671784 pkts (1240307512 B)  TX 20671784 pkts (1240307512 B)  Dropped 0  Benchmark 20671767 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":20671784,"rx_bytes":1240307512,"tx_packets":20671784,"tx_bytes":1240307512,"drops":0,"benchmark_packets":20671767,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":888676,"tx_bursts":885293,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      22730159 pkts (    998582 pps)     1363809 Kbytes (   479 Mbits/s) period:2.004046
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.004046
+
+port1 health: rx=22730159/1363809908B tx=0/0B drops=0/0 fill_submitted=22738351 tx_completions=0 free=24514 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=658619
+{"port":"port1","rx_packets":22730159,"rx_bytes":1363809908,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":22738351,"tx_completions":0,"free_frames":24514,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":22730159,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":658619}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=20671838 TX=20671838 drops=0
+  NF 3 service 1 core 30 RX=10399421 TX=10399421 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24526,"mbuf_in_use":8242}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":20671888,"tx_packets":20671888,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":10399421,"tx_packets":10399421,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=20671888 AF_XDP->DPDK=0 packets=20671888 bytes=1240313648 zero_copy=20671888 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=897662 batch_packets=20671888; benchmark_DPDK->AF_XDP=20671879 benchmark_AF_XDP->DPDK=0 benchmark_packets=20671879 benchmark_bytes=1240312740 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=20671888/20671888 bytes=1240313648 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":20671888,"afxdp_to_dpdk_handoffs":0,"handoff_packets":20671888,"handoff_bytes":1240313648,"handoff_zero_copy_packets":20671888,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":897662,"handoff_batch_packets":20671888,"benchmark_dpdk_to_afxdp_handoffs":20671879,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":20671879,"benchmark_handoff_bytes":1240312740,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":20671888,"o2a_dequeued":20671888,"o2a_bytes":1240313648,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003875
+       TX:      22675510 pkts (    999987 pps)     1360531 Kbytes (   480 Mbits/s) period:2.003875
+
+port0 health: rx=8/584B tx=22675582/1360535392B drops=0/0 fill_submitted=8200 tx_completions=22675574 free=24576 outstanding_tx=8 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1188899
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":22675582,"tx_bytes":1360535392,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":22675574,"free_frames":24576,"outstanding_tx":8,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1188899}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 22675582 pkts (1360535392 B)  TX 22675582 pkts (1360535392 B)  Dropped 0  Benchmark 22675565 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":22675582,"rx_bytes":1360535392,"tx_packets":22675582,"tx_bytes":1360535392,"drops":0,"benchmark_packets":22675586,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":983135,"tx_bursts":974964,"rx_ring_depth":32,"tx_ring_depth":0}
+  NF 1: RX 22675614 pkts (1360537312 B)  TX 22675582 pkts (1360535392 B)  Dropped 0  Benchmark 22675597 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":22675628,"rx_bytes":1360538152,"tx_packets":22675582,"tx_bytes":1360535392,"drops":0,"benchmark_packets":22675611,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":974809,"tx_bursts":971095,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      24733941 pkts (    999972 pps)     1484036 Kbytes (   480 Mbits/s) period:2.003838
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003838
+
+port1 health: rx=24733991/1484039828B tx=0/0B drops=0/0 fill_submitted=24742183 tx_completions=0 free=24526 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=711792
+{"port":"port1","rx_packets":24733991,"rx_bytes":1484039828,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":24742183,"tx_completions":0,"free_frames":24526,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":24733991,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":711792}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=22675726 TX=22675726 drops=0
+  NF 3 service 1 core 30 RX=12403259 TX=12403259 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24540,"mbuf_in_use":8228}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":22675726,"tx_packets":22675726,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":12403259,"tx_packets":12403259,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=22675726 AF_XDP->DPDK=0 packets=22675726 bytes=1360543928 zero_copy=22675726 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=984501 batch_packets=22675726; benchmark_DPDK->AF_XDP=22675717 benchmark_AF_XDP->DPDK=0 benchmark_packets=22675717 benchmark_bytes=1360543020 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=22675726/22675726 bytes=1360543928 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":22675726,"afxdp_to_dpdk_handoffs":0,"handoff_packets":22675726,"handoff_bytes":1360543928,"handoff_zero_copy_packets":22675726,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":984501,"handoff_batch_packets":22675726,"benchmark_dpdk_to_afxdp_handoffs":22675717,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":22675717,"benchmark_handoff_bytes":1360543020,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":22675726,"o2a_dequeued":22675726,"o2a_bytes":1360543928,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003698
+       TX:      24679190 pkts (    999991 pps)     1480751 Kbytes (   480 Mbits/s) period:2.003698
+
+port0 health: rx=8/584B tx=24679190/1480751872B drops=0/0 fill_submitted=8200 tx_completions=24679190 free=24576 outstanding_tx=32 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1293345
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":24679190,"tx_bytes":1480751872,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":24679190,"free_frames":24576,"outstanding_tx":32,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1293345}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32736 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32736,"holder_capacity":32768}
+  NF 0: RX 24679302 pkts (1480758592 B)  TX 24679298 pkts (1480758352 B)  Dropped 0  Benchmark 24679285 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":24679302,"rx_bytes":1480758592,"tx_packets":24679302,"tx_bytes":1480758592,"drops":0,"benchmark_packets":24679285,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":1069901,"tx_bursts":1061206,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 24679302 pkts (1480758592 B)  TX 24679302 pkts (1480758592 B)  Dropped 0  Benchmark 24679285 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":24679302,"rx_bytes":1480758592,"tx_packets":24679302,"tx_bytes":1480758592,"drops":0,"benchmark_packets":24679285,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":1061034,"tx_bursts":1056972,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      26737615 pkts (    999980 pps)     1604257 Kbytes (   480 Mbits/s) period:2.003714
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003714
+
+port1 health: rx=26737615/1604257268B tx=0/0B drops=0/0 fill_submitted=26745807 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=764778
+{"port":"port1","rx_packets":26737615,"rx_bytes":1604257268,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":26745807,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":26737615,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":764778}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=24679366 TX=24679366 drops=0
+  NF 3 service 1 core 30 RX=14406899 TX=14406899 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24504,"mbuf_in_use":8264}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":24679366,"tx_packets":24679366,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":14406899,"tx_packets":14406899,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=24679366 AF_XDP->DPDK=0 packets=24679366 bytes=1480762328 zero_copy=24679366 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1071370 batch_packets=24679366; benchmark_DPDK->AF_XDP=24679357 benchmark_AF_XDP->DPDK=0 benchmark_packets=24679357 benchmark_bytes=1480761420 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=24679366/24679366 bytes=1480762328 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":24679366,"afxdp_to_dpdk_handoffs":0,"handoff_packets":24679366,"handoff_bytes":1480762328,"handoff_zero_copy_packets":24679366,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":1071370,"handoff_batch_packets":24679366,"benchmark_dpdk_to_afxdp_handoffs":24679357,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":24679357,"benchmark_handoff_bytes":1480761420,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":24679366,"o2a_dequeued":24679366,"o2a_bytes":1480762328,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             8 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003781
+       TX:      26682926 pkts (    999977 pps)     1600976 Kbytes (   480 Mbits/s) period:2.003781
+
+port0 health: rx=8/584B tx=26682998/1600980352B drops=0/0 fill_submitted=8200 tx_completions=26682998 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1397623
+{"port":"port0","rx_packets":8,"rx_bytes":584,"tx_packets":26682998,"tx_bytes":1600980352,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8200,"tx_completions":26682998,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1397623}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32728 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32728,"holder_capacity":32768}
+  NF 0: RX 26683038 pkts (1600982752 B)  TX 26683038 pkts (1600982752 B)  Dropped 0  Benchmark 26683021 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":26683038,"rx_bytes":1600982752,"tx_packets":26683038,"tx_bytes":1600982752,"drops":0,"benchmark_packets":26683021,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":1156643,"tx_bursts":1147473,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 26683038 pkts (1600982752 B)  TX 26683038 pkts (1600982752 B)  Dropped 0  Benchmark 26683021 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":26683038,"rx_bytes":1600982752,"tx_packets":26683038,"tx_bytes":1600982752,"drops":0,"benchmark_packets":26683021,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":1147286,"tx_bursts":1142896,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      28741413 pkts (   1000002 pps)     1724485 Kbytes (   480 Mbits/s) period:2.003794
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003794
+
+port1 health: rx=28741427/1724485988B tx=0/0B drops=0/0 fill_submitted=28749619 tx_completions=0 free=24500 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=817675
+{"port":"port1","rx_packets":28741427,"rx_bytes":1724485988,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":28749619,"tx_completions":0,"free_frames":24500,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":28741427,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":817675}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=26683142 TX=26683142 drops=0
+  NF 3 service 1 core 30 RX=16410675 TX=16410675 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24540,"mbuf_in_use":8228}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":26683142,"tx_packets":26683142,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":16410675,"tx_packets":16410675,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=26683142 AF_XDP->DPDK=0 packets=26683142 bytes=1600988888 zero_copy=26683142 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1158212 batch_packets=26683142; benchmark_DPDK->AF_XDP=26683133 benchmark_AF_XDP->DPDK=0 benchmark_packets=26683133 benchmark_bytes=1600987980 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=26683142/26683142 bytes=1600988888 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":26683142,"afxdp_to_dpdk_handoffs":0,"handoff_packets":26683142,"handoff_bytes":1600988888,"handoff_zero_copy_packets":26683142,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":1158212,"handoff_batch_packets":26683142,"benchmark_dpdk_to_afxdp_handoffs":26683133,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":26683133,"benchmark_handoff_bytes":1600987980,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":26683142,"o2a_dequeued":26683142,"o2a_bytes":1600988888,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:             9 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003976
+       TX:      28686888 pkts (    999993 pps)     1721213 Kbytes (   480 Mbits/s) period:2.003976
+
+port0 health: rx=9/657B tx=28686960/1721218098B drops=0/0 fill_submitted=8201 tx_completions=28686960 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1503152
+{"port":"port0","rx_packets":9,"rx_bytes":657,"tx_packets":28686960,"tx_bytes":1721218098,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8201,"tx_completions":28686960,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1503152}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32718 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32718,"holder_capacity":32768}
+  NF 0: RX 28687010 pkts (1721221098 B)  TX 28687010 pkts (1721221098 B)  Dropped 0  Benchmark 28686991 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":28687010,"rx_bytes":1721221098,"tx_packets":28687010,"tx_bytes":1721221098,"drops":0,"benchmark_packets":28686991,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":1244040,"tx_bursts":1234313,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 28687010 pkts (1721221098 B)  TX 28687010 pkts (1721221098 B)  Dropped 0  Benchmark 28686991 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":28687010,"rx_bytes":1721221098,"tx_packets":28687010,"tx_bytes":1721221098,"drops":0,"benchmark_packets":28686991,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":1234112,"tx_bursts":1229403,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      30745322 pkts (    999970 pps)     1844719 Kbytes (   480 Mbits/s) period:2.003968
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003968
+
+port1 health: rx=30745322/1844719701B tx=0/0B drops=0/0 fill_submitted=30753514 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=872776
+{"port":"port1","rx_packets":30745322,"rx_bytes":1844719701,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":30753514,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":30745322,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":872776}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=28687073 TX=28687073 drops=0
+  NF 3 service 1 core 30 RX=18414606 TX=18414606 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24504,"mbuf_in_use":8264}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":28687113,"tx_packets":28687113,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":18414646,"tx_packets":18414646,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=28687113 AF_XDP->DPDK=0 packets=28687113 bytes=1721227161 zero_copy=28687113 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1245730 batch_packets=28687113; benchmark_DPDK->AF_XDP=28687103 benchmark_AF_XDP->DPDK=0 benchmark_packets=28687103 benchmark_bytes=1721226180 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=28687113/28687113 bytes=1721227161 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":28687113,"afxdp_to_dpdk_handoffs":0,"handoff_packets":28687113,"handoff_bytes":1721227161,"handoff_zero_copy_packets":28687113,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":1245730,"handoff_batch_packets":28687113,"benchmark_dpdk_to_afxdp_handoffs":28687103,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":28687103,"benchmark_handoff_bytes":1721226180,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":28687113,"o2a_dequeued":28687113,"o2a_bytes":1721227161,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:            12 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.003969
+       TX:      30690814 pkts (    999978 pps)     1841449 Kbytes (   480 Mbits/s) period:2.003969
+
+port0 health: rx=12/876B tx=30690854/1841451816B drops=0/0 fill_submitted=8204 tx_completions=30690854 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1609768
+{"port":"port0","rx_packets":12,"rx_bytes":876,"tx_packets":30690854,"tx_bytes":1841451816,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8204,"tx_completions":30690854,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1609768}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32706 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32706,"holder_capacity":32768}
+  NF 0: RX 30690930 pkts (1841456376 B)  TX 30690886 pkts (1841453736 B)  Dropped 0  Benchmark 30690905 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":30690956,"rx_bytes":1841457936,"tx_packets":30690930,"tx_bytes":1841456376,"drops":0,"benchmark_packets":30690931,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":1332222,"tx_bursts":1321896,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 30690976 pkts (1841459136 B)  TX 30690976 pkts (1841459136 B)  Dropped 0  Benchmark 30690951 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":30690976,"rx_bytes":1841459136,"tx_packets":30690976,"tx_bytes":1841459136,"drops":0,"benchmark_packets":30690951,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":1321683,"tx_bursts":1316630,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      32749285 pkts (    999990 pps)     1964957 Kbytes (   480 Mbits/s) period:2.003982
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003982
+
+port1 health: rx=32749285/1964957520B tx=0/0B drops=0/0 fill_submitted=32757477 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=930324
+{"port":"port1","rx_packets":32749285,"rx_bytes":1964957520,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":32757477,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":32749285,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":930324}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=30691026 TX=30691026 drops=0
+  NF 3 service 1 core 30 RX=20418559 TX=20418559 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24514,"mbuf_in_use":8254}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":30691026,"tx_packets":30691026,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":20418559,"tx_packets":20418559,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=30691026 AF_XDP->DPDK=0 packets=30691026 bytes=1841461980 zero_copy=30691026 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1334022 batch_packets=30691026; benchmark_DPDK->AF_XDP=30691013 benchmark_AF_XDP->DPDK=0 benchmark_packets=30691013 benchmark_bytes=1841460780 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=30691026/30691026 bytes=1841461980 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":30691026,"afxdp_to_dpdk_handoffs":0,"handoff_packets":30691026,"handoff_bytes":1841461980,"handoff_zero_copy_packets":30691026,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":1334022,"handoff_batch_packets":30691026,"benchmark_dpdk_to_afxdp_handoffs":30691013,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":30691013,"benchmark_handoff_bytes":1841460780,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":30691026,"o2a_dequeued":30691026,"o2a_bytes":1841461980,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:            14 pkts (         1 pps)           1 Kbytes (     0 Mbits/s) period:2.004065
+       TX:      32694884 pkts (   1000002 pps)     1961693 Kbytes (   480 Mbits/s) period:2.004065
+
+port0 health: rx=14/1022B tx=32694884/1961693668B drops=0/0 fill_submitted=8206 tx_completions=32694884 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1716347
+{"port":"port0","rx_packets":14,"rx_bytes":1022,"tx_packets":32694884,"tx_bytes":1961693668,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8206,"tx_completions":32694884,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1716347}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32722 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32722,"holder_capacity":32768}
+  NF 0: RX 32694930 pkts (1961696428 B)  TX 32694930 pkts (1961696428 B)  Dropped 0  Benchmark 32694901 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":32694930,"rx_bytes":1961696428,"tx_packets":32694930,"tx_bytes":1961696428,"drops":0,"benchmark_packets":32694901,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":1420591,"tx_bursts":1409693,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 32694930 pkts (1961696428 B)  TX 32694930 pkts (1961696428 B)  Dropped 0  Benchmark 32694901 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":32694930,"rx_bytes":1961696428,"tx_packets":32694930,"tx_bytes":1961696428,"drops":0,"benchmark_packets":32694901,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":1409459,"tx_bursts":1404050,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      34753237 pkts (    999980 pps)     2085194 Kbytes (   480 Mbits/s) period:2.003993
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.003993
+
+port1 health: rx=34753293/2085198026B tx=0/0B drops=0/0 fill_submitted=34761485 tx_completions=0 free=24520 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=988724
+{"port":"port1","rx_packets":34753293,"rx_bytes":2085198026,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":34761485,"tx_completions":0,"free_frames":24520,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":34753293,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":988724}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=32694988 TX=32694988 drops=0
+  NF 3 service 1 core 30 RX=22422571 TX=22422521 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24526,"mbuf_in_use":8242}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":32695020,"tx_packets":32695020,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":22422571,"tx_packets":22422571,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=32695020 AF_XDP->DPDK=0 packets=32695020 bytes=1961701646 zero_copy=32695038 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1422546 batch_packets=32695020; benchmark_DPDK->AF_XDP=32695005 benchmark_AF_XDP->DPDK=0 benchmark_packets=32695005 benchmark_bytes=1961700300 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=32695038/32695020 bytes=1961702726 depth=18 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":32695038,"afxdp_to_dpdk_handoffs":0,"handoff_packets":32695038,"handoff_bytes":1961702726,"handoff_zero_copy_packets":32695038,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":1422547,"handoff_batch_packets":32695038,"benchmark_dpdk_to_afxdp_handoffs":32695023,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":32695023,"benchmark_handoff_bytes":1961701380,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":32695038,"o2a_dequeued":32695038,"o2a_bytes":1961702726,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+Port 0 (AF_XDP) AF_XDP RX:            17 pkts (         1 pps)           1 Kbytes (     0 Mbits/s) period:2.002006
+       TX:      33123177 pkts (    213932 pps)     1987391 Kbytes (   103 Mbits/s) period:2.002006
+
+port0 health: rx=17/1492B tx=33123177/1987391564B drops=0/0 fill_submitted=8209 tx_completions=33123177 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1739198
+{"port":"port0","rx_packets":17,"rx_bytes":1492,"tx_packets":33123177,"tx_bytes":1987391564,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8209,"tx_completions":33123177,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1739198}
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 33123177 pkts (1987391564 B)  TX 33123177 pkts (1987391564 B)  Dropped 0  Benchmark 33123143 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":33123177,"rx_bytes":1987391564,"tx_packets":33123177,"tx_bytes":1987391564,"drops":0,"benchmark_packets":33123143,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":1439497,"tx_bursts":1428451,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 33123177 pkts (1987391564 B)  TX 33123177 pkts (1987391564 B)  Dropped 0  Benchmark 33123143 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":33123177,"rx_bytes":1987391564,"tx_packets":33123177,"tx_bytes":1987391564,"drops":0,"benchmark_packets":33123143,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":1428211,"tx_bursts":1422729,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      35181481 pkts (    213907 pps)     2110889 Kbytes (   103 Mbits/s) period:2.002014
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.002014
+
+port1 health: rx=35181481/2110889332B tx=0/0B drops=0/0 fill_submitted=35189673 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1001258
+{"port":"port1","rx_packets":35181481,"rx_bytes":2110889332,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":35189673,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":35181481,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1001258}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=33123160 TX=33123160 drops=0
+  NF 3 service 1 core 30 RX=22850693 TX=22850693 drops=978408
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":33123160,"tx_packets":33123160,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":22850693,"tx_packets":22850693,"rx_drops":978408,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=33123160 AF_XDP->DPDK=0 packets=33123160 bytes=1987390072 zero_copy=33123160 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1441481 batch_packets=33123160; benchmark_DPDK->AF_XDP=33123143 benchmark_AF_XDP->DPDK=0 benchmark_packets=33123143 benchmark_bytes=1987388580 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=33123160/33123160 bytes=1987390072 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"crosschain_ready":true,"mode":"o2a","handoff_mechanism":"zero-copy","afxdp_to_dpdk_mechanism":"zero-copy-umem-frame-as-mbuf","dpdk_to_afxdp_mechanism":"zero-copy-mbuf-frame-as-umem","handoff_descriptor_conversion":true,"dpdk_to_afxdp_handoffs":33123160,"afxdp_to_dpdk_handoffs":0,"handoff_packets":33123160,"handoff_bytes":1987390072,"handoff_zero_copy_packets":33123160,"handoff_copy_packets":0,"handoff_copy_bytes":0,"handoff_failures":0,"handoff_ring_full":0,"handoff_no_buffer":0,"handoff_batch_count":1441481,"handoff_batch_packets":33123160,"benchmark_dpdk_to_afxdp_handoffs":33123143,"benchmark_afxdp_to_dpdk_handoffs":0,"benchmark_handoff_packets":33123143,"benchmark_handoff_bytes":1987388580,"benchmark_handoff_copy_packets":0,"benchmark_handoff_copy_bytes":0,"a2o_depth":0,"o2a_depth":0,"a2o_enqueued":0,"a2o_dequeued":0,"a2o_bytes":0,"a2o_ring_full":0,"a2o_desc_exhausted":0,"a2o_mbuf_exhausted":0,"a2o_import_drops":0,"a2o_ring_high_water":0,"o2a_enqueued":33123160,"o2a_dequeued":33123160,"o2a_bytes":1987390072,"o2a_ring_full":0,"o2a_desc_exhausted":0,"o2a_frame_exhausted":0,"o2a_frame_reserve_blocked":0,"o2a_import_drops":0,"o2a_ring_high_water":952,"malformed_desc":0,"wrong_owner_slice":0,"hop_guard_rejects":0,"shutdown_desc_drained":0,"unsupported_mbuf":0}
+[AFXDP INFO] Linear native TX thread exited
+[AFXDP INFO] Native NF 1 thread exited
+[AFXDP INFO] Native NF 0 thread exited
+[AFXDP INFO] ONVM compatibility RX thread exiting
+[AFXDP INFO] ONVM compatibility TX thread exiting
+[AFXDP INFO] All worker threads exited
+[AFXDP INFO] Cleaning up AF_XDP resources...
+Cross-chain [o2a]: mechanism=zero-copy descriptor_conversion=yes DPDK->AF_XDP=33123160 AF_XDP->DPDK=0 packets=33123160 bytes=1987390072 zero_copy=33123160 copied=0 copy_bytes=0 failures=0 ring_full=0 no_buffer=0 batches=1441481 batch_packets=33123160; benchmark_DPDK->AF_XDP=33123143 benchmark_AF_XDP->DPDK=0 benchmark_packets=33123143 benchmark_bytes=1987388580 benchmark_copied=0 benchmark_copy_bytes=0; A2O=0/0 bytes=0 depth=0 high=0 full=0 desc=0 mbuf=0 drops=0; O2A=33123160/33123160 bytes=1987390072 depth=0 high=952 full=0 desc=0 frame=0 reserve=0 drops=0; malformed=0 wrong_slice=0 hop_reject=0 shutdown_drained=0
+{"onvm_supervision":true,"event":"reclaim_start","realtime_ns":1797312311187982371,"service":2,"instance":2,"cause":"nf_stopping"}
+{"onvm_supervision":true,"event":"reclaim_done","realtime_ns":1797312311588367077,"service":2,"instance":2,"cause":"nf_stopping","quiescent":true,"frames_reclaimed":0,"rx_ring_frames":0,"tx_ring_frames":0,"recovery_armed":true,"parked":false,"untagged_frames":0,"swept_frames":0,"sweep_refused":0}
+{"onvm_supervision":true,"event":"reclaim_start","realtime_ns":1797312311588375757,"service":1,"instance":3,"cause":"nf_stopping"}
+{"onvm_supervision":true,"event":"reclaim_done","realtime_ns":1797312311589004066,"service":1,"instance":3,"cause":"nf_stopping","quiescent":true,"frames_reclaimed":0,"rx_ring_frames":0,"tx_ring_frames":0,"recovery_armed":true,"parked":true,"untagged_frames":0,"swept_frames":0,"sweep_refused":0}
+[AFXDP INFO] Tearing down NF chain [Port 0 (AF_XDP)]...
+
+--- Port 0 (AF_XDP) NF Chain Statistics ---
+  Holder pool: free 32768 / 32768
+{"native_chain":"Port 0 (AF_XDP)","ready":true,"holder_free":32768,"holder_capacity":32768}
+  NF 0: RX 33123177 pkts (1987391564 B)  TX 33123177 pkts (1987391564 B)  Dropped 0  Benchmark 33123143 hop failures 0
+{"native_nf":0,"ready":true,"rx_packets":33123177,"rx_bytes":1987391564,"tx_packets":33123177,"tx_bytes":1987391564,"drops":0,"benchmark_packets":33123143,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":512,"tx_ring_high_water":256,"rx_bursts":1439497,"tx_bursts":1428451,"rx_ring_depth":0,"tx_ring_depth":0}
+  NF 1: RX 33123177 pkts (1987391564 B)  TX 33123177 pkts (1987391564 B)  Dropped 0  Benchmark 33123143 hop failures 0
+{"native_nf":1,"ready":true,"rx_packets":33123177,"rx_bytes":1987391564,"tx_packets":33123177,"tx_bytes":1987391564,"drops":0,"benchmark_packets":33123143,"benchmark_hop_failures":0,"rx_ring_full":0,"tx_ring_full":0,"rx_ring_high_water":256,"tx_ring_high_water":2297,"rx_bursts":1428211,"tx_bursts":1422729,"rx_ring_depth":0,"tx_ring_depth":0}
+---
+
+[AFXDP INFO] NF chain teardown complete
+{"frame_audit":true,"frames":65536,"free":49152,"kernel_fill":16384,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+[AFXDP INFO] zero-copy frame audit: all 65536 frames accounted for (free 49152, kernel fill 16384, TX in flight 0)
+
+--- Final Statistics: Port 0 (AF_XDP) ---
+RX: 17 packets, 1492 bytes
+TX: 33123177 packets, 1987391564 bytes
+
+--- Final Statistics: Port 1 (ONVM over AF_XDP) ---
+RX: 35181481 packets, 2110889332 bytes
+TX: 0 packets, 0 bytes
+[AFXDP INFO] Port 1 cleanup complete
+[AFXDP INFO] Cleanup complete

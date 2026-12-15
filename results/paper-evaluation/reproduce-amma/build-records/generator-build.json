@@ -1,0 +1,9 @@
+{
+  "binary": "/home/raj.modi/Afxdp_path_manager/tools/Pktgen/pktgen-dpdk/app/x86_64-generator-linuxapp-gcc/pktgen",
+  "built_at_utc": "2026-12-01T10:40:27.854640+00:00",
+  "dpdk_sha": "51e83370924aca9b912c521500a3e6f06e4b7f71",
+  "manager_target_config_sha256": "8582732af41c82df03c6eb95ac2cb7dd72d5badc8031ee00c6187a945832730c",
+  "mlx5_pmd": true,
+  "pktgen_sha": "807b4d2cfcc8ded46ece85353cefe5d655674de3",
+  "target": "x86_64-generator-linuxapp-gcc"
+}

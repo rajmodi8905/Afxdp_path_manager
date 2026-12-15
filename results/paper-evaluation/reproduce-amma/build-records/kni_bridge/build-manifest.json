@@ -1,0 +1,21 @@
+{
+  "app": {
+    "path": "/home/raj.modi/Afxdp_path_manager/bench/baselines/kni_bridge/kni_compat/build/kni_smoke",
+    "sha256": "d9fd7ac7d3ea753ad1bd5547bdcbc39f3a3c246cd3aecc3faf30165c45440b1b"
+  },
+  "compatibility_scope": "kernel-api-only",
+  "dpdk_version": "20.05.0",
+  "kernel_build": "/lib/modules/6.8.0-138-generic/build",
+  "kernel_release": "6.8.0-138-generic",
+  "module": {
+    "path": "/home/raj.modi/Afxdp_path_manager/bench/.build/kni_bridge/source/kernel/linux/kni/rte_kni.ko",
+    "sha256": "458f603bf373c596fb07840d773d639052da9790630827dfcecbef89e85e8f52",
+    "vermagic": "6.8.0-138-generic SMP preempt mod_unload modversions"
+  },
+  "patch": {
+    "path": "/home/raj.modi/Afxdp_path_manager/bench/baselines/kni_bridge/kni_compat/linux-5.9-6.8.patch",
+    "sha256": "a2eb371526f9a3c60d315f5c17a0e23d85a8a09860c29d94ea02befac5490641"
+  },
+  "schema_version": 1,
+  "source_sha": "e2a234488854fdeee267a2aa582aa082fce01d6e"
+}

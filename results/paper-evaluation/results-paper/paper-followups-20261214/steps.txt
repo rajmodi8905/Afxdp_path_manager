@@ -1,0 +1,14 @@
+# Follow-up steps, in order (sequence.sh re-reads this file before each step)
+c1q
+c1a
+e1
+e2
+e6
+e5
+e3d
+e3s-0
+e3s-100
+e3s-200
+e3s-300
+e3s-400
+e1z

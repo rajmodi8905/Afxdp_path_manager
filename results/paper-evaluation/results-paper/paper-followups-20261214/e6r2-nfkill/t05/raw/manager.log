@@ -1,0 +1,364 @@
+[AFXDP INFO] Early configuration: port0=disabled port1=enp129s0f1np1 NUMA=3
+[AFXDP INFO] Zero-copy combined mode: UMEM will be a DPDK memzone (EAL socket memory 420 MB)
+EAL: Detected 32 lcore(s)
+EAL: Detected 4 NUMA nodes
+EAL: Multi-process socket /var/run/dpdk/b3_onvm_t05_/mp_socket
+EAL: Selected IOVA mode 'VA'
+EAL: No free hugepages reported in hugepages-2048kB
+EAL: No free hugepages reported in hugepages-2048kB
+EAL: No free hugepages reported in hugepages-2048kB
+EAL: No available hugepages reported in hugepages-1048576kB
+EAL: Probing VFIO support...
+EAL: VFIO support initialized
+EAL: No legacy callbacks, legacy socket not created
+[AFXDP INFO] ========================================
+[AFXDP INFO]   openNetVM AF_XDP Manager Initializing
+[AFXDP INFO] ========================================
+[AFXDP INFO] Configuration:
+[AFXDP INFO]   Interface:   enp129s0f0np0 (index 6)
+[AFXDP INFO]   RX Queue:    0
+[AFXDP INFO]   XDP Object:  /home/raj.modi/Afxdp_path_manager/bench/.build/pr1-reclaimfix/onvm/onvm_mgr/afxdp/af_xdp_kern.o
+[AFXDP INFO]   XDP Prog:    xdp_sock_prog
+[AFXDP INFO]   Poll Mode:   no
+[AFXDP INFO]   Verbose:     yes
+[AFXDP INFO]   Combined:    yes
+[AFXDP INFO]   ONVM Port:   enp129s0f1np1 (index 7)
+[AFXDP INFO]   ONVM NFs:    2
+[AFXDP INFO]   Benchmark:   ONVM-only (Port 0 and native chain disabled)
+[AFXDP INFO]   TTL:         188 seconds
+[AFXDP INFO] Core plan: p0-rx=disabled p0-tx=disabled manager=27 p1-rx=28 p1-tx=29
+[AFXDP INFO] Core plan: ONVM NF 1=30
+[AFXDP INFO] Core plan: ONVM NF 2=31
+AFXDP_BUILD_INFO_BEGIN
+commit=43ab24b33d12
+tree_state=clean
+build_mode=release
+dpdk_version=DPDK 20.05.0
+libxdp_version=1.6.3
+libbpf_version=0.5.0
+frame_size=4096
+frame_count=65536
+slice_a_start=0
+slice_a_frames=32768
+slice_b_start=32768
+slice_b_frames=32768
+rx_ring_size=8192
+tx_ring_size=8192
+fill_ring_size=8192
+completion_ring_size=8192
+rx_batch_size=256
+tx_batch_size=256
+nf_ring_size=16384
+nf_ring_burst=256
+onvm_nf_ring_size=16384
+port0=disabled
+port1=enp129s0f1np1
+benchmark_mode=onvm-only
+queue=0
+wait_mode=busy-wait
+base_core=24
+native_chain_length=0
+onvm_chain_length=2
+AFXDP_BUILD_INFO_END
+[AFXDP INFO] UMEM is DPDK memzone 'afxdp_umem' at 0x310b800000 (266240 KB, NUMA 3, 2048 KB pages)
+
++---------------------------------------------------------+
+|           UMEM Hugepage Status Report                   |
++---------------------------------------------------------+
+  Buffer address    : 0x310b800000
+  Buffer size       : 266240 KB (65536 frames x 4096 B)
+  Pre-allocated     : no
+  mmap(MAP_HUGETLB) : SUCCESS — kernel accepted hugepage request
+  /proc/meminfo     :
+    HugePages_Total:    1024
+    HugePages_Free:      604
+    HugePages_Rsvd:        0
+    HugePages_Surp:        0
+    Hugepagesize:       2048 kB
+  /proc/self/smaps  :
+    VMA: 310b800000-310ba00000 rw-s 00000000 00:55 63998250                       /home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/e6r2-nfkill/t05/raw/state/hugetlbfs/b3_onvm_t05_map_98383
+    Size:               2048 kB
+    MMUPageSize:        2048 kB
+  VERIFIED: UMEM is backed by 2048 KiB hugepages ✓
+    AnonHugePages:         0 kB
++---------------------------------------------------------+
+
+[AFXDP INFO] --- Combined Mode: Initializing Port 1 ---
+[AFXDP INFO] Loading XDP program on Port 1: enp129s0f1np1
+[AFXDP INFO] libbpf created maps without optional kernel map-BTF attachment
+[AFXDP INFO] XDP program attached to Port 1: enp129s0f1np1
+[AFXDP INFO] Found xsks_map for Port 1 (fd=263)
+[AFXDP INFO] Combined mode: Socket 1 → Slice B (frames 32768..65535)
+[AFXDP INFO] AF_XDP socket UMEM registration on enp129s0f1np1: owner (XDP_UMEM_REG)
+[AFXDP INFO] Socket inserted into manager-owned XSKMAP (fd=263)
+[AFXDP INFO] AF_XDP enp129s0f1np1 zero-copy active: yes
+[AFXDP INFO]   zero-copy frame pool 'MProc_pktmbuf_pool': 32768 pinned mbufs over frames 32768..65535
+[AFXDP INFO] AF_XDP socket created on enp129s0f1np1 queue 0
+[AFXDP INFO]   RX ring: 8192  TX ring: 8192  Fill ring: 8192  Comp ring: 8192
+[AFXDP INFO]   UMEM slice: frames 32768..65535 (32768 frames, 131072 KB)
+[AFXDP INFO] --- Port 1 Initialization Complete ---
+[AFXDP INFO] ========================================
+[AFXDP INFO]   ONVM-only compatibility Init Complete
+[AFXDP INFO] ========================================
+[AFXDP INFO] Combined DPDK wrapper initialized (zero copy):
+[AFXDP INFO]   ONVM packet pool 'MProc_pktmbuf_pool' = Slice-B UMEM frames (32768 mbufs)
+[AFXDP INFO] ONVM control plane ready: 2-NF standard shared ABI chain
+[AFXDP INFO] ONVM NF STARTING: instance=1 service=1 core=30
+{"onvm_supervision":true,"event":"nf_starting","realtime_ns":1797312316488079131,"service":1,"instance":1,"pid":192771,"generation":0}
+[AFXDP INFO] ONVM NF STARTING: instance=2 service=2 core=31
+{"onvm_supervision":true,"event":"nf_starting","realtime_ns":1797312316488090581,"service":2,"instance":2,"pid":192772,"generation":0}
+[AFXDP INFO] ONVM NF READY: instance=1 service=1
+{"onvm_supervision":true,"event":"nf_ready","realtime_ns":1797312317483819450,"service":1,"instance":1,"pid":192771,"generation":0}
+[AFXDP INFO] ONVM NF READY: instance=2 service=2
+{"onvm_supervision":true,"event":"nf_ready","realtime_ns":1797312317483823690,"service":2,"instance":2,"pid":192772,"generation":0}
+[AFXDP INFO] Launching worker threads: RX=0  native-TX=0  native-NF=0  Mgr=1  Wakeup=0
+{"onvm_only_audit":true,"phase":"workers-started","passed":true,"port0_enabled":false,"port0_workload_counters_present":false,"native_rx_workers":0,"native_tx_workers":0,"native_nf_instances":0,"native_worker_cpu_ns":0,"port1_enabled":true,"port1_rx_workers":1,"port1_tx_workers":1,"onvm_control_initialized":true,"onvm_nf_processes":2}
+[AFXDP INFO] Thread pinned to core 28
+[AFXDP INFO] ONVM compatibility RX thread started on core 28
+[AFXDP INFO] Thread pinned to core 27
+[AFXDP INFO] Thread pinned to core 29
+[AFXDP INFO] ONVM compatibility TX thread started on core 29
+Port 1 (ONVM over AF_XDP) AF_XDP RX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.001648
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.001648
+
+port1 health: rx=0/0B tx=0/0B drops=0/0 fill_submitted=8192 tx_completions=0 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=8877
+{"port":"port1","rx_packets":0,"rx_bytes":0,"tx_packets":0,"tx_bytes":0,"rx_dropped":0,"tx_dropped":0,"fill_submitted":8192,"tx_completions":0,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":0,"zc_tx_packets":0,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":8877}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=0 TX=0 drops=0
+  NF 2 service 2 core 31 RX=0 TX=0 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":0,"tx_packets":0,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":0,"tx_packets":0,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       1296318 pkts (    647707 pps)       77779 Kbytes (   311 Mbits/s) period:2.001396
+       TX:       1296308 pkts (    647702 pps)       77778 Kbytes (   311 Mbits/s) period:2.001396
+
+port1 health: rx=1296341/77780460B tx=1296341/77780460B drops=0/0 fill_submitted=1304533 tx_completions=1296319 free=24554 outstanding_tx=22 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=274635
+{"port":"port1","rx_packets":1296341,"rx_bytes":77780460,"tx_packets":1296341,"tx_bytes":77780460,"rx_dropped":0,"tx_dropped":0,"fill_submitted":1304533,"tx_completions":1296319,"free_frames":24554,"outstanding_tx":22,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":1296341,"zc_tx_packets":1296341,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":274635}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=1296375 TX=1296375 drops=0
+  NF 2 service 2 core 31 RX=1296375 TX=1296375 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24564,"mbuf_in_use":8204}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":1296386,"tx_packets":1296386,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":1296386,"tx_packets":1296386,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       3297546 pkts (    999980 pps)      197852 Kbytes (   480 Mbits/s) period:2.001268
+       TX:       3297546 pkts (    999985 pps)      197852 Kbytes (   480 Mbits/s) period:2.001268
+
+port1 health: rx=3297579/197854740B tx=3297568/197854080B drops=0/0 fill_submitted=3305771 tx_completions=3297557 free=24554 outstanding_tx=11 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=687123
+{"port":"port1","rx_packets":3297579,"rx_bytes":197854740,"tx_packets":3297568,"tx_bytes":197854080,"rx_dropped":0,"tx_dropped":0,"fill_submitted":3305771,"tx_completions":3297557,"free_frames":24554,"outstanding_tx":11,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":3297579,"zc_tx_packets":3297568,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":687123}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=3297579 TX=3297579 drops=0
+  NF 2 service 2 core 31 RX=3297579 TX=3297579 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24554,"mbuf_in_use":8214}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":3297590,"tx_packets":3297590,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":3297590,"tx_packets":3297590,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       5292927 pkts (    997073 pps)      317575 Kbytes (   479 Mbits/s) period:2.001238
+       TX:       5292927 pkts (    997073 pps)      317575 Kbytes (   479 Mbits/s) period:2.001238
+
+port1 health: rx=5292949/317576940B tx=5292938/317576280B drops=0/0 fill_submitted=5301141 tx_completions=5292937 free=24564 outstanding_tx=1 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1098067
+{"port":"port1","rx_packets":5292949,"rx_bytes":317576940,"tx_packets":5292938,"tx_bytes":317576280,"rx_dropped":0,"tx_dropped":0,"fill_submitted":5301141,"tx_completions":5292937,"free_frames":24564,"outstanding_tx":1,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":5292949,"zc_tx_packets":5292938,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1098067}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=5292971 TX=5292960 drops=0
+  NF 2 service 2 core 31 RX=5292971 TX=5292960 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24554,"mbuf_in_use":8214}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":5292971,"tx_packets":5292971,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":5292972,"tx_packets":5292971,"rx_drops":0,"tx_drops":0,"rx_ring_depth":1,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       7294265 pkts (    999989 pps)      437655 Kbytes (   480 Mbits/s) period:2.001359
+       TX:       7294254 pkts (    999984 pps)      437655 Kbytes (   480 Mbits/s) period:2.001359
+
+port1 health: rx=7294277/437656620B tx=7294277/437656620B drops=0/0 fill_submitted=7302469 tx_completions=7294266 free=24565 outstanding_tx=11 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1511192
+{"port":"port1","rx_packets":7294277,"rx_bytes":437656620,"tx_packets":7294277,"tx_bytes":437656620,"rx_dropped":0,"tx_dropped":0,"fill_submitted":7302469,"tx_completions":7294266,"free_frames":24565,"outstanding_tx":11,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":7294277,"zc_tx_packets":7294277,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1511192}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=7294288 TX=7294288 drops=0
+  NF 2 service 2 core 31 RX=7294288 TX=7294288 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24565,"mbuf_in_use":8203}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":7294288,"tx_packets":7294288,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":7294288,"tx_packets":7294288,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:       9294811 pkts (    999610 pps)      557688 Kbytes (   480 Mbits/s) period:2.001327
+       TX:       9294800 pkts (    999610 pps)      557688 Kbytes (   480 Mbits/s) period:2.001327
+
+port1 health: rx=9294822/557689320B tx=9294822/557689320B drops=0/0 fill_submitted=9303014 tx_completions=9294800 free=24554 outstanding_tx=22 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=1922729
+{"port":"port1","rx_packets":9294822,"rx_bytes":557689320,"tx_packets":9294822,"tx_bytes":557689320,"rx_dropped":0,"tx_dropped":0,"fill_submitted":9303014,"tx_completions":9294800,"free_frames":24554,"outstanding_tx":22,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":9294822,"zc_tx_packets":9294822,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":1922729}
+ONVM control: 2/2 expected NFs ready
+  NF 1 service 1 core 30 RX=9294845 TX=9294845 drops=0
+  NF 2 service 2 core 31 RX=9294845 TX=9294845 drops=0
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24565,"mbuf_in_use":8203}
+{"onvm_nf":1,"service":1,"core":30,"ready":true,"rx_packets":9294845,"tx_packets":9294845,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":9294845,"tx_packets":9294845,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_supervision":true,"event":"reclaim_start","realtime_ns":1797312330811862024,"service":1,"instance":1,"cause":"nf_stopping"}
+{"onvm_supervision":true,"event":"reclaim_done","realtime_ns":1797312330812515364,"service":1,"instance":1,"cause":"nf_stopping","quiescent":true,"frames_reclaimed":3136,"rx_ring_frames":3136,"tx_ring_frames":0,"recovery_armed":true,"parked":true,"untagged_frames":0,"swept_frames":0,"sweep_refused":0}
+{"onvm_supervision":true,"event":"nf_exit_detected","realtime_ns":1797312330812557214,"service":1,"instance":0,"pid":192771,"generation":0,"exit_code":0,"signal":null}
+[AFXDP WARN] supervised ONVM NF service 1 exited; restarting
+{"onvm_supervision":true,"event":"restart_spawned","realtime_ns":1797312330813243944,"service":1,"pid":192966,"previous_pid":192771,"generation":1}
+[AFXDP INFO] ONVM NF STARTING: instance=3 service=1 core=30
+{"onvm_supervision":true,"event":"nf_starting","realtime_ns":1797312330847591439,"service":1,"instance":3,"pid":192966,"generation":1}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      11303823 pkts (    999968 pps)      678229 Kbytes (   480 Mbits/s) period:2.009076
+       TX:      10611259 pkts (    655256 pps)      636675 Kbytes (   315 Mbits/s) period:2.009076
+
+port1 health: rx=11303878/678232680B tx=10611259/636675540B drops=0/0 fill_submitted=11312070 tx_completions=10611259 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=2213634
+{"port":"port1","rx_packets":11303878,"rx_bytes":678232680,"tx_packets":10611259,"tx_bytes":636675540,"rx_dropped":0,"tx_dropped":0,"fill_submitted":11312070,"tx_completions":10611259,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":11303878,"zc_tx_packets":10611259,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":2213634}
+ONVM control: 1/2 expected NFs ready
+  NF 2 service 2 core 31 RX=10611259 TX=10611259 drops=0
+{"onvm_ready":false,"running_nfs":1,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":10611259,"tx_packets":10611259,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+[AFXDP INFO] ONVM NF READY: instance=3 service=1
+{"onvm_supervision":true,"event":"nf_ready","realtime_ns":1797312331853329275,"service":1,"instance":3,"pid":192966,"generation":1}
+{"onvm_supervision":true,"event":"first_packet_after_restart","realtime_ns":1797312332848946993,"service":1,"instance":3,"pid":192966,"generation":1,"nf_tx":20045,"nf_rx":20045}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      13305163 pkts (   1000000 pps)      798309 Kbytes (   480 Mbits/s) period:2.001341
+       TX:      11284246 pkts (    336268 pps)      677054 Kbytes (   161 Mbits/s) period:2.001341
+
+port1 health: rx=13305184/798311053B tx=11284257/677055433B drops=0/736 fill_submitted=13313376 tx_completions=11284246 free=24555 outstanding_tx=11 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=2387436
+{"port":"port1","rx_packets":13305184,"rx_bytes":798311053,"tx_packets":11284257,"tx_bytes":677055433,"rx_dropped":0,"tx_dropped":736,"fill_submitted":13313376,"tx_completions":11284246,"free_frames":24555,"outstanding_tx":11,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":13305184,"zc_tx_packets":11284257,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":2387436}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=11285004 TX=11285004 drops=0
+  NF 3 service 1 core 30 RX=673745 TX=673745 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24564,"mbuf_in_use":8204}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":11285015,"tx_packets":11285004,"rx_drops":0,"tx_drops":0,"rx_ring_depth":11,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":673756,"tx_packets":673756,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      15306449 pkts (    999986 pps)      918386 Kbytes (   480 Mbits/s) period:2.001314
+       TX:      13285532 pkts (    999986 pps)      797131 Kbytes (   480 Mbits/s) period:2.001314
+
+port1 health: rx=15306471/918388312B tx=13285554/797133292B drops=0/736 fill_submitted=15314663 tx_completions=13285532 free=24554 outstanding_tx=22 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=2796044
+{"port":"port1","rx_packets":15306471,"rx_bytes":918388312,"tx_packets":13285554,"tx_bytes":797133292,"rx_dropped":0,"tx_dropped":736,"fill_submitted":15314663,"tx_completions":13285532,"free_frames":24554,"outstanding_tx":22,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":15306471,"zc_tx_packets":13285554,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":2796044}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=13286302 TX=13286302 drops=0
+  NF 3 service 1 core 30 RX=2675043 TX=2675043 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24564,"mbuf_in_use":8204}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":13286302,"tx_packets":13286302,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":2675043,"tx_packets":2675043,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      17307734 pkts (    999992 pps)     1038464 Kbytes (   480 Mbits/s) period:2.001301
+       TX:      15286807 pkts (    999987 pps)      917208 Kbytes (   480 Mbits/s) period:2.001301
+
+port1 health: rx=17307746/1038465102B tx=15286829/917210082B drops=0/736 fill_submitted=17315938 tx_completions=15286818 free=24565 outstanding_tx=11 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=3205223
+{"port":"port1","rx_packets":17307746,"rx_bytes":1038465102,"tx_packets":15286829,"tx_bytes":917210082,"rx_dropped":0,"tx_dropped":736,"fill_submitted":17315938,"tx_completions":15286818,"free_frames":24565,"outstanding_tx":11,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":17307746,"zc_tx_packets":15286829,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":3205223}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=15287577 TX=15287577 drops=0
+  NF 3 service 1 core 30 RX=4676318 TX=4676318 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24564,"mbuf_in_use":8204}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":15287577,"tx_packets":15287577,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":4676318,"tx_packets":4676318,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      19309032 pkts (    999981 pps)     1158542 Kbytes (   480 Mbits/s) period:2.001336
+       TX:      17288115 pkts (    999986 pps)     1037287 Kbytes (   480 Mbits/s) period:2.001336
+
+port1 health: rx=19309053/1158543548B tx=17288136/1037288528B drops=0/736 fill_submitted=19317245 tx_completions=17288115 free=24555 outstanding_tx=21 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=3614957
+{"port":"port1","rx_packets":19309053,"rx_bytes":1158543548,"tx_packets":17288136,"tx_bytes":1037288528,"rx_dropped":0,"tx_dropped":736,"fill_submitted":19317245,"tx_completions":17288115,"free_frames":24555,"outstanding_tx":21,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":19309053,"zc_tx_packets":17288136,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":3614957}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=17288884 TX=17288884 drops=0
+  NF 3 service 1 core 30 RX=6677625 TX=6677625 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24565,"mbuf_in_use":8203}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":17288884,"tx_packets":17288884,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":6677625,"tx_packets":6677625,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      21310348 pkts (    999986 pps)     1278621 Kbytes (   480 Mbits/s) period:2.001344
+       TX:      19289431 pkts (    999986 pps)     1157366 Kbytes (   480 Mbits/s) period:2.001344
+
+port1 health: rx=21310370/1278622568B tx=19289442/1157366888B drops=0/736 fill_submitted=21318562 tx_completions=19289431 free=24554 outstanding_tx=11 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=4022169
+{"port":"port1","rx_packets":21310370,"rx_bytes":1278622568,"tx_packets":19289442,"tx_bytes":1157366888,"rx_dropped":0,"tx_dropped":736,"fill_submitted":21318562,"tx_completions":19289431,"free_frames":24554,"outstanding_tx":11,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":21310370,"zc_tx_packets":19289442,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":4022169}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=19290190 TX=19290190 drops=0
+  NF 3 service 1 core 30 RX=8678941 TX=8678931 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24554,"mbuf_in_use":8214}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":19290200,"tx_packets":19290200,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":8678941,"tx_packets":8678941,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      23311654 pkts (    999984 pps)     1398699 Kbytes (   480 Mbits/s) period:2.001337
+       TX:      21290737 pkts (    999984 pps)     1277444 Kbytes (   480 Mbits/s) period:2.001337
+
+port1 health: rx=23311676/1398700928B tx=21290748/1277445248B drops=0/736 fill_submitted=23319868 tx_completions=21290737 free=24554 outstanding_tx=11 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=4429554
+{"port":"port1","rx_packets":23311676,"rx_bytes":1398700928,"tx_packets":21290748,"tx_bytes":1277445248,"rx_dropped":0,"tx_dropped":736,"fill_submitted":23319868,"tx_completions":21290737,"free_frames":24554,"outstanding_tx":11,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":23311676,"zc_tx_packets":21290748,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":4429554}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=21291496 TX=21291496 drops=0
+  NF 3 service 1 core 30 RX=10680237 TX=10680237 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24564,"mbuf_in_use":8204}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":21291507,"tx_packets":21291507,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":10680248,"tx_packets":10680248,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      25312970 pkts (    999990 pps)     1518778 Kbytes (   480 Mbits/s) period:2.001335
+       TX:      23292042 pkts (    999985 pps)     1397522 Kbytes (   480 Mbits/s) period:2.001335
+
+port1 health: rx=25312982/1518779288B tx=23292054/1397523608B drops=0/736 fill_submitted=25321174 tx_completions=23292053 free=24564 outstanding_tx=1 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=4837524
+{"port":"port1","rx_packets":25312982,"rx_bytes":1518779288,"tx_packets":23292054,"tx_bytes":1397523608,"rx_dropped":0,"tx_dropped":736,"fill_submitted":25321174,"tx_completions":23292053,"free_frames":24564,"outstanding_tx":1,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":25312982,"zc_tx_packets":23292054,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":4837524}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=23292801 TX=23292801 drops=0
+  NF 3 service 1 core 30 RX=12681542 TX=12681542 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24554,"mbuf_in_use":8214}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":23292812,"tx_packets":23292812,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":12681553,"tx_packets":12681553,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      27314276 pkts (    999985 pps)     1638856 Kbytes (   480 Mbits/s) period:2.001336
+       TX:      25293348 pkts (    999985 pps)     1517601 Kbytes (   480 Mbits/s) period:2.001336
+
+port1 health: rx=27314287/1638857588B tx=25293370/1517602568B drops=0/736 fill_submitted=27322479 tx_completions=25293348 free=24554 outstanding_tx=22 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=5245585
+{"port":"port1","rx_packets":27314287,"rx_bytes":1638857588,"tx_packets":25293370,"tx_bytes":1517602568,"rx_dropped":0,"tx_dropped":736,"fill_submitted":27322479,"tx_completions":25293348,"free_frames":24554,"outstanding_tx":22,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":27314287,"zc_tx_packets":25293370,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":5245585}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=25294118 TX=25294118 drops=0
+  NF 3 service 1 core 30 RX=14682859 TX=14682859 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24555,"mbuf_in_use":8213}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":25294118,"tx_packets":25294118,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":14682869,"tx_packets":14682869,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      29315570 pkts (    999984 pps)     1758934 Kbytes (   480 Mbits/s) period:2.001325
+       TX:      27294643 pkts (    999985 pps)     1637678 Kbytes (   480 Mbits/s) period:2.001325
+
+port1 health: rx=29315582/1758935288B tx=27294654/1637679608B drops=0/736 fill_submitted=29323774 tx_completions=27294653 free=24564 outstanding_tx=1 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=5654323
+{"port":"port1","rx_packets":29315582,"rx_bytes":1758935288,"tx_packets":27294654,"tx_bytes":1637679608,"rx_dropped":0,"tx_dropped":736,"fill_submitted":29323774,"tx_completions":27294653,"free_frames":24564,"outstanding_tx":1,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":29315582,"zc_tx_packets":27294654,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":5654323}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=27295412 TX=27295412 drops=0
+  NF 3 service 1 core 30 RX=16684153 TX=16684153 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24554,"mbuf_in_use":8214}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":27295412,"tx_packets":27295412,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":16684153,"tx_packets":16684153,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      31316854 pkts (    999980 pps)     1879011 Kbytes (   480 Mbits/s) period:2.001323
+       TX:      29295937 pkts (    999985 pps)     1757756 Kbytes (   480 Mbits/s) period:2.001323
+
+port1 health: rx=31316876/1879012928B tx=29295959/1757757908B drops=0/736 fill_submitted=31325068 tx_completions=29295937 free=24554 outstanding_tx=22 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=6065186
+{"port":"port1","rx_packets":31316876,"rx_bytes":1879012928,"tx_packets":29295959,"tx_bytes":1757757908,"rx_dropped":0,"tx_dropped":736,"fill_submitted":31325068,"tx_completions":29295937,"free_frames":24554,"outstanding_tx":22,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":31316876,"zc_tx_packets":29295959,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":6065186}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=29296706 TX=29296706 drops=0
+  NF 3 service 1 core 30 RX=18685447 TX=18685447 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24555,"mbuf_in_use":8213}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":29296717,"tx_packets":29296717,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":18685458,"tx_packets":18685458,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      33318182 pkts (    999987 pps)     1999091 Kbytes (   480 Mbits/s) period:2.001353
+       TX:      31297265 pkts (    999987 pps)     1877836 Kbytes (   480 Mbits/s) period:2.001353
+
+port1 health: rx=33318204/1999092608B tx=31297287/1877837588B drops=0/736 fill_submitted=33326396 tx_completions=31297276 free=24565 outstanding_tx=11 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=6477686
+{"port":"port1","rx_packets":33318204,"rx_bytes":1999092608,"tx_packets":31297287,"tx_bytes":1877837588,"rx_dropped":0,"tx_dropped":736,"fill_submitted":33326396,"tx_completions":31297276,"free_frames":24565,"outstanding_tx":11,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":33318204,"zc_tx_packets":31297287,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":6477686}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=31298035 TX=31298035 drops=0
+  NF 3 service 1 core 30 RX=20686776 TX=20686776 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24564,"mbuf_in_use":8204}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":31298035,"tx_packets":31298035,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":20686776,"tx_packets":20686776,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      35171311 pkts (    925940 pps)     2110279 Kbytes (   444 Mbits/s) period:2.001349
+       TX:      33150394 pkts (    925940 pps)     1989024 Kbytes (   444 Mbits/s) period:2.001349
+
+port1 health: rx=35171311/2110279028B tx=33150394/1989024008B drops=0/736 fill_submitted=35179503 tx_completions=33150394 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=6859616
+{"port":"port1","rx_packets":35171311,"rx_bytes":2110279028,"tx_packets":33150394,"tx_bytes":1989024008,"rx_dropped":0,"tx_dropped":736,"fill_submitted":35179503,"tx_completions":33150394,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":35171311,"zc_tx_packets":33150394,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":6859616}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=33151130 TX=33151130 drops=0
+  NF 3 service 1 core 30 RX=22539871 TX=22539871 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":33151130,"tx_packets":33151130,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":22539871,"tx_packets":22539871,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+Port 1 (ONVM over AF_XDP) AF_XDP RX:      35171311 pkts (         0 pps)     2110279 Kbytes (     0 Mbits/s) period:2.001559
+       TX:      33150394 pkts (         0 pps)     1989024 Kbytes (     0 Mbits/s) period:2.001559
+
+port1 health: rx=35171311/2110279028B tx=33150394/1989024008B drops=0/736 fill_submitted=35179503 tx_completions=33150394 free=24576 outstanding_tx=0 wait_mode=busy zero_copy=yes fill_exhausted=0 allocator_exhausted=0 holder_exhausted=0 mbuf_exhausted=0 invalid=0 duplicate=0 wrong_slice=0 illegal_state=0 copy_rx=0/0B/0_fail copy_tx=0/0B/0_fail kernel_drop=0 invalid_rx=0 invalid_tx=0 rx_full=0 fill_empty=0 tx_empty=6859616
+{"port":"port1","rx_packets":35171311,"rx_bytes":2110279028,"tx_packets":33150394,"tx_bytes":1989024008,"rx_dropped":0,"tx_dropped":736,"fill_submitted":35179503,"tx_completions":33150394,"free_frames":24576,"outstanding_tx":0,"wait_mode":"busy","zero_copy":true,"fill_exhausted":0,"allocator_exhausted":0,"holder_exhausted":0,"mbuf_exhausted":0,"invalid_frame_returns":0,"duplicate_frame_returns":0,"wrong_slice_returns":0,"illegal_frame_transitions":0,"copy_rx_packets":0,"copy_rx_bytes":0,"copy_rx_failures":0,"copy_tx_packets":0,"copy_tx_bytes":0,"copy_tx_failures":0,"zc_rx_packets":35171311,"zc_tx_packets":33150394,"unsupported_mbuf":0,"kernel_stats_supported":true,"kernel_rx_dropped":0,"kernel_rx_invalid_descs":0,"kernel_tx_invalid_descs":0,"kernel_rx_ring_full":0,"kernel_fill_ring_empty_descs":0,"kernel_tx_ring_empty_descs":6859616}
+ONVM control: 2/2 expected NFs ready
+  NF 2 service 2 core 31 RX=33151130 TX=33151130 drops=0
+  NF 3 service 1 core 30 RX=22539871 TX=22539871 drops=975557
+{"onvm_ready":true,"running_nfs":2,"mbuf_available":24576,"mbuf_in_use":8192}
+{"onvm_nf":2,"service":2,"core":31,"ready":true,"rx_packets":33151130,"tx_packets":33151130,"rx_drops":0,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+{"onvm_nf":3,"service":1,"core":30,"ready":true,"rx_packets":22539871,"tx_packets":22539871,"rx_drops":975557,"tx_drops":0,"rx_ring_depth":0,"tx_ring_depth":0}
+[AFXDP INFO] ONVM compatibility TX thread exiting
+[AFXDP INFO] ONVM compatibility RX thread exiting
+[AFXDP INFO] All worker threads exited
+[AFXDP INFO] Cleaning up AF_XDP resources...
+{"onvm_supervision":true,"event":"reclaim_start","realtime_ns":1797312358253208097,"service":2,"instance":2,"cause":"nf_stopping"}
+{"onvm_supervision":true,"event":"reclaim_done","realtime_ns":1797312358653365590,"service":2,"instance":2,"cause":"nf_stopping","quiescent":true,"frames_reclaimed":0,"rx_ring_frames":0,"tx_ring_frames":0,"recovery_armed":true,"parked":false,"untagged_frames":0,"swept_frames":0,"sweep_refused":0}
+{"onvm_supervision":true,"event":"reclaim_start","realtime_ns":1797312358653373380,"service":1,"instance":3,"cause":"nf_stopping"}
+{"onvm_supervision":true,"event":"reclaim_done","realtime_ns":1797312358653656394,"service":1,"instance":3,"cause":"nf_stopping","quiescent":true,"frames_reclaimed":0,"rx_ring_frames":0,"tx_ring_frames":0,"recovery_armed":true,"parked":true,"untagged_frames":0,"swept_frames":0,"sweep_refused":0}
+{"frame_audit":true,"frames":32768,"free":24576,"kernel_fill":8192,"tx_inflight":0,"unaccounted":0,"overcounted":0}
+[AFXDP INFO] zero-copy frame audit: all 32768 frames accounted for (free 24576, kernel fill 8192, TX in flight 0)
+
+--- Final Statistics: Port 1 (ONVM over AF_XDP) ---
+RX: 35171311 packets, 2110279028 bytes
+TX: 33150394 packets, 1989024008 bytes
+[AFXDP INFO] Port 1 cleanup complete
+[AFXDP INFO] Cleanup complete

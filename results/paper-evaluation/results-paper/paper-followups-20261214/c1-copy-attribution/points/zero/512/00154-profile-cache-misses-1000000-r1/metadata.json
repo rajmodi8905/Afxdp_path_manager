@@ -1,0 +1,416 @@
+{
+ "_export_note": "NIC state dump (\"interfaces\") removed for size; everything else as recorded.",
+ "actual_continuous_warmup_seconds": 5.80515457,
+ "benchmark": "b3-manager-onvm",
+ "build_mode": "release",
+ "capacity_claim": false,
+ "captured_at_utc": "2026-12-14T06:57:07.518666+00:00",
+ "chain_length": "2",
+ "configuration": {
+  "BENCH_BUILD_MODE": "release",
+  "BENCH_CPU_GOVERNOR": "performance",
+  "BENCH_DURATION_SECONDS": "30",
+  "BENCH_EXPECTED_LINK_MBPS": "100000",
+  "BENCH_FIX_GOVERNOR": "1",
+  "BENCH_FRAME_SIZES": "64,128,512,1024",
+  "BENCH_GEN_FLOWS": "56",
+  "BENCH_GEN_MASTER_CORE": "23",
+  "BENCH_GEN_QUEUES": "11",
+  "BENCH_HUGEPAGES_2M": "1024",
+  "BENCH_LOSS_THRESHOLD_PCT": "0.01",
+  "BENCH_MIN_FREE_HUGEPAGES_2M": "384",
+  "BENCH_QUEUE_COUNT": "1",
+  "BENCH_REPETITIONS": "5",
+  "BENCH_WARMUP_SECONDS": "5",
+  "DUT_AF_XDP": "enp129s0f0np0",
+  "DUT_AF_XDP_PCI": "0000:81:00.0",
+  "DUT_BENCH_CPUS": "24-31",
+  "DUT_DPDK": "enp129s0f1np1",
+  "DUT_DPDK_PCI": "0000:81:00.1",
+  "DUT_NUMA": "3",
+  "GEN_AF_XDP": "enp193s0f0np0",
+  "GEN_AF_XDP_PCI": "0000:c1:00.0",
+  "GEN_BENCH_CPUS": "1-23",
+  "GEN_DPDK": "enp193s0f1np1",
+  "GEN_DPDK_PCI": "0000:c1:00.1",
+  "GEN_NUMA": "2"
+ },
+ "core_allocation": {
+  "dut": "24-31",
+  "generator": "1-23"
+ },
+ "cpu": {
+  "governors": [
+   "performance"
+  ],
+  "model": "AMD EPYC 7302 16-Core Processor",
+  "online": "0-31",
+  "smt_active": "0",
+  "topology": {
+   "lscpu": [
+    {
+     "data": "x86_64",
+     "field": "Architecture:"
+    },
+    {
+     "data": "32-bit, 64-bit",
+     "field": "CPU op-mode(s):"
+    },
+    {
+     "data": "43 bits physical, 48 bits virtual",
+     "field": "Address sizes:"
+    },
+    {
+     "data": "Little Endian",
+     "field": "Byte Order:"
+    },
+    {
+     "data": "32",
+     "field": "CPU(s):"
+    },
+    {
+     "data": "0-31",
+     "field": "On-line CPU(s) list:"
+    },
+    {
+     "data": "AuthenticAMD",
+     "field": "Vendor ID:"
+    },
+    {
+     "data": "AMD EPYC 7302 16-Core Processor",
+     "field": "Model name:"
+    },
+    {
+     "data": "23",
+     "field": "CPU family:"
+    },
+    {
+     "data": "49",
+     "field": "Model:"
+    },
+    {
+     "data": "1",
+     "field": "Thread(s) per core:"
+    },
+    {
+     "data": "16",
+     "field": "Core(s) per socket:"
+    },
+    {
+     "data": "2",
+     "field": "Socket(s):"
+    },
+    {
+     "data": "0",
+     "field": "Stepping:"
+    },
+    {
+     "data": "disabled",
+     "field": "Frequency boost:"
+    },
+    {
+     "data": "3000.0000",
+     "field": "CPU max MHz:"
+    },
+    {
+     "data": "1500.0000",
+     "field": "CPU min MHz:"
+    },
+    {
+     "data": "6000.47",
+     "field": "BogoMIPS:"
+    },
+    {
+     "data": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 cqm rdt_a rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local clzero irperf xsaveerptr rdpru wbnoinvd amd_ppin arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif v_spec_ctrl umip rdpid overflow_recov succor smca sev sev_es ibpb_exit_to_user",
+     "field": "Flags:"
+    },
+    {
+     "data": "AMD-V",
+     "field": "Virtualization:"
+    },
+    {
+     "data": "1 MiB (32 instances)",
+     "field": "L1d cache:"
+    },
+    {
+     "data": "1 MiB (32 instances)",
+     "field": "L1i cache:"
+    },
+    {
+     "data": "16 MiB (32 instances)",
+     "field": "L2 cache:"
+    },
+    {
+     "data": "256 MiB (16 instances)",
+     "field": "L3 cache:"
+    },
+    {
+     "data": "4",
+     "field": "NUMA node(s):"
+    },
+    {
+     "data": "0-7",
+     "field": "NUMA node0 CPU(s):"
+    },
+    {
+     "data": "8-15",
+     "field": "NUMA node1 CPU(s):"
+    },
+    {
+     "data": "16-23",
+     "field": "NUMA node2 CPU(s):"
+    },
+    {
+     "data": "24-31",
+     "field": "NUMA node3 CPU(s):"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Gather data sampling:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Indirect target selection:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Itlb multihit:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability L1tf:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Mds:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Meltdown:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Mmio stale data:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Reg file data sampling:"
+    },
+    {
+     "data": "Mitigation; untrained return thunk; SMT disabled",
+     "field": "Vulnerability Retbleed:"
+    },
+    {
+     "data": "Mitigation; SMT disabled",
+     "field": "Vulnerability Spec rstack overflow:"
+    },
+    {
+     "data": "Mitigation; Speculative Store Bypass disabled via prctl",
+     "field": "Vulnerability Spec store bypass:"
+    },
+    {
+     "data": "Mitigation; usercopy/swapgs barriers and __user pointer sanitization",
+     "field": "Vulnerability Spectre v1:"
+    },
+    {
+     "data": "Mitigation; Retpolines; IBPB conditional; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected",
+     "field": "Vulnerability Spectre v2:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Srbds:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Tsa:"
+    },
+    {
+     "data": "Not affected",
+     "field": "Vulnerability Tsx async abort:"
+    },
+    {
+     "data": "Mitigation; IBPB before exit to userspace",
+     "field": "Vulnerability Vmscape:"
+    }
+   ]
+  }
+ },
+ "duration_seconds": 30,
+ "environment_overrides": {
+  "BENCH_BPF_OBJECT": "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/inputs/zero/af_xdp_kern.o",
+  "BENCH_CAPACITY_GENERATOR": "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/inputs/bench_capacitygen",
+  "BENCH_CAPACITY_MODE": "1",
+  "BENCH_CAPACITY_QUEUES": "1",
+  "BENCH_CHAIN_LENGTH": "2",
+  "BENCH_CONFIG": "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/inputs/standalone.env",
+  "BENCH_DURATION_SECONDS": "30",
+  "BENCH_DUT_IRQ_CPU": "26",
+  "BENCH_GENERATOR": "raw-af-packet-correctness-probe",
+  "BENCH_IMPLEMENTATION_ROOT": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-paper-final",
+  "BENCH_MANAGER_BINARY": "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/inputs/zero/onvm_mgr_combined",
+  "BENCH_NATIVE_NFS": "2",
+  "BENCH_ONVM_NFS": "2",
+  "BENCH_PAPER_REPETITION": "1",
+  "BENCH_POINT_MODE": "1",
+  "BENCH_PROBE_CPU": "1",
+  "BENCH_PROFILE_EVENT": "cache-misses",
+  "BENCH_REQUESTED_LOAD_PERCENT": "4.256",
+  "BENCH_REQUIRE_COPY_AUDIT": "0",
+  "BENCH_REQUIRE_ZERO_COPY_AUDIT": "1",
+  "BENCH_RUNTIME_EXTRA": "150"
+ },
+ "frame_size": 512,
+ "generator_binary_sha256": "5ee6293c67fa0d8fedf976dcf4a23ad62a7808296220a3caf69a91d48c0fcc9c",
+ "generator_command": [
+  "taskset",
+  "-c",
+  "1-23",
+  "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/inputs/bench_capacitygen",
+  "-l",
+  "1-23",
+  "-n",
+  "4",
+  "--master-lcore",
+  "23",
+  "-w",
+  "0000:c1:00.1",
+  "--socket-mem=0,0,4096,0",
+  "--huge-dir",
+  "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/points/zero/512/00154-profile-cache-misses-1000000-r1/raw/state/hugetlbfs",
+  "--file-prefix",
+  "paper_gen_3472172",
+  "--",
+  "--tx-device",
+  "0000:c1:00.1",
+  "--rx-device",
+  "0000:c1:00.1",
+  "--source",
+  "08:c0:eb:bf:ef:fb",
+  "--destination",
+  "08:c0:eb:bf:ef:cb",
+  "--final-source",
+  "08:c0:eb:bf:ef:cb",
+  "--output",
+  "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/points/zero/512/00154-profile-cache-misses-1000000-r1/generator",
+  "--duration",
+  "30",
+  "--warmup",
+  "5",
+  "--frame-size",
+  "512",
+  "--rate-pps",
+  "1000000",
+  "--path",
+  "7",
+  "--final-path",
+  "7",
+  "--hops",
+  "2",
+  "--queues",
+  "11",
+  "--flows",
+  "56"
+ ],
+ "generator_recirculation": "none",
+ "generator_source_sha256": "923ff269a635febed9a640c5f2b12e1e51624da14bf3c765d740e28f0f20ffc2",
+ "generator_type": "multi-queue-sequenced-capacitygen",
+ "git": {
+  "branch": "experiments-run",
+  "dirty": false,
+  "sha": "91f0da2332e797a899309cabb43d8ae1230cb398",
+  "status": "",
+  "submodules": "-51e83370924aca9b912c521500a3e6f06e4b7f71 dpdk"
+ },
+ "hugepages": {
+  "mounts": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/dev/hugepages\",\n         \"source\": \"hugetlbfs\",\n         \"fstype\": \"hugetlbfs\",\n         \"options\": \"rw,relatime,pagesize=2M\"\n      },{\n         \"target\": \"/mnt/huge\",\n         \"source\": \"huge\",\n         \"fstype\": \"hugetlbfs\",\n         \"options\": \"rw,relatime,pagesize=2M\"\n      },{\n         \"target\": \"/home/raj.modi/Afxdp_path_manager/bench/results/paper-final-smoke-20261212/nfkill.warmup-abort/t05/raw/state/hugetlbfs\",\n         \"source\": \"none\",\n         \"fstype\": \"hugetlbfs\",\n         \"options\": \"rw,relatime,pagesize=2M\"\n      },{\n         \"target\": \"/home/raj.modi/Afxdp_path_manager/bench/results/paper-final-smoke-20261212/ab.nosudouid-111805/o2a-2200000-b16k-r2/raw/state/hugetlbfs\",\n         \"source\": \"none\",\n         \"fstype\": \"hugetlbfs\",\n         \"options\": \"rw,relatime,pagesize=2M\"\n      },{\n         \"target\": \"/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/points/zero/512/00154-profile-cache-misses-1000000-r1/raw/state/hugetlbfs\",\n         \"source\": \"none\",\n         \"fstype\": \"hugetlbfs\",\n         \"options\": \"rw,relatime,pagesize=2M\"\n      }\n   ]\n}",
+  "nodes": {
+   "/sys/devices/system/node/node0/hugepages/hugepages-1048576kB": {
+    "free_hugepages": "0",
+    "nr_hugepages": "0",
+    "surplus_hugepages": "0"
+   },
+   "/sys/devices/system/node/node0/hugepages/hugepages-2048kB": {
+    "free_hugepages": "0",
+    "nr_hugepages": "0",
+    "surplus_hugepages": "0"
+   },
+   "/sys/devices/system/node/node1/hugepages/hugepages-1048576kB": {
+    "free_hugepages": "0",
+    "nr_hugepages": "0",
+    "surplus_hugepages": "0"
+   },
+   "/sys/devices/system/node/node1/hugepages/hugepages-2048kB": {
+    "free_hugepages": "0",
+    "nr_hugepages": "0",
+    "surplus_hugepages": "0"
+   },
+   "/sys/devices/system/node/node2/hugepages/hugepages-1048576kB": {
+    "free_hugepages": "0",
+    "nr_hugepages": "0",
+    "surplus_hugepages": "0"
+   },
+   "/sys/devices/system/node/node2/hugepages/hugepages-2048kB": {
+    "free_hugepages": "0",
+    "nr_hugepages": "0",
+    "surplus_hugepages": "0"
+   },
+   "/sys/devices/system/node/node3/hugepages/hugepages-1048576kB": {
+    "free_hugepages": "0",
+    "nr_hugepages": "0",
+    "surplus_hugepages": "0"
+   },
+   "/sys/devices/system/node/node3/hugepages/hugepages-2048kB": {
+    "free_hugepages": "814",
+    "nr_hugepages": "1024",
+    "surplus_hugepages": "0"
+   }
+  }
+ },
+ "implementation_git_sha": "033c6009ad3a14729725183be5cd322a3c6b598a",
+ "implementation_root": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-paper-final",
+ "latency_definition": "generator timestamp before TX burst to final generator RX burst observation",
+ "numa": {
+  "available": true,
+  "command": [
+   "numactl",
+   "--hardware"
+  ],
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "available: 4 nodes (0-3)\nnode 0 cpus: 0 1 2 3 4 5 6 7\nnode 0 size: 64313 MB\nnode 0 free: 34309 MB\nnode 1 cpus: 8 9 10 11 12 13 14 15\nnode 1 size: 64453 MB\nnode 1 free: 62880 MB\nnode 2 cpus: 16 17 18 19 20 21 22 23\nnode 2 size: 64508 MB\nnode 2 free: 4186 MB\nnode 3 cpus: 24 25 26 27 28 29 30 31\nnode 3 size: 64507 MB\nnode 3 free: 52845 MB\nnode distances:\nnode   0   1   2   3 \n  0:  10  12  32  32 \n  1:  12  10  32  32 \n  2:  32  32  10  12 \n  3:  32  32  12  10"
+ },
+ "polling_mode": "unspecified",
+ "preflight_checks": null,
+ "queue_count": "1",
+ "run": 1,
+ "running_dut_executables": [
+  {
+   "path": "/home/raj.modi/Afxdp_path_manager/bench/results/paper-followups-20261214/c1-copy-attribution/inputs/zero/onvm_mgr_combined",
+   "pid": 3472106,
+   "sha256": "9dfe0d3d062787ec29cef575ead5042f0e2eb7e77d22f7a68b19332806ce796a"
+  },
+  {
+   "path": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-paper-final/examples/simple_forward/build/simple_forward",
+   "pid": 3472125,
+   "sha256": "5987caf29172eb89cc3c2178c6a9e5bf61fac1ef89a08b7ab10ab1dea84f7981"
+  },
+  {
+   "path": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-paper-final/examples/bridge/build/bridge",
+   "pid": 3472126,
+   "sha256": "c5a2c2247d855bc1a0a86f023ca1b9ccc0319de17a86f4ba476544eb7b674add"
+  }
+ ],
+ "schema_version": 1,
+ "stale_processes": [],
+ "variant": "combined_manager_onvm_only",
+ "versions": {
+  "dpdk_dirty": false,
+  "dpdk_sha": "91f0da2332e797a899309cabb43d8ae1230cb398",
+  "dpdk_version": null,
+  "kernel": "6.8.0-138-generic",
+  "os": "Ubuntu 22.04.5 LTS",
+  "perf": "perf version 6.8.12",
+  "python": "3.10.12"
+ },
+ "warmup_seconds": 5
+}
