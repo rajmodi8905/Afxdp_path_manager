@@ -1,0 +1,6 @@
+o2a-1888k-m0 - zero_copy_ipc_o2a 64 1888446 5 1 mpwqe-off
+o2a-1888k-r2 - zero_copy_ipc_o2a 64 1888446 5 2
+nat-1888k - combined_manager_native_only 64 1888446 5 1
+onvm-1888k - combined_manager_onvm_only 64 1888446 5 1
+o2a-1416k - zero_copy_ipc_o2a 64 1416334 5 1
+o2a-1180k - zero_copy_ipc_o2a 64 1180278 5 1

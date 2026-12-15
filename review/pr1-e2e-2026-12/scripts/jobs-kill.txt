@@ -1,0 +1,4 @@
+kill-term-bridge killnf:TERM:bridge combined_manager_onvm_only 64 1000000 30 1
+kill-kill-sf killnf:KILL:simple_forward zero_copy_ipc_o2a 64 1000000 30 1
+memcpy-o2a memcpy-audit zero_copy_ipc_o2a 64 1000000 30 2
+memcpy-onvm memcpy-audit combined_manager_onvm_only 64 1000000 30 2

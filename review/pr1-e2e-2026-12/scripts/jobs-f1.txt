@@ -1,0 +1,5 @@
+o2a-944k capture zero_copy_ipc_o2a 64 944223 5 1
+o2a-944k-m0 capture zero_copy_ipc_o2a 64 944223 5 1 mpwqe-off
+o2a-472k capture zero_copy_ipc_o2a 64 472111 5 1
+o2a-236k capture zero_copy_ipc_o2a 64 236055 5 1
+nat-944k capture combined_manager_native_only 64 944223 5 1

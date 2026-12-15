@@ -1,0 +1,26 @@
+# Temporary PR #1 end-to-end hardware review. Installed by /root setup; removed by
+# /usr/local/sbin/pr1-e2e-revoke (timer) and refused by sudo itself after NOTAFTER.
+# Only the root-owned wrapper is allowed, only with these exact argument lists;
+# `point *` is validated by the wrapper (variant/size/rate/duration/repetition allow-lists).
+Cmnd_Alias PR1E2E = \
+    /opt/pr1-e2e/sbin/pr1-e2e status, \
+    /opt/pr1-e2e/sbin/pr1-e2e point *, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate off release, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate a2o release, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate o2a release, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate bidir release, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate off validation, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate a2o validation, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate o2a validation, \
+    /opt/pr1-e2e/sbin/pr1-e2e gate bidir validation, \
+    /opt/pr1-e2e/sbin/pr1-e2e kill-nf TERM bridge, \
+    /opt/pr1-e2e/sbin/pr1-e2e kill-nf KILL bridge, \
+    /opt/pr1-e2e/sbin/pr1-e2e kill-nf TERM simple_forward, \
+    /opt/pr1-e2e/sbin/pr1-e2e kill-nf KILL simple_forward, \
+    /opt/pr1-e2e/sbin/pr1-e2e memcpy-audit, \
+    /opt/pr1-e2e/sbin/pr1-e2e perf-record, \
+    /opt/pr1-e2e/sbin/pr1-e2e capture, \
+    /opt/pr1-e2e/sbin/pr1-e2e prepare-memory, \
+    /opt/pr1-e2e/sbin/pr1-e2e cleanup
+Defaults!PR1E2E env_reset, !setenv, log_output
+@USER@ ALL=(root) NOTAFTER=@NOTAFTER@ NOPASSWD: PR1E2E

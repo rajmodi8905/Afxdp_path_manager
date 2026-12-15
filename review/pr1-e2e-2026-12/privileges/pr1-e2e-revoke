@@ -1,0 +1,35 @@
+#!/bin/bash
+# Revoke the temporary PR #1 end-to-end permissions. Safe to run more than once.
+# Order matters: the sudo rule goes FIRST, so nothing new can start.
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+rm -f /etc/sudoers.d/90-pr1-e2e
+# Stop our own benchmark job (our cgroup only), then restore the host with our own tooling.
+if systemctl is-active --quiet pr1-e2e-job.service; then
+    systemctl stop pr1-e2e-job.service
+fi
+if [[ -x /opt/pr1-e2e/sbin/pr1-e2e && -f /opt/pr1-e2e/etc/expires-epoch ]]; then
+    # Expiry may have passed, so call the cleanup routine with a fresh, short window.
+    echo $(( $(date +%s) + 600 )) > /opt/pr1-e2e/etc/expires-epoch
+    /opt/pr1-e2e/sbin/pr1-e2e cleanup || echo 'pr1-e2e-revoke: cleanup reported a problem; check the DUT ports' >&2
+fi
+# Never leave irqbalance paused.
+for pid in $(pgrep -x irqbalance); do kill -CONT "$pid" 2>/dev/null; done
+# Remove any uprobe events left by an interrupted memcpy audit (only our pr1e2e group).
+if [[ -w /sys/kernel/tracing/uprobe_events ]]; then
+    for event in $(grep -o 'pr1e2e/[a-z0-9]*' /sys/kernel/tracing/uprobe_events); do
+        echo "-:$event" >> /sys/kernel/tracing/uprobe_events 2>/dev/null
+    done
+fi
+systemctl disable --now pr1-e2e-revoke.timer >/dev/null 2>&1
+rm -f /etc/systemd/system/pr1-e2e-revoke.timer /etc/systemd/system/pr1-e2e-revoke.service
+systemctl daemon-reload
+rm -rf /opt/pr1-e2e
+rm -f /run/pr1-e2e.lock
+visudo -c >/dev/null || echo 'pr1-e2e-revoke: WARNING visudo -c fails; inspect /etc/sudoers.d' >&2
+if [[ -e /etc/sudoers.d/90-pr1-e2e ]]; then
+    echo 'pr1-e2e-revoke: FAILED to remove the sudo rule' >&2; exit 1
+fi
+echo 'pr1-e2e-revoke: sudo rule, wrapper, snapshot and timer removed.'
+echo 'Results kept (root-owned, world-readable): /var/lib/pr1-e2e/bench/results. Remove later with: sudo rm -rf /var/lib/pr1-e2e'
+rm -f /usr/local/sbin/pr1-e2e-revoke

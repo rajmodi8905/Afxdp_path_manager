@@ -1,0 +1,9 @@
+// Count packet-sized libc memcpy calls made by the manager and NF processes for 10 s.
+// Zero-copy expectation: no calls with len >= 60 (smallest frame without FCS).
+// memcpy is an IFUNC: probe the implementation glibc actually selects on this CPU.
+// @MEMCPY_IMPL@ is resolved at bundle-build time (dlsym check: N calls -> N hits), as in CP5.
+uprobe:/lib/x86_64-linux-gnu/libc.so.6:@MEMCPY_IMPL@
+/ (comm == "onvm_mgr_combin" || comm == "simple_forward" || comm == "bridge") && arg2 >= 60 /
+{ @packet_sized_memcpy[comm] = count(); @bytes[comm] = hist(arg2); }
+interval:s:10 { exit(); }
+END { printf("audit_complete\n"); }

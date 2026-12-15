@@ -1,0 +1,6 @@
+smoke-native - combined_manager_native_only 64 100000 5 1
+smoke-onvm - combined_manager_onvm_only 64 100000 5 1
+smoke-o2a - zero_copy_ipc_o2a 64 100000 5 1
+smoke-xdptx - xdp_tx 64 100000 5 1
+smoke-uonvm - upstream_open_netvm 64 100000 5 1
+smoke-flash - flash_vanilla 64 100000 5 1
