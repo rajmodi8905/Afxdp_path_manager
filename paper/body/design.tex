@@ -8,7 +8,8 @@
 and the kernel keeps both NICs. Port~0 frames (slice~A) flow through native NFs
 as small holders; port~1 frames (slice~B) are presented to unmodified ONVM NFs
 as their permanent mbufs. The A2O and O2A crossings transfer ownership of the
-same frame; no payload is copied.}
+same frame; no payload is copied. The supervisor restarts failed NFs and
+recovers their frames (\S\ref{sec:failure-design}).}
 \label{fig:arch}
 \end{figure*}
 
@@ -44,8 +45,8 @@ length and routing metadata through native rings.
 \includegraphics[width=\ifsigm0.62\textwidth\else\columnwidth\fi]{figures/xpm-frame-states.pdf}
 \caption{Frame-ownership states. Each state names the frame's single owner
 (shaded: the kernel and NIC); every transfer is one transition. A failed
-enqueue on a crossing ring is undone (dashed), and a frame an NF drops returns
-to \textsc{Free}. The transient \textsc{Allocated} and \textsc{Rx} states are
+enqueue on a crossing ring is undone (dashed), and a frame an NF drops, or a
+killed NF held, returns to \textsc{Free}. The transient \textsc{Allocated} and \textsc{Rx} states are
 folded into the transitions. Validation builds check every transition with an
 atomic compare-and-swap on the frame's state.}
 \label{fig:states}

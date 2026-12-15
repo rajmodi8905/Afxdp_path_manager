@@ -553,13 +553,14 @@ def figures(out, tables):
                          'axes.spines.top': False, 'axes.spines.right': False})
     marks = 'osD^vP*X'
 
-    def errorbars(ax, rows, x, label, marker, ls='-'):
+    def errorbars(ax, rows, x, label, marker, ls='-', color=None):
         rows = sorted(rows, key=lambda r: r[x])
         xs = [r[x] for r in rows]
         ys = [r['rx_mpps'] for r in rows]
         lo = [r['rx_mpps'] - r['rx_mpps_min'] for r in rows]
         hi = [r['rx_mpps_max'] - r['rx_mpps'] for r in rows]
-        ax.errorbar(xs, ys, yerr=[lo, hi], marker=marker, ms=3.5, lw=1.2, capsize=2, label=label, ls=ls)
+        ax.errorbar(xs, ys, yerr=[lo, hi], marker=marker, ms=3.5, lw=1.2, capsize=2, label=label, ls=ls,
+                    color=color)
 
     def save(fig, name):
         fig.savefig(out / name)
@@ -588,9 +589,33 @@ def figures(out, tables):
         ax.legend(fontsize=6, frameon=False)
         save(fig, 'fig-native-flash.pdf')
 
-    # (2) ONVM NFs on our manager vs stock OpenNetVM on the same AF_XDP path, by chain length.
+    # (2) ONVM NFs on our manager vs stock OpenNetVM on the same AF_XDP path, by chain length. With the
+    # follow-up campaigns, plot the same-session set: ours, stock with the PMD's TX routine fixed, and stock
+    # with the PMD as shipped (one build, generator and host setup); otherwise the main campaign's set.
     kinds = ('onvm', 'onvm-af-xdp', 'native')
     rows = [r for r in matched if r['kind'] in kinds]
+    session = [('Ours: ONVM NFs', 'xpm_matched_pdr', 'onvm'),
+               ('Stock OpenNetVM, AF_XDP PMD with TX fix', 'pmd_fixed_pdr', 'onvm-af-xdp'),
+               ('Stock OpenNetVM, AF_XDP PMD as shipped', 'pmd_stock_pdr', 'onvm-af-xdp')]
+    if all(tables.get(name) for _, name, _ in session):
+        sizes = sorted({r['frame_size'] for r in tables['xpm_matched_pdr']})
+        fig, axes = plt.subplots(1, len(sizes), figsize=(3.4 if len(sizes) == 1 else 6.8, 2.2), sharey=True)
+        axes = axes if len(sizes) > 1 else [axes]
+        for ax, size in zip(axes, sizes):
+            for i, (label, name, kind) in enumerate(session):
+                selected = [r for r in tables[name] if r.get('pdr_demonstrated') and r['kind'] == kind
+                            and r['frame_size'] == size]
+                if selected:
+                    errorbars(ax, selected, 'nfs', label, marks[i], ls='--' if i == 2 else '-',
+                              color=('C0', 'C1', '0.45')[i])
+            ax.set_title(f'{size}-byte frames')
+            ax.set_xlabel('NFs in chain')
+            ax.set_xticks([1, 2, 3, 4])
+            ax.set_ylim(bottom=0)
+        axes[0].set_ylabel('PDR throughput (Mpps)')
+        axes[-1].legend(fontsize=6, frameon=False, loc='center right')
+        save(fig, 'fig-matched-pdr.pdf')
+        rows = []
     if rows:
         sizes = sorted({r['frame_size'] for r in rows})
         fig, axes = plt.subplots(1, len(sizes), figsize=(3.4 if len(sizes) == 1 else 6.8, 2.2), sharey=True)

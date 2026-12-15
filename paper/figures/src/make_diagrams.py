@@ -238,10 +238,12 @@ def architecture():
     c.node(ch_x, l1, ch_w, nh, 'ONVM NF chain', ['permanent mbufs'])
     c.node(gd_x, l1, gd_w, nh, 'Boundary guard', ['checks each mbuf'])
     c.node(tx_x, l1, tx_w, nh, 'TX socket', ['AF_XDP, port 1'])
-    c.node(16, 248, 264, 56, 'One shared UMEM', ['slice A: frames of port 0', 'slice B: frames of port 1'],
+    uw, sw_, kw_ = 200, 164, 156       # 200 + 164 + 156 + 2 * 8 = 536; varied widths, UMEM widest
+    c.node(16, 248, uw, 56, 'One shared UMEM', ['slice A: frames of port 0', 'slice B: frames of port 1'],
            kind='store')
-    c.node(288, 248, 264, 56, 'Kernel owns both NICs', ['stock mlx5 driver', 'XDP redirect to AF_XDP'],
-           kind='external')
+    c.node(16 + uw + 8, 248, sw_, 56, 'NF supervisor', ['grace period, restart', 'owner-tag sweep, audit'])
+    c.node(16 + uw + 8 + sw_ + 8, 248, kw_, 56, 'Kernel owns both NICs', ['stock mlx5 driver',
+           'XDP redirect to AF_XDP'], kind='external')
     return c, 'Architecture'
 
 
@@ -343,7 +345,7 @@ def pipeline():
     sub = '<tspan baseline-shift="sub" font-size="10">'
     c.callout(16, 24, f'on demand: D{sub}K</tspan> = core time / packets', 'start',
               f'M{kx + 64},{32} V{y - 4}', (kx + 64, y - 4), accent=True)
-    c.callout(544, 24, 'busy-polls: tested via chain length (P1)', 'end',
+    c.callout(544, 24, 'busy-poll: D = profiled cycles / packets moved', 'end',
               f'M{nfx + nfw // 2},{32} V{y - 4}', (nfx + nfw // 2, y - 4))
     c.node(kx, y, kw, h, 'Kernel stage K', ['softirq on IRQ core', 'XDP, fill, TX, reap'], kind='focal')
     c.node(rxx, y, sw, h, 'RX thread', ['manager', 'busy-poll'])
