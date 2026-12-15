@@ -97,7 +97,12 @@ replace buffers, or keep clones beyond a handoff. ONVM's
 \texttt{simple\_\allowbreak forward} and \texttt{bridge} NFs comply unmodified,
 as do its \texttt{payload\_\allowbreak scan} and \texttt{aes\_\allowbreak encrypt}
 NFs, which drop packets by payload signature and encrypt payloads in place.
-\pending{byte-exact output check of payload\_scan feeding aes\_encrypt on \sys}
+In a chain of the two ahead of \sys's O2A crossing, offered \res{e5-sent} packets
+in \res{e5-flows} flows, \res{e5-blocked-flows} of which carry the blocked signature,
+\sys delivered all \res{e5-expected-delivered} expected packets, each with its
+payload exactly the AES-256-CTR encryption of what was sent (checked against an
+independent implementation), and none of the
+\res{e5-expected-dropped} signature packets.
 ONVM's \texttt{firewall}, \texttt{flow\_\allowbreak tracker} and
 \texttt{load\_\allowbreak balancer} compile against \sys's library but wait
 for lookup tables that \sys's manager does not provide.

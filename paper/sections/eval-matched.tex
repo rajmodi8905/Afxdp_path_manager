@@ -17,8 +17,11 @@ sustains
 stock OpenNetVM's rate at 64\,B and
 \res{matched-onvm-vs-afxdp-min-1024}--\res{matched-onvm-vs-afxdp-max-1024}$\times$
 at 1024\,B. This gap belongs to the PMD as DPDK~20.05 ships it, not to AF\_XDP,
-as the next paragraph shows. Neither system's rate changes much with chain
-length. The gap is one of loss more than of capacity: offered 2\,Mpps, stock
+as the next paragraph shows; re-measured in the follow-up period with the same
+build as the fixed PMD below, the ratio is
+\res{fu-onvm-vs-old-min-64}--\res{fu-onvm-vs-old-max-64}$\times$ at 64\,B and
+\res{fu-onvm-vs-old-min-1024}--\res{fu-onvm-vs-old-max-1024}$\times$ at
+1024\,B. Neither system's rate changes much with chain length. The gap is one of loss more than of capacity: offered 2\,Mpps, stock
 OpenNetVM still delivers \res{matched-onvm-af-xdp-1-64-peak}\,Mpps while losing
 \res{matched-onvm-af-xdp-1-64-peakloss}\% of the packets. Ring sizes are not
 the cause: the PMD sizes both socket rings from the receive descriptor count,
@@ -40,6 +43,17 @@ PMD, ONVM NFs on \sys forward
 64\,B and \res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$
 at 1024\,B: on a kernel-owned NIC, \sys's manager and AF\_XDP glue are on par
 with stock OpenNetVM over a working AF\_XDP PMD, while also hosting native NFs.
+Both busy-poll the same number of cores, so at their PDRs \sys's
+\res{fu-onvm-vs-fixed-cyc-absmin-64}--\res{fu-onvm-vs-fixed-cyc-absmax-64}\%
+fewer cycles per delivered packet at 64\,B only mirror its higher rate. Its
+last-level cache misses per delivered packet are lower by much more than that:
+\res{fu-onvm-vs-fixed-llc-absmin-64}--\res{fu-onvm-vs-fixed-llc-absmax-64}\%
+at 64\,B and
+\res{fu-onvm-vs-fixed-llc-absmin-1024}--\res{fu-onvm-vs-fixed-llc-absmax-1024}\%
+at 1024\,B. We did not attribute this gap; one difference that would produce it
+is that the PMD allocates an mbuf from a mempool for every frame it posts to the
+fill ring and frees it after transmission, while \sys's pinned mbufs stay
+attached to their frames.
 Native chains on \sys, shown for reference, forward
 \res{matched-native-1-64}\,Mpps with one NF and \res{matched-native-4-64}\,Mpps
 with four.

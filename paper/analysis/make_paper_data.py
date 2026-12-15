@@ -417,6 +417,15 @@ def macros(out, tables):
             if pairs:
                 put(f'fu-onvm-vs-{pmd}-min-{size}', min(a / b for _, a, b in pairs))
                 put(f'fu-onvm-vs-{pmd}-max-{size}', max(a / b for _, a, b in pairs))
+            for suffix in ('llc', 'cyc', 'cores'):  # per delivered packet (cores: absolute), at each PDR
+                change = [100.0 * (exact[f'fu-xpm-onvm-{n}-{size}-{suffix}']
+                                   / exact[f'fu-{pmd}-onvm-af-xdp-{n}-{size}-{suffix}'] - 1)
+                          for n, _, _ in pairs
+                          if exact.get(f'fu-xpm-onvm-{n}-{size}-{suffix}')
+                          and exact.get(f'fu-{pmd}-onvm-af-xdp-{n}-{size}-{suffix}')]
+                if change:  # absolute values for prose: "52-57% fewer"
+                    put(f'fu-onvm-vs-{pmd}-{suffix}-absmin-{size}', min(abs(c) for c in change), 0)
+                    put(f'fu-onvm-vs-{pmd}-{suffix}-absmax-{size}', max(abs(c) for c in change), 0)
             rates = [exact[f'fu-{pmd}-onvm-af-xdp-{n}-{size}'] for n in (1, 2, 3, 4)
                      if exact.get(f'fu-{pmd}-onvm-af-xdp-{n}-{size}')]
             if rates:
@@ -441,6 +450,9 @@ def macros(out, tables):
         for suffix in ('cyc', 'llc', 'p99', 'p50', 'cores'):
             if exact.get(f'{z}-{suffix}') and exact.get(f'{c}-{suffix}'):
                 put(f'cl-change-{suffix}-{size}', 100.0 * (exact[f'{z}-{suffix}'] / exact[f'{c}-{suffix}'] - 1), 1)
+    for row in tables.get('e5', []):  # E5: real upstream ONVM NFs ahead of the O2A crossing
+        for key in ('sent', 'flows', 'blocked_flows', 'expected_delivered', 'expected_dropped', 'valid'):
+            put(f'e5-{key.replace("_", "-")}', row[key], 0)
     for row in tables.get('copy_crossing_latency', []):
         pct = round(row['load_fraction_of_pdr'] * 100)
         key = f"cc-o2a-{row['frame_size']}-lat{pct}"
@@ -672,6 +684,8 @@ def main():
                         help='matched campaign of the unfixed PMD in the follow-up period (--kinds onvm-af-xdp)')
     parser.add_argument('--xpm-matched', type=Path,
                         help='matched campaign of XPM (--kinds onvm native) in the same follow-up period')
+    parser.add_argument('--e5-summary', type=Path,
+                        help='e5-summary.json of the E5 correctness run (payload_scan -> aes_encrypt)')
     parser.add_argument('--copy-common', type=Path,
                         help='E1 at a shared load: copy and zero-copy runs with series.tsv')
     args = parser.parse_args()
@@ -716,6 +730,21 @@ def main():
         tables['xpm_matched_pdr'], tables['xpm_matched_latency'] = staged(args.xpm_matched.parent, args.xpm_matched.name, MATCHED)
     if args.copy_common:
         tables['copy_common'] = common_load(args.copy_common)
+    if args.e5_summary:
+        data = args.e5_summary.read_bytes()
+        e5 = json.loads(data)
+        bad = {k: e5.get(k) for k in ('missing', 'duplicates', 'payload_corrupted', 'payload_not_encrypted',
+                                      'signature_delivered', 'header_mismatch', 'wrong_length', 'wrong_mac',
+                                      'unknown_sequence') if e5.get(k)}
+        if not e5.get('passed') or e5.get('errors') or bad or e5['valid'] != e5['expected_delivered']:
+            raise SystemExit(f'{args.e5_summary}: E5 did not pass: {bad or e5.get("errors")}')
+        tables['e5'] = [dict(sent=e5['sent'], flows=e5['manifest']['flows'],
+                             blocked_flows=len(e5['manifest']['blocked_flows']),
+                             expected_delivered=e5['expected_delivered'],
+                             expected_dropped=e5['expected_dropped'], valid=e5['valid'])]
+        PROVENANCE.append(dict(stage=args.e5_summary.parent.name, result='E5 upstream-NF correctness',
+                               records=[dict(relative=args.e5_summary.name,
+                                             sha256=hashlib.sha256(data).hexdigest())]))
     if (args.base / '04-matched-stock-kernel/campaign-status.json').exists():
         tables['matched_pdr'], tables['matched_latency'] = staged(args.base, '04-matched-stock-kernel', MATCHED)
         tables['matched_survey_peaks'] = survey_peaks(args.base, '04-matched-stock-kernel')

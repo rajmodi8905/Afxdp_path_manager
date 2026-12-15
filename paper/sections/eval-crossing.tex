@@ -98,13 +98,18 @@ five runs; we have not isolated why, so we claim the benefit of transfer only
 for frames of 128\,B and larger, where the ratios are
 \res{o2a-vs-copy-128}, \res{o2a-vs-copy-512} and \res{o2a-vs-copy-1024}$\times$
 at 128, 512 and 1024\,B. The
-second offers both hand-offs the same load, which both sustain, so their CPU,
-cache misses, loss and latency per delivered packet compare directly
-(Table~\ref{tab:common}, bottom): transfer changes cycles per packet by
-\res{cl-change-cyc-1024}\%, cache misses by \res{cl-change-llc-1024}\% and
-99th-percentile latency by \res{cl-change-p99-1024}\% at
-1024\,B\pending{E1c: both hand-offs at one shared load, same build, five
-alternating runs}.
+second offers both hand-offs \res{cl-zero-64-offered}\,Mpps on that build, in
+five alternating runs per hand-off; both deliver it without loss, so their CPU,
+cache misses and latency per delivered packet compare directly
+(Table~\ref{tab:common}, bottom). Cycles per delivered packet differ by
+\res{cl-change-cyc-1024}\% at both sizes, because busy-polling threads set
+them. At 1024\,B transfer changes cache misses per packet by
+\res{cl-change-llc-1024}\% and the median and 99th-percentile round trip by
+\res{cl-change-p50-1024}\% and \res{cl-change-p99-1024}\%. At 64\,B, where
+the copy is cheap, cache misses are unchanged (\res{cl-change-llc-64}\%) and
+the median and 99th percentile change by \res{cl-change-p50-64}\% and
+\res{cl-change-p99-64}\%. Ownership transfer therefore buys rate and latency,
+most at large frames, not CPU.
 
 \parhead{A hand-off detail that mattered} Separately from copy removal, an
 earlier build of \sys moved packets between ONVM rings, and across the
