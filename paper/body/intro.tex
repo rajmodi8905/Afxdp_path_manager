@@ -48,7 +48,9 @@ version of ONVM's NF library and respects a single-segment, single-reference
 packet contract (\S\ref{sec:ownership}); \sys does not yet serve ONVM's
 manager-provided lookup tables. Native NFs are written against \sys's
 in-process API; \sys does not host existing standalone AF\_XDP programs.
-DPDK's AF\_XDP PMD already places mbuf data in a UMEM, but in one application's
+
+The observation is what separates \sys from the systems it builds on. DPDK's
+AF\_XDP PMD already places mbuf data in a UMEM, but in one application's
 private mempool, with an mbuf taken from that pool for every frame it posts, so
 no other process can take over the frame; FLASH chains AF\_XDP NFs without
 copying but hosts no DPDK NFs; ONVM chains DPDK NFs without copying but owns

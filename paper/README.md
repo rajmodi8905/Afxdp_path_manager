@@ -2,21 +2,30 @@
 
 ## For reviewers
 
-Read the compiled drafts in `drafts/`:
+Read `drafts/XPM-SIGMETRICS2027-draft.pdf`, the SIGMETRICS 2027 submission
+draft (main text 20 pages, references after). ICDCS is on hold: its draft in
+`drafts/` is out of date and was not rebuilt.
 
-- `drafts/XPM-SIGMETRICS2027-draft.pdf`: the main target (16 of 20 pages).
-- `drafts/XPM-ICDCS2027-draft.pdf`: the backup (10 of 11 pages).
+The SIGMETRICS draft builds in submission mode (`\placeholdersfalse` in
+`main-sigmetrics.tex`): every number is a measured value written by
+`analysis/*.py` from the raw per-run records, and the build fails on any
+expected, missing or pending value or placeholder figure. There are no blue or
+red values left.
 
-They were built from the source in this directory as committed. The final benchmark campaign is still running, so:
+What changed on 15 December:
+- Frame recovery for killed NFs (owner tags, parking, sweep) and the 20-trial
+  NF-kill series on that build (section 7.7).
+- One-session ONVM comparison: XPM, stock OpenNetVM with the AF_XDP PMD fixed,
+  and as shipped (Figure 5b, c); XPM is on par (1.04-1.06x) with the fixed PMD.
+- An independent skeptical review: claims narrowed to the evidence
+  (unmodified *OpenNetVM* NFs, each side measured alone, the KNI ratio is not a
+  copy cost), the testbed (two EPYC 7302 sockets, SMT off) and the KNI detour's
+  configuration disclosed, the model test described as modest.
+- Related work extended (NFVnice, ResQ, Shenango, AF_XDP zero copy, packet I/O
+  models); every reference checked against its source.
 
-- **Blue numbers are expected values,** not measurements. Each will be replaced by the measured value from the campaign.
-- **Red `[pending: …]` notes** mark results whose experiment has not run yet; the note says what will be measured.
-- **Figures watermarked "EXPECTED VALUES"** have no data yet and will be redrawn from the campaign.
-- Everything else (black numbers and unwatermarked figures) is measured and was verified against the campaign's evidence hashes; `generated/provenance.json` lists the records behind every result.
-
-`REVIEW_RESPONSE_2026-12-13.md` answers the 13 December review point by point and lists the experiments still to run.
-
-Please review the argument, structure, claims, wording and figures. Comments on the blue values are most useful if they question whether a claim would still hold if a value came out differently.
+Earlier reviews and answers: `REVIEW_RESPONSE_2026-12-13.md` and
+`REVIEW_RESPONSE_2026-12-14.md`. Authors must confirm `common/ai.tex`.
 
 One shared body, two venue versions:
 
