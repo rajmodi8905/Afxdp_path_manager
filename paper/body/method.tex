@@ -40,6 +40,9 @@ further 30\,s runs at fixed fractions of the confirmed PDR. The same
 configuration varies more across campaign stages than within one (the two-NF
 native chain at 64\,B confirms \res{ll-native-64} and \res{matched-native-2-64}\,Mpps
 in two stages), so we compare systems only within one stage or session.
+The frame recovery of \S\ref{sec:failure-design} was added after the rate and
+latency campaigns: the NF-failure series (\S\ref{sec:failure}) runs on the build
+with it, and every other result on the build before it.
 
 \parhead{Per-run audits} A run counts only if (i)~every delivered packet
 carries the expected path identity, (ii)~for \sys, both sockets report active

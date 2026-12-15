@@ -53,7 +53,7 @@ Inputs: an independent skeptical review (20 items) and a copy-edit pass
 | Question | Verdict | Evidence / change |
 |---|---|---|
 | Realistic setting | pass, with limit | Kernel-owned NICs, stock kernel; one queue per port and <=1,024 B stated as scope. |
-| Hidden defects | revised | NF killed mid-burst could leak up to 32 frames: fixed with owner tags and a sweep, re-measured (20/20 clean). Throughput re-check after the fix: running on amma (crossing and ONVM chains). |
+| Hidden defects | revised | NF killed mid-burst could leak up to 32 frames: fixed with owner tags and a sweep, re-measured (20/20 clean). §6 says which build each result uses. Throughput re-check on the recovery build: the crossing run finished (not yet analysed); the ONVM-chain run failed to start and must be rerun. |
 | Robust without retuning | pass | Same ring sizes and placement across all systems. |
 | Benefit vs complexity | pass | NF library change is one metadata byte; NFs are source-compatible. |
 | Could net benefit be negative? | open | At light load busy polling costs more CPU than KNI; said in §7.1, §8 and the conclusion. Kernel traffic alongside a loaded chain is not measured (§8). |
