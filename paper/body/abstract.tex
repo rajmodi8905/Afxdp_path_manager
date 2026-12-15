@@ -21,9 +21,8 @@ of the same chain with a copying crossing. Run alone, neither side loses much
 throughput to \sys's generality: a two-NF native chain forwards within
 \res{ll-native-vs-flash-gap-max}\% of single-NF FLASH, and OpenNetVM NFs forward
 \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the rate of
-stock OpenNetVM over DPDK's AF\_XDP driver, once we fix a transmit-path flaw
-that costs that driver a factor of
-\res{fu-fix-gain-min-64}--\res{fu-fix-gain-max-64}. Against our earlier copying
+stock OpenNetVM over DPDK~20.05's AF\_XDP driver with a modified transmit
+routine. Against our earlier copying
 design, zero copy incurs \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\% fewer
 cache misses per packet at equal goodput. Calibrated by one measurement, a
 bottleneck model that maps pipeline stages onto shared cores predicts the

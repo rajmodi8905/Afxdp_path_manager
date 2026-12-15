@@ -10,6 +10,10 @@ as small holders; port~1 frames (slice~B) are presented to unmodified ONVM NFs
 as their permanent mbufs. The A2O and O2A crossings transfer ownership of the
 same frame; no payload is copied. The supervisor restarts failed NFs and
 recovers their frames (\S\ref{sec:failure-design}).}
+\Description{The port 0 path runs from socket receive through the native
+chain to socket transmit. The port 1 path runs through the ONVM chain and
+the boundary guard. A2O connects the native and ONVM chains. O2A connects
+the boundary guard to the native chain.}
 \label{fig:arch}
 \end{figure*}
 
@@ -36,6 +40,8 @@ name that ONVM NFs look up (\texttt{MProc\_\allowbreak pktmbuf\_\allowbreak pool
 allocates from the pool acquires a frame rather than a second payload buffer.
 Native NFs see a frame through a small \emph{holder} that carries its address,
 length and routing metadata through native rings.
+Appendix~\ref{app:packet-journey} traces both crossings from ingress through
+transmit completion (Figure~\ref{fig:packet-journey}).
 
 \subsection{The frame-ownership protocol}
 \label{sec:ownership}
@@ -49,6 +55,10 @@ enqueue on a crossing ring is undone (dashed), and a frame an NF drops, or a
 killed NF held, returns to \textsc{Free}. The transient \textsc{Allocated} and \textsc{Rx} states are
 folded into the transitions. Validation builds check every transition with an
 atomic compare-and-swap on the frame's state.}
+\Description{A free frame is posted to Fill. Port 0 receive moves it to
+Native and port 1 receive moves it to DPDK. The A2O ring links Native to
+DPDK, and the O2A ring links DPDK to Native. Both owners can submit the
+frame to TX. NIC completion moves the frame to Completion and then Free.}
 \label{fig:states}
 \end{figure}
 

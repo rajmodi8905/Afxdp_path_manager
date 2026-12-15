@@ -27,9 +27,10 @@ Castillon du Perron et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which
 complements our measurements.
 
 \parhead{DPDK over AF\_XDP} DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets any DPDK
-application use AF\_XDP sockets but gives each application a private UMEM. We
-compare against it directly, document an IOMMU interaction that stalls it, and
-fix a transmit-path flaw in its DPDK~20.05 version.
+application use AF\_XDP sockets but gives each application a private UMEM.
+The evaluation compares against the DPDK~20.05 PMD as shipped and with a
+modified transmit routine, and documents an IOMMU interaction that can stall
+the PMD (\S\ref{sec:method}, \S\ref{sec:matched}).
 
 \parhead{Performance models of packet processing} Gallenm\"uller
 et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet

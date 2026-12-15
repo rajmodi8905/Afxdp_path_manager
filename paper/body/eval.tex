@@ -25,6 +25,10 @@ copying crossing (dashed; follow-up build, on which transfer sustains within
 of each system's own PDR. KNI also includes a physical recirculation
 (\S\ref{sec:method}). Points are medians of five 30\,s runs; bars show the
 min--max range.}
+\Description{On the left, the zero-copy and copying crossings deliver
+higher PDR throughput than the KNI detour across the plotted frame sizes.
+On the right, KNI has higher median and 99th-percentile latency at every
+plotted size. The latency axis is logarithmic.}
 \label{fig:crossing}
 \end{figure*}
 
@@ -40,10 +44,14 @@ min--max range.}
 eight DUT CPUs and one queue. (a)~PDR ($\le$0.1\% loss) of a two-NF native
 chain on \sys and of single-NF FLASH by frame size, in one campaign stage.
 (b, c)~PDR versus chain length for unmodified ONVM NFs on \sys and on stock
-OpenNetVM over DPDK~20.05's AF\_XDP PMD, with the PMD's transmit routine fixed
+OpenNetVM over DPDK~20.05's AF\_XDP PMD, with the modified transmit routine
 (solid) and as shipped (dashed), measured in one session with one build,
 generator and host setup. Points are medians of five 30\,s confirmation runs;
 bars show the min--max range.}
+\Description{Panel a shows the native XPM chain and FLASH at similar
+throughput across frame sizes. Panels b and c show XPM and the modified PMD
+close together across chain lengths, with the PMD as shipped substantially
+lower, for both 64- and 1024-byte frames.}
 \label{fig:refs}
 \end{figure*}
 
@@ -65,6 +73,10 @@ bars show the min--max range.}
 every thread on the NIC's NUMA node. Dashed: native chains and mixed chains (ONVM
 NFs, then O2A, then native NFs) with the NF workers on a second NUMA node.
 Bars: min--max of five runs.}
+\Description{Separate panels show 64- and 1024-byte frames. Each plots
+throughput in millions of packets per second against the number of network
+functions, with legend entries for the two native placements, NIC-local
+ONVM, and the remote mixed chain.}
 \label{fig:chains}
 \end{figure*}
 

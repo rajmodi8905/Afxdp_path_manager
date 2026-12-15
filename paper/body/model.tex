@@ -29,6 +29,10 @@ per core, not per stage.
 all kernel-side work of the queue on its interrupt core and runs only when there
 is work, so its demand is observable; the manager threads and NFs busy-poll.
 Stages that share a core share its capacity; the busiest core bounds capacity (Equation~\ref{eq:bottleneck}).}
+\Description{The NIC queue and kernel exchange receive and transmit
+traffic. The kernel passes packets to the RX thread, which feeds the chain
+of network functions. The TX thread delivers the chain's output back to
+the kernel through the TX ring.}
 \label{fig:stages}
 \end{figure}
 \fi

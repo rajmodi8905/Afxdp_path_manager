@@ -102,8 +102,8 @@ offered rates and CPU cost alongside. FLASH and stock OpenNetVM over the
 AF\_XDP PMD each run only one kind of NF, so we use them as references for one
 side of \sys at a time.
 
-\parhead{Baseline adaptations} Stock ONVM over DPDK's AF\_XDP PMD needed two
-fixes on this host. ONVM requests checksum offloads the PMD does not support,
+\parhead{Baseline adaptations} Stock ONVM over DPDK's AF\_XDP PMD required
+two adaptations for this testbed. ONVM requests checksum offloads the PMD does not support,
 so we mask them to the advertised capabilities (our path has none either).
 And with a translated IOMMU, consecutive 4\,KiB UMEM pages map to unrelated DMA
 addresses: in the PMD's unaligned-chunk mode the kernel drops a fill buffer

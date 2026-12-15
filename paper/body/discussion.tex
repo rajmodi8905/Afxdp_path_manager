@@ -45,8 +45,8 @@ ownership protocol that survives NF failure.
 
 \parhead{Testbed scope} All results come from one host, one NIC family in DPU
 mode, one kernel and DPDK~20.05; the comparison with stock OpenNetVM is bound to
-DPDK~20.05's AF\_XDP PMD, as shipped and with the one transmit routine we
-fixed (\S\ref{sec:matched}); later DPDK releases may close more of the gap. Absolute numbers depend on the IOMMU mode and
+DPDK~20.05's AF\_XDP PMD, as shipped and with a modified transmit routine
+(\S\ref{sec:matched}); later DPDK releases may close more of the gap. Absolute numbers depend on the IOMMU mode and
 the on-card switch; we disclose both and apply the same controls to every
 system. Rates are measured with forwarding NFs; the payload-scanning and
 encrypting NFs were checked for correctness only (\S\ref{sec:ownership}).

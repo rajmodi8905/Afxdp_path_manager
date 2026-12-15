@@ -1,0 +1,29 @@
+\section{Packet representation across the handoffs}
+\label{app:packet-journey}
+
+Figure~\ref{fig:packet-journey} traces the frame address to show why crossing
+either boundary requires no payload copy. A2O carries the holder's data
+address and length in an IPC descriptor. The receiver looks up the frame's
+permanent mbuf and sets its data offset to the difference between the data
+address and the frame base. O2A obtains the data address by adding the guarded
+mbuf's data offset to the frame base. The native holder inherits that address
+and the packet length from the IPC descriptor. At either egress, the TX
+descriptor uses the packet's current data address and length. Completion
+reclaims the frame according to its address in the original slice.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/xpm-packet-journey.pdf}
+\caption{Packet representation along the zero-copy A2O and O2A paths.
+Each pool permanently pairs one mbuf header with each frame in its UMEM
+slice. The handoff changes the packet's representation while its bytes stay
+in the same frame. Final egress swaps the Ethernet addresses in place, and
+the transmit completion returns the frame to its home pool.}
+\Description{A2O starts at port 0 in slice A. An AF-XDP receive descriptor
+becomes a native holder, then an A2O ring descriptor, the frame's Pool A
+mbuf for ONVM, and a port 1 transmit descriptor. Completion returns it to
+Pool A. O2A starts at port 1 in slice B. The ONVM mbuf is checked before
+its data address and length are passed through the O2A ring to a native
+holder. Port 0 transmits the frame, and completion returns it to Pool B.}
+\label{fig:packet-journey}
+\end{figure}
