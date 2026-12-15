@@ -10,9 +10,9 @@ while :; do
     "tail -n +$((seen+1)) $F/sequence.tsv; echo ==; grep -c 'phase 5 done' $F/logs/phase5.log; systemctl is-active pr1-followups5b" 2>/dev/null)
   if [ -z "$out" ]; then fails=$((fails+1)); [ $fails -ge 168 ] && { echo "UNREACHABLE 14h"; exit 2; }; continue; fi
   fails=0
-  rows=$(printf '%s\n' "$out" | sed -n '1,/^==$/p' | sed '$d')
+  rows=$(printf '%s\n' "$out" | awk '/^==$/ {exit} {print}')
   if [ -n "$rows" ]; then printf '%s\n' "$rows"; seen=$((seen + $(printf '%s\n' "$rows" | wc -l))); fi
-  done_n=$(printf '%s\n' "$out" | sed -n '/^==$/{n;p;}')
+  done_n=$(printf '%s\n' "$out" | awk 'f {print; exit} /^==$/ {f=1}')
   state=$(printf '%s\n' "$out" | tail -n 1)
   if [ "${done_n:-0}" -ge 2 ] || { [ "$state" != active ] && [ "$state" != activating ]; }; then echo "PHASE5 END state=$state"; exit 0; fi
   [ -n "$rows" ] && exit 0
