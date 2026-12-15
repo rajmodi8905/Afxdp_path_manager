@@ -13,6 +13,8 @@
 #include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/wait.h>
 #include <time.h>
 
@@ -38,6 +40,9 @@ struct combined_onvm_child {
 };
 
 struct combined_onvm_control {
+        struct afxdp_manager_ctx *ctx;
+        /* Shared with the NF library: frame recovery after an NF dies. */
+        struct onvm_nf_reclaim *reclaim;
         struct onvm_nf *nfs;
         struct port_info *ports;
         struct core_status *cores;
@@ -152,6 +157,7 @@ drain_packet_ring(struct rte_ring *ring) {
         if (!ring)
                 return 0;
         while (rte_ring_dequeue(ring, (void **)&m) == 0) {
+                onvm_get_pkt_meta(m)->owner = 0;
                 rte_pktmbuf_free(m);
                 drained++;
         }
@@ -211,6 +217,182 @@ wait_datapath_quiescent(struct combined_onvm_control *ctl) {
         return true;
 }
 
+/*
+ * Frame recovery after an NF dies (zero copy; see struct onvm_nf_reclaim).
+ *
+ * park_other_nfs() asks every other running NF to stop at the top of its loop
+ * and waits until each has acknowledged. A parked NF holds no packet it has
+ * not tagged and consumes nothing, so a frame still tagged with the dead NF
+ * is then either on a ring (it was handed on and not yet consumed) or was
+ * held privately by the dead NF. Returns false if an NF did not park within
+ * about 200 ms (for example because it died too): then nothing tagged is
+ * freed, since freeing a frame another NF may still hold would be far worse
+ * than leaking it. pause_gen is left odd either way; resume_nfs() releases.
+ */
+static bool
+park_other_nfs(struct combined_onvm_control *ctl, uint16_t except,
+               uint32_t *gen_out) {
+        struct onvm_nf_reclaim *rc = ctl->reclaim;
+        uint16_t limit = __atomic_load_n(&ctl->scan_limit, __ATOMIC_ACQUIRE);
+        uint32_t gen = __atomic_load_n(&rc->pause_gen, __ATOMIC_RELAXED) + 1;
+
+        __atomic_store_n(&rc->pause_gen, gen, __ATOMIC_SEQ_CST);
+        *gen_out = gen;
+        if (limit > MAX_NFS)
+                limit = MAX_NFS;
+        for (uint16_t id = 1; id < limit; id++) {
+                const struct onvm_nf_reclaim_slot *slot = &rc->slot[id];
+
+                if (id == except ||
+                    __atomic_load_n(&ctl->nfs[id].status, __ATOMIC_ACQUIRE) != NF_RUNNING)
+                        continue;
+                if (!__atomic_load_n(&slot->armed, __ATOMIC_ACQUIRE))
+                        return false;   /* an NF without frame recovery */
+                for (unsigned spins = 0;
+                     __atomic_load_n(&slot->park_ack, __ATOMIC_ACQUIRE) != gen;
+                     spins++) {
+                        if (spins >= 4000)
+                                return false;
+                        usleep(50);
+                }
+        }
+        return true;
+}
+
+static void
+resume_nfs(struct combined_onvm_control *ctl, uint32_t gen) {
+        __atomic_store_n(&ctl->reclaim->pause_gen, gen + 1, __ATOMIC_SEQ_CST);
+}
+
+/*
+ * Free the burst the dead NF had dequeued but not yet tagged: rx ring
+ * consumer tail - rx_snap packets at the start of its slot's pkts[]. None of
+ * them was handed on (handing on starts after the tagging). Also return any
+ * dequeue the NF claimed but did not complete to the ring, which only that
+ * NF consumed, so the drain that follows frees those packets.
+ */
+static unsigned
+reclaim_untagged_burst(struct onvm_nf *nf, struct onvm_nf_reclaim_slot *slot) {
+        struct rte_ring *r = nf->rx_q;
+        uint32_t pending;
+        unsigned freed = 0;
+
+        if (!r)
+                return 0;
+        if (r->cons.head != r->cons.tail)
+                r->cons.head = r->cons.tail;
+        pending = r->cons.tail - __atomic_load_n(&slot->rx_snap, __ATOMIC_ACQUIRE);
+        if (pending > PACKET_READ_SIZE) {
+                AFXDP_LOG_ERR("ONVM NF %u: inconsistent frame-recovery record "
+                              "(%u untagged); not freeing it",
+                              (unsigned)nf->instance_id, pending);
+                return 0;
+        }
+        for (uint32_t i = 0; i < pending; i++) {
+                struct rte_mbuf *m = slot->pkts[i];
+
+                if (!m)
+                        continue;
+                onvm_get_pkt_meta(m)->owner = 0;
+                rte_pktmbuf_free(m);
+                freed++;
+        }
+        return freed;
+}
+
+/* Mark every UMEM frame whose mbuf is on ring r (consumer tail to producer
+ * tail). The ring's only consumer is parked, so that range cannot shrink. */
+static void
+mark_ring_frames(const struct rte_ring *r, uintptr_t umem, uint64_t *queued) {
+        const void *const *slots;
+        uint32_t tail, head;
+
+        if (!r)
+                return;
+        slots = (const void *const *)&r[1];
+        tail = __atomic_load_n(&r->cons.tail, __ATOMIC_ACQUIRE);
+        head = __atomic_load_n(&r->prod.tail, __ATOMIC_ACQUIRE);
+        for (uint32_t i = tail; i != head; i++) {
+                const struct rte_mbuf *m = slots[i & r->mask];
+                uintptr_t buf = m ? (uintptr_t)m->buf_addr : 0;
+                uint64_t frame;
+
+                if (buf < umem || buf - umem >= AFXDP_UMEM_TOTAL_BYTES)
+                        continue;
+                frame = (buf - umem) / AFXDP_FRAME_SIZE;
+                queued[frame / 64] |= 1ULL << (frame % 64);
+        }
+}
+
+/*
+ * Free every frame still tagged with the dead NF that is not on any NF ring:
+ * the dead NF held it privately (its burst in progress, its staging buffers).
+ * Every consumer rewrites the tag, and the NF library clears it when it frees
+ * a packet, so a tagged frame off the rings belongs to no one else.
+ * Requires park_other_nfs() to have succeeded. Returns the frames freed.
+ */
+static unsigned
+sweep_owned_frames(struct combined_onvm_control *ctl, uint16_t owner,
+                   unsigned *refused) {
+        struct afxdp_manager_ctx *ctx = ctl->ctx;
+        struct afxdp_socket_info *sock[2] = { ctx->xsk_socket,
+                                              ctx->xsk_socket_dpdk };
+        uint16_t limit = __atomic_load_n(&ctl->scan_limit, __ATOMIC_ACQUIRE);
+        uint64_t *queued;
+        uintptr_t umem;
+        unsigned freed = 0;
+
+        *refused = 0;
+        if (!sock[1] || !sock[1]->umem)
+                return 0;
+        umem = (uintptr_t)sock[1]->umem->buffer;
+        queued = calloc(AFXDP_UMEM_TOTAL_BYTES / AFXDP_FRAME_SIZE / 64 + 1,
+                        sizeof(*queued));
+        if (!queued) {
+                AFXDP_LOG_ERR("ONVM NF %u: no memory for the frame sweep",
+                              (unsigned)owner);
+                return 0;
+        }
+        if (limit > MAX_NFS)
+                limit = MAX_NFS;
+        for (uint16_t id = 1; id < limit; id++) {
+                mark_ring_frames(ctl->nfs[id].rx_q, umem, queued);
+                mark_ring_frames(ctl->nfs[id].tx_q, umem, queued);
+        }
+        for (unsigned s = 0; s < 2; s++) {
+                uint64_t first;
+
+                if (!sock[s] || !sock[s]->frame_mbuf)
+                        continue;
+                first = sock[s]->slice_byte_start / AFXDP_FRAME_SIZE;
+                for (uint32_t i = 0; i < sock[s]->slice_frame_count; i++) {
+                        struct rte_mbuf *m = sock[s]->frame_mbuf[i];
+                        uint64_t frame = first + i;
+
+                        if (!m || onvm_get_pkt_meta(m)->owner != owner ||
+                            (queued[frame / 64] & (1ULL << (frame % 64))))
+                                continue;
+#ifdef AFXDP_VALIDATION
+                        if (sock[s]->frame_validation[i].state !=
+                            AFXDP_FRAME_DPDK_OWNED) {
+                                (*refused)++;
+                                AFXDP_LOG_ERR("frame sweep: frame %u of %s tagged "
+                                              "with NF %u is in state %u, not "
+                                              "DPDK_OWNED; left alone", i,
+                                              sock[s]->role_name, (unsigned)owner,
+                                              sock[s]->frame_validation[i].state);
+                                continue;
+                        }
+#endif
+                        onvm_get_pkt_meta(m)->owner = 0;
+                        rte_pktmbuf_free(m);
+                        freed++;
+                }
+        }
+        free(queued);
+        return freed;
+}
+
 /* cause: "exit_detected", "nf_stopping" or "shutdown" (supervision events). */
 static void
 stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
@@ -218,6 +400,10 @@ stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
         uint8_t status;
         uint16_t service, instance;
         unsigned rx_frames, tx_frames;
+        unsigned untagged_frames = 0, swept_frames = 0, refused_frames = 0;
+        struct onvm_nf_reclaim_slot *slot = NULL;
+        bool armed = false, parked = false;
+        uint32_t gen = 0;
 
         if (!nf)
                 return;
@@ -246,22 +432,49 @@ stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
                                   (unsigned)instance, cause);
                 return;
         }
+        if (ctl->reclaim && instance > 0 && instance < MAX_NFS) {
+                slot = &ctl->reclaim->slot[instance];
+                armed = __atomic_load_n(&slot->armed, __ATOMIC_ACQUIRE) != 0;
+        }
+        if (armed) {
+                /* At shutdown every NF process has been reaped and the port-1
+                 * threads joined: nothing else can consume a ring. */
+                if (strcmp(cause, "shutdown") == 0)
+                        parked = true;
+                else
+                        parked = park_other_nfs(ctl, instance, &gen);
+                untagged_frames = reclaim_untagged_burst(nf, slot);
+        }
         rx_frames = drain_packet_ring(nf->rx_q);
         tx_frames = drain_packet_ring(nf->tx_q);
+        if (armed && parked)
+                swept_frames = sweep_owned_frames(ctl, instance, &refused_frames);
+        if (gen)
+                resume_nfs(ctl, gen);
+        if (slot)
+                memset(slot, 0, sizeof(*slot));
         if (nf->rx_q) rte_ring_free(nf->rx_q);
         if (nf->tx_q) rte_ring_free(nf->tx_q);
         if (nf->msg_q) rte_ring_free(nf->msg_q);
         if (nf->tag) rte_free(nf->tag);
         memset(nf, 0, sizeof(*nf));
         nf->status = NF_STOPPED;
-        /* frames_reclaimed counts the packets still queued on the NF's rings;
-         * packets the NF process itself held when it died are not included. */
+        /* frames_reclaimed: the packets on the NF's rings plus those the NF
+         * held itself (its untagged burst and the frames swept by owner tag).
+         * parked=false means the sweep did not run (another NF did not park,
+         * or the NF ran without frame recovery). */
         supervision_event("reclaim_done", supervision_clock_ns(), service,
                           ",\"instance\":%u,\"cause\":\"%s\","
                           "\"quiescent\":true,\"frames_reclaimed\":%u,"
-                          "\"rx_ring_frames\":%u,\"tx_ring_frames\":%u",
-                          (unsigned)instance, cause, rx_frames + tx_frames,
-                          rx_frames, tx_frames);
+                          "\"rx_ring_frames\":%u,\"tx_ring_frames\":%u,"
+                          "\"recovery_armed\":%s,\"parked\":%s,"
+                          "\"untagged_frames\":%u,\"swept_frames\":%u,"
+                          "\"sweep_refused\":%u",
+                          (unsigned)instance, cause,
+                          rx_frames + tx_frames + untagged_frames + swept_frames,
+                          rx_frames, tx_frames, armed ? "true" : "false",
+                          parked ? "true" : "false", untagged_frames,
+                          swept_frames, refused_frames);
 }
 
 static int
@@ -292,6 +505,7 @@ start_nf(struct combined_onvm_control *ctl, struct onvm_nf_init_cfg *cfg) {
 
         nf = &ctl->nfs[id];
         memset(nf, 0, sizeof(*nf));
+        memset(&ctl->reclaim->slot[id], 0, sizeof(ctl->reclaim->slot[id]));
         nf->instance_id = id;
         nf->service_id = cfg->service_id;
         nf->thread_info.core = cfg->core;
@@ -442,6 +656,7 @@ combined_onvm_control_init(struct afxdp_manager_ctx *ctx) {
         if (!ctl)
                 return -ENOMEM;
         ctl->next_instance = 1;
+        ctl->ctx = ctx;
         ctl->expected_nfs = ctx->cfg.onvm_chain_length;
         if (ctl->expected_nfs < 1 || ctl->expected_nfs > COMBINED_ONVM_MAX_NFS) {
                 free(ctl);
@@ -451,6 +666,9 @@ combined_onvm_control_init(struct afxdp_manager_ctx *ctx) {
 
         ret = reserve_zone(MZ_NF_INFO, sizeof(*ctl->nfs) * MAX_NFS,
                            (void **)&ctl->nfs);
+        if (ret) return ret;
+        ret = reserve_zone(MZ_NF_RECLAIM, sizeof(*ctl->reclaim),
+                           (void **)&ctl->reclaim);
         if (ret) return ret;
         ret = reserve_zone(MZ_PORT_INFO, sizeof(*ctl->ports),
                            (void **)&ctl->ports);
@@ -894,6 +1112,8 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                         struct rte_mbuf *m = batch[i];
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(m);
                         struct onvm_nf *target = NULL;
+
+                        meta->owner = 0; /* the manager holds it now */
 
                         /* The configured manager-side crossing decision
                          * precedes ordinary TONF/NEXT/OUT routing. DROP and

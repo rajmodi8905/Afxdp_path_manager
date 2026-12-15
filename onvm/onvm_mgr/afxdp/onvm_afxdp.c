@@ -4617,9 +4617,10 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
  * IPC, ONVM NF and native rings are drained. Every UMEM frame must then be
  * either free in its pool, posted to the kernel and not yet returned on RX
  * (bootstrap minus fill_refill_debt), or submitted for TX and not completed.
- * Anything else was lost: frames an ONVM NF held privately when it died (they
- * cannot be reclaimed safely at runtime, because frames inside the kernel's
- * rings are not enumerable), or a bug. A clean run must report 0.
+ * Anything else was lost: a bug, or frames an ONVM NF held privately when it
+ * died that the owner-tag sweep could not return (it runs only when every
+ * other NF parks; see park_other_nfs in onvm_combined_control.c). A clean run
+ * must report 0.
  */
 static void
 afxdp_zero_copy_frame_audit(struct afxdp_manager_ctx *ctx) {

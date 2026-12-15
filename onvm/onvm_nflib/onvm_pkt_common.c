@@ -155,9 +155,17 @@ onvm_pkt_flush_nf_queue(struct queue_mgr *tx_mgr, uint16_t nf_id, struct onvm_nf
 
         nf = &nfs[nf_id];
 
-        // Ensure destination NF is running and ready to receive packets
-        if (!onvm_nf_is_valid(nf))
+        /* Destination stopped since the packets were buffered (it died or is
+         * being replaced): drop them now. Keeping them would pin their frames
+         * for good, since a restarted NF gets a new instance id (XPM). */
+        if (!onvm_nf_is_valid(nf)) {
+                for (i = 0; i < nf_buf->count; i++)
+                        onvm_pkt_drop(nf_buf->buffer[i]);
+                if (source_nf != NULL)
+                        source_nf->stats.tx_drop += nf_buf->count;
+                nf_buf->count = 0;
                 return;
+        }
 
         if (rte_ring_enqueue_bulk(nf->rx_q, (void **)nf_buf->buffer, nf_buf->count, NULL) == 0) {
                 for (i = 0; i < nf_buf->count; i++) {
@@ -246,6 +254,7 @@ onvm_pkt_enqueue_tx_thread(struct packet_buf *pkt_buf, struct onvm_nf *nf) {
                      rte_ring_enqueue_bulk(nf->tx_q, (void **)pkt_buf->buffer, pkt_buf->count, NULL) == 0)) {
                 nf->stats.tx_drop += pkt_buf->count;
                 for (i = 0; i < pkt_buf->count; i++) {
+                        onvm_get_pkt_meta(pkt_buf->buffer[i])->owner = 0;
                         rte_pktmbuf_free(pkt_buf->buffer[i]);
                 }
         } else {
@@ -314,6 +323,8 @@ onvm_pkt_process_next_action(struct queue_mgr *tx_mgr, struct rte_mbuf *pkt, str
 
 static int
 onvm_pkt_drop(struct rte_mbuf *pkt) {
+        if (pkt != NULL)
+                onvm_get_pkt_meta(pkt)->owner = 0; /* no NF holds it any more */
         rte_pktmbuf_free(pkt);
         if (pkt != NULL) {
                 return 1;

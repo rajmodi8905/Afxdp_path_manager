@@ -84,6 +84,8 @@ static struct rte_ring *mgr_msg_queue;
 
 // Shared data from server. We update statistics here
 struct onvm_nf *nfs;
+/* XPM frame recovery (see onvm_common.h); NULL under a manager without it. */
+static struct onvm_nf_reclaim *nf_reclaim;
 
 // Shared data from manager, has information used for nf_side tx
 uint16_t **services;
@@ -154,7 +156,8 @@ onvm_nflib_parse_args(int argc, char *argv[], struct onvm_nf_init_cfg *nf_init_c
  */
 static inline uint16_t
 onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx,
-                           nf_pkt_handler_fn handler) __attribute__((always_inline));
+                           nf_pkt_handler_fn handler,
+                           struct onvm_nf_reclaim_slot *slot) __attribute__((always_inline));
 
 /*
  * Check if there is a message available for this NF and process it
@@ -577,9 +580,48 @@ onvm_nflib_run(struct onvm_nf_local_ctx *nf_local_ctx) {
         return 0;
 }
 
+/*
+ * XPM frame recovery: start recording this NF's dequeues in its slot. Called
+ * before NF_READY, so the rx ring is still empty and untouched.
+ */
+static struct onvm_nf_reclaim_slot *
+onvm_nflib_reclaim_arm(struct onvm_nf *nf) {
+        struct onvm_nf_reclaim_slot *slot;
+
+        if (nf_reclaim == NULL || nf->rx_q == NULL || nf->instance_id == 0 ||
+            nf->instance_id >= MAX_NFS)
+                return NULL;
+        slot = &nf_reclaim->slot[nf->instance_id];
+        slot->rx_snap = nf->rx_q->cons.tail;
+        slot->park_ack = 0;
+        __atomic_store_n(&slot->armed, 1, __ATOMIC_RELEASE);
+        return slot;
+}
+
+/*
+ * Park at the top of the loop while the manager recovers a dead NF's frames.
+ * Here this NF holds no packet it has not tagged, and its staging buffers
+ * were flushed at the end of the previous iteration.
+ */
+static void
+onvm_nflib_reclaim_park(struct onvm_nf_reclaim_slot *slot,
+                        struct onvm_nf_local_ctx *nf_local_ctx) {
+        uint32_t gen = __atomic_load_n(&nf_reclaim->pause_gen, __ATOMIC_ACQUIRE);
+
+        if (!(gen & 1u))
+                return;
+        __atomic_store_n(&slot->park_ack, gen, __ATOMIC_RELEASE);
+        while (__atomic_load_n(&nf_reclaim->pause_gen, __ATOMIC_ACQUIRE) == gen &&
+               rte_atomic16_read(&nf_local_ctx->keep_running) &&
+               rte_atomic16_read(&main_nf_local_ctx->keep_running))
+                rte_pause();
+}
+
 void *
 onvm_nflib_thread_main_loop(void *arg) {
-        struct rte_mbuf *pkts[PACKET_READ_SIZE];
+        struct rte_mbuf *local_pkts[PACKET_READ_SIZE];
+        struct rte_mbuf **pkts = local_pkts;
+        struct onvm_nf_reclaim_slot *slot;
         struct onvm_nf_local_ctx *nf_local_ctx;
         struct onvm_nf *nf;
         uint16_t nb_pkts_added;
@@ -589,6 +631,10 @@ onvm_nflib_thread_main_loop(void *arg) {
         nf_local_ctx = (struct onvm_nf_local_ctx *)arg;
         nf = nf_local_ctx->nf;
         onvm_threading_core_affinitize(nf->thread_info.core);
+
+        slot = onvm_nflib_reclaim_arm(nf);
+        if (slot != NULL)
+                pkts = slot->pkts;
 
         printf("Sending NF_READY message to manager...\n");
         ret = onvm_nflib_nf_ready(nf);
@@ -609,8 +655,15 @@ onvm_nflib_thread_main_loop(void *arg) {
                         }
                 }
 
+                if (unlikely(slot != NULL &&
+                             (__atomic_load_n(&nf_reclaim->pause_gen, __ATOMIC_ACQUIRE) & 1u))) {
+                        onvm_nflib_reclaim_park(slot, nf_local_ctx);
+                        continue; /* recheck keep_running before dequeuing */
+                }
+
                 nb_pkts_added =
-                        onvm_nflib_dequeue_packets((void **)pkts, nf_local_ctx, nf->function_table->pkt_handler);
+                        onvm_nflib_dequeue_packets((void **)pkts, nf_local_ctx, nf->function_table->pkt_handler,
+                                                   slot);
 
                 if (likely(nb_pkts_added > 0)) {
                         onvm_pkt_process_tx_batch(nf->nf_tx_mgr, pkts, nb_pkts_added, nf);
@@ -654,6 +707,7 @@ onvm_nflib_return_pkt_bulk(struct onvm_nf *nf, struct rte_mbuf **pkts, uint16_t 
         if (unlikely(rte_ring_enqueue_bulk(nf->tx_q, (void **)pkts, count, NULL) == 0)) {
                 nf->stats.tx_drop += count;
                 for (i = 0; i < count; i++) {
+                        onvm_get_pkt_meta(pkts[i])->owner = 0;
                         rte_pktmbuf_free(pkts[i]);
                 }
                 return -ENOBUFS;
@@ -954,6 +1008,11 @@ onvm_nflib_lookup_shared_structs(void) {
         onvm_config = mz_onvm_config->addr;
         onvm_nflib_parse_config(onvm_config);
 
+        {
+                const struct rte_memzone *mz_reclaim = rte_memzone_lookup(MZ_NF_RECLAIM);
+                nf_reclaim = mz_reclaim != NULL ? mz_reclaim->addr : NULL;
+        }
+
         mz_scp = rte_memzone_lookup(MZ_SCP_INFO);
         if (mz_scp == NULL)
                 rte_exit(EXIT_FAILURE, "Cannot get service chain info structre\n");
@@ -997,7 +1056,8 @@ onvm_nflib_configure_crosschain_routing(void) {
 }
 
 static inline uint16_t
-onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, nf_pkt_handler_fn  handler) {
+onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, nf_pkt_handler_fn  handler,
+                           struct onvm_nf_reclaim_slot *slot) {
         struct onvm_nf *nf;
         struct onvm_pkt_meta *meta;
         uint16_t i, nb_pkts;
@@ -1011,6 +1071,15 @@ onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, 
 
         if (unlikely(nb_pkts == 0)) {
                 return 0;
+        }
+
+        /* XPM frame recovery: claim the burst, then publish it as claimed.
+         * pkts is the slot's own array, so until rx_snap moves the manager
+         * can still find every packet of this burst there. */
+        if (slot != NULL) {
+                for (i = 0; i < nb_pkts; i++)
+                        onvm_get_pkt_meta((struct rte_mbuf *)pkts[i])->owner = (uint8_t)nf->instance_id;
+                __atomic_store_n(&slot->rx_snap, slot->rx_snap + nb_pkts, __ATOMIC_RELEASE);
         }
 
         tx_buf.count = 0;

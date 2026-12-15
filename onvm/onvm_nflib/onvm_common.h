@@ -112,11 +112,18 @@
 
 struct onvm_pkt_meta {
         uint8_t action;       /* Action to be performed */
+        /* XPM (zero copy): instance id of the NF that last dequeued the
+         * packet from a ring, 0 when no NF holds it. Uses what was padding,
+         * so the layout of every other field is unchanged. */
+        uint8_t owner;
         uint16_t destination; /* where to go next */
         uint16_t src;         /* who processed the packet last */
         uint8_t chain_index;  /*index of the current step in the service chain*/
         uint8_t flags;        /* bits for custom NF data. Use with caution to prevent collisions from different NFs. */
 };
+
+_Static_assert(sizeof(struct onvm_pkt_meta) == sizeof(uint64_t),
+               "onvm_pkt_meta must stay within mbuf udata64");
 
 static inline struct onvm_pkt_meta *
 onvm_get_pkt_meta(struct rte_mbuf *pkt) {
@@ -388,6 +395,38 @@ struct ft_request {
 #define MZ_ONVM_CONFIG "MProc_onvm_config"
 #define MZ_SCP_INFO "MProc_scp_info"
 #define MZ_FTP_INFO "MProc_ftp_info"
+#define MZ_NF_RECLAIM "MProc_nf_reclaim"
+
+/*
+ * XPM: recovering the frames of an NF that dies (zero copy).
+ *
+ * An NF that is killed can hold packets no ring records: the burst it is
+ * processing and its staging buffers. Each such packet carries the NF's
+ * instance id in onvm_pkt_meta.owner, written right after the dequeue, and
+ * every later consumer (the next NF, the manager) rewrites it. To close the
+ * gap between the dequeue and the tagging, the NF dequeues straight into its
+ * slot's pkts[] and advances rx_snap (its rx ring's consumer tail) only once
+ * the burst is tagged: after the NF dies, rx ring tail - rx_snap packets of
+ * pkts[] were dequeued but not yet tagged. When an NF dies the manager parks
+ * the other NFs at the top of their loops (pause_gen odd; each acknowledges
+ * in park_ack), then frees the untagged burst and every frame still tagged
+ * with the dead NF that is not on a ring. The manager creates this memzone;
+ * without it the NF library behaves exactly as before.
+ */
+struct onvm_nf_reclaim_slot {
+        volatile uint32_t armed;    /* set by the NF before it reports ready */
+        volatile uint32_t rx_snap;  /* rx_q consumer tail after the last tagged burst */
+        volatile uint32_t park_ack; /* last odd pause_gen this NF parked for */
+        uint32_t reserved;
+        struct rte_mbuf *pkts[PACKET_READ_SIZE];
+} __rte_cache_aligned;
+
+struct onvm_nf_reclaim {
+        volatile uint32_t pause_gen; /* odd: NFs park at the top of their loop */
+        uint8_t pad[RTE_CACHE_LINE_SIZE - sizeof(uint32_t)];
+        struct onvm_nf_reclaim_slot slot[MAX_NFS];
+} __rte_cache_aligned;
+_Static_assert(MAX_NFS <= 256, "onvm_pkt_meta.owner holds an instance id in 8 bits");
 
 #define _MGR_MSG_QUEUE_NAME "MSG_MSG_QUEUE"
 #define _NF_MSG_QUEUE_NAME "NF_%u_MSG_QUEUE"
