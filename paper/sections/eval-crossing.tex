@@ -110,13 +110,3 @@ the copy is cheap, cache misses are unchanged (\res{cl-change-llc-64}\%) and
 the median and 99th percentile change by \res{cl-change-p50-64}\% and
 \res{cl-change-p99-64}\%. Ownership transfer therefore buys rate and latency,
 most at large frames, not CPU.
-
-\parhead{A hand-off detail that mattered} Separately from copy removal, an
-earlier build of \sys moved packets between ONVM rings, and across the
-crossing, one at a time. Under a short overload the hand-off threads, on
-different core complexes, began trading a cache line per packet; in a single
-paired A/B test at 3.2\,Mpps offered, separate from the campaigns above, that
-build collapsed to 2.3\,Mpps with 27\% loss
-and a 7.6\,ms 99th-percentile latency, while batched hand-offs forwarded all
-3.2\,Mpps with under 0.001\% loss and halved cache misses per packet. Every
-result in this paper uses batched hand-offs, including the copying crossing.
