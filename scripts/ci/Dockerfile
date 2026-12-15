@@ -11,7 +11,7 @@ RUN git clone --branch v1.6.3 --depth 1 https://github.com/xdp-project/xdp-tools
 RUN useradd --create-home builder
 USER builder
 WORKDIR /home/builder
-ARG SOURCE_REF=final-manager-release
+ARG SOURCE_REF=master
 RUN git clone --no-checkout https://github.com/rajmodi8905/Afxdp_path_manager.git source \
     && git -C source fetch origin "$SOURCE_REF" \
     && git -C source checkout --detach FETCH_HEAD \
@@ -22,6 +22,5 @@ RUN make -C dpdk config T=x86_64-native-linuxapp-gcc O=x86_64-native-linuxapp-gc
        CONFIG_RTE_KNI_KMOD=n CONFIG_RTE_EAL_IGB_UIO=n \
        CONFIG_RTE_LIBRTE_MLX5_PMD=n CONFIG_RTE_LIBRTE_PMD_AF_XDP=n \
     && make build && make test && make analysis
-RUN python3 -O analysis/results.py --check \
-    && python3 -O analysis/ab_results.py --check \
+RUN python3 -O scripts/verify_release.py --sources \
     && shellcheck -x -P SCRIPTDIR scripts/*.sh

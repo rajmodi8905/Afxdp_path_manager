@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the paper's schematic figures.
 
-The figures follow the diagram-design skill (v2.6): one self-contained HTML
+Each figure uses one self-contained HTML
 page per diagram with an inline SVG, orthogonal connectors with r=8 elbows,
 masked arrow labels with a 6px gap, at most two accent elements, geometry on a
 4px grid, and an accessible <title>/<desc>. Two deliberate departures for
@@ -20,7 +20,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-# Skin: the skill's semantic roles, set for a white journal page. The accent is
+# Colors are set for a white journal page. The accent is
 # the blue used for "ours" in every plot of the paper.
 PAPER = '#ffffff'
 INK = '#1d2433'

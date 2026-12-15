@@ -1,8 +1,8 @@
-# Model predictions, written before the test results were read
+# Model predictions, recorded during the perturbation campaign
 
 `e3-t1-prediction.json` was committed before any spin campaign with W > 0
-(`e3-spin-100` .. `e3-spin-400`) was read. Its git commit time is the
-registration time. It records three hypotheses for the PDR of the two-NF
+(`e3-spin-100` .. `e3-spin-400`) was read. The commit records the hypotheses; the 100 ns run had
+already completed, and the 200–400 ns runs completed after it. It records three hypotheses for the PDR of the two-NF
 native chain with W ns of spin per packet in its second NF:
 
 - H1, the model as designed (`model.py t1` on the demand counters of the

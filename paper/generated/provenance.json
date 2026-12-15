@@ -1,5 +1,5 @@
 {
- "campaign": "r3-now",
+ "campaign": "paper-final-r3-20261212",
  "harness_git_sha": "033c6009ad3a14729725183be5cd322a3c6b598a",
  "acquisition_manifest_sha256": {
   "01-loss-load": "71bcaac2598101c143037a2464534dac0fd64111f4cdbe03cc9b6fdfc95f8402",
@@ -5958,7 +5958,7 @@
    }
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/1024 PDR",
    "records": [
     {
@@ -5985,7 +5985,7 @@
    "rate_pps": 2414687
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/1024 latency 0.1",
    "records": [
     {
@@ -6012,7 +6012,7 @@
    "rate_pps": 241468.7
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/1024 latency 0.5",
    "records": [
     {
@@ -6039,7 +6039,7 @@
    "rate_pps": 1207343.5
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/1024 latency 0.9",
    "records": [
     {
@@ -6066,7 +6066,7 @@
    "rate_pps": 2173218.3000000003
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/128 PDR",
    "records": [
     {
@@ -6093,7 +6093,7 @@
    "rate_pps": 2546770
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/128 latency 0.1",
    "records": [
     {
@@ -6120,7 +6120,7 @@
    "rate_pps": 254677.0
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/128 latency 0.5",
    "records": [
     {
@@ -6147,7 +6147,7 @@
    "rate_pps": 1273385.0
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/128 latency 0.9",
    "records": [
     {
@@ -6174,7 +6174,7 @@
    "rate_pps": 2292093.0
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/512 PDR",
    "records": [
     {
@@ -6201,7 +6201,7 @@
    "rate_pps": 3233363
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/512 latency 0.1",
    "records": [
     {
@@ -6228,7 +6228,7 @@
    "rate_pps": 323336.30000000005
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/512 latency 0.5",
    "records": [
     {
@@ -6255,7 +6255,7 @@
    "rate_pps": 1616681.5
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/512 latency 0.9",
    "records": [
     {
@@ -6282,7 +6282,7 @@
    "rate_pps": 2910026.7
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/64 PDR",
    "records": [
     {
@@ -6309,7 +6309,7 @@
    "rate_pps": 3759185
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/64 latency 0.1",
    "records": [
     {
@@ -6336,7 +6336,7 @@
    "rate_pps": 375918.5
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/64 latency 0.5",
    "records": [
     {
@@ -6363,7 +6363,7 @@
    "rate_pps": 1879592.5
   },
   {
-   "stage": "e1",
+   "stage": "e1-copy-crossing",
    "result": "zero_copy_ipc_o2a/64 latency 0.9",
    "records": [
     {
@@ -6390,7 +6390,7 @@
    "rate_pps": 3383266.5
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/1024 PDR",
    "records": [
     {
@@ -6417,7 +6417,7 @@
    "rate_pps": 3567971
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/1024 latency 0.1",
    "records": [
     {
@@ -6444,7 +6444,7 @@
    "rate_pps": 356797.10000000003
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/1024 latency 0.5",
    "records": [
     {
@@ -6471,7 +6471,7 @@
    "rate_pps": 1783985.5
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/1024 latency 0.9",
    "records": [
     {
@@ -6498,7 +6498,7 @@
    "rate_pps": 3211173.9
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/64 PDR",
    "records": [
     {
@@ -6525,7 +6525,7 @@
    "rate_pps": 3650746
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/64 latency 0.1",
    "records": [
     {
@@ -6552,7 +6552,7 @@
    "rate_pps": 365074.60000000003
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/64 latency 0.5",
    "records": [
     {
@@ -6579,7 +6579,7 @@
    "rate_pps": 1825373.0
   },
   {
-   "stage": "e1z",
+   "stage": "e1z-zero-crossing",
    "result": "zero_copy_ipc_o2a/64 latency 0.9",
    "records": [
     {
@@ -6606,20 +6606,20 @@
    "rate_pps": 3285671.4
   },
   {
-   "stage": "e1+e1z",
+   "stage": "e1-copy-crossing+e1z-zero-crossing",
    "result": "same-build check",
    "records": [],
    "executables": [
     [
-     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/examples/bridge/build/bridge",
+     "bridge",
      "74b2dac0da5cba5bd41946d36caf4b2e6b60708f5d17f503a3c7b1069aa4ebda"
     ],
     [
-     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/examples/simple_forward/build/simple_forward",
+     "simple_forward",
      "b3e6e99dcae3ca9cbf4cb1bb4c9a72ceb9a06796c1d9afdeec4a272cda5b5929"
     ],
     [
-     "inputs/onvm_mgr_combined",
+     "onvm_mgr_combined",
      "b2b8ae29de6adab126813c4b24ed11a2bd89411ee7ab100c58613833d9037ceb"
     ]
    ],
@@ -8455,7 +8455,6 @@
    "result": "same-epoch check",
    "records": [],
    "git_sha": "91f0da2332e797a899309cabb43d8ae1230cb398",
-   "implementation_root": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments",
    "input_sha256": {
     "bench_capacitygen": "5ee6293c67fa0d8fedf976dcf4a23ad62a7808296220a3caf69a91d48c0fcc9c",
     "matched.env": "ceb9d326ca435947b058a3175d0942d735bae4dec000b84e7b8eaa596e49578e",
@@ -9485,22 +9484,22 @@
    "records": [],
    "executables": [
     [
-     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/examples/bridge/build/bridge",
+     "bridge",
      "74b2dac0da5cba5bd41946d36caf4b2e6b60708f5d17f503a3c7b1069aa4ebda"
     ],
     [
-     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/examples/simple_forward/build/simple_forward",
+     "simple_forward",
      "b3e6e99dcae3ca9cbf4cb1bb4c9a72ceb9a06796c1d9afdeec4a272cda5b5929"
     ],
     [
-     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/onvm/onvm_mgr/build/onvm_mgr_combined",
+     "onvm_mgr_combined",
      "b2b8ae29de6adab126813c4b24ed11a2bd89411ee7ab100c58613833d9037ceb"
     ]
    ],
    "generator_sha256": "5ee6293c67fa0d8fedf976dcf4a23ad62a7808296220a3caf69a91d48c0fcc9c"
   },
   {
-   "stage": "e5r2",
+   "stage": "e5-real-nfs-r2",
    "result": "E5 upstream-NF correctness",
    "records": [
     {

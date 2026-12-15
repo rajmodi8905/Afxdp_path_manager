@@ -1,13 +1,11 @@
-"""Synthetic tests for the same-build, same-epoch and common-load checks in make_paper_data.py.
+"""Synthetic tests for build and load identity in the paper exporter."""
 
-Usage: python3 -I test_exporter_checks.py <paper/analysis> <E1 campaign dir> (needs its
-campaign-status.json and acquisition-manifest.json only)."""
-import copy, csv, json, shutil, sys, tempfile
+import json
+import tempfile
 from pathlib import Path
-sys.path.insert(0, sys.argv[1])
+
 import make_paper_data as m
 
-E1 = Path(sys.argv[2])
 EXE = [{'path': '/b/onvm_mgr_combined', 'pid': 1, 'sha256': 'aa'}, {'path': '/b/bridge', 'pid': 2, 'sha256': 'bb'}]
 
 def meta(copy_flag, exe=EXE, gen='g1', extra=None):
@@ -20,9 +18,10 @@ def meta(copy_flag, exe=EXE, gen='g1', extra=None):
 def stage(root, name, copy_flag, handoff):
     s = root / name
     s.mkdir()
-    shutil.copy(E1 / 'campaign-status.json', s)
-    man = json.loads((E1 / 'acquisition-manifest.json').read_text())
-    man['protocol']['crossing_handoff'] = handoff
+    records = [f'points/run-{rep}' for rep in range(1, 6)]
+    cases = {'mixed/64': {'pdr': {'rate_pps': 123, 'records': records}}}
+    (s / 'campaign-status.json').write_text(json.dumps({'cases': cases}))
+    man = {'protocol': {'crossing_handoff': handoff}, 'sha256': {'generator': 'g1'}}
     (s / 'acquisition-manifest.json').write_text(json.dumps(man))
     for rel in m.campaign_relatives(s):
         (s / rel).mkdir(parents=True)
@@ -89,4 +88,9 @@ with tempfile.TemporaryDirectory() as tmp:
     print('common_load: other generator ->', expect_fail(m.common_load, cl)[:70])
     (cl / 'zero-64-r2' / 'metadata.json').write_text(json.dumps(meta(True)))
     print('common_load: copy flag in zero run ->', expect_fail(m.common_load, cl)[:70])
+    (cl / 'zero-64-r2' / 'metadata.json').write_text(json.dumps(meta(False)))
+    series = cl / 'series.tsv'
+    series.write_text(series.read_text().replace('zero-64-r2\tzero\t64\t2\t1200000',
+                                                'zero-64-r2\tzero\t64\t2\t1200001'))
+    print('common_load: unequal offered rate ->', expect_fail(m.common_load, cl))
 print('all checks behave as intended')

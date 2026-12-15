@@ -46,7 +46,9 @@ with it, and every other result on the build before it. Re-measured on the
 recovery build, the PDRs of the eight ONVM-chain cases of \S\ref{sec:matched}
 changed by \res{reg-onvm-min} to \res{reg-onvm-max}\% and those of the crossing
 at 64 and 1024\,B by \res{reg-o2a-min} to \res{reg-o2a-max}\%, less than the
-variation between stages above.
+variation between stages above. The release subsequently added a conservative
+shutdown-only reclamation path when surviving producers do not acknowledge
+quiescence; the measured recovery series used the earlier source.
 
 \parhead{Per-run audits} A run counts only if (i)~every delivered packet
 carries the expected path identity, (ii)~for \sys, both sockets report active
@@ -117,11 +119,10 @@ learns MAC addresses from frames the host sends and ages them out after 300\,s.
 On paths that leave on a different port than they enter (our O2A crossing and
 the KNI detour), the generator's bridge never learns the flow MACs and floods
 the returning frames as unknown unicast through the card's ARM cores, capping
-the path at about 0.19\,Mpps: in a controlled test the same O2A configuration
-delivered 0.187\,Mpps after an idle period, 1.888\,Mpps right after 168 learning
-frames, and 0.192\,Mpps again after 330\,s of idle. An earlier campaign had
-mistaken this ceiling for a property of the DUT. Our harness now sends learning
-frames from every generator and DUT port before each run, for every system.
+the observed path rate. A diagnostic run recovered after the generator sent
+learning frames and fell again after the MAC entries aged out. The reported
+campaign sends learning frames from every generator and DUT port before
+measuring each system.
 
 \ifsigm
 \parhead{Use of generative AI} \aidisclosure

@@ -1,10 +1,10 @@
 {
  "analysis": "paper/analysis/recovery_regression.py",
  "campaigns": {
-  "crossing_after": "amma:~/Afxdp_path_manager/bench/results/paper-followups-20261214/e1z2-zero-crossing",
-  "crossing_before": "amma:~/Afxdp_path_manager/bench/results/paper-followups-20261214/e1z-zero-crossing",
-  "matched_after": "amma:~/Afxdp_path_manager/bench/results/paper-followups-20261214/e2-xpm-fixed",
-  "matched_before": "amma:~/Afxdp_path_manager/bench/results/paper-followups-20261214/e2-xpm"
+  "crossing_after": "e1z2-zero-crossing",
+  "crossing_before": "e1z-zero-crossing",
+  "matched_after": "e2-xpm-fixed",
+  "matched_before": "e2-xpm"
  },
  "results": [
   {
@@ -1856,7 +1856,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 PDR",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 356797.10000000003,
@@ -1883,7 +1883,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 latency 0.1",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 1783985.5,
@@ -1910,7 +1910,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 latency 0.5",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 3211173.9,
@@ -1937,7 +1937,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 latency 0.9",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 3650746,
@@ -1964,7 +1964,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 PDR",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 365074.60000000003,
@@ -1991,7 +1991,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 latency 0.1",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 1825373.0,
@@ -2018,7 +2018,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 latency 0.5",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 3285671.4,
@@ -2045,7 +2045,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 latency 0.9",
-   "stage": "e1z"
+   "stage": "e1z-zero-crossing"
   },
   {
    "rate_pps": 3604011,
@@ -2072,7 +2072,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 PDR",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   },
   {
    "rate_pps": 360401.10000000003,
@@ -2099,7 +2099,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 latency 0.1",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   },
   {
    "rate_pps": 1802005.5,
@@ -2126,7 +2126,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 latency 0.5",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   },
   {
    "rate_pps": 3243609.9,
@@ -2153,7 +2153,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/1024 latency 0.9",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   },
   {
    "rate_pps": 3627928,
@@ -2180,7 +2180,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 PDR",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   },
   {
    "rate_pps": 362792.80000000005,
@@ -2207,7 +2207,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 latency 0.1",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   },
   {
    "rate_pps": 1813964.0,
@@ -2234,7 +2234,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 latency 0.5",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   },
   {
    "rate_pps": 3265135.2,
@@ -2261,7 +2261,7 @@
     }
    ],
    "result": "zero_copy_ipc_o2a/64 latency 0.9",
-   "stage": "e1z2"
+   "stage": "e1z2-zero-crossing"
   }
  ]
 }

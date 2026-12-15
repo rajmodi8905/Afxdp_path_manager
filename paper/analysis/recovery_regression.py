@@ -75,8 +75,8 @@ def main():
             f'\\expandafter\\def\\csname res@{k}\\endcsname{{{v}}}\n' for k, v in sorted(values.items())))
     (out_dir / 'regression-provenance.json').write_text(json.dumps(
         {'analysis': 'paper/analysis/recovery_regression.py',
-         'campaigns': {'matched_before': str(old_m), 'matched_after': str(new_m),
-                       'crossing_before': str(old_x), 'crossing_after': str(new_x)},
+         'campaigns': {'matched_before': old_m.name, 'matched_after': new_m.name,
+                       'crossing_before': old_x.name, 'crossing_after': new_x.name},
          'results': mpd.PROVENANCE}, indent=1, sort_keys=True))
     for r in rows:
         print(f"{r['case']:>14}: {r['rx_mpps_before']:.3f} -> {r['rx_mpps_after']:.3f} Mpps ({r['change_pct']:+.2f}%)")

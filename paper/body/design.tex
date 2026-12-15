@@ -143,7 +143,7 @@ iteration that could have seen the old service map has then finished,
 wherever in the loop the counter is advanced. If a thread fails to advance
 within about a second, the manager keeps the stopped NF's rings rather than
 free them: leaking one NF's rings is safe, freeing them under a reader is not.
-Otherwise the manager reclaims everything the NF owned and restarts it.
+After the grace period the manager attempts to recover the stopped NF's frames and restart it.
 Frames on the NF's rings are drained back to their home slices. Frames the NF
 held itself (the burst it was processing and packets it had staged for the
 next NF) are on no ring, so the manager finds them by owner: the NF library
@@ -155,12 +155,12 @@ so a burst that was dequeued but not yet tagged is freed from that record.
 Before sweeping the pool for frames still tagged with the dead NF, the manager
 parks every other NF at the top of its loop, where it holds nothing untagged:
 a frame that was handed on but not yet consumed is then on a ring, and is
-skipped. If an NF does not park within 200\,ms, the manager skips the sweep,
-because a leaked frame is safe and a frame freed twice is not. Parking also
-ensures that no NF is still enqueuing to the stopped NF's rings when they are
-drained. The sweep reads one byte for each of the 65{,}536 frames and runs only
-when an NF stops. The manager never relies on a failing NF to hand frames back,
-so SIGTERM and SIGKILL are handled alike.
+skipped. If an NF does not park after the bounded wait, the release retains the
+unpublished rings until shutdown. It drains and frees the rings only after
+the remaining producers are known quiescent. The sweep reads one byte for each of the 65{,}536 frames and runs only
+when an NF stops. Recovery is not transactional across individual library
+instructions. For example, a kill after the drop path clears the owner tag
+and before it returns the frame can leave that frame unaccounted for.
 
 At shutdown the manager drains queues and completions and emits a frame audit:
 free + posted-to-kernel + in-flight must equal 65{,}536 with no frame counted

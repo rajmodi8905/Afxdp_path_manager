@@ -1,7 +1,5 @@
 """Regression tests for fail-closed audits and optimized-Python validation."""
 
-import csv
-import json
 import os
 from pathlib import Path
 import shutil
@@ -18,15 +16,10 @@ class SafetyChecks(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        for name in ("scripts", "analysis", "results", "onvm/onvm_mgr/afxdp"):
+        for name in ("scripts", "onvm/onvm_mgr/afxdp"):
             shutil.copytree(ROOT / name, self.root / name,
                             ignore=shutil.ignore_patterns("build", "*.o", "__pycache__"))
         shutil.copy(ROOT / "onvm/onvm_mgr/main.c", self.root / "onvm/onvm_mgr/main.c")
-        source_manifest = json.loads((ROOT / "results/provenance.json").read_text())
-        for name in source_manifest["manager_source_sha256"]:
-            destination = self.root / name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / name, destination)
         # An explicit PATH without rg proves the scanner needs only base tools.
         self.bin = self.root / "bin"
         self.bin.mkdir()
@@ -77,59 +70,6 @@ class SafetyChecks(unittest.TestCase):
         self.assertIn("Binary symbol scan failed", result.stderr)
         self.assertNotIn("PASS", result.stdout)
 
-    def analysis(self, *args):
-        return subprocess.run(
-            [sys.executable, "-O", str(self.root / "analysis/results.py"), "--check", *args],
-            text=True, capture_output=True,
-        )
-
-    def test_optimized_python_rejects_invalid_packet_integrity(self):
-        path = self.root / "results/runs.csv"
-        # Keep the evidence digest valid so this exercises semantic validation.
-        with path.open() as stream:
-            rows = list(csv.DictReader(stream))
-        rows[0]["correctness_pass"] = "false"
-        with path.open("w") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
-            writer.writeheader()
-            writer.writerows(rows)
-        import hashlib
-        provenance = self.root / "results/provenance.json"
-        source = json.loads(provenance.read_text())
-        source["final_runs_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-        provenance.write_text(json.dumps(source))
-        result = self.analysis()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("correctness_pass failed", result.stderr)
-
-    def test_source_edits_do_not_block_analysis_but_release_check_rejects(self):
-        source = self.root / "onvm/onvm_mgr/afxdp/onvm_combined_dpdk.c"
-        source.write_text(source.read_text() + "\n/* Future maintenance change. */\n")
-        result = self.analysis()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        result = self.analysis("--verify-release")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Frozen release source changed", result.stderr)
-
-    def test_hardware_audit_failure_rejects_under_optimized_python(self):
-        import hashlib
-        directory = self.root / "results/hardware-review"
-        manifest_path = directory / "gates.json"
-        manifest = json.loads(manifest_path.read_text())
-        entry = manifest["gates"][0]
-        path = directory / entry["file"]
-        record = json.loads(path.read_text())
-        record["frame_audit"]["unaccounted"] = 1
-        path.write_text(json.dumps(record))
-        entry["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-        manifest_path.write_text(json.dumps(manifest))
-        result = subprocess.run(
-            [sys.executable, "-O", str(self.root / "analysis/review_evidence.py")],
-            text=True, capture_output=True,
-        )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Frame audit failed", result.stderr)
-
     def build_preflight(self, missing):
         sdk = self.root / "dpdk/x86_64-native-linuxapp-gcc"
         sdk.mkdir(parents=True)
@@ -155,13 +95,6 @@ class SafetyChecks(unittest.TestCase):
         result = self.build_preflight("pkg-config")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Missing development dependency: zlib", result.stderr)
-
-    def test_flash_artifact_checksum_is_validated(self):
-        artifact = self.root / "results/verification/flash-one-queue-20261202.json"
-        artifact.write_text("{}")
-        result = self.analysis()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Verification artifact changed", result.stderr)
 
 
 if __name__ == "__main__":

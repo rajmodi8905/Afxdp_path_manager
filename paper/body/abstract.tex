@@ -9,8 +9,8 @@ packet buffer per AF\_XDP frame, with the frame as its pinned external buffer,
 lets processes that use either representation share one packet memory and
 pass a packet by transferring ownership of its frame. We present \sys, an NF
 manager that hosts native AF\_XDP NFs and source-unmodified OpenNetVM NFs on one
-shared UMEM and keeps every frame accounted for with an explicit ownership
-protocol that also recovers the frames an NF held when it was killed.
+shared UMEM. Its ownership protocol recovers frames held by a stopped NF
+and audits frame conservation at shutdown.
 On Linux~6.8 with 100\,GbE NICs and one queue per port, a chain that crosses
 from OpenNetVM NFs to native NFs sustains \res{o2a-pdr-64}\,Mpps of 64-byte
 frames at $\le$0.1\% loss, \res{o2a-vs-kni-64}$\times$ the rate of a detour

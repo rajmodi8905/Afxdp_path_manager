@@ -85,5 +85,5 @@
   "t20/raw/rx-series.csv": "8b4e3936234e39d0c28c914df48a83dda2a343c77e92b3da0cb38a93f62fae0d"
  },
  "previous_series_superseded": "paper-followups-20261214/e6r-nfkill (build without frame recovery)",
- "series": "amma:bench/results/paper-followups-20261214/e6r2-nfkill"
+ "series": "paper-followups-20261214/e6r2-nfkill"
 }

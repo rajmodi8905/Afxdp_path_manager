@@ -504,10 +504,18 @@ class Campaign:
                 record = self.point(variant, size, 56000, 5, 'qualification', 1)
                 if record['classification'] != 'valid':
                     raise RuntimeError('Endpoint qualification failed: ' + record['relative'])
-        with (self.root / 'results/final_results.csv').open() if (self.root / 'results/final_results.csv').exists() else (
-                self.args.implementation_root / 'results/final_results.csv').open() as stream:
-            seeds = {(r['variant'], int(r['frame_size'])): float(r['rx_mpps_median']) * 1e6
-                     for r in csv.DictReader(stream)}
+        seeds = {}
+        for root in (self.root, self.args.implementation_root):
+            for name, metric in (('paper/generated/loss_load_pdr.csv', 'rx_mpps'),
+                                 ('results/final_results.csv', 'rx_mpps_median')):
+                path = root / name
+                if not path.is_file():
+                    continue
+                with path.open() as stream:
+                    for row in csv.DictReader(stream):
+                        if row.get(metric):
+                            key = row['variant'], int(row['frame_size'])
+                            seeds.setdefault(key, float(row[metric]) * 1e6)
         for variant in self.args.variants:
             for size in self.args.sizes:
                 key = f'{variant}/{size}'
@@ -518,7 +526,7 @@ class Campaign:
                 confirmations = {}
                 for name, threshold in (('ndr', 0.0), ('pdr', 0.1)):
                     surveys[name] = search(lambda rate: self.survey(variant, size, rate, threshold),
-                                           seeds[variant, size], maximum, threshold)
+                                           seeds.get((variant, size), 1_000_000), maximum, threshold)
                     confirmations[name] = self.confirm(variant, size, surveys[name], threshold, name)
                 latency = {}
                 # Latency is anchored to the confirmed PDR (review F3): the

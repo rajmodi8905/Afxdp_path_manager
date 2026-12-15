@@ -174,7 +174,7 @@ def same_build(copy_stage, zero_stage):
                          + '; '.join(v[0] for v in identities.values()))
     identity = json.loads(next(iter(identities)))
     PROVENANCE.append(dict(stage=f'{copy_stage.name}+{zero_stage.name}', result='same-build check',
-                           records=[], executables=identity['executables'], generator_sha256=identity['generator'],
+                           records=[], executables=[(Path(path).name, digest) for path, digest in identity['executables']], generator_sha256=identity['generator'],
                            points_checked=sum(len(v) for v in identities.values())))
 
 
@@ -192,15 +192,16 @@ def same_epoch(stages):
         seen.setdefault(key, []).append(stage.name)
     if len(seen) != 1:
         raise SystemExit(f'matched follow-ups differ in build, generator or config: {list(seen.values())}')
-    (git_sha, root, hashes), = seen
+    (git_sha, _, hashes), = seen
     PROVENANCE.append(dict(stage='+'.join(s.name for s in stages), result='same-epoch check', records=[],
-                           git_sha=git_sha, implementation_root=root, input_sha256=dict(zip(shared, hashes))))
+                           git_sha=git_sha, input_sha256=dict(zip(shared, hashes))))
 
 
 def common_load(stage):
     """Copy vs zero-copy O2A runs at one offered rate (E1 at a shared load): rows per mode and size."""
     series = list(csv.DictReader((stage / 'series.tsv').open(), delimiter='\t'))
     groups, identities, hashes, reps = {}, {}, {}, {}
+    rates = set()
     for run in series:
         point = stage / run['name']
         if run['rc'] != '0' or not (point / 'measurement-summary.json').is_file():
@@ -212,16 +213,24 @@ def common_load(stage):
             raise SystemExit(f'{point}: BENCH_CROSSING_COPY={copy} does not match mode {run["mode"]}')
         if not record.get('correctness_pass') or record.get('errors'):
             raise SystemExit(f'{point}: not a valid measurement')
-        if abs(record['offered_mpps'] * 1e6 / float(run['offered_pps']) - 1) > RATE_TOLERANCE:
+        target = int(run['offered_pps'])
+        if target <= 0 or abs(record['offered_mpps'] * 1e6 / target - 1) > RATE_TOLERANCE:
             raise SystemExit(f'{point}: offered {record["offered_mpps"]} Mpps, declared {run["offered_pps"]} pps')
+        if record.get('loss_pct') != 0:
+            raise SystemExit(f'{point}: shared-load comparison requires zero observed loss')
+        rates.add(target)
         identities.setdefault(json.dumps(identity, sort_keys=True), []).append(run['name'])
         key = (run['mode'], int(run['frame_size']))
         reps.setdefault(key, set()).add(run['repetition'])  # smoke runs all record repetition 1
         groups.setdefault(key, []).append(record)
         hashes.setdefault(key, []).append(dict(relative=run['name'], sha256=hashlib.sha256(data).hexdigest()))
+    if len(rates) != 1:
+        raise SystemExit('common-load runs do not share one offered rate')
     if len(identities) != 1:
         raise SystemExit('common-load runs differ in binaries, generator or settings: '
                          + '; '.join(v[0] for v in identities.values()))
+    if set(groups) != {(mode, size) for mode in ('copy', 'zero') for size in (64, 1024)}:
+        raise SystemExit('common-load campaign needs both modes at 64 and 1024 B')
     rows = []
     for (mode, size), records in sorted(groups.items()):
         if len(records) != RUNS or len(reps[(mode, size)]) != RUNS:
@@ -232,7 +241,7 @@ def common_load(stage):
         provenance(stage, f'common load {mode}/{size}', hashes[(mode, size)])
     identity = json.loads(next(iter(identities)))
     PROVENANCE.append(dict(stage=stage.name, result='common-load same-build check', records=[],
-                           executables=identity['executables'], generator_sha256=identity['generator']))
+                           executables=[(Path(path).name, digest) for path, digest in identity['executables']], generator_sha256=identity['generator']))
     return rows
 
 
@@ -550,7 +559,7 @@ def figures(out, tables):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     plt.rcParams.update({'font.size': 8, 'figure.dpi': 200, 'savefig.bbox': 'tight',
-                         'axes.spines.top': False, 'axes.spines.right': False})
+                         'axes.spines.top': False, 'axes.spines.right': False, 'pdf.fonttype': 42})
     marks = 'osD^vP*X'
 
     def errorbars(ax, rows, x, label, marker, ls='-', color=None):
@@ -575,48 +584,11 @@ def figures(out, tables):
     ll = [r for r in tables.get('loss_load_pdr', []) if r.get('pdr_demonstrated')]
     matched = [r for r in tables.get('matched_pdr', []) if r.get('pdr_demonstrated')]
 
-    # (1) native chain vs vanilla FLASH, PDR by frame size.
-    series = [('XPM: native, 2 NFs', [r for r in ll if r['variant'] == 'combined_manager_native_only']),
-              ('FLASH (vanilla), 1 NF', [r for r in ll if r['variant'] == 'flash_vanilla'])]
-    if any(rows for _, rows in series):
-        fig, ax = plt.subplots(figsize=(3.4, 2.2))
-        for i, (label, rows) in enumerate(series):
-            if rows:
-                errorbars(ax, rows, 'frame_size', label, marks[i])
-        size_axis(ax)
-        ax.set_ylabel('PDR throughput (Mpps)')
-        ax.set_ylim(bottom=0)
-        ax.legend(fontsize=6, frameon=False)
-        save(fig, 'fig-native-flash.pdf')
-
-    # (2) ONVM NFs on our manager vs stock OpenNetVM on the same AF_XDP path, by chain length. With the
-    # follow-up campaigns, plot the same-session set: ours, stock with the PMD's TX routine fixed, and stock
-    # with the PMD as shipped (one build, generator and host setup); otherwise the main campaign's set.
-    kinds = ('onvm', 'onvm-af-xdp', 'native')
-    rows = [r for r in matched if r['kind'] in kinds]
     session = [('XPM: ONVM NFs', 'xpm_matched_pdr', 'onvm'),
                ('Stock OpenNetVM, AF_XDP PMD with TX fix', 'pmd_fixed_pdr', 'onvm-af-xdp'),
                ('Stock OpenNetVM, AF_XDP PMD as shipped', 'pmd_stock_pdr', 'onvm-af-xdp')]
     if all(tables.get(name) for _, name, _ in session):
         sizes = sorted({r['frame_size'] for r in tables['xpm_matched_pdr']})
-        fig, axes = plt.subplots(1, len(sizes), figsize=(3.4 if len(sizes) == 1 else 6.8, 2.2), sharey=True)
-        axes = axes if len(sizes) > 1 else [axes]
-        for ax, size in zip(axes, sizes):
-            for i, (label, name, kind) in enumerate(session):
-                selected = [r for r in tables[name] if r.get('pdr_demonstrated') and r['kind'] == kind
-                            and r['frame_size'] == size]
-                if selected:
-                    errorbars(ax, selected, 'nfs', label, marks[i], ls='--' if i == 2 else '-',
-                              color=('C0', 'C1', '0.45')[i])
-            ax.set_title(f'{size}-byte frames')
-            ax.set_xlabel('NFs in chain')
-            ax.set_xticks([1, 2, 3, 4])
-            ax.set_ylim(bottom=0)
-        axes[0].set_ylabel('PDR throughput (Mpps)')
-        axes[-1].legend(fontsize=6, frameon=False, loc='center right')
-        save(fig, 'fig-matched-pdr.pdf')
-        # The two reference comparisons in one row: native vs FLASH by frame size, then the
-        # same-session ONVM set by chain length at 64 and 1024 B.
         native = [('XPM: native, 2 NFs', [r for r in ll if r['variant'] == 'combined_manager_native_only']),
                   ('FLASH (vanilla), 1 NF', [r for r in ll if r['variant'] == 'flash_vanilla'])]
         if all(rows for _, rows in native) and len(sizes) == 2:
@@ -648,25 +620,7 @@ def figures(out, tables):
             a1.legend(handles, ['XPM: ONVM NFs', 'Stock ONVM, PMD with TX fix', 'Stock ONVM, PMD as shipped'],
                       fontsize=5.5, frameon=False, loc='center')
             save(fig, 'fig-references.pdf')
-        rows = []
-    if rows:
-        sizes = sorted({r['frame_size'] for r in rows})
-        fig, axes = plt.subplots(1, len(sizes), figsize=(3.4 if len(sizes) == 1 else 6.8, 2.2), sharey=True)
-        axes = axes if len(sizes) > 1 else [axes]
-        for ax, size in zip(axes, sizes):
-            for i, kind in enumerate(kinds):
-                selected = [r for r in rows if r['kind'] == kind and r['frame_size'] == size]
-                if selected:
-                    errorbars(ax, selected, 'nfs', selected[0]['system'], marks[i])
-            ax.set_title(f'{size}-byte frames')
-            ax.set_xlabel('NFs in chain')
-            ax.set_xticks([1, 2, 3, 4])
-            ax.set_ylim(bottom=0)
-        axes[0].set_ylabel('PDR throughput (Mpps)')
-        axes[-1].legend(fontsize=6, frameon=False)
-        save(fig, 'fig-matched-pdr.pdf')
-
-    # (3) full architecture (ONVM-to-native crossing) vs KNI: PDR by size and latency at 50% of PDR.
+    # Full architecture (ONVM-to-native crossing) vs KNI: PDR by size and latency at 50% of PDR.
     o2a = [r for r in ll if r['variant'] == 'zero_copy_ipc_o2a']
     kni = [r for r in ll if r['variant'] == 'kni_physical_recirculation']
     copy = [r for r in tables.get('copy_crossing_pdr', []) if r.get('pdr_demonstrated')]

@@ -1,38 +1,20 @@
-% Shared macros for every venue version of the paper.
+% Macros for the SIGMETRICS paper.
 \newcommand{\sys}{XPM\xspace}
 
-% Every measured number comes from generated/*.tex, which the scripts in
-% analysis/ write from the raw per-run records after verifying them.
-%
-% Draft mode (\placeholderstrue): common/placeholders.tex gives an *expected*
-% value for each key the final campaign has not produced yet; expected values
-% print in blue, \pending{...} marks a result whose experiment has not run
-% (red), and a figure drawn by make_placeholder_figs.py carries a watermark.
-% Submission mode (\placeholdersfalse): any expected value, missing value,
-% pending result or placeholder figure stops the build with an error, so a
-% clean PDF can only come from a verified dataset.
-\newif\ifplaceholders
-\placeholderstrue
+% Measured values are defined in the generated data files.
 \makeatletter
 % A negative value prints with a typographic minus, not a hyphen.
 \def\xpm@sign{\@ifnextchar-{\textminus\@gobble}{}}
 \DeclareRobustCommand{\res}[1]{\ifcsname res@#1\endcsname
   \expandafter\expandafter\expandafter\xpm@sign\csname res@#1\endcsname\else
-  \ifplaceholders\textbf{[#1]}\else\PackageError{xpm}{no measured value for #1}{}\fi\fi}
-\newcommand{\expect}[2]{\ifcsname res@#1\endcsname\else
-  \expandafter\def\csname res@#1\endcsname{\ifplaceholders\textcolor{blue}{#2}\else
-    \PackageError{xpm}{expected (unmeasured) value used for #1}{}\fi}\fi}
+  \PackageError{xpm}{no measured value for #1}{}\fi}
 \makeatother
-\newcommand{\pending}[1]{\ifplaceholders\unskip\space\textcolor{red}{[pending: #1]}\else
-  \PackageError{xpm}{pending result: #1}{}\fi}
+\newcommand{\pending}[1]{\PackageError{xpm}{pending result: #1}{}}
+\newcommand{\genfig}[2]{\IfFileExists{#2.expected}
+  {\PackageError{xpm}{placeholder figure #2}{}}
+  {\includegraphics[#1]{#2}}}
 
-% Generated figures. A missing figure shows as a labelled box in draft mode;
-% a placeholder figure has a sibling file <name>.expected.
-\newcommand{\genfig}[2]{\IfFileExists{#2}{\IfFileExists{#2.expected}{\ifplaceholders\else
-  \PackageError{xpm}{placeholder figure #2}{}\fi}{}\includegraphics[#1]{#2}}{\ifplaceholders
-  \fbox{\parbox{0.9\linewidth}{\centering missing #2}}\else\PackageError{xpm}{missing figure #2}{}\fi}}
-
-% Run-in paragraph heading: ACM prints our period; IEEEtran adds its own colon.
+% Run-in paragraph headings include a period.
 % \protect\@ keeps the period a sentence end after a capital (AF_XDP., PMD.), so
 % acmart does not add a second one.
 \newcommand{\parhead}[1]{\ifsigm\paragraph{#1\protect\@.}\else\paragraph{#1}\fi}
@@ -40,10 +22,9 @@
 % Width of a figure that is one column wide in a two-column venue.
 \newlength{\smallfig}
 
-% Load measured values first, then expected values for whatever is missing.
+% Load measured results from the evaluation artifacts.
 \InputIfFileExists{generated/results.tex}{}{}
 \InputIfFileExists{generated/copy.tex}{}{}
 \InputIfFileExists{generated/failure.tex}{}{}
 \InputIfFileExists{generated/model.tex}{}{}
 \InputIfFileExists{generated/regression.tex}{}{}
-\input{common/placeholders}

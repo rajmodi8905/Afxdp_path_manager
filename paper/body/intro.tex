@@ -56,7 +56,7 @@ no other process can take over the frame; FLASH chains AF\_XDP NFs without
 copying but hosts no DPDK NFs; ONVM chains DPDK NFs without copying but owns
 the NIC. What is new in \sys is one UMEM shared across processes under two
 packet representations, with frames moving between them by an ownership
-protocol that survives NF failure. The prototype has a deliberately narrow
+protocol with NF recovery and shutdown accounting. The prototype has a deliberately narrow
 scope: one queue per port, at most 1{,}024 bytes of packet data, native NFs on
 one port and ONVM NFs on the other, and at most one crossing per packet; we
 evaluate the ONVM-to-native direction.
@@ -81,7 +81,7 @@ utilization and bottleneck laws~\cite{denning1978operational}
 (\S\ref{sec:model}). The model makes falsifiable predictions: that chain
 length and frame size should not change the capacity of a zero-copy path, and
 how capacity should respond when the demand of one stage is raised. We wrote
-down its predictions for a perturbation test before running it. Calibrated by
+down its predictions during the perturbation campaign before analyzing the results. Calibrated by
 one measurement and fed demands measured near saturation, it predicts the
 perturbed capacities within \res{t1-h3-errmax}\%; fed demands measured at low
 load, as we designed it, it under-predicts capacity by

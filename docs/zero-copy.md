@@ -142,26 +142,15 @@ for, not falsely described as free. The audit is an accounting check; it is
 not a general transactional recovery guarantee for arbitrary NFs killed at
 arbitrary instructions or corrupting shared memory.
 
-Historical verification at the archival commit recorded in
-`results/provenance.json` includes:
+The release retains unpublished NF rings until shutdown if the manager cannot
+confirm that the remaining producers have stopped accessing them. At shutdown,
+it drains those rings after joining the workers and reaping the NF processes.
 
-- Prototype wire markers, receive/transmit address identity and global
-  ownership transitions for off/A2O/O2A/bidirectional routes.
-- Thirty prototype NF SIGKILLs under load with quiescent reclaim. These are
-  distinct from six real-manager `bridge` restart tests (three SIGTERM and
-  three SIGKILL), all with 65,536 frames accounted for.
-- Validation-build gates with zero illegal transitions and duplicate returns.
-- A libc `memcpy` uprobe audit during five seconds of prototype bidirectional
-  traffic: zero packet-sized calls. This does not instrument inlined
-  `rte_memcpy`; source/binary checks and address identity complement it.
-- Twenty-four interleaved ONVM copy/zero-copy A/B runs with valid generator,
-  packet integrity and cleanup checks. Historical bidirectional correctness
-  observations are separate from the final four-hop O2A/KNI matrix.
-
-Local `make test` checks helper bounds, pinned-mbuf ownership, IPC rejection
-and packaging invariants. It does not rerun these historical NIC experiments.
-See [reproduction instructions](reproducing.md) and [review status](review-status.md)
-for archived commands, new hardware evidence and remaining evaluation work.
+The paper's recovery series records 20 supervised NF exits, 20 restarts,
+and 20 clean frame audits. One trial exercised the private owner-tag sweep.
+The [run records](../results/README.md) distinguish the measured recovery
+build from the earlier throughput campaigns. Local `make test` exercises the
+helper bounds, pinned-mbuf contract and IPC paths.
 
 ## Trust and isolation
 

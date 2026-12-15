@@ -402,13 +402,15 @@ stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
         unsigned rx_frames, tx_frames;
         unsigned untagged_frames = 0, swept_frames = 0, refused_frames = 0;
         struct onvm_nf_reclaim_slot *slot = NULL;
-        bool armed = false, parked = false;
+        bool shutdown = strcmp(cause, "shutdown") == 0;
+        bool armed = false;
         uint32_t gen = 0;
 
         if (!nf)
                 return;
         status = __atomic_load_n(&nf->status, __ATOMIC_ACQUIRE);
-        if (status != NF_RUNNING && status != NF_STARTING)
+        if (status != NF_RUNNING && status != NF_STARTING &&
+            !(shutdown && status == NF_STOPPED && nf->rx_q))
                 return;
         service = nf->service_id;
         instance = nf->instance_id;
@@ -422,35 +424,32 @@ stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
          * NFs. Only free the rings once no datapath iteration can still hold
          * them (a supervised NF can die while the port-1 threads run). */
         __atomic_store_n(&nf->status, NF_STOPPED, __ATOMIC_SEQ_CST);
-        if (!wait_datapath_quiescent(ctl)) {
-                nf->rx_q = nf->tx_q = NULL;
-                nf->msg_q = NULL;
+        bool quiescent = shutdown || wait_datapath_quiescent(ctl);
+        bool parked = shutdown || (quiescent && ctl->reclaim &&
+                                   park_other_nfs(ctl, instance, &gen));
+        if (!parked) {
+                /* A producer can still be using the unpublished ring. Keep its
+                 * storage and instance ID until shutdown has joined the workers
+                 * and reaped the child processes. */
+                if (gen)
+                        resume_nfs(ctl, gen);
                 supervision_event("reclaim_done", supervision_clock_ns(), service,
                                   ",\"instance\":%u,\"cause\":\"%s\","
-                                  "\"quiescent\":false,\"frames_reclaimed\":0,"
-                                  "\"rx_ring_frames\":0,\"tx_ring_frames\":0",
-                                  (unsigned)instance, cause);
+                                  "\"quiescent\":%s,\"parked\":false,"
+                                  "\"frames_reclaimed\":0,\"rings_retained\":true",
+                                  (unsigned)instance, cause, quiescent ? "true" : "false");
                 return;
         }
         if (ctl->reclaim && instance > 0 && instance < MAX_NFS) {
                 slot = &ctl->reclaim->slot[instance];
                 armed = __atomic_load_n(&slot->armed, __ATOMIC_ACQUIRE) != 0;
         }
-        if (armed) {
-                /* At shutdown every NF process has been reaped and the port-1
-                 * threads joined: nothing else can consume a ring. */
-                if (strcmp(cause, "shutdown") == 0)
-                        parked = true;
-                else
-                        parked = park_other_nfs(ctl, instance, &gen);
+        if (armed)
                 untagged_frames = reclaim_untagged_burst(nf, slot);
-        }
         rx_frames = drain_packet_ring(nf->rx_q);
         tx_frames = drain_packet_ring(nf->tx_q);
-        if (armed && parked)
+        if (armed)
                 swept_frames = sweep_owned_frames(ctl, instance, &refused_frames);
-        if (gen)
-                resume_nfs(ctl, gen);
         if (slot)
                 memset(slot, 0, sizeof(*slot));
         if (nf->rx_q) rte_ring_free(nf->rx_q);
@@ -458,11 +457,10 @@ stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
         if (nf->msg_q) rte_ring_free(nf->msg_q);
         if (nf->tag) rte_free(nf->tag);
         memset(nf, 0, sizeof(*nf));
-        nf->status = NF_STOPPED;
-        /* frames_reclaimed: the packets on the NF's rings plus those the NF
-         * held itself (its untagged burst and the frames swept by owner tag).
-         * parked=false means the sweep did not run (another NF did not park,
-         * or the NF ran without frame recovery). */
+        __atomic_store_n(&nf->status, NF_STOPPED, __ATOMIC_RELEASE);
+        if (gen)
+                resume_nfs(ctl, gen);
+        /* frames_reclaimed includes both ring and privately held packets. */
         supervision_event("reclaim_done", supervision_clock_ns(), service,
                           ",\"instance\":%u,\"cause\":\"%s\","
                           "\"quiescent\":true,\"frames_reclaimed\":%u,"
@@ -498,7 +496,8 @@ start_nf(struct combined_onvm_control *ctl, struct onvm_nf_init_cfg *cfg) {
         id = cfg->instance_id == (uint16_t)NF_NO_ID
                 ? ctl->next_instance++ : cfg->instance_id;
         if (id == 0 || id >= MAX_NFS ||
-            (ctl->nfs[id].status != 0 && ctl->nfs[id].status != NF_STOPPED)) {
+            (ctl->nfs[id].status != 0 && ctl->nfs[id].status != NF_STOPPED) ||
+            ctl->nfs[id].rx_q) {
                 cfg->status = id >= MAX_NFS ? NF_NO_IDS : NF_ID_CONFLICT;
                 return -ENOSPC;
         }
