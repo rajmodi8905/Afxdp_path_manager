@@ -1,0 +1,79 @@
+--- a/kernel/linux/kni/compat.h
++++ b/kernel/linux/kni/compat.h
+@@ -136,0 +137,20 @@
++
++#if KERNEL_VERSION(5, 9, 0) > LINUX_VERSION_CODE
++#define HAVE_TSK_IN_GUP
++#endif
++
++#if KERNEL_VERSION(5, 15, 0) <= LINUX_VERSION_CODE
++#define HAVE_ETH_HW_ADDR_SET
++#endif
++
++#if KERNEL_VERSION(5, 18, 0) > LINUX_VERSION_CODE
++#define HAVE_NETIF_RX_NI
++#endif
++
++#if KERNEL_VERSION(6, 5, 0) > LINUX_VERSION_CODE
++#define HAVE_VMA_IN_GUP
++#endif
++
++#if KERNEL_VERSION(6, 8, 0) <= LINUX_VERSION_CODE
++#define HAVE_STRSCPY
++#endif
+--- a/kernel/linux/kni/kni_dev.h
++++ b/kernel/linux/kni/kni_dev.h
+@@ -104,2 +104,11 @@
+-	ret = get_user_pages_remote(tsk, tsk->mm, iova, 1,
+-				    FOLL_TOUCH, &page, NULL, NULL);
++#ifdef HAVE_TSK_IN_GUP
++	ret = get_user_pages_remote(tsk, tsk->mm, iova, 1, 0,
++				    &page, NULL, NULL);
++#else
++#ifdef HAVE_VMA_IN_GUP
++	ret = get_user_pages_remote(tsk->mm, iova, 1, 0,
++				    &page, NULL, NULL);
++#else
++	ret = get_user_pages_remote(tsk->mm, iova, 1, 0, &page, NULL);
++#endif
++#endif
+--- a/kernel/linux/kni/kni_misc.c
++++ b/kernel/linux/kni/kni_misc.c
+@@ -399 +399,4 @@
+-	if (is_valid_ether_addr(dev_info.mac_addr))
++	if (is_valid_ether_addr(dev_info.mac_addr)) {
++#ifdef HAVE_ETH_HW_ADDR_SET
++		eth_hw_addr_set(net_dev, dev_info.mac_addr);
++#else
+@@ -401,6 +404,4 @@
+-	else
+-		/*
+-		 * Generate random mac address. eth_random_addr() is the
+-		 * newer version of generating mac address in kernel.
+-		 */
+-		random_ether_addr(net_dev->dev_addr);
++#endif
++	} else {
++		eth_hw_addr_random(net_dev);
++	}
+--- a/kernel/linux/kni/kni_net.c
++++ b/kernel/linux/kni/kni_net.c
+@@ -413,0 +414 @@
++#ifdef HAVE_NETIF_RX_NI
+@@ -414,0 +416,3 @@
++#else
++		netif_rx(skb);
++#endif
+@@ -754,0 +759,3 @@
++#ifdef HAVE_ETH_HW_ADDR_SET
++	eth_hw_addr_set(netdev, addr->sa_data);
++#else
+@@ -755,0 +763 @@
++#endif
+@@ -800,0 +809,4 @@
++#ifdef HAVE_STRSCPY
++	strscpy(info->version, KNI_VERSION, sizeof(info->version));
++	strscpy(info->driver, "kni", sizeof(info->driver));
++#else
+@@ -802,0 +815 @@
++#endif

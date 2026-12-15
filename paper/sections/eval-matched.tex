@@ -1,0 +1,53 @@
+% Reference: ONVM NFs on XPM vs stock OpenNetVM over DPDK 20.05's AF_XDP PMD, with its transmit routine
+% fixed and as shipped. Figure and fu-*: one follow-up session (one build, generator and isolation setup
+% for all three); matched-*: the main campaign.
+The reference for \sys's ONVM side runs the same unmodified ONVM NFs on stock
+OpenNetVM over DPDK~20.05's AF\_XDP PMD, the DPDK version stock OpenNetVM builds
+against. That configuration also leaves the NIC to its kernel driver and
+receives through a zero-copy AF\_XDP socket; it differs from \sys only in the
+manager and in the AF\_XDP glue. Both get CPUs 24--31 and one queue, and we vary
+the chain from one to four NFs.
+
+\parhead{PMD transmit variants} As DPDK~20.05 ships it, the PMD's
+zero-copy transmit routine reclaims at most one burst of completions per call
+and wakes the kernel before it submits the current burst, so each burst is
+announced to the kernel only by the next call. With it, stock OpenNetVM's PDR
+with one NF is \res{matched-onvm-af-xdp-1-64}\,Mpps at 64\,B in the main
+campaign, although it can carry more traffic: offered 2\,Mpps, it still delivers
+\res{matched-onvm-af-xdp-1-64-peak}\,Mpps while losing
+\res{matched-onvm-af-xdp-1-64-peakloss}\% of them. Ring sizes are not the cause:
+the PMD sizes both socket rings from the receive descriptor count, and the runs
+log 8{,}192 receive and 8{,}192 transmit descriptors, the sizes \sys uses. The
+modified routine submits before waking the kernel and drains the available
+completions. Both PMD variants and \sys were measured in one session with one
+build, generator and host setup (Figure~\ref{fig:refs}b,~c). The modified
+routine raises stock OpenNetVM's rate
+\res{fu-fix-gain-min-64}--\res{fu-fix-gain-max-64}$\times$ at 64\,B and
+\res{fu-fix-gain-min-1024}--\res{fu-fix-gain-max-1024}$\times$ at 1024\,B.
+
+\parhead{Comparison with the modified PMD} With one NF at 64\,B, ONVM NFs on \sys forward
+\res{fu-xpm-onvm-1-64}\,Mpps at $\le$0.1\% loss and stock OpenNetVM over the
+modified PMD \res{fu-fixed-onvm-af-xdp-1-64}\,Mpps. Across one to four NFs \sys
+sustains \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$
+its rate at 64\,B and
+\res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$ at
+1024\,B: on a kernel-owned NIC, \sys's manager and AF\_XDP glue are on par with
+stock OpenNetVM over a working AF\_XDP PMD, in a manager that can also host
+native NFs.
+Neither system's rate changes much with chain length. Both busy-poll the same
+number of cores, so at their PDRs \sys's
+\res{fu-onvm-vs-fixed-cyc-absmin-64}--\res{fu-onvm-vs-fixed-cyc-absmax-64}\%
+fewer cycles per delivered packet at 64\,B only mirror its higher rate. Its
+cache misses per delivered packet are lower by much more than that:
+\res{fu-onvm-vs-fixed-llc-absmin-64}--\res{fu-onvm-vs-fixed-llc-absmax-64}\%
+at 64\,B and
+\res{fu-onvm-vs-fixed-llc-absmin-1024}--\res{fu-onvm-vs-fixed-llc-absmax-1024}\%
+at 1024\,B. We did not attribute this gap; one difference that would produce it
+is that the PMD allocates an mbuf from a mempool for every frame it posts to the
+fill ring and frees it after transmission, while \sys's pinned mbufs stay
+attached to their frames. Against the PMD as shipped, \sys sustains
+\res{fu-onvm-vs-old-min-64}--\res{fu-onvm-vs-old-max-64}$\times$ the rate at
+64\,B and \res{fu-onvm-vs-old-min-1024}--\res{fu-onvm-vs-old-max-1024}$\times$
+at 1024\,B in this session, and the main campaign measured
+\res{matched-onvm-vs-afxdp-min-64}--\res{matched-onvm-vs-afxdp-max-64}$\times$
+at 64\,B; we attribute that gap to the PMD flaw, not to AF\_XDP or to \sys.

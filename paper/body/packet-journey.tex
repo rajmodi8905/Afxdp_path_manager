@@ -1,0 +1,19 @@
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/xpm-packet-journey.pdf}
+\caption{Packet representation along the zero-copy A2O and O2A paths.
+Each pinned mbuf header points to one frame in its pool's UMEM slice.
+Repeated labels $a$ and $b$ identify the same frame at ingress and egress.
+Dashed arrows trace metadata through the receive, crossing, transmit, and
+completion rings. At egress, the manager swaps Ethernet addresses in place.
+Completion returns the frame to its home pool.}
+\Description{Two pools of mbuf headers point into adjacent slices of one
+UMEM. In A2O, the port 0 NIC writes into frame a in slice A. The receive
+descriptor becomes a native holder, a crossing descriptor, the frame's
+Pool A mbuf for ONVM, and a port 1 transmit descriptor. Port 1 reads frame
+a and completion returns it to Pool A. In O2A, the port 1 NIC writes into
+frame b in slice B. An ONVM mbuf is guarded before the O2A ring passes its
+address and length to a native holder. Port 0 reads frame b and completion
+returns it to Pool B.}
+\label{fig:packet-journey}
+\end{figure}

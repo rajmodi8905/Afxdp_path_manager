@@ -1,0 +1,57 @@
+% NF failure and restart. Numbers come from generated/failure.tex
+% (paper/analysis/nf_failure.py over the NF-kill series; provenance in
+% generated/failure-provenance.json).
+
+An NF that dies while it holds frames is the case most likely to leak frames or
+crash the manager, because its rings may still be referenced by a datapath
+thread and frames it held itself are on no ring. We ran \res{nf-trials} trials
+at \res{nf-rate-mpps}\,Mpps of 64-byte traffic for 30\,s each. In every trial
+one ONVM NF (\texttt{bridge} or \texttt{simple\_\allowbreak forward}) was sent SIGTERM (\res{nf-term}
+trials) or SIGKILL (\res{nf-kill} trials) about 7\,s into the measurement,
+alternating between an all-ONVM two-NF chain and the four-NF O2A crossing,
+in which the killed NF sits between the two ports.
+
+The manager survived all \res{nf-trials} trials (\res{nf-crashes} crashes) and
+restarted the NF in \res{nf-restarted} of them. It parked the other NFs in
+\res{nf-recovery-parked} of \res{nf-trials} trials, and in
+\res{nf-recovered-trials} of them the killed NF held frames that no ring
+recorded, \res{nf-recovered-total} in all, which the sweep returned. The
+shutdown frame audit
+accounted for every frame of the pool (slice~B's \res{nf-pool-onvm} in the ONVM-only chain,
+all \res{nf-pool-o2a} in the crossing), none counted twice, in \res{nf-audit-clean}
+of \res{nf-trials} trials. Traffic through the failed NF
+stopped for \res{nf-outage-median}\,s (median; range
+\res{nf-outage-min}--\res{nf-outage-max}\,s), which we estimate as the packets
+lost divided by the offered rate; the generator saw no other loss, and no
+packet arrived out of order.
+
+\parhead{Where the outage goes}
+The manager logs each supervision step with its clock time, the trial runner
+records when it sent the signal, and the generator records its receive counters
+every \res{nf-signal-series-ms}\,ms. The manager reacted \res{nf-detect-ms-median}\,ms
+after the signal (median; at most \res{nf-detect-ms-max}\,ms): to the NF's stop
+message under SIGTERM and to its exit under SIGKILL. Interpolating the receiver counter bins puts the latest estimated stop
+\res{nf-kill-stop-ms-max}\,ms after the signal and the median sustained
+resumption \res{nf-kill-resume-s-median}\,s after it (range
+\res{nf-kill-resume-s-min}--\res{nf-kill-resume-s-max}\,s), in agreement with the
+outage estimated from lost packets. Reclaiming the NF's
+frames, including parking the other NFs and the sweep, took \res{nf-reclaim-ms-median}\,ms (median; at most
+\res{nf-reclaim-ms-max}\,ms) for \res{nf-reclaimed-min}--\res{nf-reclaimed-max}
+frames, and the replacement was spawned \res{nf-respawn-ms-median}\,ms after
+the first reaction (at most \res{nf-respawn-ms-max}\,ms). Its DPDK start-up took
+another \res{nf-spawn-ms-median}\,ms (\res{nf-spawn-ms-min}--\res{nf-spawn-ms-max}),
+so the new NF announced itself \res{nf-xpm-ms-median}\,ms after the manager's
+first reaction (\res{nf-xpm-ms-min}--\res{nf-xpm-ms-max}).
+
+Almost all of the remaining time is spent in OpenNetVM's NF library, not in
+the NF or the manager. The library checks once per second whether the manager
+has assigned the NF an ID (\res{nf-idwait-ms-median}\,ms, median) and then,
+again once per second, whether the manager has set it running
+(\res{nf-runwait-ms-median}\,ms), although the manager answers each message on
+its next 10\,ms control poll. These two waits make up at least
+\res{nf-library-share-min}\% of the time from the manager's first reaction to
+the moment it sees the replacement NF's transmit counter advance, which it
+polls every 10\,ms, in every trial. Every OpenNetVM NF pays these waits when it
+starts; a shorter poll in the library or a pre-forked standby NF would remove
+most of the outage, and neither touches the ownership protocol. SIGTERM and
+SIGKILL produced outages in the same range.

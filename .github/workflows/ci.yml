@@ -1,0 +1,39 @@
+name: Build and validate
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  scalar-and-scripts:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential clang pkg-config shellcheck
+      - run: make verify-release
+      - run: python3 -m unittest discover -s paper/analysis -p test_model.py
+      - run: python3 paper/analysis/test_exporter_checks.py
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: bash scripts/check_combined_forbidden_paths.sh && shellcheck -x -P SCRIPTDIR scripts/*.sh
+  clean-sdk-build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --progress plain --build-arg SOURCE_REF=${{ github.sha }} -f scripts/ci/Dockerfile .
+  paper:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Tectonic
+        run: |
+          archive=tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz
+          curl --fail --silent --show-error --location \
+            "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/$archive" \
+            --output "$RUNNER_TEMP/$archive"
+          cd "$RUNNER_TEMP"
+          echo "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7  $archive" | sha256sum --check
+          tar -xzf "$archive" tectonic
+      - name: Compile the paper
+        working-directory: paper
+        run: '"$RUNNER_TEMP/tectonic" -X compile main-sigmetrics.tex --outdir "$RUNNER_TEMP"'

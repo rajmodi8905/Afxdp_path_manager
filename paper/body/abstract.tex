@@ -1,0 +1,23 @@
+OpenNetVM uses DPDK packet buffers, while native AF\_XDP network functions
+(NFs) can exchange packets on kernel-owned NICs. Chaining the two typically
+requires rewriting NFs or detouring packets through the kernel. \sys uses one
+permanent DPDK mbuf per AF\_XDP frame, with the frame as its pinned external
+buffer. Native AF\_XDP NFs and source-unmodified OpenNetVM NFs share one UMEM
+and hand off packets by transferring frame ownership. The ownership protocol
+recovers frames held by stopped NFs and audits frame conservation at shutdown.
+On Linux~6.8 with 100\,GbE NICs and one queue per port, the OpenNetVM-to-native
+chain sustains \res{o2a-pdr-64}\,Mpps of 64-byte frames at $\le$0.1\% loss,
+\res{o2a-vs-kni-64}$\times$ the rate of a DPDK Kernel NIC Interface (KNI)
+detour, with \res{kni-vs-o2a-common-p50-64}$\times$ lower median latency at equal
+load. At 1024 bytes it sustains \res{o2a-vs-copy-same-build-1024}$\times$ the rate
+of the same chain with a copying crossing. In isolated chains, two native NFs
+forward within \res{ll-native-vs-flash-gap-max}\% of single-NF FLASH, and OpenNetVM
+NFs forward \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$
+the rate of stock OpenNetVM over DPDK~20.05's AF\_XDP driver with a modified
+transmit routine. Zero copy incurs \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\%
+fewer cache misses per packet than our earlier copying design at equal goodput.
+Calibrated by one measurement, a shared-core bottleneck model predicts the
+capacity of a deliberately saturated stage within \res{t1-h3-errmax}\% using
+demands measured near saturation. Low-load busy-polling demands under-predict
+capacity by up to \res{dem-ratio-max}$\times$. We also diagnose two testbed
+effects that invalidate AF\_XDP measurements.

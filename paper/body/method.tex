@@ -1,0 +1,106 @@
+\section{Methodology}
+\label{sec:method}
+
+\parhead{Testbed} One host runs Ubuntu~22.04 and stock Linux
+\texttt{6.8.0-138} on two AMD EPYC~7302 processors (32 cores, SMT off,
+four eight-core NUMA nodes). The device under test (DUT) and traffic generator
+use separate NVIDIA BlueField-2 cards (ConnectX-6 Dx, 2$\times$100\,GbE,
+firmware 24.41.1000) on different NUMA nodes, with generator ports cabled
+one-to-one to DUT ports. The DUT uses NIC-local CPUs 24--31. In O2A and KNI,
+both queue interrupts and a user-space thread share CPU~23 on the generator
+NIC's node. The controller runs on CPU~0 and the generator uses remaining
+CPUs from~1 upwards. The IOMMU uses default translated (DMA) mode.
+
+\parhead{Host isolation} We disable frequency boost, pin the performance
+governor, limit CPUs 1--31 to C1, and confine the \texttt{system}, \texttt{user}
+and \texttt{init} groups to CPU~0. The harness pauses \texttt{irqbalance}, pins
+queue interrupts to declared DUT CPUs, moves other movable interrupts off
+benchmark CPUs, disables Ethernet PAUSE, and restores host state after each
+measurement. We do not use \texttt{isolcpus}.
+
+\parhead{Traffic and accounting} A custom DPDK generator timestamps packets in
+56 flows across 7--11 queues, with distinct source MACs and per-flow sequence
+numbers. We measure delivered-packet round-trip latency from generator TX to
+RX (including NICs, cables and switching), and per-flow loss, duplicates and
+reordering. Frame sizes include the 4-byte FCS.
+
+\parhead{Throughput search} For each system and frame size, 5\,s surveys
+bracket the highest rates at zero loss (NDR) and $\le$0.1\% loss (PDR), then
+bisect to 1\%. Five fresh 30\,s runs start at 98\% of the survey rate, backing
+off 5\% if any exceeds the threshold. The result is the median received rate
+and min--max range of the five confirmations. The range covers the median
+with 93.75\% probability for independent runs. Generator-limited runs are
+censored. Five additional 30\,s runs at fixed fractions of PDR measure latency.
+Comparisons are within one campaign stage or session. For example, the same
+two-NF native chain confirmed \res{ll-native-64} and
+\res{matched-native-2-64}\,Mpps at 64\,B across two stages.
+
+The NF-failure series (\S\ref{sec:failure}) uses the recovery build
+(\S\ref{sec:failure-design}); other results use the earlier build. Remeasuring
+on the recovery build, PDR changed by \res{reg-onvm-min} to \res{reg-onvm-max}\%
+in eight ONVM-chain cases (\S\ref{sec:matched}) and by \res{reg-o2a-min} to
+\res{reg-o2a-max}\% for the crossing at 64 and 1024\,B. Both ranges are smaller
+than the stage-to-stage variation above. The release added shutdown-only
+reclamation when surviving producers do not acknowledge quiescence after the
+measured recovery series.
+
+\parhead{Per-run audits} Delivered packets must report the expected path,
+generator counts cannot exceed NIC counters, and all host state must be
+restored (XDP programs, channels, PAUSE, IRQ affinity, hugepages). For \sys,
+both sockets must report zero copy and all release ownership error counters
+must be zero (invalid/wrong-slice returns and invalid kernel descriptors).
+The validation build additionally counts duplicate returns and illegal
+transitions. Performance uses the release or the indicated profiling build,
+which adds cycle counters.
+
+\parhead{Systems compared} \emph{Ours: native} and \emph{Ours: ONVM} are
+isolated port-0 and port-1 chains. \emph{Ours: O2A} enters on port~1,
+runs two ONVM and two native NFs, and leaves on port~0. \emph{Stock OpenNetVM}
+(commit \texttt{61ce33a}) uses its \texttt{l2fwd}-style NF over the AF\_XDP PMD
+in DPDK~20.05, the version it targets. It uses the same kernel path and
+kernel-owned NIC as \sys.
+
+The \emph{KNI} detour receives on port~1 using DPDK~20.05's bifurcated mlx5
+PMD (kernel netdev retained). One polling core runs two logical NFs in one
+loop and passes packets to DPDK~20.05's KNI with its default single kernel
+thread and scheduling interval. A \texttt{tc} rule sends them out DUT port~0.
+The generator's XDP reflects them once back to port~0, where a two-NF native
+\sys chain forwards them to the collector. This measures KNI, kernel
+forwarding and physical recirculation together. One DPDK loop also does
+less work than ONVM's manager and per-NF rings.
+
+\emph{FLASH}~\cite{flash} (commit \texttt{5bb8c14}) uses one queue and one
+\texttt{l2fwd} NF (vanilla FLASH). Its benchmark patch adds the hop counter,
+uses \sys's 8{,}192-entry rings, 65{,}536-frame UMEM and batches of 256, and
+skips the interactive prompt. We evaluate only this single-NF configuration.
+Matched systems use the same eight DUT CPUs and one queue. We report
+per-CPU busy time as active core-equivalents, and perf cycles and generic
+cache misses on those CPUs (L2 misses on Zen~2).
+
+\parhead{Eligibility and ranking} Only \sys's crossing, its copying variant,
+and the KNI detour meet the mixed-chain criteria (\S\ref{sec:intro}).
+Stock OpenNetVM over mlx5 runs DPDK NFs only. Its single-NF rate quantifies
+the kernel-owned NIC trade-off (\S\ref{sec:limits}). We rank eligible systems by
+PDR at the same CPU budget and report p99 latency and CPU cost at common
+loads. FLASH and stock OpenNetVM over AF\_XDP are single-side references.
+
+\parhead{Baseline adaptations} We mask ONVM's checksum offloads to the AF\_XDP
+PMD's advertised capabilities. \sys also runs without checksum offloads.
+Under the translated IOMMU, adjacent 4\,KiB UMEM pages map to unrelated DMA
+addresses. In unaligned-chunk mode the kernel drops page-crossing buffers,
+and the PMD refills only as many buffers as it receives. Its 2{,}368-byte
+mbufs cross a page about half the time, and reception stops after about
+a thousand packets. Page-aligned 4\,KiB objects eliminate these rejects while
+preserving the pool size, cache and initializers.
+
+\parhead{A switch in the measurement path} The BlueField-2 Open vSwitch bridge
+in default DPU mode learns host MACs and ages them out after 300\,s. For O2A
+and KNI, the generator's bridge never learns the flow MACs from the egress
+port and floods returning frames through the card's ARM cores, capping
+throughput. A diagnostic run recovered after generator learning frames and
+fell again after aging. The campaign sends learning frames from every
+generator and DUT port before each system is measured.
+
+\ifsigm
+\parhead{Use of generative AI} \aidisclosure
+\fi

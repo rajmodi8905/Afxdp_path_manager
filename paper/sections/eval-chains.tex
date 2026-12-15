@@ -1,0 +1,48 @@
+% Chain length on XPM. Numbers: generated/results.tex. Native and ONVM chains on
+% the eight NIC-local CPUs come from the matched stage (same run, same build);
+% mixed chains exist only in the chain-length stage.
+Figure~\ref{fig:chains} varies the chain from one to four NFs. With every thread
+on the eight CPUs of the NIC's NUMA node (the layout of \S\ref{sec:matched}),
+going from one NF to four lowers the PDR by \res{scale-native-drop-64}\% for
+native chains and by \res{scale-onvm-drop-64}\% for ONVM chains at 64\,B
+(\res{scale-native-drop-1024}\% and \res{scale-onvm-drop-1024}\% at 1024\,B):
+from \res{matched-native-1-64} to \res{matched-native-4-64}\,Mpps and from
+\res{matched-onvm-1-64} to \res{matched-onvm-4-64}\,Mpps. Most of the native
+drop is the step from one NF to two: a one-NF native chain runs its NF inside the
+port's receive thread, with no NF rings or TX thread. From two to four NFs both
+kinds stay flat.
+
+Flat throughput does not mean the extra NFs are free. Each NF in \sys has its
+own busy-polling core, so a longer chain holds its rate by spending more CPU:
+at the PDR a four-NF native chain uses \res{matched-native-4-64-cores}
+core-equivalents against \res{matched-native-1-64-cores} for one NF, and a
+four-NF ONVM chain \res{matched-onvm-4-64-cores} against
+\res{matched-onvm-1-64-cores}; cycles per delivered 64-byte packet grow from
+\res{matched-native-1-64-cyc} to \res{matched-native-4-64-cyc} and from
+\res{matched-onvm-1-64-cyc} to \res{matched-onvm-4-64-cyc}. Each added stage also adds a ring hand-off to every
+packet's path: at half the PDR the p99 latency of the native chain grows from
+\res{matched-native-1-64-lat50-p99}\,$\mu$s with one NF to
+\res{matched-native-4-64-lat50-p99}\,$\mu$s with four, and that of the ONVM
+chain from \res{matched-onvm-1-64-lat50-p99} to
+\res{matched-onvm-4-64-lat50-p99}\,$\mu$s. A flat PDR is what the model predicts
+while no NF core is the bottleneck (P1, \S\ref{sec:model}). By itself it does
+not identify what limits the chain; \S\ref{sec:validation} shows that no
+user-space core is saturated at the PDR, and that raising one NF's demand moves
+the PDR as the model predicts.
+
+A mixed chain starts with ONVM NFs, crosses to native NFs through O2A, and needs
+up to nine cores, more than the NIC's node has. We therefore measure it with the
+NF workers on a second NUMA node and the NIC, UMEM and manager on the NIC's node.
+That layout also gives the chain a larger CPU budget and the generator fewer
+queues, and against the NIC-local layout it costs native and ONVM chains
+\res{chains-placement-penalty-min}--\res{chains-placement-penalty-max}\% of the
+PDR. We did not isolate the NUMA effect from the other differences, and layout
+matters as much as the crossing: the four-NF mixed chain forwards
+\res{chains-mixed-o2a-4-64}\,Mpps here and \res{o2a-pdr-64}\,Mpps in the layout of
+\S\ref{sec:crossing}. On the same layout a mixed chain forwards within
+\res{chains-mixed-vs-native-min-64}\% to $+$\res{chains-mixed-vs-native-max-64}\%
+of a native chain of the same length at 64\,B (\res{chains-mixed-o2a-4-64}
+against \res{chains-native-4-64}\,Mpps with four NFs). At 1024\,B the range is
+\res{chains-mixed-vs-native-min-1024}\% to \res{chains-mixed-vs-native-max-1024}\%; the low end
+is the three-NF mixed chain, the only point where the crossing costs a visible
+share of the PDR.

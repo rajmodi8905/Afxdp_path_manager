@@ -1,0 +1,221 @@
+{
+ "predictions": "analysis/predictions/e3-t1-prediction.json (registered in commit 93d1cea)",
+ "records": [
+  {
+   "stage": "e3-spin-0",
+   "result": "spin 0 PDR",
+   "records": [
+    {
+     "relative": "points/combined_manager_native_only/64/00041-pdr-3927491-r1",
+     "sha256": "b7d0b7a6536e5b6b579dcb9ea4b49b28dafa52dd3013c873f0b10edb4d0e60ca"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00042-pdr-3927491-r2",
+     "sha256": "f109d3f19f6bd1058d14d82339f41a7f8c6214367cdd46fef7ee48b26fb4e64d"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00043-pdr-3927491-r3",
+     "sha256": "56f2fa22e56554e952101194e8fb55f36a6217bedcb155cd51a9772dc63e6cde"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00044-pdr-3927491-r4",
+     "sha256": "6e1a81304ea85a36116989bcbea4617dc311ee06309e5615586dff836756df36"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00045-pdr-3927491-r5",
+     "sha256": "bfda6c037a9094142a8efc26d73b2ea860651f1240df9d8bfbb2928bc0f974e7"
+    }
+   ],
+   "rate_pps": 3927491
+  },
+  {
+   "stage": "e3-spin-100",
+   "result": "spin 100 PDR",
+   "records": [
+    {
+     "relative": "points/combined_manager_native_only/64/00041-pdr-3851638-r1",
+     "sha256": "59d1bb52545d527de64b2b4b5b53bb6e920a9ede485bcda857a35bf7a61a1aec"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00042-pdr-3851638-r2",
+     "sha256": "5edb1b8bc148e5fda6f6902aaab7cae4fc11a149ddf4033b680ed39c94c0af45"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00043-pdr-3851638-r3",
+     "sha256": "4b83361719b6fb55a7161f61a45722e13368dc89e5b81f22f650d0a91686cb42"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00044-pdr-3851638-r4",
+     "sha256": "dc8de06ba3a47416cb24508ef988f4875a42d3c65758474a81fcede0952c8445"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00045-pdr-3851638-r5",
+     "sha256": "e18e1fb4bcda72c5753d64fcb2f80a362a25b5583bc0ef794b0f6510d662a6d7"
+    }
+   ],
+   "rate_pps": 3851638
+  },
+  {
+   "stage": "e3-spin-200",
+   "result": "spin 200 PDR",
+   "records": [
+    {
+     "relative": "points/combined_manager_native_only/64/00044-pdr-3851638-r1",
+     "sha256": "371450e4bf22922be3c286cf898a9b09f4c14263175cdc34805715857e13f929"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00045-pdr-3851638-r2",
+     "sha256": "02ef7393578e5cf5e2d3992bd04c98be66f1348c41b5574d01da35793e606012"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00046-pdr-3851638-r3",
+     "sha256": "654d9a0581b13225de943db8263e0f7146712aff30f45fcc2b167349a6758327"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00047-pdr-3851638-r4",
+     "sha256": "ab2558e24220b3a8add125523c9287e5de552ddbac9f437a64df725f57fd6a56"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00048-pdr-3851638-r5",
+     "sha256": "c605be575d04f6014f73da511b216c4f9bdbe8ef996735e4dba5c0ccef840b7e"
+    }
+   ],
+   "rate_pps": 3851638
+  },
+  {
+   "stage": "e3-spin-300",
+   "result": "spin 300 PDR",
+   "records": [
+    {
+     "relative": "points/combined_manager_native_only/64/00036-pdr-3093110-r1",
+     "sha256": "ca195c10d407bf2839880350a3cc81f6ff1ab35352bd58b7641cf3d6ec75a48b"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00037-pdr-3093110-r2",
+     "sha256": "54291b3438f80e7730575c4589f0d3d0f2d048fa71440e5a418d763eefa7d806"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00038-pdr-3093110-r3",
+     "sha256": "8f4c0363829adbb1a2b7054b841988b24410bc9ee339132d0ea82dfe203e4899"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00039-pdr-3093110-r4",
+     "sha256": "b636979201493e0056555bcc15d0e9700df2cbce6354a0c56bd26726c1d03356"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00040-pdr-3093110-r5",
+     "sha256": "f231a764c85fe90565213b93503f4aad1d8d02701111929814af0903e5465945"
+    }
+   ],
+   "rate_pps": 3093110
+  },
+  {
+   "stage": "e3-spin-400",
+   "result": "spin 400 PDR",
+   "records": [
+    {
+     "relative": "points/combined_manager_native_only/64/00035-pdr-2347223-r1",
+     "sha256": "a54b81f5d01e95d5df6e7dd7254fc6dd8d499e4c740fb2db2b518d3875a458f9"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00036-pdr-2347223-r2",
+     "sha256": "566136ac08f364a45ae5334509441e28269537e28eb932a95656e90b1985555c"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00037-pdr-2347223-r3",
+     "sha256": "5347c925ef8b7286562879cd01fce0b4d8066f7d6dfc42710a54104b0a9de67c"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00038-pdr-2347223-r4",
+     "sha256": "c848741a35c019f3b0592064ede1f33e00e27a094d457560a323c18b902d871a"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00039-pdr-2347223-r5",
+     "sha256": "da2a091a5dacd063b6a7bce30dc92a6e71b85fb8ade3bd65383a27dcd72f8193"
+    }
+   ],
+   "rate_pps": 2347223
+  },
+  {
+   "stage": "e3-demand",
+   "result": "demand native PDR",
+   "records": [
+    {
+     "relative": "points/combined_manager_native_only/64/00053-pdr-3876923-r1",
+     "sha256": "0cf0e4d7e6b608ca5e3bced833ed8cdca7a61ecd6c072bf8cae50d4be1e54689"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00054-pdr-3876923-r2",
+     "sha256": "104efcf8775b47867595370fcfe9c916518d5a33098386cd95c096e2d75e9b57"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00055-pdr-3876923-r3",
+     "sha256": "0d3ba6f54a24e33308612f8d51aa7676c3a4b4a105853eb8934e26fd78ecbbad"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00056-pdr-3876923-r4",
+     "sha256": "19c2e5338142d3a4faae8e9c5b18f135f92a060eecce0466f115c1a4d27ad7aa"
+    },
+    {
+     "relative": "points/combined_manager_native_only/64/00057-pdr-3876923-r5",
+     "sha256": "71694178a6292a3de65f52741ea04ebcdc4554de5526361a3405063793e02161"
+    }
+   ],
+   "rate_pps": 3876923
+  },
+  {
+   "stage": "e3-demand",
+   "result": "demand onvm PDR",
+   "records": [
+    {
+     "relative": "points/combined_manager_onvm_only/64/00104-pdr-3926714-r1",
+     "sha256": "54042f68d92841f4cb638e5f027cc22364a659276a04af701f1c4ea7896b699c"
+    },
+    {
+     "relative": "points/combined_manager_onvm_only/64/00105-pdr-3926714-r2",
+     "sha256": "06751c93972aaf76a9060e3941a99ee12d7c14e8d68f4461ec78ffe07adb8e04"
+    },
+    {
+     "relative": "points/combined_manager_onvm_only/64/00106-pdr-3926714-r3",
+     "sha256": "69e9ba28a4fd6b2e5c56894d8b87a1678f2f452965b80ffe2a7cbaf624c552af"
+    },
+    {
+     "relative": "points/combined_manager_onvm_only/64/00107-pdr-3926714-r4",
+     "sha256": "738fb2dcd2de7a249f25874b81a3b293e7f0a7ff2bd53a10fa6302e3f8c855e3"
+    },
+    {
+     "relative": "points/combined_manager_onvm_only/64/00108-pdr-3926714-r5",
+     "sha256": "8f5359c38775b6117fc0da0aceeffb08d8441a16cf6d5061d17e0b197534298d"
+    }
+   ],
+   "rate_pps": 3926714
+  },
+  {
+   "stage": "e3-demand",
+   "result": "demand o2a PDR",
+   "records": [
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00158-pdr-3686893-r1",
+     "sha256": "201b9a8d1036c643dfa4819b786e5d04c9fc7357105607f80149453b20428f5a"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00159-pdr-3686893-r2",
+     "sha256": "11c2fb545874fb8d85e901c62d5d346373b0da1f2b2aa67f6e2b5bdcfc028843"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00160-pdr-3686893-r3",
+     "sha256": "37ab01a2a65cf7f087bd84804fc7b8a972bbd32e4bc94250f9343642b11a29e4"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00161-pdr-3686893-r4",
+     "sha256": "500969b80a2d1eeb6ea3838bc03e6d74d4af62eaf5011bd70b25e60beeccdc59"
+    },
+    {
+     "relative": "points/zero_copy_ipc_o2a/64/00162-pdr-3686893-r5",
+     "sha256": "84bda3050a19809e5daf4852532b9cd7271b543df6c62b67196a87ca901fe300"
+    }
+   ],
+   "rate_pps": 3686893
+  }
+ ]
+}

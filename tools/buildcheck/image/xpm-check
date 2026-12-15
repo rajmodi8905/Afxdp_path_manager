@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# In-container runner for buildcheck.sh. Not meant to be called directly.
+#   xpm-check main [-- VAR=VALUE ...]   copy /src, make build, make test
+#   xpm-check baseline-dpdk [-- EXTRA_CFLAGS=...]  patch + rebuild the baseline net_af_xdp
+#   xpm-check manifest                  print the toolchain manifest
+# /src is the worktree (read-only); /out receives the logs. Exit 0 PASS,
+# 1 FAIL, 2 usage or environment error.
+set -uo pipefail
+
+mode=${1:-}
+shift || true
+[[ ${1:-} == -- ]] && shift
+make_vars=("$@")
+verbose=${XPM_VERBOSE:-0}
+jobs=${XPM_JOBS:-$(nproc)}
+out=/out
+[[ -d $out && -w $out ]] || { out=/work/logs; mkdir -p "$out"; }
+host_logs=${XPM_HOST_LOGDIR:-$out}
+t_start=$(date +%s)
+
+say() { printf '[buildcheck] %s\n' "$*"; }
+elapsed() { echo $(( $(date +%s) - ${1:-$t_start} )); }
+
+# Print the useful part of a failed step's log: compiler/linker errors with a
+# little context, make's "***" lines, Python tracebacks and test failures.
+excerpt() {
+    local logf=$1
+    local pattern='(^|[: ])(fatal )?error:|undefined reference|multiple definition|No rule to make target|\*\*\*|Traceback|^(FAIL|ERROR):|AssertionError|Error [0-9]+|: FAIL|Missing |not found|Segmentation fault|Aborted'
+    if grep -qE "$pattern" "$logf"; then
+        echo '---- errors (with context) ----'
+        grep -nE -B2 -A4 "$pattern" "$logf" | head -n 120
+    fi
+    echo '---- last 30 lines of the log ----'
+    tail -n 30 "$logf"
+}
+
+fail() {  # fail <step> <logfile|-> <message>
+    local step=$1 logf=$2 msg=$3
+    echo
+    echo "==================== FAIL: $step ===================="
+    echo "$msg"
+    [[ $logf != - && -s $logf ]] && excerpt "$logf"
+    [[ $logf != - ]] && echo "Full log: $host_logs/$(basename "$logf")"
+    echo "RESULT: FAIL  (step: $step; $(elapsed) s)"
+    exit 1
+}
+
+run_step() {  # run_step <log-name> <description> <command...>
+    local name=$1 desc=$2 t0 rc
+    shift 2
+    local logf=$out/$name.log
+    t0=$(date +%s)
+    say "running $desc"
+    if [[ $verbose == 1 ]]; then
+        "$@" 2>&1 | tee "$logf"; rc=${PIPESTATUS[0]}
+    else
+        "$@" >"$logf" 2>&1; rc=$?
+    fi
+    (( rc == 0 )) || fail "$desc" "$logf" "'$*' exited with status $rc after $(elapsed "$t0") s."
+    say "ok: $desc ($(elapsed "$t0") s)"
+}
+
+show_manifest() { sed 's/^/[buildcheck]   /' /opt/xpm/MANIFEST; }
+
+# ------------------------------------------------------------------- main ---
+check_main() {
+    local var
+    for var in "${make_vars[@]}"; do
+        [[ $var =~ ^[A-Za-z_][A-Za-z0-9_]*=.*$ ]] \
+            || fail 'argument check' - "Only VAR=VALUE make variables are accepted after --, got: $var"
+    done
+    [[ -f /src/Makefile && -x /src/scripts/build.sh ]] \
+        || fail 'worktree check' - '/src does not look like an XPM worktree (Makefile, scripts/build.sh).'
+    show_manifest
+    local repo=/work/repo
+    rm -rf "$repo" && mkdir -p "$repo"
+    # Copy the worktree, never build in it. The dpdk submodule is replaced by
+    # the cached SDK built from the same pinned commit (checked by the host
+    # script); stale build outputs from the copy are left out.
+    tar -C /src --exclude=./.git --exclude=./dpdk \
+        --exclude='./onvm/*/build' --exclude='./examples/*/build' \
+        --exclude='./tests/*/build' --exclude=./onvm/onvm_mgr/afxdp/af_xdp_kern.o \
+        --exclude=./bench/.build -cf - . | tar -C "$repo" -xf - \
+        || fail 'copy worktree' - 'Could not copy /src into the container.'
+    ln -s "$XPM_SDK" "$repo/dpdk"
+    say "worktree copied to $repo ($(du -sh "$repo" | cut -f1)); RTE_SDK=$repo/dpdk -> $XPM_SDK"
+    (( ${#make_vars[@]} )) && say "extra make variables: ${make_vars[*]}"
+    cd "$repo" || exit 2
+    run_step build 'make build' env JOBS="$jobs" make build "${make_vars[@]}"
+    run_step test 'make test' make test "${make_vars[@]}"
+
+    echo
+    say 'artifacts:'
+    local f
+    for f in onvm/onvm_mgr/build/onvm_mgr_combined onvm/onvm_mgr/afxdp/af_xdp_kern.o \
+             examples/simple_forward/build/simple_forward examples/bridge/build/bridge; do
+        if [[ -f $f ]]; then say "  $f ($(stat -c %s "$f") bytes)"; else say "  $f (MISSING)"; fi
+    done
+    local warnings
+    warnings=$(grep -c 'warning:' "$out/build.log" || true)
+    say "compiler warnings in make build: $warnings"
+    (( warnings > 0 )) && grep -n 'warning:' "$out/build.log" | head -n 20 | sed 's/^/[buildcheck]   /'
+    grep -hE 'PASS|^Ran [0-9]+ tests|^OK|All local tests passed' "$out/test.log" | sed 's/^/[buildcheck]   test: /'
+    report_flags
+    echo "RESULT: PASS  (make build + make test; $(elapsed) s)"
+}
+
+# Show which compile commands received each compiler flag passed via the
+# extra make variables (DPDK legacy make records every command in .<obj>.cmd).
+report_flags() {
+    local var flag dir n total
+    for var in "${make_vars[@]}"; do
+        for flag in ${var#*=}; do
+            [[ $flag == -* ]] || continue
+            local line="flag $flag ($var):"
+            for dir in onvm/onvm_mgr onvm/lib onvm/onvm_nflib examples/simple_forward \
+                       examples/bridge tests/combined_mbuf tests/crosschain_ipc; do
+                total=$(find "$dir" -name '.*.o.cmd' 2>/dev/null | wc -l)
+                (( total )) || continue
+                n=$(find "$dir" -name '.*.o.cmd' -exec grep -lF -e " $flag" {} + 2>/dev/null | wc -l)
+                line+=" ${dir##*/}=$n/$total"
+            done
+            say "$line   (objects compiled with it / objects)"
+        done
+    done
+}
+
+# ------------------------------------------------------- baseline DPDK PMD ---
+check_baseline() {
+    local dpdk=$XPM_BASELINE_SDK target=$XPM_BASELINE_TARGET var extra=
+    for var in "${make_vars[@]}"; do
+        [[ $var == EXTRA_CFLAGS=* ]] || fail 'argument check' - \
+            "--baseline-dpdk accepts only EXTRA_CFLAGS=... after -- (appended to setup.sh's -Wno-error), got: $var"
+        extra+="${extra:+ }${var#EXTRA_CFLAGS=}"
+    done
+    local bdir=/src/bench/baselines/onvm_af_xdp setup want
+    setup=$bdir/setup.sh
+    [[ -f $setup ]] || fail 'worktree check' - "Missing $setup in the worktree."
+    show_manifest
+    # The cached SDK must be the one setup.sh would build.
+    want=$(sed -n 's/^dpdk_revision=//p' "$setup")
+    [[ $want == "$XPM_BASELINE_COMMIT" ]] || fail 'setup.sh drift' - \
+        "setup.sh pins dpdk_revision=$want but the image has $XPM_BASELINE_COMMIT; rebuild the image (Dockerfile DPDK_UPSTREAM_*)."
+    want=$(sed -n 's/^target=//p' "$setup")
+    [[ $want == "$target" ]] || fail 'setup.sh drift' - \
+        "setup.sh uses target=$want but the image has $target; rebuild the image (BASELINE_TARGET)."
+    awk 'f && /^PY$/ {exit} f {print} /^python3 - "\$dpdk\/\$target\/\.config" <<.PY.$/ {f=1}' "$setup" > /work/setup_config.py
+    [[ -s /work/setup_config.py ]] || fail 'setup.sh drift' - 'Could not find the .config edit in setup.sh.'
+    cp "$dpdk/$target/.config" /work/config.check
+    python3 -I /work/setup_config.py /work/config.check \
+        || fail 'setup.sh drift' - 'The .config edit extracted from setup.sh failed to run.'
+    cmp -s "$dpdk/$target/.config" /work/config.check || fail 'setup.sh drift' - \
+        "setup.sh's SDK configuration differs from the image's: $(diff "$dpdk/$target/.config" /work/config.check | grep '^[<>]' | tr '\n' ' ')  Update image/baseline_config.py and rebuild the image."
+    local makeline
+    makeline=$(grep -E '^RTE_DEVEL_BUILD=n make -C "\$dpdk" O="\$target"' "$setup" || true)
+    if [[ -z $makeline ]]; then
+        say 'WARNING: could not find the SDK make line in setup.sh; build flags not compared'
+    elif [[ $(grep -oE '[A-Z_]+=[^ ]+' <<<"${makeline#RTE_DEVEL_BUILD=n }" | grep -v '^O=' | sort | tr '\n' ' ') \
+            != 'EXTRA_CFLAGS=-Wno-error HOST_EXTRA_CFLAGS=-Wno-error ' ]]; then
+        fail 'setup.sh drift' - "setup.sh's SDK make flags changed: $makeline"
+    fi
+    say "baseline SDK matches setup.sh: DPDK $XPM_BASELINE_COMMIT, target $target, same .config"
+
+    cd "$dpdk" || exit 2
+    [[ -z $(git status --porcelain --untracked-files=no) ]] || fail 'baseline tree' - 'Cached baseline DPDK tree is not pristine.'
+    local patches=() p
+    mapfile -t patches < <(find "$bdir" -maxdepth 1 -type f -name '*.patch' -print | LC_ALL=C sort)
+    if (( ${#patches[@]} == 0 )); then
+        say "no *.patch files in bench/baselines/onvm_af_xdp/; compiling the pristine net_af_xdp"
+    fi
+    local applied=0 touched=()
+    for p in "${patches[@]}"; do
+        local name=${p##*/} logf=$out/patch-${p##*/}.log
+        if ! git apply --verbose "$p" >"$logf" 2>&1; then
+            fail "apply $name" "$logf" "git apply (strict, no fuzz, -p1 paths relative to the DPDK source root) rejected $name (patch $((++applied)) of ${#patches[@]}, applied in C-locale name order)."
+        fi
+        applied=$((applied + 1))
+        say "applied $name:"
+        git apply --numstat "$p" | awk '{printf "[buildcheck]     +%s -%s  %s\n", $1, $2, $3}'
+        mapfile -t -O "${#touched[@]}" touched < <(git apply --numstat "$p" | awk '{print $3}')
+        git apply --numstat "$p" | awk '{print $3}' | grep -q '^drivers/net/af_xdp/' \
+            || say "  WARNING: $name changes nothing under drivers/net/af_xdp/"
+    done
+    # Force net_af_xdp to recompile with setup.sh's flags. If the patches stay
+    # inside drivers/net/af_xdp/, build only that directory and relink testpmd
+    # (which links every PMD with libbpf, so link errors surface too); otherwise,
+    # or with --full, run setup.sh's whole incremental SDK make.
+    # Extra flags are appended exactly as setup_pmd.sh-style wrappers do:
+    # EXTRA_CFLAGS="-Wno-error${cflags:+ $cflags}".
+    local flags=(EXTRA_CFLAGS="-Wno-error${extra:+ $extra}" HOST_EXTRA_CFLAGS=-Wno-error) outside
+    [[ -n $extra ]] && say "baseline EXTRA_CFLAGS=\"-Wno-error $extra\""
+    outside=$(printf '%s\n' ${touched[@]+"${touched[@]}"} | grep -v -e '^drivers/net/af_xdp/' -e '^$' || true)
+    rm -rf "$target/build/drivers/net/af_xdp"
+    touch /work/marker
+    if [[ ${XPM_BASELINE_FULL:-0} == 1 || -n $outside ]]; then
+        [[ -n $outside ]] && say "patches touch files outside drivers/net/af_xdp/ ($(tr '\n' ' ' <<<"$outside")); running the full SDK make"
+        run_step baseline-dpdk "full DPDK 20.05 SDK make (setup.sh flags)" \
+            env RTE_DEVEL_BUILD=n make O="$target" -j"$jobs" "${flags[@]}"
+    else
+        run_step baseline-dpdk "compile drivers/net/af_xdp (setup.sh .config and flags)" \
+            env RTE_DEVEL_BUILD=n make O="$target" -j"$jobs" "${flags[@]}" drivers/net/af_xdp_sub
+        run_step baseline-testpmd "relink testpmd against the rebuilt PMD" \
+            env RTE_DEVEL_BUILD=n make O="$target" -j"$jobs" "${flags[@]}" app/test-pmd_sub
+        [[ $target/app/testpmd -nt /work/marker ]] \
+            || fail 'testpmd relink' "$out/baseline-testpmd.log" "$target/app/testpmd was not relinked."
+    fi
+    local lib=$target/lib/librte_pmd_af_xdp.a
+    [[ $lib -nt /work/marker ]] || fail 'net_af_xdp rebuild' "$out/baseline-dpdk.log" "$lib was not rebuilt."
+    grep -q 'CC rte_eth_af_xdp.o' "$out/baseline-dpdk.log" \
+        || fail 'net_af_xdp rebuild' "$out/baseline-dpdk.log" 'rte_eth_af_xdp.o was not compiled.'
+    local nm_count warnings
+    nm_count=$(nm -g --defined-only "$lib" 2>/dev/null | grep -c ' [A-Z] ' || true)
+    say "rebuilt $lib ($(stat -c %s "$lib") bytes, $nm_count global symbols)"
+    local cmdf=$target/build/drivers/net/af_xdp/.rte_eth_af_xdp.o.cmd flag
+    for flag in $extra; do
+        grep -qF -e " $flag" "$cmdf" 2>/dev/null \
+            || fail 'extra flags' - "$flag is missing from the recorded rte_eth_af_xdp.o compile command ($cmdf)."
+        say "flag $flag: present in the rte_eth_af_xdp.o compile command"
+    done
+    warnings=$(grep -E 'drivers/net/af_xdp/.*warning:' "$out/baseline-dpdk.log" || true)
+    if [[ -n $warnings ]]; then
+        say 'net_af_xdp compiler warnings (setup.sh builds with -Wno-error):'
+        sed 's/^/[buildcheck]   /' <<<"$warnings" | head -n 30
+    else
+        say 'net_af_xdp compiler warnings: 0'
+    fi
+    echo "RESULT: PASS  (baseline net_af_xdp with ${#patches[@]} patch(es)${extra:+, extra flags: $extra}; $(elapsed) s)"
+}
+
+case $mode in
+    main) check_main ;;
+    baseline-dpdk) check_baseline ;;
+    manifest) cat /opt/xpm/MANIFEST ;;
+    *) echo "usage: xpm-check main [-- VAR=VALUE ...] | baseline-dpdk | manifest" >&2; exit 2 ;;
+esac

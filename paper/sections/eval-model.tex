@@ -1,0 +1,85 @@
+% Testing the model of Section 4. Numbers: generated/model.tex (analysis/model_test.py over the
+% spin campaigns; predictions in analysis/predictions/, written before the W > 0 runs were read).
+\begin{table}[t]
+\centering\small
+\caption{Test T1: PDR ($\le$0.1\% loss, Mpps) of the two-NF native chain at
+64\,B with $W$ ns of spin per packet in its second NF, against three
+predictions written down before any run with $W>0$ was read. H1: the model as
+designed (demands at 10\% of the PDR), in which the NF stays below the TX
+thread's demand up to 400\,ns, so the PDR should stay at its $W=0$ value (its
+absolute bound, \res{dem-xstar-native}\,Mpps, is already below that PDR). H2 and H3: the capacity of the other
+stages calibrated to the measured PDR at $W=0$, with the NF's demand measured at
+10\% (H2) or 90\% (H3) of the PDR. In parentheses: how far the measured PDR
+lies above ($+$) or below ($-$) the prediction.}
+\label{tab:model}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$W$ (ns) & Measured & H1 & H2 & H3 \\
+\midrule
+0   & \res{t1-pdr-0}   & \multicolumn{3}{c}{calibration point} \\
+100 & \res{t1-pdr-100} & \res{t1-h1-100} (\res{t1-h1-err-100}\%) & \res{t1-h2-100} (\res{t1-h2-err-100}\%) & \res{t1-h3-100} (\res{t1-h3-err-100}\%) \\
+200 & \res{t1-pdr-200} & \res{t1-h1-200} (\res{t1-h1-err-200}\%) & \res{t1-h2-200} (+\res{t1-h2-err-200}\%) & \res{t1-h3-200} (\res{t1-h3-err-200}\%) \\
+300 & \res{t1-pdr-300} & \res{t1-h1-300} (\res{t1-h1-err-300}\%) & \res{t1-h2-300} (+\res{t1-h2-err-300}\%) & \res{t1-h3-300} (+\res{t1-h3-err-300}\%) \\
+400 & \res{t1-pdr-400} & \res{t1-h1-400} (\res{t1-h1-err-400}\%) & \res{t1-h2-400} (+\res{t1-h2-err-400}\%) & \res{t1-h3-400} (+\res{t1-h3-err-400}\%) \\
+\midrule
+Knee (ns) & 200--300 & \res{t1-h1-knee} & \res{t1-h2-knee} & \res{t1-h3-knee} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{Low-load demands do not give capacity} The model as designed
+estimates every demand at 10\% of the confirmed PDR, on the profiling build.
+For the two-NF native chain at 64\,B it names the port-0 TX thread as the
+bottleneck and computes $X^{*}=\res{dem-xstar-native}$\,Mpps, while the same
+build sustains \res{dem-pdr-native}\,Mpps, \res{dem-ratio-native}$\times$ more,
+so the model violates its own bound. It does so for every configuration we
+profiled, by \res{dem-ratio-min}$\times$ (ONVM chain) to
+\res{dem-ratio-max}$\times$ (O2A crossing). The reason is the
+per-iteration cost of busy polling: the TX thread's demand falls from
+\res{dem-tx-10}\,ns per packet at 10\% of the PDR to \res{dem-tx-50}\,ns at 50\%
+and \res{dem-tx-90}\,ns at 90\%, as the same ring checks and wakeup system call
+are shared by larger batches. With 90\%-load demands the bound holds but is
+loose ($X^{*}=\res{xstar-90}$\,Mpps): at 90\% of the PDR no busy-polling core
+is more than \res{util-max-90}\% busy. The unperturbed chain therefore reaches
+0.1\% loss before any core we model saturates, and the model does not say what
+sets its PDR.
+
+\parhead{Perturbation test T1} We then spun the chain's second NF for
+$W=100$--400\,ns per packet and, before reading those runs, wrote down three
+predictions (Table~\ref{tab:model}). These runs use the release build, whose
+PDR at $W=0$ is within \res{prof-vs-release-pct}\% of the profiling build's.
+H1, the model as designed, puts the NF's
+knee at \res{t1-h1-knee}\,ns and predicts no change up to 400\,ns; the PDR fell
+to \res{t1-pdr-300}\,Mpps at 300\,ns and \res{t1-pdr-400}\,Mpps at 400\,ns, up to
+\res{t1-h1-errmax}\% below that prediction. H2
+calibrates the other stages' capacity to the measured PDR at $W=0$ but keeps
+the NF's low-load demand (\res{t1-dnf-low}\,ns); it puts the knee at
+\res{t1-h2-knee}\,ns and misses by up to \res{t1-h2-errmax}\%. H3 uses the same
+calibration with the NF's 90\%-load demand (\res{t1-dnf-sat}\,ns): it puts the
+knee at \res{t1-h3-knee}\,ns, the PDR is unchanged at 200\,ns and falls beyond
+it, and every prediction is within \res{t1-h3-errmax}\%. Past the knee the NF
+core is saturated: $(D_{\mathit{NF}}+W)$ times the PDR comes to about one full core
+(\res{t1-nfutil-300}\% and \res{t1-nfutil-400}\% at 300 and 400\,ns with the
+90\%-load demand estimate). The test is a modest one: past the knee $W$
+dominates the NF's own demand, so the outcome mostly separates where the knee
+lies, and its main finding is that the low-load demands of H1 and H2 put it in
+the wrong place.
+
+\parhead{What the model supports} The bottleneck law predicts how capacity
+responds once a stage truly saturates, provided demands are measured near the
+operating point and the rest of the pipeline is calibrated by one measurement.
+It does not predict capacity from low-load measurements, and it does not
+explain the PDR of an unperturbed single-queue chain; we use it only in the
+first sense. Since it does not explain the unperturbed PDR, results reported
+above are consistent with its structural predictions but do not test them: the
+zero-copy paths forward about the same rate at 64, 512 and 1024\,B, as (P2)
+expects (\S\ref{sec:crossing}, \S\ref{sec:flash}), and chains from two to four
+NFs keep their PDR (P1, \S\ref{sec:size}). Every AF\_XDP path we measured,
+vanilla FLASH included, forwards less at 128\,B (FLASH \res{ll-flash-128}
+against \res{ll-flash-64}\,Mpps at 64\,B), so that dip lies below the stages we
+model. T2 is
+inconclusive: the copying crossing forwards less at 1024 than at 64\,B, as (P3)
+predicts, but not monotonically in frame size: like the transfer crossing it
+dips at 128\,B, and on its build we re-measured transfer only at 64 and
+1024\,B (\S\ref{sec:crossing}).

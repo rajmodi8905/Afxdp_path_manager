@@ -1,0 +1,56 @@
+% Experiment 3: paired zero-copy vs copy. Numbers: generated/copy.tex (copy_attribution.py).
+Our previous implementation of the same manager copied each packet between
+the UMEM frame and a separately allocated DPDK mbuf at the ONVM boundary, once
+on receive and once on transmit, plus once per chain crossing. We compare that
+build with \sys on the ONVM-only two-NF chain, with NIC-to-UMEM zero copy
+enabled in both. The two builds differ in more than the copies, so this
+comparison measures what our zero-copy work as a whole bought on this path;
+the copying crossing of \S\ref{sec:crossing}, which changes only the
+hand-off, isolates the copy itself. Each case alternates five copy and five
+zero-copy runs and pairs them by repetition; we report the median paired change
+and its min--max range; cycles and cache misses come from separate profiled
+runs.
+
+\begin{table}[t]
+\centering\small
+\caption{Zero copy relative to copy on the ONVM-only two-NF chain at 8\,Mpps
+offered (overload), where copy loses \res{zc-loss-copy-min-8}--\res{zc-loss-copy-max-8}\%
+and zero copy \res{zc-loss-zero-min-8}--\res{zc-loss-zero-max-8}\% of the offered
+packets. Cycles and cache misses are per delivered packet. Median of five paired
+runs [min, max].}
+\label{tab:zc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rccc}
+\toprule
+Bytes & Throughput & Cycles/pkt & Cache misses/pkt \\
+\midrule
+64 & \res{zc-tput-64-8}\% {\scriptsize[\res{zc-tput-64-8-min}, \res{zc-tput-64-8-max}]} & \res{zc-cyc-64-8}\% {\scriptsize[\res{zc-cyc-64-8-min}, \res{zc-cyc-64-8-max}]} & \res{zc-llc-64-8}\% {\scriptsize[\res{zc-llc-64-8-min}, \res{zc-llc-64-8-max}]} \\
+128 & \res{zc-tput-128-8}\% {\scriptsize[\res{zc-tput-128-8-min}, \res{zc-tput-128-8-max}]} & \res{zc-cyc-128-8}\% {\scriptsize[\res{zc-cyc-128-8-min}, \res{zc-cyc-128-8-max}]} & \res{zc-llc-128-8}\% {\scriptsize[\res{zc-llc-128-8-min}, \res{zc-llc-128-8-max}]} \\
+512 & \res{zc-tput-512-8}\% {\scriptsize[\res{zc-tput-512-8-min}, \res{zc-tput-512-8-max}]} & \res{zc-cyc-512-8}\% {\scriptsize[\res{zc-cyc-512-8-min}, \res{zc-cyc-512-8-max}]} & \res{zc-llc-512-8}\% {\scriptsize[\res{zc-llc-512-8-min}, \res{zc-llc-512-8-max}]} \\
+1024 & \res{zc-tput-1024-8}\% {\scriptsize[\res{zc-tput-1024-8-min}, \res{zc-tput-1024-8-max}]} & \res{zc-cyc-1024-8}\% {\scriptsize[\res{zc-cyc-1024-8-min}, \res{zc-cyc-1024-8-max}]} & \res{zc-llc-1024-8}\% {\scriptsize[\res{zc-llc-1024-8-min}, \res{zc-llc-1024-8-max}]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under overload (Table~\ref{tab:zc}) the zero-copy build delivers
+\res{zc-rx-zero-64-8}\,Mpps at 64\,B and \res{zc-rx-zero-1024-8}\,Mpps at
+1024\,B against the copy build's \res{zc-rx-copy-64-8} and
+\res{zc-rx-copy-1024-8}\,Mpps, a change of \res{zc-tput-128-8}\% to
+\res{zc-tput-1024-8}\% across sizes, and cycles per delivered packet change by
+\res{zc-cyc-128-8}\% to \res{zc-cyc-1024-8}\%. Both changes are largest at
+1024\,B, as expected if copying payload bytes dominates the difference. This is
+an efficiency gain under overload, not a CPU saving: both builds busy-poll the
+same cores, and their total cycles on the DUT CPUs differ by at most
+\res{zc-agg-cyc-absmax-8}\%, so zero copy delivers more packets in the same CPU
+time. Cache misses fall both per delivered packet (\res{zc-llc-64-8}\% at
+64\,B and \res{zc-llc-1024-8}\% at 1024\,B) and in total, by
+\res{zc-agg-llc-absmin-8}--\res{zc-agg-llc-absmax-8}\% per second on the same
+CPUs, so the cache result does not depend on the larger packet count: the
+copy design touched every payload byte in a second buffer, while \sys touches
+only the headers an NF reads. At 1\,Mpps both designs forward every packet with
+the same CPU cost (cycles per packet within \res{zc-cyc-absmax-1}\%), and zero
+copy still has fewer cache misses per packet (\res{zc-llc-64-1}\% to
+\res{zc-llc-1024-1}\%). That leaves more cache for the NFs, but our forwarding
+NFs do not show whether a cache-hungry NF gains from it. Each zero-copy run also passed the per-run audit:
+both sockets in zero-copy mode, no packet copied at the NF boundary, and every
+frame accounted for.

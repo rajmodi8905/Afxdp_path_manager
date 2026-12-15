@@ -66,25 +66,6 @@ struct {
         __uint(max_entries, 64);
 } xsks_map SEC(".maps");
 
-/*
- * Per-CPU statistics map: Counts packets seen per RX queue.
- *
- * This is a per-CPU array so each CPU core updates its own counter
- * without any locking overhead. The userspace monitor can aggregate
- * these counters to compute total packet rates.
- *
- * Type:        BPF_MAP_TYPE_PERCPU_ARRAY
- * Key:         __u32 (RX queue index)
- * Value:       __u32 (packet count)
- * Max entries: 64
- */
-struct {
-        __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
-        __type(key, __u32);
-        __type(value, __u32);
-        __uint(max_entries, 64);
-} xdp_stats_map SEC(".maps");
-
 /****************************************************************************
  *
  *  XDP PROGRAM: Ingress Steering
@@ -145,17 +126,9 @@ int xdp_sock_prog(struct xdp_md *ctx)
         /* Get the RX queue index this packet arrived on */
         int index = ctx->rx_queue_index;
 
-        /* Update per-queue packet counter */
-        __u32 *pkt_count = bpf_map_lookup_elem(&xdp_stats_map, &index);
-        if (pkt_count) {
-                (*pkt_count)++;
-        }
-
-        /* Check if an AF_XDP socket exists for this queue */
-        if (bpf_map_lookup_elem(&xsks_map, &index))
-                return bpf_redirect_map(&xsks_map, index, 0);
-
-        return XDP_PASS;
+        /* bpf_redirect_map uses the low flag bits as the fallback action when
+         * this queue has no XSKMAP entry, avoiding a redundant map lookup. */
+        return bpf_redirect_map(&xsks_map, index, XDP_PASS);
 }
 
 /* Required license declaration for BPF programs */

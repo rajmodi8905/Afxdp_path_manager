@@ -1,0 +1,78 @@
+schema_version: 1
+defaults:
+  frame_sizes: [64, 128, 256, 512, 1024, 1518]
+  warmup_seconds: 5
+  measurement_seconds: 30
+  repetitions: 5
+  loss_threshold_pct: 0.01
+  queue_count: 1
+  build_mode: release
+  throughput_load_percent: [10, 25, 50, 75, 90, 100]
+  throughput_refine_step_percent: 1
+  generator_tolerance_pct_points: 1
+  latency_load_fraction: [0.0, 0.5, 0.9, 0.99]
+
+packet_contract:
+  ether_type: 0x88b5
+  magic: 0x414d4d41
+  combined_path_id: 4
+  combined_expected_hops: 4
+  b1_xdp_path_id: 1
+  b1_dpdk_path_id: 2
+  b2_native_path_id: 3
+  b2_native_expected_hops: 1
+  b2_flash_path_id: 5
+  b2_flash_expected_hops: 1
+  af_xdp_us_path_id: 6
+  af_xdp_us_expected_hops: 2
+  b3_manager_onvm_path_id: 7
+  b3_manager_onvm_expected_hops: 2
+  b3_open_netvm_path_id: 8
+  b3_open_netvm_expected_hops: 2
+  b4_crosschain_path_id: 9
+  b4_crosschain_expected_hops: 4
+  b4_kni_recirc_path_id: 10
+  b4_kni_final_path_id: 11
+  b4_kni_expected_hops: 4
+
+benchmarks:
+  b1-xdp:
+    variant: xdp_redirect
+    dut_interface: DUT_AF_XDP
+    generator_interface: GEN_AF_XDP
+    chain_length: 0
+  b1-dpdk:
+    variant: dpdk_l2fwd
+    dut_interface: DUT_DPDK
+    generator_interface: GEN_DPDK
+    chain_length: 0
+  b2-native:
+    variant: combined_manager_native_only
+    dut_interface: DUT_AF_XDP
+    generator_interface: GEN_AF_XDP
+    chain_length: 1
+  b2-flash:
+    variant: flash_vanilla
+    dut_interface: DUT_AF_XDP
+    generator_interface: GEN_AF_XDP
+    chain_length: 1
+  b3-manager-onvm:
+    variant: combined_manager_onvm_only
+    dut_interface: DUT_DPDK
+    generator_interface: GEN_DPDK
+    chain_length: 2
+  b3-open-netvm:
+    variant: upstream_open_netvm
+    dut_interface: DUT_DPDK
+    generator_interface: GEN_DPDK
+    chain_length: 2
+  b4-combined:
+    variant: direct_internal_handoff
+    ingress_interface: DUT_DPDK
+    egress_interface: DUT_AF_XDP
+    chain_length: 4
+  b4-kni-nic:
+    variant: kni_physical_recirculation
+    ingress_interface: DUT_DPDK
+    egress_interface: DUT_AF_XDP
+    chain_length: 4

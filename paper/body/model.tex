@@ -1,0 +1,92 @@
+\section{A Bottleneck Model of AF\_XDP NF Chains}
+\label{sec:model}
+
+Before measuring \sys we want to know what should limit it. We model every
+configuration we evaluate as a tandem pipeline of stages and apply operational
+analysis~\cite{denning1978operational}, which needs no distributional
+assumptions and only quantities we can observe on the host.
+
+\parhead{Stages and cores} A packet on a single-queue path visits a fixed
+sequence of stages. For a chain of $k$ NFs on one port of \sys the stages
+are\ifsigm{} (Figure~\ref{fig:stages})\fi: the kernel stage $K$ of the queue (XDP
+redirect, refilling the NIC from the fill ring, posting transmit descriptors
+and reaping completions, all in the softirq context of the queue's interrupt
+core); the manager's RX thread; the $k$ NF threads or processes; and the
+manager's TX thread. The O2A crossing visits the kernel stage of port~1 for
+reception, the port-1 RX thread, two ONVM NFs, the crossing hand-off, two native
+NFs, the port-0 TX thread, and the kernel stage of port~0 for transmission. The
+KNI detour replaces the hand-off with the kernel's KNI thread, the kernel's
+forwarding and transmit path, and a physical recirculation. Stages do not
+always have a core to themselves: in our crossing configurations the interrupts
+of both ports and one user-space thread share CPU~23. The model therefore works
+per core, not per stage.
+
+\ifsigm
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/xpm-model-stages.pdf}
+\caption{Stages of one queue for a chain of $k$ NFs. The kernel stage~$K$ does
+all kernel-side work of the queue on its interrupt core and runs only when there
+is work, so its demand is observable; the manager threads and NFs busy-poll.
+Stages that share a core share its capacity; the busiest core bounds capacity (Equation~\ref{eq:bottleneck}).}
+\Description{The NIC queue and kernel exchange receive and transmit
+traffic. The kernel passes packets to the RX thread, which feeds the chain
+of network functions. The TX thread delivers the chain's output back to
+the kernel through the TX ring.}
+\label{fig:stages}
+\end{figure}
+\fi
+
+\parhead{Laws} Let $D_i$ be the \emph{service demand} of stage $i$, the core
+time it spends per packet, and let the demand of core $c$ be the sum over the
+stages it runs, $D_c=\sum_{i\in c} D_i$. At throughput $X$ the utilization law
+gives $U_c = X D_c$, and since no core can be more than fully busy, the
+bottleneck law bounds the throughput of the pipeline:
+\begin{equation}
+X \;\le\; X^{*} \;=\; \frac{1}{\max_c D_c}.
+\label{eq:bottleneck}
+\end{equation}
+$X^{*}$ is a capacity: the highest rate the pipeline can sustain at all. It does
+not predict the rate at which loss first exceeds 0.1\%, which also depends on
+burstiness and on how much the queues ahead of the bottleneck can absorb.
+When one core is saturated, as in the perturbation test below, the PDR and
+$X^{*}$ coincide; otherwise the PDR can sit well below $X^{*}$.
+Equation~\ref{eq:bottleneck} makes four structural predictions. (P1)~Adding an
+NF on its own core changes $X^{*}$ only if that core's demand exceeds the
+current maximum. (P2)~A core whose stages touch only descriptors and headers has
+a demand independent of frame size, so a zero-copy pipeline's capacity should
+not depend on frame size. (P3)~A copy adds a per-byte term $c_1 b$ to the
+demand of the core that performs it; once that core becomes the maximum,
+capacity falls with frame size $b$. (P4)~Moving a stage off the bottleneck core
+raises $X^{*}$ until the next-largest core demand binds.
+
+\parhead{Estimating demands} The kernel stages and the KNI thread run only when
+there is work, so their demand is their CPU time divided by the packets they
+handled; we read it from per-core hard-IRQ, soft-IRQ and kernel-thread time.
+We designed the model to take these estimates from runs at 10\% of the
+confirmed PDR, where no core is close to saturation.
+Busy-polling threads spin at 100\% utilization whatever their load, so their
+CPU time says nothing about their demand. For them we measure useful work
+directly: a profiling build counts the cycles each thread spends in loop
+iterations that move at least one packet, which is its demand once divided by
+the packets it moved. A core that runs both, such as CPU~23, sums both
+estimates. Busy polling undermines the low-load choice: the per-packet demand
+of a polling thread includes the cost of loop iterations whose batches are
+small, and it falls as load rises and batches grow (\S\ref{sec:validation}).
+We therefore also estimate demands at 50\% and 90\% of the PDR, and we wrote
+down every prediction of the perturbation test, with its inputs, before
+running any perturbed configuration.
+
+\parhead{Falsification tests} Agreement on the configurations we built the
+model around would be weak evidence. We therefore also test it under controlled
+perturbations whose outcome the model predicts in advance. (T1)~A native NF
+spins for $W$ extra nanoseconds per packet; by (P1) capacity should not change
+until the NF core's demand $D_{\mathit{NF}}+W$ reaches the demand that limits the rest
+of the pipeline, and then follow $1/(D_{\mathit{NF}}+W)$. (T2)~The copying crossing of \S\ref{sec:crossing}
+adds a per-byte demand to the hand-off thread; by (P3) its capacity should fall
+with frame size once that thread becomes the maximum. We do not test (P4): in
+the O2A layout the generator occupies CPUs 1--22 and the crossing CPUs 23--31,
+so no idle core is left to move a stage onto without moving another one.
+
+The model does not predict latency, which batching, interrupt moderation and
+bursty arrivals shape; we measure it instead.
