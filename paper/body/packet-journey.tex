@@ -1,17 +1,4 @@
-\section{Packet representation across the handoffs}
-\label{app:packet-journey}
-
-Figure~\ref{fig:packet-journey} traces the frame address to show why crossing
-either boundary requires no payload copy. A2O carries the holder's data
-address and length in an IPC descriptor. The receiver looks up the frame's
-permanent mbuf and sets its data offset to the difference between the data
-address and the frame base. O2A obtains the data address by adding the guarded
-mbuf's data offset to the frame base. The native holder inherits that address
-and the packet length from the IPC descriptor. At either egress, the TX
-descriptor uses the packet's current data address and length. Completion
-reclaims the frame according to its address in the original slice.
-
-\begin{figure}[ht]
+\begin{figure}[!tbp]
 \centering
 \includegraphics[width=\textwidth]{figures/xpm-packet-journey.pdf}
 \caption{Packet representation along the zero-copy A2O and O2A paths.

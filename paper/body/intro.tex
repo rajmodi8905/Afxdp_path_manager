@@ -3,102 +3,64 @@
 
 Network function virtualization (NFV) platforms such as NetVM~\cite{netvm},
 OpenNetVM (ONVM)~\cite{onvm}, E2~\cite{e2} and Metron~\cite{metron} reach
-millions of packets per second per core by bypassing the kernel: a DPDK
-poll-mode driver owns the NIC and network functions (NFs) exchange packet
-descriptors through shared-memory rings. The price is that the NIC disappears
-from the operating system. The host can no longer run ordinary sockets,
-routing, firewall rules or XDP programs on those ports, and every function that
-must touch the kernel---a control-plane daemon, a TCP proxy, an eBPF
-monitor---has to be reached through an exception path such as the Kernel NIC
-Interface (KNI)~\cite{dpdkkni}, which copies each packet.
+millions of packets per second per core with a DPDK poll-mode driver and
+shared-memory rings. The driver takes the NIC away from the kernel, so ordinary
+sockets, routing, firewall rules and XDP programs cannot use the port. Kernel
+services such as a control-plane daemon, TCP proxy or eBPF monitor require an
+exception path such as the Kernel NIC Interface (KNI)~\cite{dpdkkni}, which
+copies packets. AF\_XDP~\cite{afxdpdoc} uses the eXpress Data Path~\cite{xdp}
+to steer traffic to sockets whose packet memory (UMEM) the NIC can read and
+write directly while the kernel driver retains the NIC. Open vSwitch uses
+AF\_XDP~\cite{ovsafxdp}, and FLASH~\cite{flash} chains native AF\_XDP NFs.
 
-AF\_XDP~\cite{afxdpdoc}, built on the eXpress Data Path~\cite{xdp}, offers a
-middle ground. An XDP program steers selected packets into an AF\_XDP socket
-whose packet memory (UMEM) is shared with user space; with driver support the
-NIC writes packets directly into UMEM and transmits from it, while the NIC
-stays under its kernel driver. Open vSwitch uses AF\_XDP as a
-data path~\cite{ovsafxdp}, and FLASH~\cite{flash} chains AF\_XDP NFs.
+Consider an edge host running ONVM payload inspection and encryption that
+needs to add a native AF\_XDP flow monitor to the same chain. Its NICs must
+also carry management, routing and container traffic. Running everything
+in ONVM takes the NICs from the kernel, while porting the chain to AF\_XDP
+requires rewriting the existing NFs. DPDK's AF\_XDP poll-mode driver
+(PMD)~\cite{dpdkafxdp} gives one DPDK application its own sockets and private
+mempool. Chaining its NFs with native programs therefore requires a copy
+or a kernel detour such as KNI. FLASH links native NFs but hosts no DPDK NFs.
 
-The NF ecosystem, however, is split. A large body of NFs is written against
-DPDK and ONVM's NF library, while new NFs increasingly use AF\_XDP directly.
-Consider an edge host whose payload inspection and encryption are ONVM NFs
-and whose operator wants to add a native AF\_XDP NF, say a flow monitor, to the
-same service chain, on NICs that must stay with the kernel because the host also carries
-management, routing and container traffic on them. Moving the whole chain to
-ONVM takes the NICs away from the kernel; moving it to AF\_XDP means rewriting
-the existing NFs against a new API. Running both kinds of NF on the same
-kernel-owned NIC is the remaining option, and today it is awkward. DPDK NFs
-reach AF\_XDP only through DPDK's AF\_XDP poll-mode driver
-(PMD)~\cite{dpdkafxdp}, whose sockets and buffer pool belong to one DPDK
-application, and a packet that travels from a native AF\_XDP NF to a DPDK NF,
-or back, must be copied or sent through the kernel, for example through KNI.
+\sys hosts both NF types on kernel-owned NICs and transfers frames in either
+direction without copying payload. One permanent \texttt{rte\_mbuf} per UMEM
+frame uses that frame as its pinned external buffer. DPDK shared memory maps
+UMEM at the same virtual address in the manager and ONVM processes, so an
+ONVM NF accesses the bytes the NIC wrote and
+\texttt{rte\_pktmbuf\_free} returns the frame to its pool. ONVM NFs rebuild
+without source changes against \sys's NF library and must meet its
+single-segment, single-reference contract (\S\ref{sec:ownership}).
+The manager does not provide ONVM's lookup tables. Native NFs use \sys's
+in-process API, which does not host standalone AF\_XDP programs. The prototype
+uses one queue per port, allows up to 1{,}024 bytes of packet data and one
+crossing per packet, and places each NF type on a separate port. We evaluate
+the ONVM-to-native direction.
 
-This paper asks whether one manager can host both kinds of NF on kernel-owned
-NICs, chain them in either direction without copying payload, and how fast
-such a system can be. Our answer, \sys, rests on one observation: an
-\texttt{rte\_\allowbreak mbuf} with a pinned external buffer can describe a UMEM
-frame exactly. If the UMEM lives in DPDK shared memory, mapped at the same
-virtual address in the manager and in every NF process, and each frame owns one
-permanent mbuf, then an unmodified ONVM NF reads and writes the very bytes the
-NIC wrote, \texttt{rte\_\allowbreak pktmbuf\_\allowbreak free} returns the frame
-to its pool, and handing a packet across the native/DPDK boundary reduces to
-transferring ownership of a frame. By an \emph{unmodified} ONVM NF we mean a
-source-compatible one: it is rebuilt without source changes against \sys's
-version of ONVM's NF library and respects a single-segment, single-reference
-packet contract (\S\ref{sec:ownership}); \sys does not yet serve ONVM's
-manager-provided lookup tables. Native NFs are written against \sys's
-in-process API; \sys does not host existing standalone AF\_XDP programs.
+The kernel and NIC, manager threads, and NF threads and processes share
+frames and can advance or fail independently. A frame may cross ports, be
+dropped, complete on either socket, or be held privately when an NF exits.
+The ownership protocol gives each frame one owner, fences off failed NFs
+with an epoch-based grace period, recovers privately held frames by owner tag,
+and audits frame conservation (\S\ref{sec:design}).
 
-The observation is what separates \sys from the systems it builds on. DPDK's
-AF\_XDP PMD already places mbuf data in a UMEM, but in one application's
-private mempool, with an mbuf taken from that pool for every frame it posts, so
-no other process can take over the frame; FLASH chains AF\_XDP NFs without
-copying but hosts no DPDK NFs; ONVM chains DPDK NFs without copying but owns
-the NIC. What is new in \sys is one UMEM shared across processes under two
-packet representations, with frames moving between them by an ownership
-protocol with NF recovery and shutdown accounting. The prototype has a deliberately narrow
-scope: one queue per port, at most 1{,}024 bytes of packet data, native NFs on
-one port and ONVM NFs on the other, and at most one crossing per packet; we
-evaluate the ONVM-to-native direction.
+We apply operational analysis~\cite{denning1978operational} to pipeline
+stages that share cores. The model predicts when chain length and frame
+size affect capacity and how a raised stage demand changes it
+(\S\ref{sec:model}). We recorded the perturbation predictions before
+analyzing the results. Calibrated by one measurement and given demands near
+saturation, the model predicts the perturbed capacities within
+\res{t1-h3-errmax}\%. Low-load demands under-predict capacity by
+\res{dem-ratio-min}--\res{dem-ratio-max}$\times$ because per-packet demand
+falls as larger batches amortize busy polling (\S\ref{sec:validation}).
 
-Making this safe is the hard part. The frames are shared by independently
-scheduled and independently failing parties: the kernel and the NIC, the
-manager's datapath threads, native NFs, and ONVM NF processes that may be
-killed at any instant. A frame may be received on one port and transmitted on
-the other, dropped by an NF, completed by the NIC on either socket, or held
-privately by an NF process when it dies. \sys therefore defines an explicit
-frame-ownership protocol (\S\ref{sec:design}): every frame has exactly one
-owner and every transfer is an event of a small state machine; a failed NF is
-fenced off by an epoch-based grace period before its rings are reclaimed, and
-the frames it held off any ring are found through an owner tag that the NF
-library writes into each packet; a conservation audit checks that every frame
-of the pool is accounted for.
-
-We also ask whether standard operational analysis can explain such pipelines.
-We model \sys and its alternatives as pipelines of stages mapped
-onto cores, where stages that share a core share its capacity, and apply the
-utilization and bottleneck laws~\cite{denning1978operational}
-(\S\ref{sec:model}). The model makes falsifiable predictions: that chain
-length and frame size should not change the capacity of a zero-copy path, and
-how capacity should respond when the demand of one stage is raised. We wrote
-down its predictions during the perturbation campaign before analyzing the results. Calibrated by
-one measurement and fed demands measured near saturation, it predicts the
-perturbed capacities within \res{t1-h3-errmax}\%; fed demands measured at low
-load, as we designed it, it under-predicts capacity by
-\res{dem-ratio-min}--\res{dem-ratio-max}$\times$, because busy polling makes a
-thread's per-packet demand fall as load rises (\S\ref{sec:validation}).
-
-We evaluate \sys with an RFC~2544-style~\cite{rfc2544} search for the highest
-rate with at most 0.1\% loss (partial drop rate, PDR), five independent 30\,s
-confirmation runs per result, per-packet sequence and latency accounting, and
-per-run audits of path identity, zero-copy operation and frame ownership
-(\S\ref{sec:method}). For the mixed-chain deployment we call a system
-\emph{eligible} if it runs DPDK NFs and native AF\_XDP NFs in one chain, with
-the native NFs' NIC under its kernel driver. Among eligible systems we compare the highest rate at
-$\le$0.1\% loss on the same CPU budget and, at a load all of them sustain, the
-cycles, cache misses and latency each spends per delivered packet; a system that
-wins on rate can lose on CPU at light load, and we report both.
-Table~\ref{tab:headline} summarizes the results.
+We use an RFC~2544-style~\cite{rfc2544} search for the highest rate with
+at most 0.1\% loss (partial drop rate, PDR), five independent 30\,s
+confirmations, per-packet sequence and latency accounting, and per-run
+audits of path identity, zero copy and frame ownership (\S\ref{sec:method}).
+Eligible mixed-chain systems must run both kinds of NF while the native
+NIC stays under its kernel driver. On the same CPU budget, we compare PDR
+and report cycles, cache misses and latency per delivered packet at comparable
+load. Table~\ref{tab:headline} summarizes the results.
 
 \begin{table}[t]
 \centering\small

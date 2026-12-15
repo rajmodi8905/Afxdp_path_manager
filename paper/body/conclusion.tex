@@ -1,20 +1,19 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\sys shows that kernel-owned NICs, source-unmodified OpenNetVM NFs and native
-AF\_XDP NFs can share one zero-copy data path. A permanent pinned mbuf per UMEM frame makes
-the two packet representations interchangeable, and an explicit ownership
-protocol, with a grace period that fences off failed NFs and owner tags that
-recover the frames they held, accounted for every frame in the 20 measured failure trials. For a chain that mixes ONVM NFs and native NFs on kernel-owned NICs,
-\sys's crossing delivers \res{o2a-vs-kni-64}$\times$ the rate of a KNI
-detour and, with 1024-byte frames, \res{o2a-vs-copy-same-build-1024}$\times$ that of a copying crossing; run alone, each side forwards on par with a
-single-kind reference, at the CPU cost of its extra stages. Busy polling is its main cost: at a light load the crossing spends
-\res{o2a-vs-kni-common-cyc-pct-64}\% more cycles per packet than the KNI detour
-for a \res{kni-vs-o2a-common-p99-64}$\times$ lower 99th-percentile latency. A bottleneck model
-that maps stages onto cores predicts how capacity responds once a stage
-saturates, provided its demands are measured near the operating point; going
-beyond one queue per port is the limit to remove next.
+\sys chains source-unmodified OpenNetVM and native AF\_XDP NFs over one
+zero-copy data path on kernel-owned NICs. Permanent pinned mbufs let both
+NF types use the same frames. An ownership protocol with a grace period
+and owner tags accounted for every frame in 20 failure trials.
+The mixed chain delivers \res{o2a-vs-kni-64}$\times$ the rate of a KNI detour
+at 64\,B and \res{o2a-vs-copy-same-build-1024}$\times$ the rate of a copying
+crossing at 1024\,B. In isolation, each side approaches its single-kind
+reference's throughput at the CPU cost of extra stages. At light load, busy polling
+uses \res{o2a-vs-kni-common-cyc-pct-64}\% more cycles per packet than KNI
+while lowering p99 latency by \res{kni-vs-o2a-common-p99-64}$\times$.
+A shared-core model predicts the response to saturation given demands measured
+near the operating point. Scaling beyond one queue per port remains open.
 
-\parhead{Artifacts} The artifact includes the measurement summaries, input
-manifests, model predictions, and scripts used to regenerate the tables and
-figures. Detailed packet traces and testbed logs are retained separately.
+\parhead{Artifacts} The artifact includes measurement summaries, input
+manifests, model predictions and scripts to regenerate tables and figures.
+Detailed packet traces and testbed logs are retained separately.
