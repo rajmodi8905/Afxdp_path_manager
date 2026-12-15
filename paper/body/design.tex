@@ -93,7 +93,9 @@ external buffer has external reference count one, it lies in the shared UMEM
 in the expected slice, and its data lies within the frame. Rejected shapes are
 dropped and counted, never silently copied. This defines the NF contract: NFs
 may edit packets in place and adjust headroom, but may not chain segments,
-replace buffers, or keep clones beyond a handoff. ONVM's
+replace buffers, keep clones beyond a handoff, or free a packet other than by
+dropping it through the library, which clears its owner tag
+(\S\ref{sec:failure-design}). ONVM's
 \texttt{simple\_\allowbreak forward} and \texttt{bridge} NFs comply unmodified,
 as do its \texttt{payload\_\allowbreak scan} and \texttt{aes\_\allowbreak encrypt}
 NFs, which drop packets by payload signature and encrypt payloads in place.
@@ -148,9 +150,23 @@ iteration that could have seen the old service map has then finished,
 wherever in the loop the counter is advanced. If a thread fails to advance
 within about a second, the manager keeps the stopped NF's rings rather than
 free them: leaking one NF's rings is safe, freeing them under a reader is not.
-Otherwise the manager drains
-and frees the NF's rings, returning their frames to their home slices, and
-restarts the NF. The manager never relies on a failing NF to hand frames back,
+Otherwise the manager reclaims everything the NF owned and restarts it.
+Frames on the NF's rings are drained back to their home slices. Frames the NF
+held itself, the burst it was processing and packets it had staged for the
+next NF, are on no ring, so the manager finds them by owner: the NF library
+writes the NF's instance ID into a spare byte of each packet's metadata right
+after dequeuing it, and every later consumer (the next NF, the manager, the
+library when it frees a packet) overwrites it. The library dequeues into a
+per-NF record in shared memory and marks the burst as tagged only afterwards,
+so a burst that was dequeued but not yet tagged is freed from that record.
+Before sweeping the pool for frames still tagged with the dead NF, the manager
+parks every other NF at the top of its loop, where it holds nothing untagged:
+a frame that was handed on but not yet consumed is then on a ring, and is
+skipped. If an NF does not park within 200\,ms, the manager skips the sweep,
+because a leaked frame is safe and a frame freed twice is not. Parking also
+ensures that no NF is still enqueuing to the stopped NF's rings when they are
+drained. The sweep reads one byte for each of the 65{,}536 frames and runs only
+when an NF stops. The manager never relies on a failing NF to hand frames back,
 so SIGTERM and SIGKILL are handled alike.
 
 At shutdown the manager drains queues and completions and emits a frame audit:

@@ -4,34 +4,39 @@
 
 An NF that dies while it holds frames is the case most likely to leak frames or
 crash the manager, because its rings may still be referenced by a datapath
-thread. We ran \res{nf-trials} trials at \res{nf-rate-mpps}\,Mpps of 64-byte
-traffic for 30\,s each. In every trial one ONVM NF (bridge or simple\_forward)
-was sent SIGTERM (\res{nf-term} trials) or SIGKILL (\res{nf-kill} trials)
-about 7\,s into the measurement, alternating between an all-ONVM two-NF chain
-and the four-stage O2A crossing, in which the killed NF sits between the two
-ports.
+thread and frames it held itself are on no ring. We ran \res{nf-trials} trials
+at \res{nf-rate-mpps}\,Mpps of 64-byte traffic for 30\,s each. In every trial
+one ONVM NF (bridge or simple\_forward) was sent SIGTERM (\res{nf-term}
+trials) or SIGKILL (\res{nf-kill} trials) about 7\,s into the measurement,
+alternating between an all-ONVM two-NF chain and the four-stage O2A crossing,
+in which the killed NF sits between the two ports.
 
 The manager survived all \res{nf-trials} trials (\res{nf-crashes} crashes) and
-restarted the NF in \res{nf-restarted} of them. The shutdown frame audit
+restarted the NF in \res{nf-restarted} of them. In every trial it parked the
+other NFs (\res{nf-recovery-parked} of \res{nf-trials}), and in
+\res{nf-recovered-trials} trials the killed NF had been holding frames that no
+ring recorded; the sweep returned them (\res{nf-recovered-total} frames in all,
+at most \res{nf-recovered-max} in one trial). The shutdown frame audit
 accounted for every frame of the pool (\res{nf-pool-onvm} in the ONVM chain,
 \res{nf-pool-o2a} in the crossing), none counted twice, in \res{nf-audit-clean}
-of \res{nf-trials} trials. Traffic through the failed NF stopped for
-\res{nf-outage-median}\,s (median; range \res{nf-outage-min}--\res{nf-outage-max}\,s),
-which we estimate as the packets lost divided by the offered rate; the
-generator saw no other loss. Out-of-order arrivals appeared in
-\res{nf-ooo-trials} trial, at most \res{nf-ooo-max} packet.
+of \res{nf-trials} trials. On the build before this recovery mechanism, the
+same series lost one burst of 32 frames in one SIGKILL trial, the case the
+sweep now covers. Traffic through the failed NF
+stopped for \res{nf-outage-median}\,s (median; range
+\res{nf-outage-min}--\res{nf-outage-max}\,s), which we estimate as the packets
+lost divided by the offered rate; the generator saw no other loss, and no
+packet arrived out of order.
 
 \parhead{Where the outage goes}
-The manager logs each supervision step, and the generator records its receive
-counters every \res{nf-series-ms}\,ms. The signal times of this series were
-lost (the trial log overwrote them), so we time each restart from the manager's
-first reaction, the NF's stop message under SIGTERM and its exit under SIGKILL,
-and do not bound how long the manager takes to notice a failure. That reaction
-falls between \res{nf-react-before}\,ms before and \res{nf-react-after}\,ms
-after the moment the receive counters show delivery stopping, within one
-counter interval\pending{E6r: the series again with signal times kept and a
-10\,ms receive series, for signal-to-reaction and signal-to-recovery at the
-receiver}. Reclaiming the NF's
+The manager logs each supervision step with its clock time, the trial runner
+records when it sent the signal, and the generator records its receive counters
+every \res{nf-signal-series-ms}\,ms. The manager reacted \res{nf-detect-ms-median}\,ms
+after the signal (median; at most \res{nf-detect-ms-max}\,ms): to the NF's stop
+message under SIGTERM and to its exit under SIGKILL. At the receiver, delivery
+stopped within \res{nf-kill-stop-ms-max}\,ms of the signal and resumed
+\res{nf-kill-resume-s-median}\,s after it (range
+\res{nf-kill-resume-s-min}--\res{nf-kill-resume-s-max}\,s), in agreement with the
+outage estimated from lost packets. Reclaiming the NF's
 frames took \res{nf-reclaim-ms-median}\,ms (median; at most
 \res{nf-reclaim-ms-max}\,ms) for \res{nf-reclaimed-min}--\res{nf-reclaimed-max}
 frames, and the replacement was spawned \res{nf-respawn-ms-median}\,ms after

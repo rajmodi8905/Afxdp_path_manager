@@ -34,34 +34,33 @@ application, and a packet that travels from a native AF\_XDP NF to a DPDK NF,
 or back, must be copied or sent through the kernel, for example through KNI.
 
 This paper asks whether one manager can host both kinds of NF on kernel-owned
-NICs, chain them in either direction, and do so without copying payload, and
-how fast such a system can be. We answer with \sys. Its key observation is
-that an \texttt{rte\_\allowbreak mbuf} with a pinned external buffer can describe a UMEM
-frame exactly. If the UMEM lives in DPDK shared memory mapped at the same
-virtual address in the manager and every NF process, and each frame owns one
+NICs, chain them in either direction without copying payload, and how fast
+such a system can be. Our answer, \sys, rests on one observation: an
+\texttt{rte\_\allowbreak mbuf} with a pinned external buffer can describe a UMEM
+frame exactly. If the UMEM lives in DPDK shared memory, mapped at the same
+virtual address in the manager and in every NF process, and each frame owns one
 permanent mbuf, then an unmodified ONVM NF reads and writes the very bytes the
-NIC wrote, \texttt{rte\_\allowbreak pktmbuf\_\allowbreak free} returns the frame to its pool, and
-handing a packet across the native/DPDK boundary reduces to transferring
-ownership of a frame. Throughout, an \emph{unmodified} ONVM NF means a
-source-compatible one: it is rebuilt, without source changes, against \sys's
-version of ONVM's NF library, must respect a single-segment,
-single-reference packet contract (\S\ref{sec:ownership}), and may use ONVM's
-start, ready and stop control messages but not the manager-provided lookup
-tables (ONVM's LPM and flow-table regions), which \sys does not serve yet. Native NFs are
-written against \sys's in-process API; \sys does not host existing standalone
-AF\_XDP programs.
+NIC wrote, \texttt{rte\_\allowbreak pktmbuf\_\allowbreak free} returns the frame
+to its pool, and handing a packet across the native/DPDK boundary reduces to
+transferring ownership of a frame. By an \emph{unmodified} ONVM NF we mean a
+source-compatible one: it is rebuilt without source changes against \sys's
+version of ONVM's NF library and respects a single-segment, single-reference
+packet contract (\S\ref{sec:ownership}); \sys does not yet serve ONVM's
+manager-provided lookup tables. Native NFs are written against \sys's
+in-process API; \sys does not host existing standalone AF\_XDP programs.
 
-Making this safe is the hard part. The frames are shared by several
-independently scheduled and independently failing parties: the kernel and the
-NIC, the manager's datapath threads, native NFs, and ONVM NF processes that
-may exit at any time. A frame may be received on one port and transmitted on
-the other; it may be dropped by an NF, completed by the NIC on either socket,
-or stranded when an NF process dies. \sys therefore defines an explicit
+Making this safe is the hard part. The frames are shared by independently
+scheduled and independently failing parties: the kernel and the NIC, the
+manager's datapath threads, native NFs, and ONVM NF processes that may be
+killed at any instant. A frame may be received on one port and transmitted on
+the other, dropped by an NF, completed by the NIC on either socket, or held
+privately by an NF process when it dies. \sys therefore defines an explicit
 frame-ownership protocol (\S\ref{sec:design}): every frame has exactly one
-owner, every transfer is an event of a small state machine, failed processes
-are fenced off by an epoch-based grace period before their rings are
-reclaimed, and a conservation audit checks at shutdown that every frame of the
-pool is accounted for.
+owner and every transfer is an event of a small state machine; a failed NF is
+fenced off by an epoch-based grace period before its rings are reclaimed, and
+the frames it held off any ring are found through an owner tag that the NF
+library writes into each packet; a conservation audit checks that every frame
+of the pool is accounted for.
 
 Understanding \emph{why} a configuration is as fast as it is matters as much as
 its speed. We model \sys and its alternatives as pipelines of stages mapped
@@ -86,14 +85,40 @@ per-run audits of path identity, zero-copy operation and frame ownership
 native NF in one chain. Among eligible systems we compare the highest rate at
 $\le$0.1\% loss on the same CPU budget and, at a load all of them sustain, the
 cycles, cache misses and latency each spends per delivered packet; a system that
-wins on rate can lose on CPU at light load, and we report both. Our contributions are:
+wins on rate can lose on CPU at light load, and we report both.
+Table~\ref{tab:headline} summarizes the results.
+
+\begin{table}[t]
+\centering\small
+\caption{Headline results (PDR at $\le$0.1\% loss, median of five 30\,s
+confirmation runs). The mixed chain is the deployment \sys targets; the other
+two comparisons check that hosting both kinds of NF costs neither side.}
+\label{tab:headline}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Comparison (frame size) & \sys & Reference & Outcome \\
+\midrule
+Mixed chain vs KNI detour (64\,B) & \res{o2a-pdr-64}\,Mpps & \res{ll-kni-64}\,Mpps & \res{o2a-vs-kni-64}$\times$ rate, \res{kni-vs-o2a-common-p50-64}$\times$ lower p50 at equal load \\
+Mixed chain vs copying crossing (1024\,B) & \res{zc-o2a-1024}\,Mpps & \res{cc-o2a-1024}\,Mpps & \res{o2a-vs-copy-same-build-1024}$\times$ rate, same build \\
+Native side vs FLASH (64\,B) & \res{ll-native-64}\,Mpps (2 NFs) & \res{ll-flash-64}\,Mpps (1 NF) & within \res{ll-native-vs-flash-gap-min}--\res{ll-native-vs-flash-gap-max}\% \\
+ONVM side vs stock ONVM, fixed PMD (64\,B) & \res{fu-xpm-onvm-1-64}\,Mpps & \res{fu-fixed-onvm-af-xdp-1-64}\,Mpps & \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ (1--4 NFs) \\
+Zero copy vs our copying design & \multicolumn{2}{l}{ONVM chain, equal goodput} & \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\% fewer cache misses per packet \\
+Bottleneck model, perturbation test & \multicolumn{2}{l}{native chain, 100--400\,ns spin} & within \res{t1-h3-errmax}\% (demands near saturation) \\
+NF killed under load & \multicolumn{2}{l}{\res{nf-trials} SIGTERM/SIGKILL trials} & \res{nf-crashes} crashes, every frame accounted for \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our contributions are:
 \begin{itemize}
 \item The design of \sys, which hosts native AF\_XDP NFs and unmodified ONVM NFs
 on one shared UMEM, with zero-copy chaining in both directions on a stock
 kernel (\S\ref{sec:design}).
 \item A frame-ownership protocol for frames shared by the kernel, the manager
 and failure-prone NF processes, with an epoch-based grace period for reclaiming
-the rings of a failed NF and a conservation audit (\S\ref{sec:design}).
+the rings of a failed NF, owner tags that recover the frames it held off any
+ring, and a conservation audit (\S\ref{sec:design}).
 \item A bottleneck model of AF\_XDP NF chains in which stages share cores,
 tested against predictions written down before the runs: it predicts how
 capacity responds to a raised stage demand, and we show why low-load demand
