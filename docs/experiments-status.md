@@ -75,8 +75,9 @@ step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
 | e6r2 (phase 5) | the 20 NF-kill trials on the frame-recovery build (`e6-owner-reclaim` 43ab24b) | done 11:07 IST; 0 crashes, 20 restarts, 20/20 frame audits clean, all trials parked the other NFs; t02 (SIGKILL bridge) swept 11 frames the killed NF held; reaction 7.6 ms after the signal (median), delivery resumes 2.05 s after it | in the paper (failure section) |
 | e6r2v (phase 5) | its SIGKILL trials on the validation build | ran no trials: every benchmark run script refuses a validation manager build by design | not used |
 | e2xpm2 (phase 5) | XPM's ONVM chains on the recovery build, regression check against e2xpm | stopped at setup in all 3 attempts (root git refused the stock-ONVM checkout); nothing measured | rerun as e2xpm2r |
-| e1z2 (phase 5) | zero-copy O2A crossing at 64/1024 B on the recovery build, regression check against e1z | running since 11:08 IST, expected ~12:25 | regression sentence waits |
-| e2xpm2r (phase 6) | e2xpm2 rerun with run-local safe.directory entries | queued behind phase 5, expected ~14:00 | regression sentence waits |
+| e1z2 (phase 5) | zero-copy O2A crossing at 64/1024 B on the recovery build, regression check against e1z | done 12:49 IST; PDR 3.63 / 3.60 Mpps vs 3.65 / 3.57 before (-0.6% / +1.0%) | in the paper (section 6) |
+| e2xpm2r (phase 6) | e2xpm2 rerun with run-local safe.directory entries | stopped at setup in both attempts (root git refused the DPDK SDK checkout, not in phase 6's list); nothing measured | rerun as phase 7 |
+| e2xpm2r (phase 7) | the same rerun, also trusting the DPDK SDK checkout | done 17:02 IST; 8/8 cases, all runs valid; PDR changed -0.6% to +2.6% vs e2xpm (`paper/generated/recovery-regression.csv`) | in the paper (section 6): no throughput regression from frame recovery |
 
 C1 result (8 Mpps offered, median of five paired runs): zero copy forwards
 +38% (128 B) to +66% (1024 B) more, with 28-40% fewer cycles and 59-86% fewer

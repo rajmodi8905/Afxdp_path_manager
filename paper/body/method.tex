@@ -42,7 +42,11 @@ native chain at 64\,B confirms \res{ll-native-64} and \res{matched-native-2-64}\
 in two stages), so we compare systems only within one stage or session.
 The frame recovery of \S\ref{sec:failure-design} was added after the rate and
 latency campaigns: the NF-failure series (\S\ref{sec:failure}) runs on the build
-with it, and every other result on the build before it.
+with it, and every other result on the build before it. Re-measured on the
+recovery build, the PDRs of the eight ONVM-chain cases of \S\ref{sec:matched}
+changed by \res{reg-onvm-min} to \res{reg-onvm-max}\% and those of the crossing
+at 64 and 1024\,B by \res{reg-o2a-min} to \res{reg-o2a-max}\%, less than the
+variation between stages above.
 
 \parhead{Per-run audits} A run counts only if (i)~every delivered packet
 carries the expected path identity, (ii)~for \sys, both sockets report active

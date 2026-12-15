@@ -14,7 +14,8 @@ red values left.
 
 What changed on 15 December:
 - Frame recovery for killed NFs (owner tags, parking, sweep) and the 20-trial
-  NF-kill series on that build (section 7.7).
+  NF-kill series on that build (section 7.7). Re-measured on the recovery
+  build, ONVM-chain and crossing PDRs changed by -0.6% to +2.6% (section 6).
 - One-session ONVM comparison: XPM, stock OpenNetVM with the AF_XDP PMD fixed,
   and as shipped (Figure 5b, c); XPM is on par (1.04-1.06x) with the fixed PMD.
 - An independent skeptical review: claims narrowed to the evidence
