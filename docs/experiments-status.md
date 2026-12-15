@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-15 10:45 IST.
+Last update: 2026-12-15 11:20 IST.
 
 ## Final campaign r3 (complete)
 
@@ -72,6 +72,11 @@ step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
 | e2xpm (phase 4) | XPM's ONVM chains in the same period as e2r/e2old | done 04:55 IST; 4.12-4.23 Mpps; same-epoch check passed (build, generator, config) | eval-matched.tex: XPM 1.03-1.06x the fixed PMD, same cores, 52-57% fewer LLC misses per packet |
 | e1c (phase 4) | copy vs transfer at 1.2 Mpps, 64/1024 B, 5 alternating runs | done 05:11 IST; 20/20 runs, same binaries | Table 1 bottom: at 1024 B transfer -48% LLC misses, -32% p50, -18% p99, cycles equal |
 | e6r (phase 4) | NF-kill series with signal times kept and a 10 ms receive series | done 05:27 IST; 20 trials, 0 crashes, 20 restarts, but t04 (O2A, SIGKILL simple_forward) leaked 32 frames: the NF died holding a dequeued burst, which stop_nf does not reclaim. XPM bug; fix and rerun E6r only | failure section waits for the fix |
+| e6r2 (phase 5) | the 20 NF-kill trials on the frame-recovery build (`e6-owner-reclaim` 43ab24b) | done 11:07 IST; 0 crashes, 20 restarts, 20/20 frame audits clean, all trials parked the other NFs; t02 (SIGKILL bridge) swept 11 frames the killed NF held; reaction 7.6 ms after the signal (median), delivery resumes 2.05 s after it | in the paper (failure section) |
+| e6r2v (phase 5) | its SIGKILL trials on the validation build | ran no trials: every benchmark run script refuses a validation manager build by design | not used |
+| e2xpm2 (phase 5) | XPM's ONVM chains on the recovery build, regression check against e2xpm | stopped at setup in all 3 attempts (root git refused the stock-ONVM checkout); nothing measured | rerun as e2xpm2r |
+| e1z2 (phase 5) | zero-copy O2A crossing at 64/1024 B on the recovery build, regression check against e1z | running since 11:08 IST, expected ~12:25 | regression sentence waits |
+| e2xpm2r (phase 6) | e2xpm2 rerun with run-local safe.directory entries | queued behind phase 5, expected ~14:00 | regression sentence waits |
 
 C1 result (8 Mpps offered, median of five paired runs): zero copy forwards
 +38% (128 B) to +66% (1024 B) more, with 28-40% fewer cycles and 59-86% fewer
@@ -126,7 +131,7 @@ Known limits found while preparing:
 
 ## Also pending after the campaign
 
-- Rerun the 20 NF-kill trials on the final build (with E6 instrumentation).
+- Rerun the 20 NF-kill trials on the final build: done (e6r2).
 - Replace every remaining `\pending` and `\expect` in the paper; submission
   builds refuse to compile while any remain.
 

@@ -3,9 +3,10 @@
 
 \sys shows that kernel-owned NICs, unmodified DPDK NFs and native AF\_XDP NFs
 can share one zero-copy data path. A permanent pinned mbuf per UMEM frame makes
-the two representations interchangeable, and an explicit ownership protocol,
-with a grace period that fences off failed NFs, keeps every frame accounted
-for. For a chain that mixes ONVM NFs and native NFs on kernel-owned NICs,
+the two packet representations interchangeable, and an explicit ownership
+protocol, with a grace period that fences off failed NFs and owner tags that
+recover the frames they held, keeps every frame accounted for, even when NFs
+are killed under load. For a chain that mixes ONVM NFs and native NFs on kernel-owned NICs,
 \sys's crossing delivers \res{o2a-vs-kni-64}$\times$ the rate of a KNI
 detour and, with 1024-byte frames, \res{o2a-vs-copy-same-build-1024}$\times$ that of a copying crossing, and hosting both kinds of NF leaves each side's
 throughput on par with a single-kind reference, at the CPU cost of its extra
