@@ -18,3 +18,21 @@ Scripts that run follow-ups C1 and E1-E6 of `docs/runbook-followups.md`
 Results: `~/Afxdp_path_manager/bench/results/paper-followups-20261214/` on amma.
 Every step uses the r3 generator binary and configurations (same sha256),
 except E6, which needs the rx-series generator built from `experiments-final`.
+
+## Phase 5 (15 Dec): NF-death frame recovery
+
+E6r trial t04 lost 32 frames (an NF killed with SIGKILL held a dequeued
+burst). The fix is on branch `e6-owner-reclaim` (43ab24b). Phase 5 runs as
+unit `pr1-followups5b` (`sequence5.sh`), under the same host isolation:
+
+- `e6r2`: the 20 E6r trials on the fixed release build (`nfkill-e6r2.sh`,
+  `smoke-r.sh`; the generator binary E6r used).
+- `e6r2v`: its 10 SIGKILL trials on the fixed validation build.
+- `e2xpm2`: XPM's ONVM chains (8 matched cases) on the fixed build, to compare
+  with `e2xpm`.
+- `e1z2`: the zero-copy O2A crossing at 64 and 1024 B with e1z's harness and
+  the fixed build's manager and NFs, to compare with `e1z`.
+
+`e5r2.sh` is the E5 rerun of 15 Dec 10:19 IST (the phase-3 E5 run omitted
+`BENCH_ZERO_COPY_O2A=1`, so its EAL master ran on a NUMA node without
+hugepages). `watch-phase5.sh` is the Mac-side watcher.
