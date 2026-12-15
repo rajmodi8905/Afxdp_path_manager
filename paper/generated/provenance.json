@@ -6627,6 +6627,2889 @@
    "points_checked": 120
   },
   {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/1/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00033-pdr-4050155-r1",
+     "sha256": "40567a58f87ab77e46cd41cad6ea99a4f8e910c183e6985111b044733abdf7b3"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00034-pdr-4050155-r2",
+     "sha256": "e36740ddc67514a49143b2af4825eabe453a560d10c29662f2e8c7cfddfa3a60"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00035-pdr-4050155-r3",
+     "sha256": "447ee4d1d52f9abe04344afe149e4404c8d40d88d89eb2c8216e098dfdb1598b"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00036-pdr-4050155-r4",
+     "sha256": "b245e26d50fc25f1738db08cdeaef1fa659800c291ff77541e04a9f954fd6e30"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00037-pdr-4050155-r5",
+     "sha256": "607358a93506fcf9285f15d21e39507528ec77a8b2065cbb41d94e9db6defd1c"
+    }
+   ],
+   "rate_pps": 4050155,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/1/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00038-latency-0.5-pdr-2025077-r1",
+     "sha256": "94382d0ad0f8037592b30b860e7ece5e229e418f0f8308b7cfd6834567ae9367"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00039-latency-0.5-pdr-2025077-r2",
+     "sha256": "2ec48a787533e0f42ac9c07727b2d993339606d7539db5270d5f7f64a46bc6ab"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00040-latency-0.5-pdr-2025077-r3",
+     "sha256": "d9d938a9b707c5f3f850bf88acbb5c1ab181a7e2b8d2839288265df9609f626d"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00041-latency-0.5-pdr-2025077-r4",
+     "sha256": "cac6d4121b810abf1a0d3128c86cc200087bddb07878e5cf83503b3f9aeff396"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00042-latency-0.5-pdr-2025077-r5",
+     "sha256": "eb78871425d56c9f2b6bceab73ea4d43947f4a45c540cf59b88bce84a119b976"
+    }
+   ],
+   "rate_pps": 2025077.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/1/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/64/00014-pdr-4004218-r1",
+     "sha256": "7256059cc25f84f53ce91718aed1bb7ab3f99964579f0a6a057c63e5d9993511"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00015-pdr-4004218-r2",
+     "sha256": "886295f31c6b2bfd4e304e32b44a6b87a256557269d65b6b054ddb57a185e581"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00016-pdr-4004218-r3",
+     "sha256": "0d664dd26295c8262c1c8d461209a682768bd0bf4ac5090afff1c358272afa3e"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00017-pdr-4004218-r4",
+     "sha256": "35ba8915865aa46575f792eeafcfc3a90e7f10a8c8ec6536918389efb9037986"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00018-pdr-4004218-r5",
+     "sha256": "af7ee2c5e6676fd222290e79629e27e3bcc59fe8b01da8a85205eb389d02b563"
+    }
+   ],
+   "rate_pps": 4004218,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/1/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/64/00019-latency-0.5-pdr-2002109-r1",
+     "sha256": "1fde026bede9ccd61a908c4b05edf70d544c2c8224834e841c0f4d68024351e3"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00020-latency-0.5-pdr-2002109-r2",
+     "sha256": "4e9d7a04935b5e43ef3b43eef7318482bddef5bdf20b529fe19e6afc95cafc36"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00021-latency-0.5-pdr-2002109-r3",
+     "sha256": "7d8439dc935747565a311fca9af73a158875a2f3a0288ee8ffea4a120298bfa0"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00022-latency-0.5-pdr-2002109-r4",
+     "sha256": "be357492fb3bcccce9457c681311c17f334ed2a0058072fe699debd60dde5a47"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00023-latency-0.5-pdr-2002109-r5",
+     "sha256": "433518c2369e1063cf21821aab372942d01e225b00ba096439f5fe4883ca6349"
+    }
+   ],
+   "rate_pps": 2002109.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/2/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00071-pdr-4073125-r1",
+     "sha256": "229b3d5581cfb0e6199ab95e5ab8153d0fe6ae2beb8b3f27895d6e8a09b306c0"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00072-pdr-4073125-r2",
+     "sha256": "c4480c34943d308f79d6637e1f89d9b894d643f9d8b047c1ce8ef685747f7d21"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00073-pdr-4073125-r3",
+     "sha256": "f61709cc7fe035839ba1943d52872d4512ddf450f0a62908c9274bb434e4d64b"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00074-pdr-4073125-r4",
+     "sha256": "c996b96d786a741271f27a12ee1c11adf789a9db1bc885d1dd86e2480a8a0306"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00075-pdr-4073125-r5",
+     "sha256": "ffc947719f7d5ca15633a1462e820d5765c1d8b8a4a75003416c756da8c495d6"
+    }
+   ],
+   "rate_pps": 4073125,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/2/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00076-latency-0.5-pdr-2036562-r1",
+     "sha256": "75d7a8d9509e3be97e326026db149015fada398780127a047fbd1c394a79cc68"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00077-latency-0.5-pdr-2036562-r2",
+     "sha256": "ba272f311f536ce288263ba080e6b3582794c4087e399f2c2c38c1ec44407ff6"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00078-latency-0.5-pdr-2036562-r3",
+     "sha256": "d16a00cae9d93d5f098283e356a8c236e17dc962b50c80c07d5d7b9f635caa51"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00079-latency-0.5-pdr-2036562-r4",
+     "sha256": "d149be1c47b293c0436513f7573a67259b68bc3cf13d132565947ff160f688ea"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00080-latency-0.5-pdr-2036562-r5",
+     "sha256": "22750b01d3eb41f76cf157602ce4521f07893c5aae6d7cc0c2cf330b59789d2f"
+    }
+   ],
+   "rate_pps": 2036562.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/2/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/64/00052-pdr-4004218-r1",
+     "sha256": "e706867acd470f70de4a4d1509eed90e0bd9009da6986780fb62127bd3dcae42"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00053-pdr-4004218-r2",
+     "sha256": "0a4575f32a4e0092adc57225036c6daa988453415e579e351f35675fd4f393c8"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00054-pdr-4004218-r3",
+     "sha256": "67721ff3802049e27c6ff0b654e819fceca11b69138025165ea1a9673a20ba4b"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00055-pdr-4004218-r4",
+     "sha256": "369afced3e20c88ab9082040edc686504bfa58caa64cd4794227b309fa709743"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00056-pdr-4004218-r5",
+     "sha256": "ddbe06f5240019d886cf1a0912ab9fddfceadda57a92d9b773715cd05e17fa53"
+    }
+   ],
+   "rate_pps": 4004218,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/2/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/64/00057-latency-0.5-pdr-2002109-r1",
+     "sha256": "ece11927a265f8037c6cd0482288914b755f107a0736d36e3663f2c2c68bcf74"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00058-latency-0.5-pdr-2002109-r2",
+     "sha256": "8b4646f573a5aac82846f26d2de13c7e448243103a59e681fcefc5d48ca5d977"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00059-latency-0.5-pdr-2002109-r3",
+     "sha256": "e4ac0235db823e7875b2c54dd736cb6e5ed08b45e9904a5947d95d66cbb75a50"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00060-latency-0.5-pdr-2002109-r4",
+     "sha256": "184beef47cba18b481fbe2c17abf93c2c33592084f3cedb892e0d7d546f6f48e"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00061-latency-0.5-pdr-2002109-r5",
+     "sha256": "9dca1e216b6eef617c96e70136452ace9b92b189583fa468eb07906a33eb23b2"
+    }
+   ],
+   "rate_pps": 2002109.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/3/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00127-pdr-3981250-r1",
+     "sha256": "f63d7258f5f3c26d0af35bf59a87cb1be7397686ef59e2e6975d6dff26369124"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00128-pdr-3981250-r2",
+     "sha256": "039b600cae76dc382229a3f48ea00e86bf28fedd826927a477fbb855cb038ec3"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00129-pdr-3981250-r3",
+     "sha256": "a96ade52b6540b95134e81f0cbb357c04762da43e888c2e2ab366ea8a89f1cf4"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00130-pdr-3981250-r4",
+     "sha256": "160f53aa7769faf023c788f615f0b1756a669e14477cc30eea069b1d0b073c26"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00131-pdr-3981250-r5",
+     "sha256": "68465df07ba900d4be58c844496c6368a0a7e9188037a7d64e1b2ed791bd17e7"
+    }
+   ],
+   "rate_pps": 3981250,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/3/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00132-latency-0.5-pdr-1990625-r1",
+     "sha256": "599f54c4fa04f2453df921ff40c93f5e4f6f6c228edde8fa3f191832d32ec374"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00133-latency-0.5-pdr-1990625-r2",
+     "sha256": "0866c438ee9a830d70fd16e83f0b4e40aec99b6b9c1b2d207da7176a3cf6d743"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00134-latency-0.5-pdr-1990625-r3",
+     "sha256": "5b94ae8b21ea383e4e767419061cbb69d7abc45151552feae7969736d09134fc"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00135-latency-0.5-pdr-1990625-r4",
+     "sha256": "5bcb53626d14ea7473e790941516a99929db93b2e5b8622399ce5071695f5387"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00136-latency-0.5-pdr-1990625-r5",
+     "sha256": "639fb74dc234b385401f242358ff0dfc241e6e17802d513f09bd5b453cece4e1"
+    }
+   ],
+   "rate_pps": 1990625.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/3/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/64/00108-pdr-refine-3910716-r1",
+     "sha256": "bf58b2f6abd423138c80692339e050b1df8b21f7d146cd9264be97fe589d551e"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00109-pdr-refine-3910716-r2",
+     "sha256": "c134c0824365ca23fd8f6897a1eef6ddb4b6b0dbb0b46dbbd03e7ec556f4afcd"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00110-pdr-refine-3910716-r3",
+     "sha256": "d798229aaa1fc172e23c4b2251e7f99765c16fb1d110bee11d1d45b63ebbad00"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00111-pdr-refine-3910716-r4",
+     "sha256": "91bd12211c93774f6dca20ac7b901db866068b12a91b94fc20f3a8ae2ac93b90"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00112-pdr-refine-3910716-r5",
+     "sha256": "8d617d18df0eaa9bedb106f1c911cb0e74049bbc702750ee85d7ed07d1ad398f"
+    }
+   ],
+   "rate_pps": 3910716,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/3/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/64/00113-latency-0.5-pdr-1955358-r1",
+     "sha256": "b33fd2ee58ee06538f90a513b810f0ec3a3d2a95ea4e2119ffd63c738288ab82"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00114-latency-0.5-pdr-1955358-r2",
+     "sha256": "8af09e7ef3bee2eacbd14f02262cc220dc0d297ca2f793b5e90c853a013955d4"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00115-latency-0.5-pdr-1955358-r3",
+     "sha256": "f1e1b070a92dac8a9c154cb9746c1788288b63b9d2fa470f7e50ba37a76cfb53"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00116-latency-0.5-pdr-1955358-r4",
+     "sha256": "69ba41d379ae457ffbb9aa62759c6558194ad45c437ea46adb1eb02dfc272060"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00117-latency-0.5-pdr-1955358-r5",
+     "sha256": "340aa0ea1df0439064a759115f3a1a01bb9c6ffafc4d8eccf3090af180f8a0be"
+    }
+   ],
+   "rate_pps": 1955358.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/4/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00165-pdr-3935312-r1",
+     "sha256": "00ed21a3631ee6b973a880dcfa17079a1bcf7a6d1b776963c7bc03bf503b8061"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00166-pdr-3935312-r2",
+     "sha256": "e085e667daf3346cbb1ad3f0c35bcc13bbf59415ecfb080c43271f503fe7ecaf"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00167-pdr-3935312-r3",
+     "sha256": "353232b4b393266525ca9e24a1df916f5008b6c7a269fdfec1e944418365159c"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00168-pdr-3935312-r4",
+     "sha256": "526eacb10b0f0ee432955d5f90f6b487d0e0c7daff1eb80266a8909c47a0b49d"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00169-pdr-3935312-r5",
+     "sha256": "2eb8f687b1df168b3d7b894d45fcc188659d2fb07042d1d07756c16c0d643ea7"
+    }
+   ],
+   "rate_pps": 3935312,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/4/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00170-latency-0.5-pdr-1967656-r1",
+     "sha256": "edb1f327044e9b898ec4c2e51fbb5b53d390635b84057cd5e21b3fd3122ae02f"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00171-latency-0.5-pdr-1967656-r2",
+     "sha256": "87ff2346dba08b1c41317da61c6fb69da6e92138fecb638d71ac5eae42876e07"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00172-latency-0.5-pdr-1967656-r3",
+     "sha256": "31aeb1df81d54ae2724059a9a7ee7b4a9dfd85e5915aa3d0a0fd16a667595e6f"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00173-latency-0.5-pdr-1967656-r4",
+     "sha256": "d6e4f556bc79e30c5d4ba2d2a5a4b6fb9a9db9ce8029f444c2c1eb9d97b4f042"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00174-latency-0.5-pdr-1967656-r5",
+     "sha256": "f7f01df52acb03ee410e7d023757c975df9ab8dc04268319c35a41f49c259a87"
+    }
+   ],
+   "rate_pps": 1967656.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/4/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/64/00146-pdr-3935312-r1",
+     "sha256": "699832b047aac77fe4cf537a41850a194e934de8ea437fd8e3e35f2efe522453"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00147-pdr-3935312-r2",
+     "sha256": "22c9fee2bc345d5984dd7d6d6bce4c8ba26d7a3cc3da514160d3765197e89093"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00148-pdr-3935312-r3",
+     "sha256": "d09f4dc27262b619c1d8feacf0bdbca62a06ad8dc15b1ae464755ddde78817b6"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00149-pdr-3935312-r4",
+     "sha256": "336d1191112abc4edb6f79e3b5839a453016c8875b416d738d23cfaed97817f3"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00150-pdr-3935312-r5",
+     "sha256": "b1514c399b2c0a5d710765b58aba3b7fd17e9acff5c947343cf9a816d7ccd8df"
+    }
+   ],
+   "rate_pps": 3935312,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-fixed",
+   "result": "onvm-af-xdp/4/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/64/00151-latency-0.5-pdr-1967656-r1",
+     "sha256": "8c826aa9a9ce483fd9b7760966d27b822af7a2e909a93ff5162c713578fb7327"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00152-latency-0.5-pdr-1967656-r2",
+     "sha256": "525a72f034f420615ce1ee19ccee11807761dec9a8cf97f5fa06cb720b7067b2"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00153-latency-0.5-pdr-1967656-r3",
+     "sha256": "021ddc3268d54ccc5032d0d57a4552e2db9eb2308adca0ff4884771ac0fcccfb"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00154-latency-0.5-pdr-1967656-r4",
+     "sha256": "782cd766de8baa0a220323fdedff15a32d12eb9d878552d4385d378332912639"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00155-latency-0.5-pdr-1967656-r5",
+     "sha256": "2f5510c8c8c15acb45a2c7ab4a41fad71f9a9edf8e1cb1fd9c13eb3245c83535"
+    }
+   ],
+   "rate_pps": 1967656.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/1/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00035-pdr-547421-r1",
+     "sha256": "cfb21648a9409a2e91c72c4791c37bb84ca6ec057f61c44a42ae88e1c686066e"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00036-pdr-547421-r2",
+     "sha256": "cb133e7113b5dbb9bcc43321808e1422b41b00da05768bf1ec0cfa80eb31a505"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00037-pdr-547421-r3",
+     "sha256": "cae6bc9ad4b403e04b0284b53d446879bacf225a9dc3e4df9a185902c38dfef9"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00038-pdr-547421-r4",
+     "sha256": "68cdec128e54f0631ce728d47888abf9efc6d5108e07f4b223abc016c9a9e4ae"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00039-pdr-547421-r5",
+     "sha256": "5241a49bffcb3155817ae558309ac5071e11215655c09349499a4330791f3352"
+    }
+   ],
+   "rate_pps": 547421,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/1/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00040-latency-0.5-pdr-273710-r1",
+     "sha256": "500bb52427d0011c4fcd8c211db767b5e038690911583d5750156b85786506cb"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00041-latency-0.5-pdr-273710-r2",
+     "sha256": "692b923afd1f390fe4b340575aebb8d7320c2ac9fada665642544a963814f47c"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00042-latency-0.5-pdr-273710-r3",
+     "sha256": "51a88e28c1fce2f3476ba68ffb20ce17b039528a79b29156252ad361c4bc3a12"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00043-latency-0.5-pdr-273710-r4",
+     "sha256": "4538f8dd588ea550ccef6d1efd35cc8094726ceac191bd22aae672ccea5f4177"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/1024/00044-latency-0.5-pdr-273710-r5",
+     "sha256": "3d15e562a44e161dc92e003436e2221b08ab221f90b7dd31ab934dca5e22d452"
+    }
+   ],
+   "rate_pps": 273710.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/1/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/64/00015-pdr-547421-r1",
+     "sha256": "f6fb128f9bf84f452a1df99945942b6f69f4a486803cfe6f894d706744a67c91"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00016-pdr-547421-r2",
+     "sha256": "1449b0ea098d1dde1f5f2365d5548688d6139ff5cb5a6f4f83d2a383e211651f"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00017-pdr-547421-r3",
+     "sha256": "f3f7d5a78b9c3c9bf651a7b914bd3b5e273404d6a4b6fdbe1e74bab24ab9cce4"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00018-pdr-547421-r4",
+     "sha256": "6f6c9163507dde7de1794403263df2b8d06c99020c672b93118eded6ebce2e29"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00019-pdr-547421-r5",
+     "sha256": "f8f5b67e2409afc39e800bb3d206697231e68b13925421a00d3b6cc20bf0b8eb"
+    }
+   ],
+   "rate_pps": 547421,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/1/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/1/64/00020-latency-0.5-pdr-273710-r1",
+     "sha256": "2e8c661df5927b0fb9f0ba1d7d77f29efac4f4db695110eb7357901da1e06799"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00021-latency-0.5-pdr-273710-r2",
+     "sha256": "66105619805c484c5cd4b4836c626e645330c3a2ed6340cf3ee675136e1541f6"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00022-latency-0.5-pdr-273710-r3",
+     "sha256": "81eec6521d7b9e2452458df634f0cef11595e2534ea092c553f601b39b025120"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00023-latency-0.5-pdr-273710-r4",
+     "sha256": "b18d96c8f6b23ec3b15161998dc90e15a2c36254ff2d8d869dde57c5efe5778d"
+    },
+    {
+     "relative": "points/onvm-af-xdp/1/64/00024-latency-0.5-pdr-273710-r5",
+     "sha256": "dc7260f8bcbd01af9f4ca078df3c5b7dbac693f2c5a44b72f1475484a782d78c"
+    }
+   ],
+   "rate_pps": 273710.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/2/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00075-pdr-547421-r1",
+     "sha256": "ef7831b5c719ca137a66bb9f8c1512a719cbdfe163000f808f2d6b60743aa923"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00076-pdr-547421-r2",
+     "sha256": "32bfbc4c5c3d866c809952e68da39910a5fff2a8d0418d57eff0625d82bda1d4"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00077-pdr-547421-r3",
+     "sha256": "8fa278ee49e5e3b6a3406da97663a92c64f1d256c735cac83305f4bf9a12d071"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00078-pdr-547421-r4",
+     "sha256": "6b1e96726a8aa98fcf1309207490f53a4f77f3884e21557bdd6ff5fcc1d08473"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00079-pdr-547421-r5",
+     "sha256": "4eba247d2c8338f5ae6e09852f6b905f5f7542367fda94210346cf592fed8b68"
+    }
+   ],
+   "rate_pps": 547421,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/2/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00080-latency-0.5-pdr-273710-r1",
+     "sha256": "6416bfef97d9e8c2b4abd2a66c0d0894a8c6b2b75879db406634334872dae9cf"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00081-latency-0.5-pdr-273710-r2",
+     "sha256": "7f88da73fb2008fbeab7d286b5aba3ad7c4a8c7309bd8efec189c48906079fd8"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00082-latency-0.5-pdr-273710-r3",
+     "sha256": "b4530f2a7b13a580a7c9dae63ec29bea82ce9c1b916846a5ed87599b51589b44"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00083-latency-0.5-pdr-273710-r4",
+     "sha256": "76317655874c2960c1c77d03ff5d04405c90ca4af76b122deb19c8e5b8e53d11"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/1024/00084-latency-0.5-pdr-273710-r5",
+     "sha256": "60e623e4cf0ada0270970dea8f0427c6832fbcb288fadf397c70a4ec10414b6b"
+    }
+   ],
+   "rate_pps": 273710.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/2/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/64/00055-pdr-543593-r1",
+     "sha256": "c95b8f034f0ca1f26a1813f4286c97d0b270f7c0a1e6653774abf840d5850bd4"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00056-pdr-543593-r2",
+     "sha256": "d3b60a362505e623cd79b7c20b3d8f1f1a59881530f3c54b996b1f2720c1c704"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00057-pdr-543593-r3",
+     "sha256": "c27fb4e3d1afb540789d0776fa25fb3c32bba835d51823d233d675889858f27d"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00058-pdr-543593-r4",
+     "sha256": "bf9a56e8519cc85be22ebf718c823bccdd343107f994b8faac9f76baf2c71bfc"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00059-pdr-543593-r5",
+     "sha256": "36b157396ac3e42c2d190ceeee1bd614b437eb5906400994d3aa7cb4134fb2b2"
+    }
+   ],
+   "rate_pps": 543593,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/2/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/2/64/00060-latency-0.5-pdr-271796-r1",
+     "sha256": "4cfc233fc79cbd2245a68ccc4fc5c84817b230bbd5dd7b83e5b5806910533e63"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00061-latency-0.5-pdr-271796-r2",
+     "sha256": "d93c0fb6889d192473a6fa0a97ea955d1d074cfec31959de9c369c79e2f819d9"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00062-latency-0.5-pdr-271796-r3",
+     "sha256": "d7449d2ac2f4384977ee06cb1f85381e2d2ae39f9f2e21965557a53ba87095a4"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00063-latency-0.5-pdr-271796-r4",
+     "sha256": "6db03d2c22f2f8e86b44c65caf45b7817de1eb6ba2cffa17c863c7ab721e6eb5"
+    },
+    {
+     "relative": "points/onvm-af-xdp/2/64/00064-latency-0.5-pdr-271796-r5",
+     "sha256": "5d7e391bbbe28276a2b03d6ea7145717c90c70c5062d22111f37be7b532977db"
+    }
+   ],
+   "rate_pps": 271796.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/3/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00115-pdr-535937-r1",
+     "sha256": "ce66ac8c4f86f60535fbd31ad866834480388c0d3d4ff9c085e6be41fdec4fcd"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00116-pdr-535937-r2",
+     "sha256": "96b5ee64bbb1926dc9dd764e335aca6fb793391622d2537743a4fa8a25276ff9"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00117-pdr-535937-r3",
+     "sha256": "c1020c4f52b85628e2945058babd993f38432da512d4e261d369b67b0b170ba2"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00118-pdr-535937-r4",
+     "sha256": "0cc03721d2974330cb9396b09afbf2d1e1f1affad98bfa319ff38d05c60f56ec"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00119-pdr-535937-r5",
+     "sha256": "f37a3e0aaa70379b67ed07e39d8a42079f42ed23f52cafedf4da6837873f1106"
+    }
+   ],
+   "rate_pps": 535937,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/3/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00120-latency-0.5-pdr-267968-r1",
+     "sha256": "e229babf4087226bd9320231a53cde91b1a8b5c196126d14a353b4129185a65d"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00121-latency-0.5-pdr-267968-r2",
+     "sha256": "7b0214f7f18a17c5869e96bd132f13c285f1678191332815190b6168ebba8a50"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00122-latency-0.5-pdr-267968-r3",
+     "sha256": "3f9e440fb8239276da68af736cb97c4f73ddce056a93cf5873c3e8eed65ed94c"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00123-latency-0.5-pdr-267968-r4",
+     "sha256": "50c7c92b5a63627d614ea3f3a90c89f9da41ed4a2fcca2b197319511ee8fbc6f"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/1024/00124-latency-0.5-pdr-267968-r5",
+     "sha256": "dffafdbf2caf49719c356170ed1928264e692f49667607dd5e359ba38d71ce95"
+    }
+   ],
+   "rate_pps": 267968.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/3/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/64/00095-pdr-601015-r1",
+     "sha256": "1af7d9b4775ee0a762450b0783f154000cf2c317ec6c1e1c97afa0208c00592c"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00096-pdr-601015-r2",
+     "sha256": "e76ad8a1145a1b4e066cb3d5b06c9cdbc590f5a5a4de5bcc629d713ba00ffe2c"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00097-pdr-601015-r3",
+     "sha256": "e71b48e90b6afa18d2362812e130082d5a723ac78d02aa54db846a5539033afc"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00098-pdr-601015-r4",
+     "sha256": "5efa6f1bd95984a73c062145d1133454d2e9075087e70239bce28fcb18350919"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00099-pdr-601015-r5",
+     "sha256": "ba15a05af60c54515eb45ea86b841c12cac58ccea05a0abb57ea2d94d74ba433"
+    }
+   ],
+   "rate_pps": 601015,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/3/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/3/64/00100-latency-0.5-pdr-300507-r1",
+     "sha256": "73cb732ae6b7e9db7c3b1609cebdcf5956e57ace65f723ba01183f7b8fa7eacc"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00101-latency-0.5-pdr-300507-r2",
+     "sha256": "5ecff0410d320bf0b90c8a33999bd180638c5192227aaa6b4e7a6d9c99a72012"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00102-latency-0.5-pdr-300507-r3",
+     "sha256": "73c55320f03bf3b6b66840cd3c0254425a6e9b0bd3dd71377e5ce6e4bae43a5f"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00103-latency-0.5-pdr-300507-r4",
+     "sha256": "7d802a360843aaf291c8a87debb74fedc8b1d2205c2d4b3ea6a2b782028d999e"
+    },
+    {
+     "relative": "points/onvm-af-xdp/3/64/00104-latency-0.5-pdr-300507-r5",
+     "sha256": "2902f29fdda68e0c532f940b6f088d23029e5e83906db32df82a1cb84a2abfa3"
+    }
+   ],
+   "rate_pps": 300507.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/4/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00155-pdr-620155-r1",
+     "sha256": "3f68ce90b425ef4098c6fc799598708c5a255f2359e6aed2902756ec6ff8c405"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00156-pdr-620155-r2",
+     "sha256": "2483f0597a42212fe3cc0949338cf2563603ede669eda60d30967f99b81535a9"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00157-pdr-620155-r3",
+     "sha256": "210bdb090411570e68e4cd5a98ab35238961340aa792e3e1a59a1419bbc505e6"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00158-pdr-620155-r4",
+     "sha256": "ff1ea244be24d50ac4865a924cb69123882f2947bac54ad1e2a24d605cfcb6bd"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00159-pdr-620155-r5",
+     "sha256": "669cb44f83dc380ffdc6817aada21f1d3e407c196d9bb86494884bb5401f13f0"
+    }
+   ],
+   "rate_pps": 620155,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/4/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00160-latency-0.5-pdr-310077-r1",
+     "sha256": "4e6b23105be3770c4b68a25e720f35ad86f891f7feed9a422e7f0165d4bcbe0c"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00161-latency-0.5-pdr-310077-r2",
+     "sha256": "768144766abfe75d3f7d729fa5acbb77ee07ae1242e608cd6167e5fe2c3ef2cd"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00162-latency-0.5-pdr-310077-r3",
+     "sha256": "8de78282333628e21cbfda97313cc58c6ec951369468a4d11df8daba876a5138"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00163-latency-0.5-pdr-310077-r4",
+     "sha256": "4100b4eddb4d0233a983edc5af127d3272f00cbb410673b6ac45b0217544a8a5"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/1024/00164-latency-0.5-pdr-310077-r5",
+     "sha256": "06b256ca67d535cb32cc22bb1cff5b13eac6538c7a1d8ad25eb0a1ae3d60ea09"
+    }
+   ],
+   "rate_pps": 310077.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/4/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/64/00135-pdr-616327-r1",
+     "sha256": "fb96490611107cc030b1d6e1e9a8024f6114c8138dbcec5c22408454c23237fc"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00136-pdr-616327-r2",
+     "sha256": "0ab3e9e7ffd810c8477b09a2e836155a3441183834c4966ffaf36fd5f33db5f0"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00137-pdr-616327-r3",
+     "sha256": "ea30c1b63c7f3e4b5f8d425857470d8cbdc4161f24822242aed7696cf534f6d4"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00138-pdr-616327-r4",
+     "sha256": "c8896fe194d543dc6c46f3f847990360c97142999408c86cc2f01b716f839189"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00139-pdr-616327-r5",
+     "sha256": "ed4a1cd60834b35659bb41b0eeec8975dbb413886710d69460b82f2cf641d069"
+    }
+   ],
+   "rate_pps": 616327,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-pmd-stock",
+   "result": "onvm-af-xdp/4/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm-af-xdp/4/64/00140-latency-0.5-pdr-308163-r1",
+     "sha256": "e90c093e8722bdd20d2c11f15be04d1863139b9e1764394407cd8f4c69a06827"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00141-latency-0.5-pdr-308163-r2",
+     "sha256": "52f7c599fc67cb717acb6762ae26351a90eda6a4f74713d55dcc60bf2a941f3f"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00142-latency-0.5-pdr-308163-r3",
+     "sha256": "bdf79e9313703ac3bca48c0e994ee6d62e44743f072509ce455f6b7b612fd060"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00143-latency-0.5-pdr-308163-r4",
+     "sha256": "d5470b9d6fba58f85ae8fb40faef8ef8380da1304b323c2ddb3daf621c3d3a74"
+    },
+    {
+     "relative": "points/onvm-af-xdp/4/64/00144-latency-0.5-pdr-308163-r5",
+     "sha256": "c895196774695855d729588ec01dbd875b34ba17ed3bb9e74b2d7baeed5da0fe"
+    }
+   ],
+   "rate_pps": 308163.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm-af-xdp",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "upstream_onvm_af_xdp"
+   }
+  },
+  {
+   "stage": "e2-xpm+e2-pmd-fixed+e2-pmd-stock",
+   "result": "same-epoch check",
+   "records": [],
+   "git_sha": "91f0da2332e797a899309cabb43d8ae1230cb398",
+   "implementation_root": "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments",
+   "input_sha256": {
+    "bench_capacitygen": "5ee6293c67fa0d8fedf976dcf4a23ad62a7808296220a3caf69a91d48c0fcc9c",
+    "matched.env": "ceb9d326ca435947b058a3175d0942d735bae4dec000b84e7b8eaa596e49578e",
+    "onvm_mgr_combined": "b2b8ae29de6adab126813c4b24ed11a2bd89411ee7ab100c58613833d9037ceb",
+    "af_xdp_kern.o": "b1c9e4e69827c3483b31d1ece446c18234b468261e806db2aac436c1128dddc0"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/1/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/1/1024/00033-pdr-4233905-r1",
+     "sha256": "cb358d451680661586d7618a425a142ed4d04e9817151d0f9f53f0b3199c2814"
+    },
+    {
+     "relative": "points/onvm/1/1024/00034-pdr-4233905-r2",
+     "sha256": "c5b2077b20818875c9e95f552029ee8eccef8db28067a9aedf5877ab446f8a27"
+    },
+    {
+     "relative": "points/onvm/1/1024/00035-pdr-4233905-r3",
+     "sha256": "791c8825e5fbb48eb2b41c05ada7747a55a2330bab7cf21502d93f89959a902c"
+    },
+    {
+     "relative": "points/onvm/1/1024/00036-pdr-4233905-r4",
+     "sha256": "c013f77eca0af1256581502f4883cda22d28500bbad1e09ea3b6382b6a1a1915"
+    },
+    {
+     "relative": "points/onvm/1/1024/00037-pdr-4233905-r5",
+     "sha256": "ac58db784d3432ab20e0a62cc58c8e7c67a737ceaa69a634d232eeb244a81632"
+    }
+   ],
+   "rate_pps": 4233905,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/1/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/1/1024/00038-latency-0.5-pdr-2116952-r1",
+     "sha256": "5a8edc8a9455b06369116eff0e8794106e7ed844a516fe298001c9282e213166"
+    },
+    {
+     "relative": "points/onvm/1/1024/00039-latency-0.5-pdr-2116952-r2",
+     "sha256": "d0afc27bbf193b87e9e44f9e51c9be8c2ebaa545ac326b6eb65e6f3395190dd2"
+    },
+    {
+     "relative": "points/onvm/1/1024/00040-latency-0.5-pdr-2116952-r3",
+     "sha256": "e615c5396aa813630011f637098c8d6fbcfb7abf978dd25c026829c1c413c9a2"
+    },
+    {
+     "relative": "points/onvm/1/1024/00041-latency-0.5-pdr-2116952-r4",
+     "sha256": "e1c31ae42169d6130ddf1fd861cbf352eb7682400b337333284b145484c23939"
+    },
+    {
+     "relative": "points/onvm/1/1024/00042-latency-0.5-pdr-2116952-r5",
+     "sha256": "df011b1ee01050e8cdd80cc09251a50b4f42fac480d787d56cbaac0ae6ee5084"
+    }
+   ],
+   "rate_pps": 2116952.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/1/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/1/64/00014-pdr-4210937-r1",
+     "sha256": "4544830938de7177df1766284bef2a04af868136965696b05d279552e3b896a9"
+    },
+    {
+     "relative": "points/onvm/1/64/00015-pdr-4210937-r2",
+     "sha256": "e6e64fabe79ec58aeae8a877761cde077671e5744cb1b519a2c90ae7cb5fa8f7"
+    },
+    {
+     "relative": "points/onvm/1/64/00016-pdr-4210937-r3",
+     "sha256": "f43cfef5b1f14f360744e6df55789e90d679f047bcdc2b39a61b194749e9e786"
+    },
+    {
+     "relative": "points/onvm/1/64/00017-pdr-4210937-r4",
+     "sha256": "0a8a5fbe6ace4933fc9b2532130ffebdc298620288bae38f455426de41d3a912"
+    },
+    {
+     "relative": "points/onvm/1/64/00018-pdr-4210937-r5",
+     "sha256": "f55372abee508bd8a543f5cc300001194ad2fca055b8f53113b1b222c73fc516"
+    }
+   ],
+   "rate_pps": 4210937,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/1/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/1/64/00019-latency-0.5-pdr-2105468-r1",
+     "sha256": "e7193fc006a1f95dc764c7b8d9b24eeca85c3bb6d634cde33397defc46f4c9c2"
+    },
+    {
+     "relative": "points/onvm/1/64/00020-latency-0.5-pdr-2105468-r2",
+     "sha256": "8fd10c180a942b9ee4eecad2fd5ad3dca4c138e7cc971bda820e35e3bfe151db"
+    },
+    {
+     "relative": "points/onvm/1/64/00021-latency-0.5-pdr-2105468-r3",
+     "sha256": "f33829906e4ff5570773a2a0f22a2fc33ea0cccff2bce4c9633713ee16d0961e"
+    },
+    {
+     "relative": "points/onvm/1/64/00022-latency-0.5-pdr-2105468-r4",
+     "sha256": "f821c3323840d7f82ac2d7807200bf90a94d5b2b2504f0a28b7f432d1bc458d8"
+    },
+    {
+     "relative": "points/onvm/1/64/00023-latency-0.5-pdr-2105468-r5",
+     "sha256": "d7243d12d8be0d77b83b9f7628327a5995afa80cd22f82371b8e4e87eec15a8a"
+    }
+   ],
+   "rate_pps": 2105468.5,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 1,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26
+    ],
+    "nf_mask": "0x4000000",
+    "onvm_nfs": 1,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/2/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/2/1024/00071-pdr-4187968-r1",
+     "sha256": "cf846819e416b88f6b1606eb87dc2ece55a0dd000096dd3ddb6fb9c3ad456a7e"
+    },
+    {
+     "relative": "points/onvm/2/1024/00072-pdr-4187968-r2",
+     "sha256": "c69ed521ad60281e79555e1e2553674fb63d4acdc5b0d583c9c96dbd5a2abb28"
+    },
+    {
+     "relative": "points/onvm/2/1024/00073-pdr-4187968-r3",
+     "sha256": "d1c0d8d55dfbcab9f7076d1a3d02efb74e1ed0dc4fae3df6e7f2aba5c640ac7e"
+    },
+    {
+     "relative": "points/onvm/2/1024/00074-pdr-4187968-r4",
+     "sha256": "6722bb18dc91a62b7f42d0ccb1450bbe4a7a5bba3c8556ee37753598432074d1"
+    },
+    {
+     "relative": "points/onvm/2/1024/00075-pdr-4187968-r5",
+     "sha256": "1ec4d0641123edb01af507ada2d0f81cdfeef3c5eff3ce7a6b5c25ddd6c6c42e"
+    }
+   ],
+   "rate_pps": 4187968,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/2/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/2/1024/00076-latency-0.5-pdr-2093984-r1",
+     "sha256": "7a6b6bb80a51120704abc30ab27dc542fb7ef7faea9cd91812ce1565b4e4896b"
+    },
+    {
+     "relative": "points/onvm/2/1024/00077-latency-0.5-pdr-2093984-r2",
+     "sha256": "48ccfe0b8ee5d748a997583ea950a16ae648ef35792224bcb88e1edc0dac4d1d"
+    },
+    {
+     "relative": "points/onvm/2/1024/00078-latency-0.5-pdr-2093984-r3",
+     "sha256": "b981264184993a062a81f4e3475ad2b06cbd66f72e573e7db2ef32c996804e66"
+    },
+    {
+     "relative": "points/onvm/2/1024/00079-latency-0.5-pdr-2093984-r4",
+     "sha256": "787e37955e3d054bad665f35961320c782f7f9328da9738943c2b86def0ee47f"
+    },
+    {
+     "relative": "points/onvm/2/1024/00080-latency-0.5-pdr-2093984-r5",
+     "sha256": "ea57539b888814b7b16f3fe23df42db16c1d23c70d993ca45892adf5b5800eed"
+    }
+   ],
+   "rate_pps": 2093984.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/2/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/2/64/00052-pdr-4165000-r1",
+     "sha256": "d5d45367967e84f28f13d7a831efa1b089c474cdd787dc33c6a7e7b5c9ced575"
+    },
+    {
+     "relative": "points/onvm/2/64/00053-pdr-4165000-r2",
+     "sha256": "1fd08cbd49483917eb63304753775ffd5a27fa0fdf981ba180bf441b4b70345c"
+    },
+    {
+     "relative": "points/onvm/2/64/00054-pdr-4165000-r3",
+     "sha256": "0cfb43a3f8ed106fc5fe386f12626972c614da8ba480946640d59314f86a29bd"
+    },
+    {
+     "relative": "points/onvm/2/64/00055-pdr-4165000-r4",
+     "sha256": "73c6d3a813b096893204c909d236e7f08f1a2b11e4da5963d0ac96e741d75a7d"
+    },
+    {
+     "relative": "points/onvm/2/64/00056-pdr-4165000-r5",
+     "sha256": "d6e64712da807e4e8d15a5fb0f82aa2335f7fa894318fc77d3ed3e24daaa517b"
+    }
+   ],
+   "rate_pps": 4165000,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/2/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/2/64/00057-latency-0.5-pdr-2082500-r1",
+     "sha256": "d164ecd596502eaa0b687dd0c8742d56558380b342d79dc52447c062815d7c35"
+    },
+    {
+     "relative": "points/onvm/2/64/00058-latency-0.5-pdr-2082500-r2",
+     "sha256": "e08324cebba0131a7f7bb328d43ca4573372405d122b92337b60da81ea0a80d7"
+    },
+    {
+     "relative": "points/onvm/2/64/00059-latency-0.5-pdr-2082500-r3",
+     "sha256": "cef580bf95e0122e573afc5e510e57d5c0fbe9c446bff252245cb1f2f680e701"
+    },
+    {
+     "relative": "points/onvm/2/64/00060-latency-0.5-pdr-2082500-r4",
+     "sha256": "69deee0a1c37e002905e6bb19666157918a37bcf8d47960b53a7d35a3550386c"
+    },
+    {
+     "relative": "points/onvm/2/64/00061-latency-0.5-pdr-2082500-r5",
+     "sha256": "b7550b86ed44317adbd4c600f4350ffff02f03cdadf4a72a327628f238445917"
+    }
+   ],
+   "rate_pps": 2082500.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 2,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27
+    ],
+    "nf_mask": "0xc000000",
+    "onvm_nfs": 2,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/3/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/3/1024/00109-pdr-4187968-r1",
+     "sha256": "7486da7e33ac54d3ce0d47af75cb58bc7b54376b2ef28d443bd72dacec3f4caf"
+    },
+    {
+     "relative": "points/onvm/3/1024/00110-pdr-4187968-r2",
+     "sha256": "24cc003f7ac6b964c008df472d1881cc78979ff539185755469187c69b76b605"
+    },
+    {
+     "relative": "points/onvm/3/1024/00111-pdr-4187968-r3",
+     "sha256": "afd6279de6121552032013d805bcb626739c5c88b24868021d60a9b45d54d265"
+    },
+    {
+     "relative": "points/onvm/3/1024/00112-pdr-4187968-r4",
+     "sha256": "1555eb33cfe3ab2c05ca872772a3d3cac1400b067689f1b6a70ce8b7e27f3af8"
+    },
+    {
+     "relative": "points/onvm/3/1024/00113-pdr-4187968-r5",
+     "sha256": "0d0765035511573a353aa490c7ef94e8dd24350137b1994a95ea3c9a666e20d6"
+    }
+   ],
+   "rate_pps": 4187968,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/3/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/3/1024/00114-latency-0.5-pdr-2093984-r1",
+     "sha256": "7f8aac1f6f81c7d1815f6d787662ed4055a587ed9ed9e823d2e564c8ce67a04e"
+    },
+    {
+     "relative": "points/onvm/3/1024/00115-latency-0.5-pdr-2093984-r2",
+     "sha256": "78cb8b33c669a03e484e4089befae3412241bf95aa7bfe44de41139806558713"
+    },
+    {
+     "relative": "points/onvm/3/1024/00116-latency-0.5-pdr-2093984-r3",
+     "sha256": "c0ba1ce10e0e62cf5c513ea974b0edea8a49136e12755680503b2ddb6fa01603"
+    },
+    {
+     "relative": "points/onvm/3/1024/00117-latency-0.5-pdr-2093984-r4",
+     "sha256": "533033cbdfc98abcac016779ca310a86eb33cc90d53b9998a5eef1ff2607c40b"
+    },
+    {
+     "relative": "points/onvm/3/1024/00118-latency-0.5-pdr-2093984-r5",
+     "sha256": "575ea10ccf246908baefdedcff5b3b18862fcde63e22441d6b6f88f36e38752c"
+    }
+   ],
+   "rate_pps": 2093984.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/3/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/3/64/00090-pdr-4119062-r1",
+     "sha256": "015fb08266f0c041ec15b077cf7bd49dbef1e59a4afa6ba0c7a00efa0501cec8"
+    },
+    {
+     "relative": "points/onvm/3/64/00091-pdr-4119062-r2",
+     "sha256": "c801c5b466d5b5c5d89c2b0c01247a0cb39f8ed8edabaa5e3d2faab5cbb2c228"
+    },
+    {
+     "relative": "points/onvm/3/64/00092-pdr-4119062-r3",
+     "sha256": "5d3d76379c0d74ae8111a77291fcfc050918fd59a0f10e6199a60a77f8d9bd8e"
+    },
+    {
+     "relative": "points/onvm/3/64/00093-pdr-4119062-r4",
+     "sha256": "c4d97cb6b22268e4ffd997f3f1edac4be2392e5e4875dab77d1731e9dcb8e7a8"
+    },
+    {
+     "relative": "points/onvm/3/64/00094-pdr-4119062-r5",
+     "sha256": "f274c9e08cd443830bfb6aa53751e6de5ee68e989db344747f68e43efc5090a8"
+    }
+   ],
+   "rate_pps": 4119062,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/3/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/3/64/00095-latency-0.5-pdr-2059531-r1",
+     "sha256": "0b1bb080b6cd2afeed0aa0a51ab42d346a0cca66657d2f0120af87235e112e16"
+    },
+    {
+     "relative": "points/onvm/3/64/00096-latency-0.5-pdr-2059531-r2",
+     "sha256": "a41d298087630242670c9d5efe7dd7dbd020f562b9f80b3977d4e8d53192bceb"
+    },
+    {
+     "relative": "points/onvm/3/64/00097-latency-0.5-pdr-2059531-r3",
+     "sha256": "61f659f6ee63795fc78c4f62bafc3fd7856cef952b6558def028e80968f20152"
+    },
+    {
+     "relative": "points/onvm/3/64/00098-latency-0.5-pdr-2059531-r4",
+     "sha256": "7a00f9af8e9e0cbf9f2c7de0cb5ed8484fc1df3fdef15eda597a1bebb49867b6"
+    },
+    {
+     "relative": "points/onvm/3/64/00099-latency-0.5-pdr-2059531-r5",
+     "sha256": "b063db094c11767c4a80c05a2cba940dac55d080967ce05a6e179378dd6a7420"
+    }
+   ],
+   "rate_pps": 2059531.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 3,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30
+    ],
+    "nf_mask": "0x4c000000",
+    "onvm_nfs": 3,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/4/1024 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/4/1024/00147-pdr-4142030-r1",
+     "sha256": "7a14c81fb589d754bc619f5be690e161dab3afdf6fde42a85c65c8b9b21774b1"
+    },
+    {
+     "relative": "points/onvm/4/1024/00148-pdr-4142030-r2",
+     "sha256": "035346ccbbabc4f376215deb06c9e38b50dd09c3a3e7446471ef4e6734bd4420"
+    },
+    {
+     "relative": "points/onvm/4/1024/00149-pdr-4142030-r3",
+     "sha256": "207ecef55819fc18e4fa913c2a280da22802d3b4319f231b486797bbe0fdb050"
+    },
+    {
+     "relative": "points/onvm/4/1024/00150-pdr-4142030-r4",
+     "sha256": "29bb55619e96bfab60a471894d6c0c386e78015c44cf532fb51242fee207f35f"
+    },
+    {
+     "relative": "points/onvm/4/1024/00151-pdr-4142030-r5",
+     "sha256": "321dfd096314741150196a770b71e1c96a8a28ceeed523b3bddf3ca6377df165"
+    }
+   ],
+   "rate_pps": 4142030,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/4/1024 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/4/1024/00152-latency-0.5-pdr-2071015-r1",
+     "sha256": "fd4dac955b93c191f2c85dcda9384169d615c4021ca65f54b5f79b46b390d53d"
+    },
+    {
+     "relative": "points/onvm/4/1024/00153-latency-0.5-pdr-2071015-r2",
+     "sha256": "19cb04746f1d5fc65ac4758ad21974eb3b897fd6793a28cdb8b45c34bba40acd"
+    },
+    {
+     "relative": "points/onvm/4/1024/00154-latency-0.5-pdr-2071015-r3",
+     "sha256": "a75e4790f81456532b1b0dba1073a4f76b43b341d720965fc6664a6d8da7c71d"
+    },
+    {
+     "relative": "points/onvm/4/1024/00155-latency-0.5-pdr-2071015-r4",
+     "sha256": "1ef87a2cc44af7811725c60080b78b0101fa7738837a14d4e70588e2edc211d7"
+    },
+    {
+     "relative": "points/onvm/4/1024/00156-latency-0.5-pdr-2071015-r5",
+     "sha256": "cc6925cfb4d1712b808c33bf1e5ec103a2fbbbbcc046f29f3e0a3134d868e4da"
+    }
+   ],
+   "rate_pps": 2071015.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/4/64 PDR",
+   "records": [
+    {
+     "relative": "points/onvm/4/64/00128-pdr-4187968-r1",
+     "sha256": "3ed2029cecc3a845cb3b9cba6cc41a7f054bddeac73f22640a124a701505bf83"
+    },
+    {
+     "relative": "points/onvm/4/64/00129-pdr-4187968-r2",
+     "sha256": "5b1bb3a29e98930496567c27e1128d2ffe43b93bc928dda92dad4aacc13842ea"
+    },
+    {
+     "relative": "points/onvm/4/64/00130-pdr-4187968-r3",
+     "sha256": "6069b459156770c9d225ab731c34920fbd0f1d42c0beda778f1d034c55e80f3c"
+    },
+    {
+     "relative": "points/onvm/4/64/00131-pdr-4187968-r4",
+     "sha256": "7042044bd30b1c8fecf3e080396839e2a1e9cde3066281ddb13566e45b3f120b"
+    },
+    {
+     "relative": "points/onvm/4/64/00132-pdr-4187968-r5",
+     "sha256": "74f765352ba92c3aa67c11da3a25a3ac3a924d511e4ef75e4443508eeb51ee25"
+    }
+   ],
+   "rate_pps": 4187968,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e2-xpm",
+   "result": "onvm/4/64 latency 0.5",
+   "records": [
+    {
+     "relative": "points/onvm/4/64/00133-latency-0.5-pdr-2093984-r1",
+     "sha256": "85049c0312570d923774b527e3ec599dc19b9a31cb8d41879285e5958efd9552"
+    },
+    {
+     "relative": "points/onvm/4/64/00134-latency-0.5-pdr-2093984-r2",
+     "sha256": "d8abba4bd2cd1d69de7ccf2c3c61bcf77f17ec7c355b18710b7995c12c0cfd37"
+    },
+    {
+     "relative": "points/onvm/4/64/00135-latency-0.5-pdr-2093984-r3",
+     "sha256": "5381d858317df6052e260151554ea12b708e7584d80e3e6a017014a3bf2d068b"
+    },
+    {
+     "relative": "points/onvm/4/64/00136-latency-0.5-pdr-2093984-r4",
+     "sha256": "1f54fd65fcedaa0cbb857b0e94df86fb09c2ccfd1b7be1b37f69d3d640d20c84"
+    },
+    {
+     "relative": "points/onvm/4/64/00137-latency-0.5-pdr-2093984-r5",
+     "sha256": "daf53d63dad7c6170fbf997ec0d30bdb83775ade10a56cad0fe8b1f9dd9ce0b6"
+    }
+   ],
+   "rate_pps": 2093984.0,
+   "plan": {
+    "dut_cpus": "24-31",
+    "generator_cpus": "1-23",
+    "generator_queues": 11,
+    "kind": "onvm",
+    "length": 4,
+    "manager_lcores": "24,25,28",
+    "manager_master_core": 24,
+    "native_nfs": 0,
+    "nf_cores": [
+     26,
+     27,
+     30,
+     31
+    ],
+    "nf_mask": "0xcc000000",
+    "onvm_nfs": 4,
+    "placement_note": "Dedicated RX, TX and per-NF workers; all active roles on NUMA3.",
+    "roles": {
+     "irq": 29,
+     "manager": 24,
+     "nf-1": 26,
+     "nf-2": 27,
+     "nf-3": 30,
+     "nf-4": 31,
+     "rx": 28,
+     "tx": 25
+    },
+    "rx_queues": 1,
+    "stock_thread_order": "Pinned OpenNetVM launches TX before RX; three manager lcores yield exactly one TX queue.",
+    "tx_queues": 1,
+    "variant": "combined_manager_onvm_only"
+   }
+  },
+  {
+   "stage": "e1c",
+   "result": "common load copy/64",
+   "records": [
+    {
+     "relative": "copy-64-r1",
+     "sha256": "743cddf18359e4a9dd53efc4755d71033f6a4df09a6db3093b4456c21b7d14e4"
+    },
+    {
+     "relative": "copy-64-r2",
+     "sha256": "ccc0169230daa5819872cae023a06b2d2f2791907a23122ca2050f450ecdebff"
+    },
+    {
+     "relative": "copy-64-r3",
+     "sha256": "0e6f495a26a8841be647d40dceb6edf04b109b6be9096c5c9bbec2d34f8c24ed"
+    },
+    {
+     "relative": "copy-64-r4",
+     "sha256": "bdab60156866318e7e81ff0775c2d03670385e282f2ec95c4c365dee00c97ee1"
+    },
+    {
+     "relative": "copy-64-r5",
+     "sha256": "4381d0dcbda12c3f140a54cccdc7eda317862cdf38ce85560acf5ecfb010c582"
+    }
+   ]
+  },
+  {
+   "stage": "e1c",
+   "result": "common load copy/1024",
+   "records": [
+    {
+     "relative": "copy-1024-r1",
+     "sha256": "8ab1f8c25cae122d63fea2b614c587aa74232f6469a9a48709b43623d0a0c4d0"
+    },
+    {
+     "relative": "copy-1024-r2",
+     "sha256": "9d9f05254c2cf5a8f7678b90bdaa0f4c76272c69097588f1b71dd43dd6ecf9f4"
+    },
+    {
+     "relative": "copy-1024-r3",
+     "sha256": "b652c8e85d5b9eac8364ef82bc66e9493dba2ac184aea0988d02e239027103ae"
+    },
+    {
+     "relative": "copy-1024-r4",
+     "sha256": "7d346bc1adbc2587ee371d0bef31da3337744b51b13ece2901f34927ac5be688"
+    },
+    {
+     "relative": "copy-1024-r5",
+     "sha256": "89b1f59866ddcc2b51050f491a3daa2ededb821a6a2776acc2c59b5c1729e475"
+    }
+   ]
+  },
+  {
+   "stage": "e1c",
+   "result": "common load zero/64",
+   "records": [
+    {
+     "relative": "zero-64-r1",
+     "sha256": "5c3a8de929f8948f167d2fc853031affb0bba03e116e56a8d6c0b95d7691f878"
+    },
+    {
+     "relative": "zero-64-r2",
+     "sha256": "2adea8885b81f3926bc946fbb71e573dabeaad213597624d5fa39bb35e5bb061"
+    },
+    {
+     "relative": "zero-64-r3",
+     "sha256": "a0b34a6620b95f4cf1e23e1ad014f49c409556254436a710862e2301610a560d"
+    },
+    {
+     "relative": "zero-64-r4",
+     "sha256": "f113d51b1582337b4a41eb6c6e4434086c6408530783dd690e4ce6655588138b"
+    },
+    {
+     "relative": "zero-64-r5",
+     "sha256": "c59a039e32dafd8748fdb84b91fb45b57c81896c373d9e6998fdc12cb0b6b4e6"
+    }
+   ]
+  },
+  {
+   "stage": "e1c",
+   "result": "common load zero/1024",
+   "records": [
+    {
+     "relative": "zero-1024-r1",
+     "sha256": "0de7ab1658447a32ce5a26673588821a034e6d233e3e9dc3ed4bd2152de58a79"
+    },
+    {
+     "relative": "zero-1024-r2",
+     "sha256": "8116692f8abd9ca4e3841ad6c1195a3f4212cd4d4d5cddd6926e8d2ec37df3d4"
+    },
+    {
+     "relative": "zero-1024-r3",
+     "sha256": "fb9fc5f10597e016e554d0d261b790f6758ff72b7c9ed1b1f2b592c233ac22af"
+    },
+    {
+     "relative": "zero-1024-r4",
+     "sha256": "0aca17f40fc2fdc287b569af338ed47c6ea0ec6252ebde033abf3ff266b30c71"
+    },
+    {
+     "relative": "zero-1024-r5",
+     "sha256": "3dc20aed19a52253c9b1f8e84325c9958bd5ee94b23e7b473861e8e815f0e355"
+    }
+   ]
+  },
+  {
+   "stage": "e1c",
+   "result": "common-load same-build check",
+   "records": [],
+   "executables": [
+    [
+     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/examples/bridge/build/bridge",
+     "74b2dac0da5cba5bd41946d36caf4b2e6b60708f5d17f503a3c7b1069aa4ebda"
+    ],
+    [
+     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/examples/simple_forward/build/simple_forward",
+     "b3e6e99dcae3ca9cbf4cb1bb4c9a72ceb9a06796c1d9afdeec4a272cda5b5929"
+    ],
+    [
+     "/home/raj.modi/Afxdp_path_manager/bench/.build/pr1-experiments/onvm/onvm_mgr/build/onvm_mgr_combined",
+     "b2b8ae29de6adab126813c4b24ed11a2bd89411ee7ab100c58613833d9037ceb"
+    ]
+   ],
+   "generator_sha256": "5ee6293c67fa0d8fedf976dcf4a23ad62a7808296220a3caf69a91d48c0fcc9c"
+  },
+  {
+   "stage": "e5r2",
+   "result": "E5 upstream-NF correctness",
+   "records": [
+    {
+     "relative": "e5-summary.json",
+     "sha256": "303a308195607fb51de1aaa4541bbfd72a8688460918b440a8c94b89610644cc"
+    }
+   ]
+  },
+  {
    "stage": "04-matched-stock-kernel",
    "result": "native/1/1024 PDR",
    "records": [

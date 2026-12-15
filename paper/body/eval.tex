@@ -5,8 +5,8 @@ The deciding question is the deployment of \S\ref{sec:intro}: among the
 eligible ways to run ONVM NFs and native NFs in one chain on kernel-owned NICs,
 which delivers the most (\S\ref{sec:crossing})? A copying crossing on \sys
 isolates what ownership transfer contributes, and a KNI detour is the option
-available without \sys. Two reference comparisons then ask whether hosting both
-kinds of NF costs either side anything: \sys's native side against FLASH
+available without \sys. Two reference comparisons then ask what \sys's
+generality costs each side when it runs alone: \sys's native side against FLASH
 (\S\ref{sec:flash}) and its ONVM side against stock OpenNetVM over DPDK's
 AF\_XDP PMD (\S\ref{sec:matched}). We then examine chain length
 (\S\ref{sec:size}), what our zero-copy work bought (\S\ref{sec:zc}), the model's
@@ -33,30 +33,25 @@ min--max range.}
 \subsection{Reference: native chains and FLASH}
 \label{sec:flash}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\genfig{width=\smallfig}{generated/fig-native-flash.pdf}
-\caption{PDR ($\le$0.1\% loss) of a two-NF native chain on \sys and of
-single-NF FLASH by frame size, measured in the same campaign stage. Points are
-medians of five 30\,s confirmation runs; bars show the min--max range.}
-\label{fig:flash}
-\end{figure}
+\genfig{width=\textwidth}{generated/fig-references.pdf}
+\caption{The two reference comparisons, each side of \sys run alone, all with
+eight DUT CPUs and one queue. (a)~PDR ($\le$0.1\% loss) of a two-NF native
+chain on \sys and of single-NF FLASH by frame size, in one campaign stage.
+(b, c)~PDR versus chain length for unmodified ONVM NFs on \sys and on stock
+OpenNetVM over DPDK~20.05's AF\_XDP PMD, with the PMD's transmit routine fixed
+(solid) and as shipped (dashed), measured in one session with one build,
+generator and host setup. Points are medians of five 30\,s confirmation runs;
+bars show the min--max range.}
+\label{fig:refs}
+\end{figure*}
 
 \input{sections/eval-flash}
 
 \subsection{Reference: ONVM NFs and stock OpenNetVM}
 \label{sec:matched}
 
-\begin{figure*}[t]
-\centering
-\genfig{width=\textwidth}{generated/fig-matched-pdr.pdf}
-\caption{PDR ($\le$0.1\% loss) versus chain length for unmodified ONVM NFs on
-\sys, stock OpenNetVM over DPDK~20.05's AF\_XDP PMD as shipped, and native NFs
-on \sys, each with eight DUT CPUs and one queue. Results with the PMD's transmit
-routine fixed are in the text. Points are medians of five 30\,s
-confirmation runs; bars show the min--max range.}
-\label{fig:matched}
-\end{figure*}
 
 \input{sections/eval-matched}
 
@@ -68,9 +63,8 @@ confirmation runs; bars show the min--max range.}
 \genfig{width=\textwidth}{generated/fig-chains-pdr.pdf}
 \caption{PDR versus chain length on \sys. Solid: native and ONVM chains with
 every thread on the NIC's NUMA node. Dashed: native chains and mixed chains (ONVM
-NFs, then O2A, then native NFs) with the NF workers on a second NUMA node, the
-only layout with enough cores for a four-NF mixed chain. Bars: min--max of five
-runs.}
+NFs, then O2A, then native NFs) with the NF workers on a second NUMA node.
+Bars: min--max of five runs.}
 \label{fig:chains}
 \end{figure*}
 

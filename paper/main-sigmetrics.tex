@@ -7,6 +7,8 @@
 \newif\ifsigm \sigmtrue
 \newif\ificdcs \icdcsfalse
 \input{common/macros}
+% Submission mode: the build stops on any expected, missing or pending value.
+\placeholdersfalse
 \input{common/ai}
 \setlength{\smallfig}{0.72\textwidth}
 
@@ -15,7 +17,7 @@
 \settopmatter{printacmref=false}
 
 \title{\sys: Zero-Copy Network Function Chains Across Native AF\_XDP and
-Unmodified DPDK Network Functions on Kernel-Owned NICs}
+Unmodified OpenNetVM Network Functions on Kernel-Owned NICs}
 \author{Anonymous Author(s)}
 \affiliation{\institution{Submission under double-anonymous review}\country{}}
 

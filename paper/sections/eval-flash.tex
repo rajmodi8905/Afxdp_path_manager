@@ -1,12 +1,12 @@
 % Reference: XPM's native side vs single-NF FLASH, same campaign stage. Numbers: generated/results.tex.
 FLASH is the closest system that chains AF\_XDP NFs, so it is a natural
-reference for \sys's native side: does hosting ONVM NFs and the crossing cost
-native chains anything? We compare within one campaign stage. FLASH runs its
+reference for \sys's native side: what does a manager that can also host ONVM
+NFs and a crossing cost a native chain run alone? We compare within one campaign stage. FLASH runs its
 \texttt{l2fwd} NF on one queue of the DUT port; \sys runs a two-NF native chain
 of \texttt{simple\_\allowbreak forward} NFs on one queue of port~0, in which each NF receives
 the frame by ownership transfer and the last one transmits from the same UMEM
 frame. Both have the DUT's eight CPUs. We do not compare one-NF \sys with FLASH:
-\sys runs a single native NF inside its combined RX/TX worker, so that
+\sys runs a single native NF inside its port's receive thread, so that
 configuration has fewer stages than FLASH's, and we do not evaluate FLASH's own
 chaining.
 
@@ -15,7 +15,7 @@ frames at $\le$0.1\% loss against single-NF FLASH's \res{ll-flash-64}\,Mpps, and
 \res{ll-native-1024}\,Mpps against \res{ll-flash-1024}\,Mpps at 1024\,B; across
 the four frame sizes it stays within
 \res{ll-native-vs-flash-gap-min}--\res{ll-native-vs-flash-gap-max}\% of FLASH
-(Figure~\ref{fig:flash}) while running one more NF. The second NF is not free:
+(Figure~\ref{fig:refs}a) while running one more NF. The second NF is not free:
 at its PDR the native chain uses \res{ll-native-64-cores} core-equivalents
 against FLASH's \res{ll-flash-64-cores}, because \sys dedicates busy-polling
 threads to reception, each NF and transmission, and per delivered 64-byte packet

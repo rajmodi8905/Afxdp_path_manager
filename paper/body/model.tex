@@ -54,7 +54,7 @@ a demand independent of frame size, so a zero-copy pipeline's capacity should
 not depend on frame size. (P3)~A copy adds a per-byte term $c_1 b$ to the
 demand of the core that performs it; once that core becomes the maximum,
 capacity falls with frame size $b$. (P4)~Moving a stage off the bottleneck core
-raises $X^{*}$ to the next-largest core demand.
+raises $X^{*}$ until the next-largest core demand binds.
 
 \parhead{Estimating demands} The kernel stages and the KNI thread run only when
 there is work, so their demand is their CPU time divided by the packets they
@@ -77,14 +77,12 @@ running any perturbed configuration.
 model around would be weak evidence. We therefore also test it under controlled
 perturbations whose outcome the model predicts in advance. (T1)~A native NF
 spins for $W$ extra nanoseconds per packet; by (P1) capacity should not change
-until the NF core's demand $D_{NF}+W$ reaches the demand that limits the rest
-of the pipeline, and then follow $1/(D_{NF}+W)$. (T2)~The copying crossing of \S\ref{sec:crossing}
+until the NF core's demand $D_{\mathit{NF}}+W$ reaches the demand that limits the rest
+of the pipeline, and then follow $1/(D_{\mathit{NF}}+W)$. (T2)~The copying crossing of \S\ref{sec:crossing}
 adds a per-byte demand to the hand-off thread; by (P3) its capacity should fall
 with frame size once that thread becomes the maximum. We do not test (P4): in
 the O2A layout the generator occupies CPUs 1--22 and the crossing CPUs 23--31,
 so no idle core is left to move a stage onto without moving another one.
 
-\parhead{Latency} The model does not predict latency. A packet's response time
-adds its service times, the batching delay of every polling stage, the NIC's
-interrupt moderation and queueing, and the arrival process is bursty; we report
-measured latency at fixed offered rates instead of deriving it.
+The model does not predict latency, which batching, interrupt moderation and
+bursty arrivals shape; we measure it instead.

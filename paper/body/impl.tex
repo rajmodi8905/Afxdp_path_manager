@@ -2,9 +2,12 @@
 \label{sec:impl}
 
 \sys is written in C against libxdp~1.6.3 and DPDK~20.05, the release ONVM
-targets, and keeps ONVM's NF library ABI so that ONVM NFs run unmodified. A
-dedicated RX thread and TX thread serve each port, native NFs run as manager
-threads, and ONVM NFs run as supervised secondary processes on their own cores;
+targets, and keeps ONVM's NF library ABI so that ONVM NFs run unmodified. Its
+version of the library also writes the owner tag and the per-NF burst record of
+\S\ref{sec:failure-design}; the tag occupies a spare byte of ONVM's packet
+metadata, whose layout and size are unchanged. A
+dedicated RX thread and TX thread serve each port (a one-NF native chain runs in
+its RX thread), native NFs run as manager threads, and ONVM NFs run as supervised secondary processes on their own cores;
 all are busy-polling. The XDP program redirects the active queue of each port to
 its socket. A validation build adds ownership state tracking, fault injection
 and identity checks that the release build omits.

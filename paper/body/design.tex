@@ -8,7 +8,8 @@
 and the kernel keeps both NICs. Port~0 frames (slice~A) flow through native NFs
 as small holders; port~1 frames (slice~B) are presented to unmodified ONVM NFs
 as their permanent mbufs. The A2O and O2A crossings transfer ownership of the
-same frame; no payload is copied.}
+same frame; no payload is copied. The supervisor restarts failed NFs and
+recovers their frames (\S\ref{sec:failure-design}).}
 \label{fig:arch}
 \end{figure*}
 
@@ -20,7 +21,7 @@ chain to the ONVM chain, and \emph{O2A} the reverse.
 
 \subsection{One UMEM, two representations}
 
-After DPDK EAL initialization, the manager reserves a 256\,MiB DPDK memzone and
+After DPDK's environment abstraction layer (EAL) initializes, the manager reserves a 256\,MiB DPDK memzone and
 registers it as the UMEM of both sockets. Because ONVM NFs are DPDK
 secondaries, the memzone is mapped at the same virtual address in every
 process, so a UMEM address is a valid pointer everywhere. The UMEM holds
@@ -43,9 +44,9 @@ length and routing metadata through native rings.
 \centering
 \includegraphics[width=\ifsigm0.62\textwidth\else\columnwidth\fi]{figures/xpm-frame-states.pdf}
 \caption{Frame-ownership states. Each state names the frame's single owner
-(shaded: the kernel and NIC); every transfer is one transition. A failed
-enqueue on a crossing ring is undone (dashed), and a frame an NF drops returns
-to \textsc{Free}. The transient \textsc{Allocated} and \textsc{Rx} states are
+(grey: the kernel and NIC); every transfer is one transition. A failed
+enqueue on a crossing ring is undone (dashed), and a frame an NF drops, or a
+killed NF held, returns to \textsc{Free}. The transient \textsc{Allocated} and \textsc{Rx} states are
 folded into the transitions. Validation builds check every transition with an
 atomic compare-and-swap on the frame's state.}
 \label{fig:states}
@@ -93,11 +94,18 @@ external buffer has external reference count one, it lies in the shared UMEM
 in the expected slice, and its data lies within the frame. Rejected shapes are
 dropped and counted, never silently copied. This defines the NF contract: NFs
 may edit packets in place and adjust headroom, but may not chain segments,
-replace buffers, or keep clones beyond a handoff. ONVM's
+replace buffers, keep clones beyond a hand-off, or free a packet other than by
+dropping it through the library, which clears its owner tag
+(\S\ref{sec:failure-design}). ONVM's
 \texttt{simple\_\allowbreak forward} and \texttt{bridge} NFs comply unmodified,
 as do its \texttt{payload\_\allowbreak scan} and \texttt{aes\_\allowbreak encrypt}
 NFs, which drop packets by payload signature and encrypt payloads in place.
-\pending{byte-exact output check of payload\_scan feeding aes\_encrypt on \sys}
+In a chain of the two ahead of \sys's O2A crossing, offered \res{e5-sent} packets
+in \res{e5-flows} flows, \res{e5-blocked-flows} of which carry the blocked signature,
+\sys delivered all \res{e5-expected-delivered} expected packets, each with its
+payload exactly the AES-256-CTR encryption of what was sent (checked against an
+independent implementation), and none of the
+\res{e5-expected-dropped} signature packets.
 ONVM's \texttt{firewall}, \texttt{flow\_\allowbreak tracker} and
 \texttt{load\_\allowbreak balancer} compile against \sys's library but wait
 for lookup tables that \sys's manager does not provide.
@@ -106,27 +114,19 @@ for lookup tables that \sys's manager does not provide.
 \label{sec:fillbound}
 
 The kernel may consume fill-ring frames faster than user space consumes RX
-descriptors. With the mlx5 driver on our kernel, our prototype observed RX
+descriptors. With NVIDIA's \texttt{mlx5} driver on our kernel, our prototype observed RX
 overflow recycling frames that user space still owned, a violation of the
 single-owner rule. \sys therefore never posts more fill entries than RX
 descriptors it has consumed
-(\texttt{posted}$-$\texttt{received}$\le$ RX ring size), enforced by a refill
+(\texttt{posted}${}-{}$\texttt{received} $\le$ RX ring size), enforced by a refill
 debt counter and a static assertion that the fill ring is no larger than the
 RX ring. A stalled-worker reproduction failed without the bound and passed
 with it.
 
-The ring sizes also guide the size of the UMEM, as a sizing heuristic rather
-than a guarantee. With rings of $R{=}8{,}192$ entries, the kernel holds at most
-$R$ frames of a slice in its fill and RX rings and at most $2R$ in the TX and
-completion rings of the port that transmits them, and by Little's
-law~\cite{little1961proof} user space holds $X\cdot T$ frames \emph{on average}
-at throughput $X$ and residence time $T$. A slice of 32{,}768 frames leaves
-$32{,}768-3R = 8{,}192$ frames for user space, which at 4\,Mpps covers an average
-residence time of 2\,ms, far above the latencies we measure. It does not cover
-the worst case: user-space rings can hold more frames than that (each NF ring
-has 16{,}384 slots), so a stalled worker can drain its slice. The fill ring
-then empties and the NIC drops arriving packets until the worker resumes; no
-frame changes owner, which the stalled-worker reproduction above checks.
+With 8{,}192-entry rings the kernel holds at most 24{,}576 frames of a slice,
+so a slice of 32{,}768 frames leaves at least 8{,}192 to user space. A stalled
+worker can drain its slice; the NIC then drops arriving packets until it
+resumes, and no frame changes owner.
 
 \subsection{Failure handling}
 \label{sec:failure-design}
@@ -143,9 +143,23 @@ iteration that could have seen the old service map has then finished,
 wherever in the loop the counter is advanced. If a thread fails to advance
 within about a second, the manager keeps the stopped NF's rings rather than
 free them: leaking one NF's rings is safe, freeing them under a reader is not.
-Otherwise the manager drains
-and frees the NF's rings, returning their frames to their home slices, and
-restarts the NF. The manager never relies on a failing NF to hand frames back,
+Otherwise the manager reclaims everything the NF owned and restarts it.
+Frames on the NF's rings are drained back to their home slices. Frames the NF
+held itself (the burst it was processing and packets it had staged for the
+next NF) are on no ring, so the manager finds them by owner: the NF library
+writes the NF's instance ID into a spare byte of each packet's metadata right
+after dequeuing it, and every later consumer (the next NF, the manager, the
+library when it frees a packet) overwrites it. The library dequeues into a
+per-NF record in shared memory and marks the burst as tagged only afterwards,
+so a burst that was dequeued but not yet tagged is freed from that record.
+Before sweeping the pool for frames still tagged with the dead NF, the manager
+parks every other NF at the top of its loop, where it holds nothing untagged:
+a frame that was handed on but not yet consumed is then on a ring, and is
+skipped. If an NF does not park within 200\,ms, the manager skips the sweep,
+because a leaked frame is safe and a frame freed twice is not. Parking also
+ensures that no NF is still enqueuing to the stopped NF's rings when they are
+drained. The sweep reads one byte for each of the 65{,}536 frames and runs only
+when an NF stops. The manager never relies on a failing NF to hand frames back,
 so SIGTERM and SIGKILL are handled alike.
 
 At shutdown the manager drains queues and completions and emits a frame audit:

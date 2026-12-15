@@ -33,17 +33,17 @@ PROVENANCE = []           # one entry per table row, written to provenance.json
 _EVIDENCE = {}            # stage directory -> {relative: (sha256, classification)}
 
 SYSTEMS = {  # loss/load variant -> paper label
-    'combined_manager_native_only': 'Ours: native AF_XDP NFs',
-    'combined_manager_onvm_only': 'Ours: unmodified ONVM NFs',
-    'zero_copy_ipc_o2a': 'Ours: ONVM-to-native crossing (O2A)',
-    'kni_physical_recirculation': 'KNI recirculation crossing',
+    'combined_manager_native_only': 'XPM: native AF_XDP NFs',
+    'combined_manager_onvm_only': 'XPM: unmodified ONVM NFs',
+    'zero_copy_ipc_o2a': 'XPM: ONVM-to-native crossing (O2A)',
+    'kni_physical_recirculation': 'KNI detour',
     'upstream_open_netvm': 'Stock OpenNetVM (mlx5 PMD, kernel bypass)',
     'flash_vanilla': 'FLASH (AF_XDP)',
     'xdp_tx': 'XDP_TX in kernel (8 queues)',
     'dpdk_l2fwd': 'DPDK l2fwd (mlx5 PMD)',
 }
 MATCHED = {
-    'native': 'Ours: native NFs', 'onvm': 'Ours: ONVM NFs',
+    'native': 'XPM: native NFs', 'onvm': 'XPM: ONVM NFs',
     'stock-onvm': 'Stock OpenNetVM (mlx5 PMD)', 'onvm-af-xdp': 'Stock OpenNetVM (DPDK AF_XDP PMD)',
 }
 SHORT = {'combined_manager_native_only': 'native', 'combined_manager_onvm_only': 'onvm',
@@ -417,6 +417,15 @@ def macros(out, tables):
             if pairs:
                 put(f'fu-onvm-vs-{pmd}-min-{size}', min(a / b for _, a, b in pairs))
                 put(f'fu-onvm-vs-{pmd}-max-{size}', max(a / b for _, a, b in pairs))
+            for suffix in ('llc', 'cyc', 'cores'):  # per delivered packet (cores: absolute), at each PDR
+                change = [100.0 * (exact[f'fu-xpm-onvm-{n}-{size}-{suffix}']
+                                   / exact[f'fu-{pmd}-onvm-af-xdp-{n}-{size}-{suffix}'] - 1)
+                          for n, _, _ in pairs
+                          if exact.get(f'fu-xpm-onvm-{n}-{size}-{suffix}')
+                          and exact.get(f'fu-{pmd}-onvm-af-xdp-{n}-{size}-{suffix}')]
+                if change:  # absolute values for prose: "52-57% fewer"
+                    put(f'fu-onvm-vs-{pmd}-{suffix}-absmin-{size}', min(abs(c) for c in change), 0)
+                    put(f'fu-onvm-vs-{pmd}-{suffix}-absmax-{size}', max(abs(c) for c in change), 0)
             rates = [exact[f'fu-{pmd}-onvm-af-xdp-{n}-{size}'] for n in (1, 2, 3, 4)
                      if exact.get(f'fu-{pmd}-onvm-af-xdp-{n}-{size}')]
             if rates:
@@ -441,6 +450,9 @@ def macros(out, tables):
         for suffix in ('cyc', 'llc', 'p99', 'p50', 'cores'):
             if exact.get(f'{z}-{suffix}') and exact.get(f'{c}-{suffix}'):
                 put(f'cl-change-{suffix}-{size}', 100.0 * (exact[f'{z}-{suffix}'] / exact[f'{c}-{suffix}'] - 1), 1)
+    for row in tables.get('e5', []):  # E5: real upstream ONVM NFs ahead of the O2A crossing
+        for key in ('sent', 'flows', 'blocked_flows', 'expected_delivered', 'expected_dropped', 'valid'):
+            put(f'e5-{key.replace("_", "-")}', row[key], 0)
     for row in tables.get('copy_crossing_latency', []):
         pct = round(row['load_fraction_of_pdr'] * 100)
         key = f"cc-o2a-{row['frame_size']}-lat{pct}"
@@ -541,13 +553,14 @@ def figures(out, tables):
                          'axes.spines.top': False, 'axes.spines.right': False})
     marks = 'osD^vP*X'
 
-    def errorbars(ax, rows, x, label, marker, ls='-'):
+    def errorbars(ax, rows, x, label, marker, ls='-', color=None):
         rows = sorted(rows, key=lambda r: r[x])
         xs = [r[x] for r in rows]
         ys = [r['rx_mpps'] for r in rows]
         lo = [r['rx_mpps'] - r['rx_mpps_min'] for r in rows]
         hi = [r['rx_mpps_max'] - r['rx_mpps'] for r in rows]
-        ax.errorbar(xs, ys, yerr=[lo, hi], marker=marker, ms=3.5, lw=1.2, capsize=2, label=label, ls=ls)
+        ax.errorbar(xs, ys, yerr=[lo, hi], marker=marker, ms=3.5, lw=1.2, capsize=2, label=label, ls=ls,
+                    color=color)
 
     def save(fig, name):
         fig.savefig(out / name)
@@ -563,7 +576,7 @@ def figures(out, tables):
     matched = [r for r in tables.get('matched_pdr', []) if r.get('pdr_demonstrated')]
 
     # (1) native chain vs vanilla FLASH, PDR by frame size.
-    series = [('Ours: native, 2 NFs', [r for r in ll if r['variant'] == 'combined_manager_native_only']),
+    series = [('XPM: native, 2 NFs', [r for r in ll if r['variant'] == 'combined_manager_native_only']),
               ('FLASH (vanilla), 1 NF', [r for r in ll if r['variant'] == 'flash_vanilla'])]
     if any(rows for _, rows in series):
         fig, ax = plt.subplots(figsize=(3.4, 2.2))
@@ -576,9 +589,66 @@ def figures(out, tables):
         ax.legend(fontsize=6, frameon=False)
         save(fig, 'fig-native-flash.pdf')
 
-    # (2) ONVM NFs on our manager vs stock OpenNetVM on the same AF_XDP path, by chain length.
+    # (2) ONVM NFs on our manager vs stock OpenNetVM on the same AF_XDP path, by chain length. With the
+    # follow-up campaigns, plot the same-session set: ours, stock with the PMD's TX routine fixed, and stock
+    # with the PMD as shipped (one build, generator and host setup); otherwise the main campaign's set.
     kinds = ('onvm', 'onvm-af-xdp', 'native')
     rows = [r for r in matched if r['kind'] in kinds]
+    session = [('XPM: ONVM NFs', 'xpm_matched_pdr', 'onvm'),
+               ('Stock OpenNetVM, AF_XDP PMD with TX fix', 'pmd_fixed_pdr', 'onvm-af-xdp'),
+               ('Stock OpenNetVM, AF_XDP PMD as shipped', 'pmd_stock_pdr', 'onvm-af-xdp')]
+    if all(tables.get(name) for _, name, _ in session):
+        sizes = sorted({r['frame_size'] for r in tables['xpm_matched_pdr']})
+        fig, axes = plt.subplots(1, len(sizes), figsize=(3.4 if len(sizes) == 1 else 6.8, 2.2), sharey=True)
+        axes = axes if len(sizes) > 1 else [axes]
+        for ax, size in zip(axes, sizes):
+            for i, (label, name, kind) in enumerate(session):
+                selected = [r for r in tables[name] if r.get('pdr_demonstrated') and r['kind'] == kind
+                            and r['frame_size'] == size]
+                if selected:
+                    errorbars(ax, selected, 'nfs', label, marks[i], ls='--' if i == 2 else '-',
+                              color=('C0', 'C1', '0.45')[i])
+            ax.set_title(f'{size}-byte frames')
+            ax.set_xlabel('NFs in chain')
+            ax.set_xticks([1, 2, 3, 4])
+            ax.set_ylim(bottom=0)
+        axes[0].set_ylabel('PDR throughput (Mpps)')
+        axes[-1].legend(fontsize=6, frameon=False, loc='center right')
+        save(fig, 'fig-matched-pdr.pdf')
+        # The two reference comparisons in one row: native vs FLASH by frame size, then the
+        # same-session ONVM set by chain length at 64 and 1024 B.
+        native = [('XPM: native, 2 NFs', [r for r in ll if r['variant'] == 'combined_manager_native_only']),
+                  ('FLASH (vanilla), 1 NF', [r for r in ll if r['variant'] == 'flash_vanilla'])]
+        if all(rows for _, rows in native) and len(sizes) == 2:
+            fig = plt.figure(figsize=(6.8, 2.25))
+            grid = fig.add_gridspec(1, 3, wspace=0.28)
+            a0 = fig.add_subplot(grid[0, 0])
+            for i, (label, rows_) in enumerate(native):
+                errorbars(a0, rows_, 'frame_size', label, marks[i + 3], color=('C2', 'C3')[i])
+            size_axis(a0)
+            a0.set_ylabel('PDR throughput (Mpps)')
+            a0.set_ylim(bottom=0)
+            a0.set_title('(a) Native chain vs FLASH', fontsize=8)
+            a0.legend(fontsize=5.5, frameon=False, loc='lower left')
+            a1 = fig.add_subplot(grid[0, 1])
+            a2 = fig.add_subplot(grid[0, 2], sharey=a1)
+            for ax, size, tag in ((a1, sizes[0], '(b)'), (a2, sizes[1], '(c)')):
+                for i, (label, name, kind) in enumerate(session):
+                    selected = [r for r in tables[name] if r.get('pdr_demonstrated') and r['kind'] == kind
+                                and r['frame_size'] == size]
+                    if selected:
+                        errorbars(ax, selected, 'nfs', label, marks[i], ls='--' if i == 2 else '-',
+                                  color=('C0', 'C1', '0.45')[i])
+                ax.set_title(f'{tag} ONVM NFs, {size}-byte frames', fontsize=8)
+                ax.set_xlabel('NFs in chain')
+                ax.set_xticks([1, 2, 3, 4])
+                ax.set_ylim(bottom=0)
+            plt.setp(a2.get_yticklabels(), visible=False)
+            handles, _ = a1.get_legend_handles_labels()
+            a1.legend(handles, ['XPM: ONVM NFs', 'Stock ONVM, PMD with TX fix', 'Stock ONVM, PMD as shipped'],
+                      fontsize=5.5, frameon=False, loc='center')
+            save(fig, 'fig-references.pdf')
+        rows = []
     if rows:
         sizes = sorted({r['frame_size'] for r in rows})
         fig, axes = plt.subplots(1, len(sizes), figsize=(3.4 if len(sizes) == 1 else 6.8, 2.2), sharey=True)
@@ -602,12 +672,12 @@ def figures(out, tables):
     copy = [r for r in tables.get('copy_crossing_pdr', []) if r.get('pdr_demonstrated')]
     if o2a or kni:
         fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.8, 2.2))
-        for i, (label, selected) in enumerate((('Ours: ONVM-to-native crossing', o2a),
-                                               ('KNI recirculation crossing', kni))):
+        for i, (label, selected) in enumerate((('XPM: ONVM-to-native crossing', o2a),
+                                               ('KNI detour', kni))):
             if selected:
                 errorbars(ax, selected, 'frame_size', label, marks[i])
         if copy:  # E1 control: same chain on XPM with a copying crossing
-            errorbars(ax, copy, 'frame_size', 'Ours with a copying crossing', marks[2], ls='--')
+            errorbars(ax, copy, 'frame_size', 'XPM with a copying crossing', marks[2], ls='--')
         size_axis(ax)
         ax.set_ylabel('PDR throughput (Mpps)')
         ax.set_ylim(bottom=0)
@@ -621,7 +691,7 @@ def figures(out, tables):
                 if selected:
                     bx.plot([r['frame_size'] for r in selected], [r[f'latency_{q}_us'] for r in selected],
                             style, marker=marks[i], ms=3.5, lw=1.2, color=f'C{i}',
-                            label=f"{'Ours' if i == 0 else 'KNI'} {q}")
+                            label=f"{'XPM' if i == 0 else 'KNI'} {q}")
         size_axis(bx)
         bx.set_yscale('log')
         bx.set_ylabel('Latency at 50% of PDR ($\\mu$s)')
@@ -672,6 +742,8 @@ def main():
                         help='matched campaign of the unfixed PMD in the follow-up period (--kinds onvm-af-xdp)')
     parser.add_argument('--xpm-matched', type=Path,
                         help='matched campaign of XPM (--kinds onvm native) in the same follow-up period')
+    parser.add_argument('--e5-summary', type=Path,
+                        help='e5-summary.json of the E5 correctness run (payload_scan -> aes_encrypt)')
     parser.add_argument('--copy-common', type=Path,
                         help='E1 at a shared load: copy and zero-copy runs with series.tsv')
     args = parser.parse_args()
@@ -681,8 +753,8 @@ def main():
         tables['loss_load_pdr'], tables['loss_load_latency'] = loss_load(args.base)
     if (args.base / '02-chain-length/campaign-status.json').exists():
         tables['chains_pdr'], tables['chains_latency'] = staged(
-            args.base, '02-chain-length', {'native': 'Ours: native NFs', 'onvm': 'Ours: ONVM NFs',
-                                          'mixed-o2a': 'Ours: mixed chain (O2A crossing)'})
+            args.base, '02-chain-length', {'native': 'XPM: native NFs', 'onvm': 'XPM: ONVM NFs',
+                                          'mixed-o2a': 'XPM: mixed chain (O2A crossing)'})
     if args.copy_crossing:
         protocol = json.loads((args.copy_crossing / 'acquisition-manifest.json').read_text())['protocol']
         if protocol.get('crossing_handoff') != 'copy':
@@ -716,6 +788,21 @@ def main():
         tables['xpm_matched_pdr'], tables['xpm_matched_latency'] = staged(args.xpm_matched.parent, args.xpm_matched.name, MATCHED)
     if args.copy_common:
         tables['copy_common'] = common_load(args.copy_common)
+    if args.e5_summary:
+        data = args.e5_summary.read_bytes()
+        e5 = json.loads(data)
+        bad = {k: e5.get(k) for k in ('missing', 'duplicates', 'payload_corrupted', 'payload_not_encrypted',
+                                      'signature_delivered', 'header_mismatch', 'wrong_length', 'wrong_mac',
+                                      'unknown_sequence') if e5.get(k)}
+        if not e5.get('passed') or e5.get('errors') or bad or e5['valid'] != e5['expected_delivered']:
+            raise SystemExit(f'{args.e5_summary}: E5 did not pass: {bad or e5.get("errors")}')
+        tables['e5'] = [dict(sent=e5['sent'], flows=e5['manifest']['flows'],
+                             blocked_flows=len(e5['manifest']['blocked_flows']),
+                             expected_delivered=e5['expected_delivered'],
+                             expected_dropped=e5['expected_dropped'], valid=e5['valid'])]
+        PROVENANCE.append(dict(stage=args.e5_summary.parent.name, result='E5 upstream-NF correctness',
+                               records=[dict(relative=args.e5_summary.name,
+                                             sha256=hashlib.sha256(data).hexdigest())]))
     if (args.base / '04-matched-stock-kernel/campaign-status.json').exists():
         tables['matched_pdr'], tables['matched_latency'] = staged(args.base, '04-matched-stock-kernel', MATCHED)
         tables['matched_survey_peaks'] = survey_peaks(args.base, '04-matched-stock-kernel')

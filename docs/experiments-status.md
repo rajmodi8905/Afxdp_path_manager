@@ -3,7 +3,7 @@
 Living index of what is measured, what is prepared, and where each piece of
 code lives. Updated with every change; times are IST.
 
-Last update: 2026-12-15 00:55 IST.
+Last update: 2026-12-15 11:20 IST.
 
 ## Final campaign r3 (complete)
 
@@ -65,13 +65,18 @@ step log in its `sequence.tsv`. Builds: `experiments-final` at `91f0da2`
 | E5 | real ONVM NFs, correctness | phase-1 step exited 64 at 17:51 IST (signature check broken by the en_IN locale; fixed in experiments-final 4bd6d20); rerun as `e5r` in phase 3 with LC_ALL=C | pending |
 | E3 | demand profile, then T1 spin W = 0-400 ns | done 23:01 IST 14 Dec (see E3 model test row) | eval-model.tex |
 | E1z | zero-copy O2A on the E1 build | done 00:17 IST 15 Dec; 64 and 1024 B confirmed; same-build check passed on 120 points (identical manager b2b8ae29, NF and generator hashes) | eval-crossing.tex: same-build ratio 1.48x at 1024 B; at 64 B copying is 3.0% faster; abstract and conclusion now say "with 1024-byte frames" |
-| e2r (phase 2) | resume E2 after the stop | running since 00:17 IST 15 Dec | |
-| e2old (phase 2) | unfixed PMD, same period as E2 (review of 14 Dec) | waits for e2r | matched section |
-| e5r (phase 3) | E5 rerun after phases 1-2 stop | waits | design.tex note |
+| e2r (phase 2) | resume E2 after the stop | done 01:27 IST; all 8 cases: fixed PMD 3.91-4.07 Mpps | eval-matched.tex |
+| e2old (phase 2) | unfixed PMD, same period as E2 (review of 14 Dec) | done 03:21 IST; 0.54-0.62 Mpps | eval-matched.tex: XPM 6.7-7.8x the shipped PMD in the same period |
+| e5r (phase 3) | E5 rerun after phases 1-2 stop | failed 03:23 IST at manager start: run without BENCH_ZERO_COPY_O2A=1, so the EAL master ran on CPU 23 (NUMA 2, no hugepages) and the first chain ring could not be allocated; harness mistake, not XPM. Rerun as e5r2 10:19 IST with the zero-copy settings: PASS, 1000 sent in 8 flows, 750/750 delivered AES-256-CTR-exact, 250 signature packets dropped | design.tex (pending note replaced) |
 | E3 model test | done 23:01 IST 14 Dec. Predictions registered first (93d1cea); outcome 4e38203. H1 (model as designed, 10%-load demands) and H2 rejected; H3 (calibrated at W=0, 90%-load NF demand) within 3.1% at W=100-400. Model as designed under-predicts capacity 1.6-7.5x (busy-polling demand falls with load) | done | eval-model.tex rewritten; abstract/intro/conclusion/discussion claims narrowed |
-| e2xpm (phase 4) | XPM's ONVM chains (matched kind onvm) in the same period as e2r/e2old (Harsh, second round, point 1) | installed as `pr1-followups4` about 21:11 IST 14 Dec; waits for phases 1-3 | matched section, abstract |
-| e1c (phase 4) | copy vs transfer at one shared load, 1.2 Mpps, 64/1024 B, 5 alternating runs, r3 generator (point 2) | after e2xpm | Table 1 bottom |
-| e6r (phase 4) | NF-kill series with signal times kept and a 10 ms receive series (point 4) | after e1c | failure section |
+| e2xpm (phase 4) | XPM's ONVM chains in the same period as e2r/e2old | done 04:55 IST; 4.12-4.23 Mpps; same-epoch check passed (build, generator, config) | eval-matched.tex: XPM 1.03-1.06x the fixed PMD, same cores, 52-57% fewer LLC misses per packet |
+| e1c (phase 4) | copy vs transfer at 1.2 Mpps, 64/1024 B, 5 alternating runs | done 05:11 IST; 20/20 runs, same binaries | Table 1 bottom: at 1024 B transfer -48% LLC misses, -32% p50, -18% p99, cycles equal |
+| e6r (phase 4) | NF-kill series with signal times kept and a 10 ms receive series | done 05:27 IST; 20 trials, 0 crashes, 20 restarts, but t04 (O2A, SIGKILL simple_forward) leaked 32 frames: the NF died holding a dequeued burst, which stop_nf does not reclaim. XPM bug; fix and rerun E6r only | failure section waits for the fix |
+| e6r2 (phase 5) | the 20 NF-kill trials on the frame-recovery build (`e6-owner-reclaim` 43ab24b) | done 11:07 IST; 0 crashes, 20 restarts, 20/20 frame audits clean, all trials parked the other NFs; t02 (SIGKILL bridge) swept 11 frames the killed NF held; reaction 7.6 ms after the signal (median), delivery resumes 2.05 s after it | in the paper (failure section) |
+| e6r2v (phase 5) | its SIGKILL trials on the validation build | ran no trials: every benchmark run script refuses a validation manager build by design | not used |
+| e2xpm2 (phase 5) | XPM's ONVM chains on the recovery build, regression check against e2xpm | stopped at setup in all 3 attempts (root git refused the stock-ONVM checkout); nothing measured | rerun as e2xpm2r |
+| e1z2 (phase 5) | zero-copy O2A crossing at 64/1024 B on the recovery build, regression check against e1z | running since 11:08 IST, expected ~12:25 | regression sentence waits |
+| e2xpm2r (phase 6) | e2xpm2 rerun with run-local safe.directory entries | queued behind phase 5, expected ~14:00 | regression sentence waits |
 
 C1 result (8 Mpps offered, median of five paired runs): zero copy forwards
 +38% (128 B) to +66% (1024 B) more, with 28-40% fewer cycles and 59-86% fewer
@@ -126,7 +131,7 @@ Known limits found while preparing:
 
 ## Also pending after the campaign
 
-- Rerun the 20 NF-kill trials on the final build (with E6 instrumentation).
+- Rerun the 20 NF-kill trials on the final build: done (e6r2).
 - Replace every remaining `\pending` and `\expect` in the paper; submission
   builds refuse to compile while any remain.
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Summarize the NF-failure series (one ONVM NF signalled mid-measurement per trial).
 
-Usage: nf_failure.py SERIES_DIR OUT_DIR   (writes nf-failure.csv and failure.tex)
+Usage: nf_failure.py SERIES_DIR OUT_DIR [VALIDATION_SERIES_DIR]
+       (writes nf-failure.csv and failure.tex)
 
 SERIES_DIR holds series.tsv (written by the series runner) and one point
 directory per trial. For every trial this reports whether the manager survived,
@@ -12,9 +13,19 @@ When the manager log carries supervision events ({"onvm_supervision":true,...},
 E6 builds) and the point has raw/rx-series.csv (BENCH_RX_SERIES=1), the outage
 is also split into the manager's own work (first reaction to the failure, frame
 reclamation, respawn) and the replacement NF's start-up, and the manager's first
-reaction is placed against the moment delivery stops in the 100 ms receive
-series. The series runner's kill time is not used: it is not needed for these
-spans, and its log line can be overwritten by the trial's own output.
+reaction is placed against the moment delivery stops in the receive series.
+
+When the series directory also holds TRIAL.kill.json (the signal's
+CLOCK_REALTIME time, E6r and later), each trial is also timed from the signal:
+to the manager's first reaction, and, at the receiver, to the moment delivery
+stops and the moment it resumes (first bin of a sustained return). The
+reclaim_done event's frame-recovery fields (recovery_armed, parked,
+untagged_frames, swept_frames, sweep_refused; recovery builds only) are kept.
+
+VALIDATION_SERIES_DIR, if given, is the same kind of series run on a validation
+build (every frame transition checked with a compare-and-swap). It must show no
+crash, a clean audit, no swept frame refused and no illegal transition or bad
+return in any trial; its counts become the nfv-* macros.
 """
 import csv
 import json
@@ -98,8 +109,85 @@ def reaction_vs_stop(series_csv, react_ns):
     return (react_ns - stop) / 1e6, (b - a) / 1e6
 
 
+def series_bins(series_csv):
+    rows = [(int(r['realtime_ns']), int(r['measured_offered']), int(r['measured_received']))
+            for r in csv.DictReader(series_csv.open())]
+    return [(a, b, ob - oa, rb - ra) for (a, oa, ra), (b, ob, rb) in zip(rows, rows[1:]) if ob > oa]
+
+
+def signal_timeline(series_csv, kill_ns, sustain=5):
+    """(stop_ns, resume_ns, bin_ms) seen by the receiver after the signal at kill_ns, or Nones.
+
+    The pre-failure delivered/offered ratio is the median over bins that end 300 ms
+    before the signal. Delivery stops in the first bin after the signal below half that
+    ratio (placed where the delivered share runs out); it resumes in the first later bin
+    that starts `sustain` consecutive bins at or above half the ratio (placed where the
+    delivered share would start)."""
+    bins = series_bins(series_csv)
+    before = [r / o for a, b, o, r in bins if b < kill_ns - 300_000_000]
+    if not before:
+        return None, None, None
+    ratio = statistics.median(before)
+    ok = [r >= 0.5 * ratio * o for a, b, o, r in bins]
+    low = next((i for i, (a, b, o, r) in enumerate(bins) if b > kill_ns and not ok[i]), None)
+    if low is None:
+        return None, None, None
+    a, b, o, r = bins[low]
+    stop = a + min(1.0, r / (ratio * o)) * (b - a)
+    up = next((j for j in range(low + 1, len(bins) - sustain + 1) if all(ok[j:j + sustain])), None)
+    if up is None:
+        return stop, None, (b - a) / 1e6
+    a2, b2, o2, r2 = bins[up]
+    resume = b2 - min(1.0, r2 / (ratio * o2)) * (b2 - a2)
+    return stop, resume, (b2 - a2) / 1e6
+
+
+def recovery_fields(events, service, after):
+    done = first(events, 'reclaim_done', after=after, service=service)
+    if done is None or 'recovery_armed' not in done:
+        return {}
+    return {k: done[k] for k in ('recovery_armed', 'parked', 'untagged_frames', 'swept_frames', 'sweep_refused')}
+
+
+def port_counters(log_text):
+    """Validation counters summed over the last stats line of each port."""
+    last = {}
+    for line in log_text.splitlines():
+        if line.startswith('{"port":'):
+            data = json.loads(line)
+            last[data['port']] = data
+    keys = ('illegal_frame_transitions', 'duplicate_frame_returns', 'invalid_frame_returns', 'wrong_slice_returns')
+    return {k: sum(d.get(k, 0) for d in last.values()) for k in keys}, len(last)
+
+
+def validation_series(series_dir):
+    values, trials = {}, list(csv.DictReader((series_dir / 'series.tsv').open(), delimiter='\t'))
+    audits = recovered = refused = bad = crashes = 0
+    for trial in trials:
+        log = (series_dir / trial['trial'] / 'raw/manager.log').read_text(errors='replace')
+        audit = frame_audit(log)
+        audits += bool(audit and audit['unaccounted'] == 0 and audit['overcounted'] == 0)
+        counters, ports = port_counters(log)
+        if ports == 0:
+            raise SystemExit(f"{trial['trial']}: no per-port validation counters in the manager log")
+        bad += sum(counters.values())
+        crashes += int(trial['segv_in_logs']) > 0 or int(trial['new_dmesg_segv']) > 0
+        events = supervision_events(log)
+        react = next((e for e in events if e['event'] in ('reclaim_start', 'nf_exit_detected')), None)
+        fields = recovery_fields(events, react['service'], react['realtime_ns']) if react else {}
+        if not fields:
+            raise SystemExit(f"{trial['trial']}: no frame-recovery fields in reclaim_done")
+        recovered += fields['untagged_frames'] + fields['swept_frames']
+        refused += fields['sweep_refused']
+    values.update({'nfv-trials': len(trials), 'nfv-audit-clean': audits, 'nfv-recovered-total': recovered,
+                   'nfv-sweep-refused': refused, 'nfv-bad-transitions': bad, 'nfv-crashes': crashes})
+    print(' '.join(f'{k}={v}' for k, v in values.items()))
+    return values
+
+
 def main():
     series_dir, out_dir = Path(sys.argv[1]), Path(sys.argv[2])
+    validation = Path(sys.argv[3]) if len(sys.argv) > 3 else None
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / 'nf-failure.csv'
     trials = list(csv.DictReader((series_dir / 'series.tsv').open(), delimiter='\t'))
@@ -109,10 +197,26 @@ def main():
         summary = json.loads((point / 'measurement-summary.json').read_text())
         log = (point / 'raw/manager.log').read_text(errors='replace')
         audit = frame_audit(log)
-        span = phases(supervision_events(log))
+        events = supervision_events(log)
+        span = phases(events)
         series = point / 'raw/rx-series.csv'
         react_stop, bin_ms = (reaction_vs_stop(series, span['react_ns'])
                               if span and series.is_file() else (None, None))
+        kill_file = series_dir / f"{trial['trial']}.kill.json"
+        timed_from_signal = {}
+        if kill_file.is_file() and span:
+            kill_ns = json.loads(kill_file.read_text())['kill_realtime_ns']
+            timed_from_signal['kill_to_reaction_ms'] = round((span['react_ns'] - kill_ns) / 1e6, 2)
+            if series.is_file():
+                stop, resume, sig_bin = signal_timeline(series, kill_ns)
+                if stop is not None:
+                    timed_from_signal['kill_to_stop_ms'] = round((stop - kill_ns) / 1e6, 1)
+                if resume is not None:
+                    timed_from_signal['kill_to_resume_ms'] = round((resume - kill_ns) / 1e6, 1)
+                    timed_from_signal['rx_outage_ms'] = round((resume - stop) / 1e6, 1)
+                    timed_from_signal['signal_series_bin_ms'] = round(sig_bin, 1)
+        react = next((e for e in events if e['event'] in ('reclaim_start', 'nf_exit_detected')), None)
+        recovery = recovery_fields(events, react['service'], react['realtime_ns']) if react else {}
         offered, received = summary['offered_packets'], summary['received_packets']
         rate = summary['offered_mpps'] * 1e6
         lost = offered - received
@@ -131,6 +235,7 @@ def main():
                if span else {}),
             'reaction_minus_stop_ms': None if react_stop is None else round(react_stop, 1),
             'series_bin_ms': None if bin_ms is None else round(bin_ms, 1),
+            **timed_from_signal, **recovery,
         })
     with out.open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
@@ -182,6 +287,35 @@ def main():
             values['nf-react-before'] = f'{max(0.0, -min(stops)):.0f}'
             values['nf-react-after'] = f'{max(0.0, max(stops)):.0f}'
             values['nf-series-ms'] = f"{statistics.median(r['series_bin_ms'] for r in timed):.0f}"
+    signalled = [r for r in rows if 'kill_to_resume_ms' in r]
+    if len(signalled) == len(rows):
+        def put_signal(key, field, scale=1.0, digits=0):
+            data = [r[field] * scale for r in signalled]
+            values[f'{key}-median'] = f'{statistics.median(data):.{digits}f}'
+            values[f'{key}-min'] = f'{min(data):.{digits}f}'
+            values[f'{key}-max'] = f'{max(data):.{digits}f}'
+        put_signal('nf-detect-ms', 'kill_to_reaction_ms', digits=1)
+        put_signal('nf-kill-stop-ms', 'kill_to_stop_ms')
+        put_signal('nf-kill-resume-s', 'kill_to_resume_ms', scale=1e-3, digits=2)
+        put_signal('nf-rx-outage-s', 'rx_outage_ms', scale=1e-3, digits=2)
+        values['nf-signal-series-ms'] = f"{statistics.median(r['signal_series_bin_ms'] for r in signalled):.0f}"
+        for sig in ('TERM', 'KILL'):
+            data = [r['kill_to_reaction_ms'] for r in signalled if r['signal'] == sig]
+            if data:
+                values[f'nf-detect-ms-{sig.lower()}-median'] = f'{statistics.median(data):.1f}'
+                values[f'nf-detect-ms-{sig.lower()}-max'] = f'{max(data):.1f}'
+    armed = [r for r in rows if 'recovery_armed' in r]
+    if len(armed) == len(rows):
+        values['nf-recovery-armed'] = sum(bool(r['recovery_armed']) for r in rows)
+        values['nf-recovery-parked'] = sum(bool(r['parked']) for r in rows)
+        held = [r['untagged_frames'] + r['swept_frames'] for r in rows]
+        values['nf-recovered-trials'] = sum(h > 0 for h in held)
+        values['nf-recovered-max'] = max(held)
+        values['nf-recovered-total'] = sum(held)
+        values['nf-untagged-total'] = sum(r['untagged_frames'] for r in rows)
+        values['nf-sweep-refused'] = sum(r['sweep_refused'] for r in rows)
+    if validation is not None:
+        values.update(validation_series(validation))
     (out_dir / 'failure.tex').write_text('% Generated by paper/analysis/nf_failure.py; do not edit.\n' + ''.join(
         f'\\expandafter\\def\\csname res@{k}\\endcsname{{{v}}}\n' for k, v in sorted(values.items())))
     for key in ('TERM', 'KILL'):

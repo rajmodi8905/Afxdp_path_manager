@@ -7,15 +7,33 @@ ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
 virtualization and hardware offload for NF chains. All assume the platform owns
 the NIC. \sys keeps ONVM's NF model but leaves the NIC to the kernel.
 
+\parhead{Sharing cores and caches among NFs} NFVnice~\cite{nfvnice} schedules
+ONVM NFs that share cores and applies backpressure along a chain, and
+ResQ~\cite{resq} isolates the last-level cache and sizes I/O buffers so that
+consolidated NFs meet throughput and latency objectives. Shenango~\cite{shenango}
+shows that dedicating busy-polling cores wastes CPU at light load and reallocates
+cores at microsecond scale. These results frame two of our findings: \sys's
+light-load CPU cost comes from busy polling, and its zero-copy path touches
+fewer cache lines per packet, which matters most when NFs contend for the cache.
+
 \parhead{AF\_XDP systems} XDP~\cite{xdp} and AF\_XDP~\cite{afxdpdoc} provide
-programmable in-kernel processing and a fast path to user space. OVS's AF\_XDP
+programmable in-kernel processing and a fast path to user space whose zero-copy
+mode was designed to approach DPDK's packet rates~\cite{afxdplpc}. OVS's AF\_XDP
 data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
 performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs, zero-copy
 when they share a UMEM, and is the closest work; \sys instead targets
-interoperation with unmodified DPDK NFs, and moves packets in user space. Castillon du Perron
-et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which complements our
-measurements.
+interoperation with unmodified DPDK NFs, and moves packets in user space.
+Castillon du Perron et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which
+complements our measurements.
 
 \parhead{DPDK over AF\_XDP} DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets any DPDK
 application use AF\_XDP sockets but gives each application a private UMEM. We
-compare against it directly and document an IOMMU interaction that stalls it.
+compare against it directly, document an IOMMU interaction that stalls it, and
+fix a transmit-path flaw in its DPDK~20.05 version.
+
+\parhead{Performance models of packet processing} Gallenm\"uller
+et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet
+CPU cycles and validate the model against forwarding measurements. We apply the
+operational laws~\cite{denning1978operational} to pipelines whose stages share
+cores, and show where such a model breaks for busy-polling stages: their
+per-packet demand depends on load, so it must be measured near saturation.

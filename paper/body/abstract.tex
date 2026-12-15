@@ -1,29 +1,34 @@
 High-performance NFV platforms such as OpenNetVM obtain their speed by taking
 the NIC away from the operating system. AF\_XDP lets user space exchange
-packets with a NIC that stays under its kernel driver, but an operator who
-needs an existing OpenNetVM network function (NF) and a native AF\_XDP NF in one
-service chain on a kernel-owned NIC must today rewrite one of them or detour
-every packet through the kernel, which copies it.
-We present \sys, an NF manager that hosts native AF\_XDP NFs and
-source-unmodified OpenNetVM NFs on one shared UMEM and chains them in either
-direction by transferring ownership of a frame instead of copying it. \sys
-gives every UMEM frame one permanent pinned \texttt{rte\_\allowbreak mbuf}, and an
-explicit frame-ownership protocol, with failure handling and a conservation
-audit, keeps every frame accounted for.
-On Linux~6.8 with 100\,GbE NICs, a chain that crosses from OpenNetVM NFs to
-native NFs sustains \res{o2a-pdr-64}\,Mpps of 64-byte frames at $\le$0.1\% loss,
-\res{o2a-vs-kni-64}$\times$ the rate of a KNI detour that keeps the same NICs
-with the kernel and, with 1024-byte frames, \res{o2a-vs-copy-same-build-1024}$\times$ the same chain
-with a copying crossing. Zero copy also cuts memory traffic: on an OpenNetVM
-chain at equal goodput it incurs \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\%
-fewer cache misses per packet for the same cycles, and under overload it
-delivers \res{zc-tput-absmin-8}--\res{zc-tput-absmax-8}\% more. A two-NF native
-chain on \sys forwards within \res{ll-native-vs-flash-gap-max}\% of single-NF
-FLASH, and OpenNetVM NFs on \sys forward
-\res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the rate
-of stock OpenNetVM over DPDK's AF\_XDP driver, once we fix a transmit-path flaw
-in that driver as DPDK~20.05 ships it. A bottleneck model that maps pipeline stages onto
-shared cores predicts, within \res{t1-h3-errmax}\%, how capacity falls when one
-stage's demand is raised, provided demands are measured near saturation; we
-show that demands measured at low load, which busy polling inflates,
-under-predict capacity by up to \res{dem-ratio-max}$\times$.
+packets with a NIC that stays under its kernel driver, but the network function
+(NF) ecosystem is split: existing OpenNetVM NFs are written against DPDK's
+packet buffers, new NFs use AF\_XDP directly, and running both in one service
+chain on a kernel-owned NIC today means rewriting NFs or detouring every packet
+through the kernel's network stack. Our insight is that one permanent DPDK
+packet buffer per AF\_XDP frame, with the frame as its pinned external buffer,
+lets processes that use either representation share one packet memory and
+pass a packet by transferring ownership of its frame. We present \sys, an NF
+manager that hosts native AF\_XDP NFs and source-unmodified OpenNetVM NFs on one
+shared UMEM and keeps every frame accounted for with an explicit ownership
+protocol that also recovers the frames an NF held when it was killed.
+On Linux~6.8 with 100\,GbE NICs and one queue per port, a chain that crosses
+from OpenNetVM NFs to native NFs sustains \res{o2a-pdr-64}\,Mpps of 64-byte
+frames at $\le$0.1\% loss, \res{o2a-vs-kni-64}$\times$ the rate of a detour
+through DPDK's Kernel NIC Interface (KNI) and the kernel, with
+\res{kni-vs-o2a-common-p50-64}$\times$ lower median latency at equal load. With
+1024-byte frames it sustains \res{o2a-vs-copy-same-build-1024}$\times$ the rate
+of the same chain with a copying crossing. Run alone, neither side loses much
+throughput to \sys's generality: a two-NF native chain forwards within
+\res{ll-native-vs-flash-gap-max}\% of single-NF FLASH, and OpenNetVM NFs forward
+\res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the rate of
+stock OpenNetVM over DPDK's AF\_XDP driver, once we fix a transmit-path flaw
+that costs that driver a factor of
+\res{fu-fix-gain-min-64}--\res{fu-fix-gain-max-64}. Against our earlier copying
+design, zero copy incurs \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\% fewer
+cache misses per packet at equal goodput. Calibrated by one measurement, a
+bottleneck model that maps pipeline stages onto shared cores predicts the
+capacity of a deliberately saturated stage within \res{t1-h3-errmax}\%, but only
+when fed demands measured near saturation; busy-polling threads' demands
+measured at low load under-predict capacity by up to \res{dem-ratio-max}$\times$.
+We also diagnose two testbed effects that silently invalidate AF\_XDP
+measurements.
