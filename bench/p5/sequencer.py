@@ -198,6 +198,11 @@ class Sequencer:
         if point["experiment"] == "e3":
             env.update(BENCH_CONCURRENT_ACTIVE=point["active"],
                        BENCH_CONCURRENT_ONVM_PPS=str(point["onvm_pps"]))
+            if self.args.split_irq:
+                # One queue-IRQ core per DUT port (each chain alone already had
+                # core 23 to itself); requires a profile with DUT_BENCH_CPUS=22-31.
+                env.update(BENCH_DUT_AF_XDP_IRQ_CPU="23", BENCH_DUT_DPDK_IRQ_CPU="22",
+                           BENCH_E3_ONVM_TX_CPU="14")
         else:
             env["BENCH_REQUIRE_ZERO_COPY_AUDIT"] = "1"
             # Pass rule installed in every E4 manager run, TCP or not, so the
@@ -357,6 +362,8 @@ def main():
     parser.add_argument("--native-pdr", type=size_rates, help="E3: SIZE=PPS,... confirmed native-only PDR")
     parser.add_argument("--onvm-pdr", type=size_rates, help="E3: SIZE=PPS,... confirmed ONVM-only PDR")
     parser.add_argument("--pdr", type=size_rates, help="E4: SIZE=PPS,... confirmed PDR of --variant")
+    parser.add_argument("--split-irq", action="store_true",
+                        help="E3: separate queue-IRQ cores for the two DUT ports (needs DUT_BENCH_CPUS=22-31)")
     parser.add_argument("--tcp-lead-seconds", type=int, default=120)
     parser.add_argument("--iperf-server-cpu", type=int, default=0,
                         help="DUT-side iperf3 process; every DUT CPU 23-31 is taken by the "

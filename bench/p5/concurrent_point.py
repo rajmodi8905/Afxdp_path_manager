@@ -42,6 +42,13 @@ LAYOUT = {
     "native": dict(queues=5, tx=(16, 17, 18, 19, 20), rx=(1, 2, 3, 4, 5), master=6),
     "onvm": dict(queues=4, tx=(21, 22, 8, 9), rx=(7, 10, 11, 12), master=13),
 }
+# Split-IRQ E3 (sequencer --split-irq): CPU 22 becomes the DUT_DPDK queue IRQ
+# core (DUT_BENCH_CPUS=22-31), so the ONVM generator's TX core 22 moves to a
+# spare generator core. Both DUT ports otherwise share one softirq core (23),
+# which caps the pair at one core's NAPI refill rate (~3.8 Mpps).
+if os.environ.get("BENCH_E3_ONVM_TX_CPU"):
+    LAYOUT["onvm"]["tx"] = tuple(int(os.environ["BENCH_E3_ONVM_TX_CPU"]) if c == 22 else c
+                                 for c in LAYOUT["onvm"]["tx"])
 # role tuples: tx, rx, ingress, path id, hops env, default hops
 CHAINS = {
     "native": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 3, "BENCH_NATIVE_NFS", 2),
