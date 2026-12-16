@@ -1,0 +1,66 @@
+{
+  "harness_git_sha": "033c6009ad3a14729725183be5cd322a3c6b598a",
+  "pid": 1246861,
+  "stages": {
+    "chains": {
+      "acquisition_ended_utc": "2026-12-14T00:06:57.025816+00:00",
+      "acquisition_exit": 0,
+      "acquisition_status": "complete",
+      "directory": "02-chain-length",
+      "qualification_ended_utc": "2026-12-13T18:57:22.666620+00:00",
+      "qualification_exit": 0,
+      "qualification_status": "qualified",
+      "started_utc": "2026-12-13T18:57:22.667190+00:00",
+      "status": "complete"
+    },
+    "loss-load": {
+      "acquisition_ended_utc": "2026-12-13T18:53:01.267215+00:00",
+      "acquisition_exit": 0,
+      "acquisition_status": "complete",
+      "directory": "01-loss-load",
+      "retries": [
+        {
+          "driver_error": "Packet/ownership/measurement integrity failed: points/combined_manager_onvm_only/512/00349-survey-3491592-r1: ['collector window differs from generator interval by more than 1%']",
+          "driver_status": "stopped",
+          "exit": 1,
+          "moved_aside": [
+            [
+              "points/combined_manager_onvm_only/512/00349-survey-3491592-r1",
+              "unrecorded-attempts/points/combined_manager_onvm_only/512/00349-survey-3491592-r1.20261213T002039Z"
+            ]
+          ],
+          "utc": "2026-12-13T00:20:39.606685+00:00"
+        }
+      ],
+      "started_utc": "2026-12-12T20:30:18.439819+00:00",
+      "status": "complete"
+    },
+    "matched": {
+      "acquisition_ended_utc": "2026-12-12T20:30:18.438888+00:00",
+      "acquisition_exit": 0,
+      "acquisition_status": "complete",
+      "directory": "04-matched-stock-kernel",
+      "qualification_ended_utc": "2026-12-12T12:26:39.838780+00:00",
+      "qualification_exit": 0,
+      "qualification_status": "qualified",
+      "retries": [
+        {
+          "driver_error": "Chain integrity failed: points/onvm-af-xdp/3/1024/00670-survey-1000000-r1: ['collector window differs from generator interval by more than 1%']",
+          "driver_status": "stopped",
+          "exit": 1,
+          "moved_aside": [
+            [
+              "points/onvm-af-xdp/3/1024/00670-survey-1000000-r1",
+              "unrecorded-attempts/points/onvm-af-xdp/3/1024/00670-survey-1000000-r1.20261212T194618Z"
+            ]
+          ],
+          "utc": "2026-12-12T19:46:18.276383+00:00"
+        }
+      ],
+      "started_utc": "2026-12-12T12:26:39.839349+00:00",
+      "status": "complete"
+    }
+  },
+  "status": "complete",
+  "updated_utc": "2026-12-14T00:06:57.030509+00:00"
+}

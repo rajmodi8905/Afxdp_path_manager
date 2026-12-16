@@ -1,0 +1,35 @@
+{
+  "benchmark_nf_location": "external to upstream checkout",
+  "build_flags": {
+    "benchmark_nf": "-O3 -fcommon -Wno-error",
+    "dpdk": "EXTRA_CFLAGS=-Wno-error HOST_EXTRA_CFLAGS=-Wno-error -j2",
+    "open_netvm": "USER_FLAGS=-fcommon; sequential lib,nflib,manager; EXTRA_LDFLAGS=--wrap=rte_eth_dev_configure"
+  },
+  "built_at_utc": "2026-09-29T19:09:54.455092+00:00",
+  "compatibility_shims": [
+    {
+      "name": "mlx5_rss_key_length",
+      "reason": "OpenNetVM supplies a 40-byte RSS key with rss_key_len=0",
+      "scope": "rte_eth_dev_configure initialization only",
+      "source_sha256": "9aa75e61f7c0557bd0a06bff8b9ea523de45bd5591465d31d937a98e6ab01d1c"
+    }
+  ],
+  "dependency_installation": false,
+  "dpdk": {
+    "commit": "e2a234488854fdeee267a2aa582aa082fce01d6e",
+    "config_sha256": "b0f0c3daf2a79e5f335f50e23bfdd41bcf48c556d04acc3a472da0d18796634c",
+    "head": "e2a234488854fdeee267a2aa582aa082fce01d6e",
+    "mlx5_pmd": true,
+    "repository": "https://github.com/DPDK/dpdk.git",
+    "status_porcelain": "",
+    "target": "x86_64-open-netvm-linuxapp-gcc"
+  },
+  "open_netvm": {
+    "commit": "61ce33a4ca6d3d7662bb091bdd8bcfc9a61c792d",
+    "head": "61ce33a4ca6d3d7662bb091bdd8bcfc9a61c792d",
+    "repository": "https://github.com/sdnfv/openNetVM.git",
+    "status_porcelain": ""
+  },
+  "patch_state": "clean (no upstream source patches)",
+  "schema_version": 1
+}

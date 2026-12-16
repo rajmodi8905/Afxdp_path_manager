@@ -1,0 +1,118 @@
+{
+  "ambient": 0,
+  "duplicates": 0,
+  "errors": [],
+  "expected_delivered": 750,
+  "expected_dropped": 250,
+  "header_mismatch": 0,
+  "manager_log_errors": [],
+  "manifest": {
+    "aes_iv": "000102030405060708090a0b0c0d0e0f",
+    "aes_key": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4",
+    "blocked_flows": [
+      2,
+      5
+    ],
+    "chain": [
+      {
+        "args": "-i -s E5-BLOCK",
+        "nf": "payload_scan",
+        "service": 1
+      },
+      {
+        "args": "-d 3",
+        "nf": "aes_encrypt",
+        "service": 2
+      }
+    ],
+    "count": 1000,
+    "destination_ip": "0.0.0.1",
+    "expected_source_mac": "08:c0:eb:bf:ef:cb",
+    "flows": 8,
+    "frame_size": 64,
+    "peer_mac": "08:c0:eb:bf:ef:cb",
+    "receive_mac": "08:c0:eb:bf:ef:fa",
+    "run_nonce": 33635,
+    "schema": "e5-upstream-nfs/1",
+    "signature": "E5-BLOCK",
+    "source_mac": "08:c0:eb:bf:ef:fa"
+  },
+  "missing": 0,
+  "passed": true,
+  "payload_corrupted": 0,
+  "payload_not_encrypted": 0,
+  "per_flow": [
+    {
+      "delivered_valid": 125,
+      "expected_delivered": 125,
+      "flow": 0,
+      "sent": 125,
+      "signature": false,
+      "source_ip": "198.18.0.1"
+    },
+    {
+      "delivered_valid": 125,
+      "expected_delivered": 125,
+      "flow": 1,
+      "sent": 125,
+      "signature": false,
+      "source_ip": "198.18.0.2"
+    },
+    {
+      "delivered_valid": 0,
+      "expected_delivered": 0,
+      "flow": 2,
+      "sent": 125,
+      "signature": true,
+      "source_ip": "198.18.0.3"
+    },
+    {
+      "delivered_valid": 125,
+      "expected_delivered": 125,
+      "flow": 3,
+      "sent": 125,
+      "signature": false,
+      "source_ip": "198.18.0.4"
+    },
+    {
+      "delivered_valid": 125,
+      "expected_delivered": 125,
+      "flow": 4,
+      "sent": 125,
+      "signature": false,
+      "source_ip": "198.18.0.5"
+    },
+    {
+      "delivered_valid": 0,
+      "expected_delivered": 0,
+      "flow": 5,
+      "sent": 125,
+      "signature": true,
+      "source_ip": "198.18.0.6"
+    },
+    {
+      "delivered_valid": 125,
+      "expected_delivered": 125,
+      "flow": 6,
+      "sent": 125,
+      "signature": false,
+      "source_ip": "198.18.0.7"
+    },
+    {
+      "delivered_valid": 125,
+      "expected_delivered": 125,
+      "flow": 7,
+      "sent": 125,
+      "signature": false,
+      "source_ip": "198.18.0.8"
+    }
+  ],
+  "probe_errors": [],
+  "received": 750,
+  "sent": 1000,
+  "signature_delivered": 0,
+  "unknown_sequence": 0,
+  "valid": 750,
+  "wrong_length": 0,
+  "wrong_mac": 0
+}
