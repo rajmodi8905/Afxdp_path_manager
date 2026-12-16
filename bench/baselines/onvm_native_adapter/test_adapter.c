@@ -142,14 +142,16 @@ onvm_stage(struct rte_mbuf *m, struct rte_mempool *pool, enum adapter_forward mo
 
 int
 main(int argc, char **argv) {
-        char *eal[] = {argv[0], "--no-huge", "-m", "256", "--no-pci", "--in-memory",
-                       "--iova-mode=va", "-l", "0", "--log-level=3", NULL};
+        char prefix[64];
+        char *eal[] = {argv[0], "--no-huge", "-m", "256", "--no-pci", "--no-shconf",
+                       "--iova-mode=va", "-l", "0", "--log-level=3", prefix, NULL};
         struct rte_mempool *pool, *foreign;
         uintptr_t base;
         uint64_t length;
         unsigned avail_before;
         (void)argc;
 
+        snprintf(prefix, sizeof(prefix), "--file-prefix=p4_adapter_test_%d", (int)getpid());
         CHECK(rte_eal_init((int)(sizeof(eal) / sizeof(eal[0])) - 1, eal) >= 0);
         CHECK(xpm_native_register_builtin() == 0);
         CHECK(xpm_native_register_builtin() == 0);  /* idempotent */
