@@ -134,6 +134,10 @@ onvm_pkt_enqueue_tx_thread(struct packet_buf *pkt_buf, struct onvm_nf *nf);
 void
 onvm_pkt_set_deferred_drop(int enabled);
 
+/* Signal-driven process shutdown interrupts a full-buffer wait. */
+void
+onvm_pkt_stop_deferred_drop_wait(void);
+
 /* Drop a packet held by nf (deferred when frame recovery is active). */
 int
 onvm_pkt_drop_from_nf(struct rte_mbuf *pkt, struct onvm_nf *nf);

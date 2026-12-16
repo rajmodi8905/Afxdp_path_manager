@@ -303,6 +303,7 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
         uint32_t peer_count = 0;
         uint32_t peer_returned = 0;
         uint32_t enqueued;
+        AFXDP_INGRESS_NOW_DECL(ingress_now);
 
         if (count == 0)
                 return 0;
@@ -392,6 +393,8 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
 #ifdef AFXDP_VALIDATION
                 frame_bases[valid] = frame_base;
 #endif
+                AFXDP_INGRESS_RETURN(xsk, xsk->slice_start + index,
+                                     &ingress_now);
                 if (xsk->frame_pool) {
                         struct rte_mbuf *m = xsk->frame_mbuf[index];
 #ifdef AFXDP_VALIDATION

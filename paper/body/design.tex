@@ -144,11 +144,15 @@ NFs at loop boundaries, where they hold nothing untagged. Frames handed off
 but not yet consumed are on rings and are skipped. An NF that fails to park
 within the bounded wait causes the release to retain those rings until
 shutdown, when all producers are quiescent. The sweep reads one byte for
-each of the 65{,}536 frames only when an NF stops. Recovery is not transactional:
-a deterministic subprocess test of the drop helper leaves a frame untagged
-and unreturned when killed between clearing the owner tag and invoking the
-allocator. Death within a DPDK queue or allocator operation is outside the
-validated recovery contract.
+each of the 65{,}536 frames only when an NF stops. In the archived build, a
+deterministic kill between clearing the owner tag and invoking the allocator
+left a frame untagged and unreturned. A follow-up library keeps the tag on a
+dropped frame and publishes it on the NF's transmit ring for the manager to
+return. A local fixture with real DPDK rings and a model of manager recovery
+returned each frame once in deterministic backpressure and shutdown tests.
+It observed zero failures in 5{,}000 randomized attempts, including 4{,}741
+mid-run kills. Live manager recovery with this follow-up and death within a
+DPDK queue or allocator operation remain outside that fixture's scope.
 
 At shutdown the manager drains queues and completions and audits that
 free + posted-to-kernel + in-flight equals 65{,}536 without double counting.

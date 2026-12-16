@@ -25,6 +25,13 @@
 #include "../../common/rx_series.h"
 
 #define BURST 64
+/* P2 arrival-burstiness intervention (opt-in, compile time): hold
+ * transmission until at least BENCH_GEN_MIN_BURST packets are due, then send
+ * them back to back, so the mean rate is unchanged but arrivals come in
+ * trains of that size. Unset (the default) the pacing loop is unchanged. */
+#if defined(BENCH_GEN_MIN_BURST) && (BENCH_GEN_MIN_BURST < 2 || BENCH_GEN_MIN_BURST > BURST)
+#error "BENCH_GEN_MIN_BURST must be within 2..BURST"
+#endif
 #define MAX_QUEUES 11
 #define MAX_FLOWS 56
 #define MAX_SAMPLES 1000000u
@@ -196,6 +203,9 @@ static void transmit_phase(struct worker *w,unsigned phase,uint64_t start,uint64
         } else if(now>=end)break;
         uint64_t due=(uint64_t)((long double)(now-start)*rate/hz);
         if(due<=accepted){rte_pause();continue;}
+#ifdef BENCH_GEN_MIN_BURST
+        if(due-accepted<BENCH_GEN_MIN_BURST){rte_pause();continue;}
+#endif
         uint16_t count=(uint16_t)((due-accepted)>BURST?BURST:due-accepted);
         struct rte_mbuf *packets[BURST];unsigned ids[BURST];
         unsigned staged[MAX_FLOWS]={0};

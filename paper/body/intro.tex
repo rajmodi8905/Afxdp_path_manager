@@ -70,8 +70,8 @@ alone.}
 \toprule
 Comparison (frame size) & \sys & Reference & Outcome \\
 \midrule
-Mixed chain vs KNI detour (64\,B) & \res{o2a-pdr-64}\,Mpps & \res{ll-kni-64}\,Mpps & \res{o2a-vs-kni-64}$\times$ rate, \res{kni-vs-o2a-common-p50-64}$\times$ lower p50 at equal load \\
 Mixed chain vs copying crossing (1024\,B) & \res{zc-o2a-1024}\,Mpps & \res{cc-o2a-1024}\,Mpps & \res{o2a-vs-copy-same-build-1024}$\times$ rate (\res{o2a-vs-copy-same-build-64}$\times$ at 64\,B) \\
+Legacy KNI recirculation (64\,B) & \res{o2a-pdr-64}\,Mpps & \res{ll-kni-64}\,Mpps & \res{o2a-vs-kni-64}$\times$ rate, \res{kni-vs-o2a-common-p50-64}$\times$ lower p50 at equal load \\
 Native side (2 NFs) vs FLASH (1 NF), 64\,B & \res{ll-native-64}\,Mpps & \res{ll-flash-64}\,Mpps & within \res{ll-native-vs-flash-gap-min}--\res{ll-native-vs-flash-gap-max}\% (all sizes) \\
 ONVM side vs ONVM with modified PMD (64\,B) & \res{fu-xpm-onvm-1-64}\,Mpps & \res{fu-fixed-onvm-af-xdp-1-64}\,Mpps & \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ (1--4 NFs) \\
 Zero copy vs our earlier copying build & \multicolumn{2}{l}{ONVM chain, equal goodput} & \res{zc-llc-absmin-1}--\res{zc-llc-absmax-1}\% fewer cache misses per packet \\

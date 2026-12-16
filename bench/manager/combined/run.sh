@@ -176,6 +176,7 @@ fi
 file_prefix="b4_combined_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
 env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
+    AFXDP_PROFILE_INGRESS_DIR="$output/raw" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CHILD_LOG_DIR="$output/raw" \
     AFXDP_CROSSCHAIN_MODE=o2a AFXDP_CROSSING_COPY="${BENCH_CROSSING_COPY:-0}" \
     AFXDP_O2A_AFTER_SERVICE="$onvm_nfs" \

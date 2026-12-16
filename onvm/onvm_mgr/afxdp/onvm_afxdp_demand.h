@@ -31,6 +31,12 @@
 #ifndef _ONVM_AFXDP_DEMAND_H_
 #define _ONVM_AFXDP_DEMAND_H_
 
+/* The ingress profile (-DAFXDP_PROFILE_INGRESS) samples these per-thread
+ * busy/idle counters as a time series, so it turns them on. */
+#if defined(AFXDP_PROFILE_INGRESS) && !defined(AFXDP_PROFILE_DEMAND)
+#define AFXDP_PROFILE_DEMAND 1
+#endif
+
 #ifdef AFXDP_PROFILE_DEMAND
 
 #include <stdbool.h>
@@ -115,6 +121,9 @@ struct afxdp_demand_slot *afxdp_demand_register(const char *name,
                                                 int cpu_planned, int kind);
 void afxdp_demand_finish(struct afxdp_demand_slot *slot);
 void afxdp_demand_emit(bool busy_poll);
+/* Read-only view of the registry for the ingress sampler (live, racy reads
+ * of single-writer 64-bit counters). Returns the registered slot count. */
+unsigned afxdp_demand_slots_view(const struct afxdp_demand_slot **slots);
 
 #define AFXDP_DEMAND_MOVED(n) (afxdp_demand_tls.moves += (uint64_t)(n))
 #define AFXDP_DEMAND_AUX(n) (afxdp_demand_tls.aux += (uint64_t)(n))

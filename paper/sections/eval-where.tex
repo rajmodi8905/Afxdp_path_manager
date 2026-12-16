@@ -24,3 +24,16 @@ interval than the generator and include aggregate traffic. The agreement
 localizes the dominant observed loss to ingress buffer unavailability. It
 leaves open whether refill scheduling, driver service, or arrival bursts
 determine how often the receive queue runs dry.
+
+We qualified follow-up ingress instrumentation on the O2A chain at 64 bytes
+on wire and 2.95\,Mpps. Two repetitions in reversed order covered the release
+build, inline counters, the 1\,ms sampler, and the sampler with NIC polling.
+All eight 30\,s points lost fewer than 0.005\% of packets. Across the paired
+observations, the instrumented configurations differed from release by
+at most 0.14\% in DUT CPU cycles per offered packet. In the two NIC-polled
+runs, the ingress counter matched the 1{,}117 and 2{,}969 missing packets.
+The twelve intervals with counter increases had at least 24{,}200 free
+home frames and 7{,}259 Fill descriptors in each sampled snapshot. The
+1\,ms samples leave sub-millisecond starvation and the driver receive
+queue unobserved. Interventions around the loss threshold are needed to
+test the role of driver service and arrival bursts.

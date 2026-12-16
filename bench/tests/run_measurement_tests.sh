@@ -27,6 +27,8 @@ python3 -m unittest -v "$repo_dir/bench/tests/test_latency_under_load.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_efficiency.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_master_runner.py"
 python3 -m unittest -v "$repo_dir/bench/tests/test_analysis.py"
+python3 -m unittest -v "$repo_dir/bench/tests/test_ingress_rootcause.py"
+python3 -m unittest -v "$repo_dir/research/sigmetrics_revision/campaigns/p2-ingress/test_sweep.py"
 printf '1\n2\n3\n4\n' >"$tmp_dir/latency-us.txt"
 "$repo_dir/bench/common/latency.sh" \
     "$tmp_dir/latency-us.txt" "$tmp_dir/latency.json"

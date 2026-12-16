@@ -38,6 +38,7 @@ MODEL_OPTIONS = {
 SPIN_VARIANTS = ('combined_manager_native_only', 'zero_copy_ipc_o2a')
 MANAGER_VARIANTS = ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a')
 PROFILE_MARKER = b'AFXDP_PROFILE_DEMAND=1'
+INGRESS_MARKER = b'AFXDP_PROFILE_INGRESS=1'
 
 
 def model_perturbation(environment, variant):
@@ -72,14 +73,15 @@ def model_perturbation(environment, variant):
     return settings
 
 
-def manager_binary_profiled(environment, variant):
-    """True if the manager binary to be launched carries demand counters."""
+def manager_binary_profiled(environment, variant, marker=PROFILE_MARKER):
+    """True if the manager binary to be launched carries the given profile
+    marker (default: demand counters; INGRESS_MARKER: ingress profile)."""
     if variant not in MANAGER_VARIANTS:
         return False
     binary = Path(environment.get('BENCH_MANAGER_BINARY',
                                   ROOT / 'onvm/onvm_mgr/build/onvm_mgr_combined'))
     try:
-        return PROFILE_MARKER in binary.read_bytes()
+        return marker in binary.read_bytes()
     except OSError:
         return False
 
@@ -186,10 +188,12 @@ def main():
         (output/"raw").mkdir(exist_ok=True)
         dpu_mac_learning.announce(config,output/"raw/dpu-mac-learning.json")
     profiled=manager_binary_profiled(environment,args.variant)
+    ingress=manager_binary_profiled(environment,args.variant,INGRESS_MARKER)
     if perturbation is not None or profiled:
         (output/"raw").mkdir(exist_ok=True)
         (output/"raw/model-perturbation.json").write_text(json.dumps(dict(
-            perturbation=perturbation,profile_demand_build=profiled),indent=2,sort_keys=True)+"\n")
+            perturbation=perturbation,profile_demand_build=profiled,
+            profile_ingress_build=ingress),indent=2,sort_keys=True)+"\n")
     result=subprocess.run(command,env=environment)
     if result.returncode:
         return result.returncode
@@ -201,6 +205,8 @@ def main():
         summary['model_perturbation']=perturbation
     if profiled:
         summary['profile_demand_build']=True
+    if ingress:
+        summary['profile_ingress_build']=True
     temporary=output/"point.json.pending"
     temporary.write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
     temporary.replace(output/"point.json")

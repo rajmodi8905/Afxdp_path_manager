@@ -214,6 +214,9 @@ afxdp_stats_snapshot(const struct afxdp_stats_record *source,
  *   umem_frame_addr[] is a simple stack-based free list of UMEM offsets.
  *   umem_frame_free tracks how many free frames remain.
  */
+#ifdef AFXDP_PROFILE_INGRESS
+struct afxdp_ingress_sock;
+#endif
 struct afxdp_socket_info {
         /* Descriptor rings */
         struct xsk_ring_cons rx;              /* RX ring (consumer) */
@@ -280,6 +283,12 @@ struct afxdp_socket_info {
         uint32_t fill_refill_debt;
         bool zero_copy_active;
 
+#ifdef AFXDP_PROFILE_INGRESS
+        /* Ingress instrumentation of this socket, NULL until the profiler
+         * attaches (onvm_afxdp_ingress_prof.h). Absent in release builds. */
+        struct afxdp_ingress_sock *iprof;
+#endif
+
         /* Live statistics (updated inline during packet processing) */
         struct afxdp_stats_record stats;
 
@@ -305,6 +314,10 @@ afxdp_frame_belongs_to_slice(const struct afxdp_socket_info *xsk,
                frame >= xsk->slice_byte_start &&
                frame < xsk->slice_byte_end;
 }
+
+/* Ingress instrumentation hooks (no-op unless -DAFXDP_PROFILE_INGRESS);
+ * they need the complete socket structure above. */
+#include "onvm_afxdp_ingress_prof.h"
 
 enum afxdp_frame_state {
         AFXDP_FRAME_FREE = 0,
