@@ -1146,6 +1146,11 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                         } else if (meta->action == ONVM_NF_ACTION_OUT &&
                                    out < max_count) {
                                 pkts[out++] = m;
+                        } else if (meta->action == ONVM_NF_ACTION_DROP) {
+                                /* The NF dropped it (counted there) and handed
+                                 * the frame back here: NFs never free frames
+                                 * themselves while recovery is active. */
+                                rte_pktmbuf_free(m);
                         } else {
                                 dropped++;
                                 rte_pktmbuf_free(m);

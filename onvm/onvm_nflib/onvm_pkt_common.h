@@ -126,4 +126,20 @@ onvm_pkt_flush_port_queue(struct queue_mgr *tx_mgr, uint16_t port);
 void
 onvm_pkt_enqueue_tx_thread(struct packet_buf *pkt_buf, struct onvm_nf *nf);
 
+/*
+ * XPM deferred drop: while frame recovery is active, packets an NF drops are
+ * handed to the manager on the NF's tx_q (action DROP, owner tag kept)
+ * instead of being freed by the NF. See onvm_pkt_common.c.
+ */
+void
+onvm_pkt_set_deferred_drop(int enabled);
+
+/* Drop a packet held by nf (deferred when frame recovery is active). */
+int
+onvm_pkt_drop_from_nf(struct rte_mbuf *pkt, struct onvm_nf *nf);
+
+/* Publish nf's pending deferred drops on its tx_q (no-op otherwise). */
+void
+onvm_pkt_flush_drops(struct onvm_nf *nf);
+
 #endif  // _ONVM_PKT_COMMON_H_
