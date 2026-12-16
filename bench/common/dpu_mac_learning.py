@@ -48,10 +48,19 @@ def address(interface):
     return Path(f'/sys/class/net/{interface}/address').read_text().strip()
 
 
-def announce(config, record=None, opener=None, clock=time.sleep):
-    """Send ROUNDS x FLOWS learning frames from each generator port."""
+def announce(config, record=None, opener=None, clock=time.sleep, base_roles=('GEN_AF_XDP',)):
+    """Send ROUNDS x FLOWS learning frames from each generator port.
+
+    base_roles names the generator port(s) whose MAC the capacity generator
+    derives its flow MACs from (its receive port). The historical default is
+    GEN_AF_XDP; the A2O crossing receives on GEN_DPDK, and the concurrent
+    independent-chain point runs one generator per port (both).
+    """
     opener = opener or (lambda: socket.socket(socket.AF_PACKET, socket.SOCK_RAW))
-    base = address(config['GEN_AF_XDP'])
+    if not base_roles or any(role not in ('GEN_AF_XDP', 'GEN_DPDK') for role in base_roles):
+        raise ValueError('flow-MAC base roles must be GEN_AF_XDP and/or GEN_DPDK')
+    bases = [address(config[role]) for role in base_roles]
+    base = bases[0] if len(bases) == 1 else bases
     sent = {}
     for generator, dut in PAIRS:
         interface, destination = config[generator], address(config[dut])
@@ -59,9 +68,10 @@ def announce(config, record=None, opener=None, clock=time.sleep):
             sock.bind((interface, 0))
             count = 0
             for _ in range(ROUNDS):
-                for frame in frames(base, destination):
-                    sock.send(frame)
-                    count += 1
+                for flow_base in bases:
+                    for frame in frames(flow_base, destination):
+                        sock.send(frame)
+                        count += 1
                 clock(0.02)
         sent[interface] = dict(frames=count, destination=destination)
     # The DUT-side DPUs must also know the DUT host MACs: a path that only

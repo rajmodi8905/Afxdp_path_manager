@@ -38,7 +38,12 @@ VARIANTS = {
     "upstream_onvm_af_xdp": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 12, 12, 2),
     "kni_physical_recirculation": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 10, 11, 4),
     "zero_copy_ipc_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 4, 4, 4),
+    # P5: native-to-ONVM crossing, the mirror of O2A (enters Port 0, leaves Port 1).
+    "zero_copy_ipc_a2o": ("GEN_AF_XDP", "GEN_DPDK", "DUT_AF_XDP", 13, 13, 4),
+    # P5 E5 at throughput: O2A ports, IPv4/UDP generator mode (no hop field).
+    "e5_throughput_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 14, 14, 0),
 }
+CROSSING_VARIANTS = ("zero_copy_ipc_o2a", "zero_copy_ipc_a2o", "e5_throughput_o2a")
 GENERATOR_ERRORS = (
     "duplicates", "out_of_order_packets", "malformed_packets", "wrong_path_id",
     "wrong_hop_count", "wrong_mac", "bad_timestamps", "recirculation_tx_drops",
@@ -147,6 +152,30 @@ def rx_series_arguments(environment, raw):
     if not 10 <= interval <= 1000:
         raise RuntimeError("BENCH_RX_SERIES_INTERVAL_MS must be within 10..1000")
     return ["--rx-series", str(Path(raw)/RX_SERIES_FILE), "--rx-series-interval-ms", str(interval)]
+
+
+def generator_mode_arguments(environment, variant, raw, frame_size):
+    """Opt-in P5 capacitygen options; [] keeps the historical command.
+
+    BENCH_GEN_PROMISCUOUS=rx|none limits DPDK promiscuous mode (E4: the
+    generator's transmit-only port must leave Linux TCP to the kernel).
+    e5_throughput_o2a selects the IPv4/UDP mode with payload files written by
+    bench/p5/e5_traffic.py into raw/e5-traffic/.
+    """
+    extra = []
+    mode = environment.get("BENCH_GEN_PROMISCUOUS", "")
+    if mode:
+        if mode not in ("all", "rx", "none"):
+            raise RuntimeError("BENCH_GEN_PROMISCUOUS must be all, rx or none")
+        extra += ["--promiscuous", mode]
+    if variant == "e5_throughput_o2a":
+        sys.path.insert(0, str(ROOT / "bench/p5"))
+        import e5_traffic
+        extra += e5_traffic.prepare_generator_files(
+            Path(raw) / "e5-traffic", frame_size,
+            environment.get("BENCH_E5_SIGNATURE", "E5-BLOCK"),
+            environment.get("BENCH_E5_BLOCKED_FLOWS", e5_traffic.DEFAULT_BLOCKED_FLOWS))
+    return extra
 
 
 def proc_stat(pid):
@@ -300,7 +329,7 @@ def main():
         if not 1 <= onvm_nfs <= 4:
             raise RuntimeError('matched baseline chain lengths are limited to 1..4')
         hops = onvm_nfs
-    if variant == 'zero_copy_ipc_o2a':
+    if variant in ('zero_copy_ipc_o2a', 'zero_copy_ipc_a2o'):
         hops = native_nfs + onvm_nfs
     recirculate = variant == "kni_physical_recirculation"
     kernel_pids=[]
@@ -353,6 +382,7 @@ def main():
         argv += ["--recirculate"]
     if capacity:
         argv += ['--queues',config['BENCH_GEN_QUEUES'],'--flows',config['BENCH_GEN_FLOWS']]
+        argv += generator_mode_arguments(os.environ, variant, raw, args.frame_size)
     rx_series = rx_series_arguments(os.environ, raw)
     argv += rx_series
     metadata.update({"generator_type": "multi-queue-sequenced-capacitygen" if capacity else "sequenced-dpdk-pointgen", "warmup_seconds": warmup,
@@ -544,7 +574,7 @@ def main():
             stage_errors,stage_evidence=audit_native_stages(records,hops,received_all)
             errors+=stage_errors
             save(raw/'paper-native-stage-audit.json',dict(**stage_evidence,errors=stage_errors,passed=not stage_errors))
-        if variant in {"combined_manager_native_only","combined_manager_onvm_only","kni_physical_recirculation","zero_copy_ipc_o2a"}:
+        if variant in {"combined_manager_native_only","combined_manager_onvm_only","kni_physical_recirculation",*CROSSING_VARIANTS}:
             if not sockets: errors.append("missing AF_XDP socket ownership evidence")
             for entry in sockets:
                 for field in OWNERSHIP_ERRORS:
@@ -554,7 +584,7 @@ def main():
                 # Aggregate counters include ambient e-switch/kernel frames.
                 # The independently sequenced controlled subset must be covered
                 # by wire ingress; never label ambient excess as a bench loop.
-                if (variant!='zero_copy_ipc_o2a' or role==ingress_role) and result["received_packets"]>physical_delta(role,"rx_packets_phy"):
+                if (variant not in CROSSING_VARIANTS or role==ingress_role) and result["received_packets"]>physical_delta(role,"rx_packets_phy"):
                     errors.append("controlled received packets exceed physical NIC ingress")
         if os.environ.get('BENCH_REQUIRE_ZERO_COPY_AUDIT')=='1':
             sys.path.insert(0,str(ROOT/'bench/zerocopy'))
