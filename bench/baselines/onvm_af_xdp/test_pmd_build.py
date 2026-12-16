@@ -234,6 +234,23 @@ class RecordingTests(unittest.TestCase):
         pmd_build.annotate(self.output, self.evidence, require_diag=False)
         self.assertEqual([], self.read(pmd_build.EVIDENCE)['tx_diag'])
 
+    def test_txpath_build_records_branch_counters(self):
+        line = {'af_xdp_pmd_tx_path': True, 'port_id': 1, 'queue': 0, 'umem_pool': 'MProc_pktmbuf_pool',
+                'direct': 9, 'copied': 0}
+        evidence = dict(self.evidence, pmd_variant='fixed-txpath')
+        self.write('raw/manager.log', json.dumps(line) + '\n')
+        pmd_build.annotate(self.output, evidence, require_diag=True)
+        self.assertEqual([line], self.read(pmd_build.EVIDENCE)['tx_path'])
+        self.assertNotIn('tx_diag', self.read(pmd_build.EVIDENCE))
+        self.write('raw/manager.log', 'none\n')
+        with self.assertRaisesRegex(pmd_build.BuildError, 'no TX path record'):
+            pmd_build.annotate(self.output, evidence, require_diag=True)
+
+    def test_txpath_variant_is_patch_one_plus_three(self):
+        self.assertEqual([pmd_build.FIX, pmd_build.PATH_COUNTERS], [p.name for p in pmd_build.patches('fixed-txpath')])
+        self.assertEqual('-DAF_XDP_TX_PATH_DIAG', pmd_build.cflags('fixed-txpath'))
+        self.assertTrue(all(p.is_file() for p in pmd_build.patches('fixed-txpath')))
+
     def test_fixed_build_has_no_counter_field_and_missing_outputs_are_skipped(self):
         pmd_build.annotate(self.output, dict(self.evidence, pmd_variant='fixed'), require_diag=True)
         self.assertNotIn('tx_diag', self.read(pmd_build.EVIDENCE))
@@ -405,7 +422,7 @@ class ScriptTests(unittest.TestCase):
             build.mkdir()
             environment = dict(os.environ, ONVM_AFXDP_BUILD_ROOT=str(build))
             for arguments, code in (([], 64), (['stock'], 64), (['bogus'], 64), (['fixed'], 66),
-                                    (['fixed-counters'], 66)):
+                                    (['fixed-counters'], 66), (['fixed-txpath'], 66)):
                 result = REAL_RUN(['bash', str(HERE / 'setup_pmd.sh'), *arguments], env=environment,
                                   capture_output=True, text=True)
                 self.assertEqual(code, result.returncode, result.stderr)

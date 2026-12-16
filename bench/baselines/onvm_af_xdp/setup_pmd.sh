@@ -6,15 +6,15 @@
 # routine, so the stock NF binary is reused. Select the result at run time
 # with BENCH_ONVM_AFXDP_PMD=<variant> (README.md).
 #
-#   bash bench/baselines/onvm_af_xdp/setup_pmd.sh fixed|fixed-counters
+#   bash bench/baselines/onvm_af_xdp/setup_pmd.sh fixed|fixed-counters|fixed-txpath
 set -euo pipefail
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_dir=$(cd "$script_dir/../../.." && pwd)
 variant=${1:-}
 case $variant in
-    fixed|fixed-counters) ;;
+    fixed|fixed-counters|fixed-txpath) ;;
     stock) echo 'The stock build is made by setup.sh.' >&2; exit 64 ;;
-    *) echo 'usage: setup_pmd.sh fixed|fixed-counters' >&2; exit 64 ;;
+    *) echo 'usage: setup_pmd.sh fixed|fixed-counters|fixed-txpath' >&2; exit 64 ;;
 esac
 build_root=${ONVM_AFXDP_BUILD_ROOT:-"$repo_dir/bench/.build/onvm_af_xdp"}
 target=x86_64-afxdp-onvm-linuxapp-gcc
@@ -106,8 +106,13 @@ for wrapped in rte_eth_rx_queue_setup rte_eth_tx_queue_setup rte_mempool_create;
     nm "$manager" | awk -v s="__wrap_$wrapped" '$3 == s {found=1} END {exit !found}'
 done
 # The TX counters are compiled in exactly when this variant asks for them.
-diag=$(LC_ALL=C grep -ac 'af_xdp_pmd_tx_diag' "$manager" || true)
-if [[ -n $cflags ]]; then ((diag > 0)); else ((diag == 0)); fi
+for marker in af_xdp_pmd_tx_diag af_xdp_pmd_tx_path; do
+    diag=$(LC_ALL=C grep -ac "$marker" "$manager" || true)
+    case $variant:$marker in
+        fixed-counters:af_xdp_pmd_tx_diag|fixed-txpath:af_xdp_pmd_tx_path) ((diag > 0)) ;;
+        *) ((diag == 0)) ;;
+    esac
+done
 [[ -z $(git -C "$upstream" status --porcelain --ignore-submodules=dirty) ]]
 [[ $(git -C "$dpdk" status --porcelain) == " M $pmd_source" ]]
 ONVM_AFXDP_BUILD_ROOT="$variant_root" bash "$script_dir/test_initialization.sh"

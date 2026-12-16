@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Opt-in experiment-E2 selection of the baseline's DPDK 20.05 AF_XDP PMD build.
 
-BENCH_ONVM_AFXDP_PMD=stock|fixed|fixed-counters selects the build; unset means
+BENCH_ONVM_AFXDP_PMD=stock|fixed|fixed-counters|fixed-txpath selects the build; unset means
 stock. stock is the pristine setup.sh build and is used exactly as before.
 fixed and fixed-counters are separate builds that setup_pmd.sh makes under
 <build root>/pmd/<variant>. They differ from stock only in the PMD's TX routine
-(patch 1) and, for fixed-counters, compiled-in TX counters (patch 2). A
+(patch 1) and, for fixed-counters, compiled-in TX counters (patch 2) or, for
+fixed-txpath (experiment P4), compiled-in TX branch counters (patch 3). A
 selected build that is missing, stale or modified is refused.
 """
 
@@ -26,9 +27,13 @@ MANAGER = 'upstream/onvm/onvm_mgr/build/onvm_mgr'
 PATCHED_SOURCE = 'drivers/net/af_xdp/rte_eth_af_xdp.c'
 FIX = 'dpdk-20.05-af_xdp-tx-1-submit-reap.patch'
 COUNTERS = 'dpdk-20.05-af_xdp-tx-2-diag-counters.patch'
+PATH_COUNTERS = 'dpdk-20.05-af_xdp-tx-3-path-counters.patch'
 # variant: (patches applied in order, extra DPDK CFLAGS)
 VARIANTS = {'stock': ((), ''), 'fixed': ((FIX,), ''),
-            'fixed-counters': ((FIX, COUNTERS), '-DAF_XDP_TX_DIAG')}
+            'fixed-counters': ((FIX, COUNTERS), '-DAF_XDP_TX_DIAG'),
+            'fixed-txpath': ((FIX, PATH_COUNTERS), '-DAF_XDP_TX_PATH_DIAG')}
+# Diagnostic variants: the JSON record their build prints (and must print).
+DIAG_MARKERS = {'fixed-counters': 'af_xdp_pmd_tx_diag', 'fixed-txpath': 'af_xdp_pmd_tx_path'}
 EVIDENCE = 'raw/af-xdp-pmd-build.json'
 LABEL = 'af_xdp_pmd_build'
 
@@ -163,7 +168,7 @@ def save(path, data):
     temporary.replace(path)
 
 
-def tx_diag_records(log):
+def tx_diag_records(log, marker='af_xdp_pmd_tx_diag'):
     records = []
     if Path(log).is_file():
         for line in Path(log).read_text(errors='replace').splitlines():
@@ -171,7 +176,7 @@ def tx_diag_records(log):
                 entry = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if isinstance(entry, dict) and entry.get('af_xdp_pmd_tx_diag') is True:
+            if isinstance(entry, dict) and entry.get(marker) is True:
                 records.append(entry)
     return records
 
@@ -190,6 +195,10 @@ def annotate(output, evidence, require_diag):
         label['tx_diag'] = tx_diag_records(output / 'raw/manager.log')
         if require_diag and not label['tx_diag']:
             raise BuildError('fixed-counters run printed no TX diagnostic record')
+    if evidence['pmd_variant'] == 'fixed-txpath':
+        label['tx_path'] = tx_diag_records(output / 'raw/manager.log', DIAG_MARKERS['fixed-txpath'])
+        if require_diag and not label['tx_path']:
+            raise BuildError('fixed-txpath run printed no TX path record')
     save(output / EVIDENCE, dict(label, phase='after-run'))
     for path in (output / 'measurement-summary.json', output / 'raw/matched-baseline-audit.json'):
         if path.is_file():

@@ -1,0 +1,16 @@
+ok 1 - pool is one page-aligned registrable region of populated_size * 4 KiB
+ok 2 - simple_forward stage: one hop, NEXT, same buffer, only the hop field changes
+ok 3 - non-benchmark EtherType
+ok 4 - wrong magic
+ok 5 - frame shorter than Ethernet + bench header
+ok 6 - saturated hop counter drops at the first native stage, no wrap
+ok 7 - registered native NF sees XPM's holder: UMEM offset equals the PMD's TX address
+ok 8 - native verdicts: OUT egresses early, DROP drops, OUT mid-chain drops
+ok 9 - dedicated and fused chains: 4 hops, one MAC reflection, 1514-byte frames, pool kept
+ok 10 - multi-segment mbuf: refused, no stage runs, no copy
+ok 11 - foreign-pool frame: counted, refused (would be copied by PMD TX), untouched
+ok 12 - packet pool conserved: the adapter allocates and frees no mbuf
+# host with 1 native stage(s): 21.5 TSC cycles/packet (tsc 3.00 GHz)
+# host with 2 native stage(s): 36.6 TSC cycles/packet (tsc 3.00 GHz)
+1..12
+ALL 12 ADAPTER TESTS PASSED

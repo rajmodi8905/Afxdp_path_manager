@@ -23,7 +23,11 @@ RUNNERS = {
     "kni_physical_recirculation":"baselines/kni_nic/run.sh",
 }
 EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh",
-                 "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh"}
+                 "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh",
+                 # Experiment P4: stock ONVM + in-process XPM native-function adapter.
+                 "onvm_native_adapter": "baselines/onvm_native_adapter/run.sh",
+                 "onvm_native_adapter_fused": "baselines/onvm_native_adapter/run.sh"}
+ADAPTER_MODES = {"onvm_native_adapter": "dedicated", "onvm_native_adapter_fused": "fused"}
 
 
 # Bottleneck-model tests (paper Sec. 4), all opt-in. Each CLI option sets the
@@ -175,6 +179,7 @@ def main():
     if args.variant in ('upstream_open_netvm', 'upstream_onvm_af_xdp'):
         environment['BENCH_ONVM_PORT_MODE'] = 'af_xdp' if args.variant == 'upstream_onvm_af_xdp' else 'mlx5'
     if args.variant=='zero_copy_ipc_o2a':environment['BENCH_ZERO_COPY_O2A']='1'
+    if args.variant in ADAPTER_MODES:environment['BENCH_ONVM_ADAPTER_MODE']=ADAPTER_MODES[args.variant]
     environment.update(BENCH_POINT_MODE="1",BENCH_RUNTIME_EXTRA="150" if environment.get('BENCH_CAPACITY_MODE')=='1' else "45",
         BENCH_REQUESTED_LOAD_PERCENT=str(load),BENCH_PAPER_REPETITION=str(args.repetition))
     if environment.get('BENCH_CAPACITY_MODE')=='1':
