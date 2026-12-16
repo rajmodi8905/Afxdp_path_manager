@@ -1,0 +1,144 @@
+Experiment P4, patch 3 (diagnostic only): which af_xdp_tx_zc() branch each
+transmitted mbuf takes. Apply after patch 1 (dpdk-20.05-af_xdp-tx-1-submit-reap.patch).
+Every added statement is inside `#ifdef AF_XDP_TX_PATH_DIAG`; without the
+macro the compiled code is identical to patch 1, so timing runs use the
+`fixed` build and only qualification runs use `fixed-txpath`.
+
+DPDK 20.05 af_xdp_tx_zc() hands an mbuf to the kernel as a bare descriptor
+only when mbuf->pool == umem->mb_pool; any other mbuf is copied into a newly
+allocated UMEM mbuf (rte_memcpy) and the original is freed. Per TX queue:
+  direct   mbufs sent as descriptors (no copy)
+  copied   mbufs copied into a new UMEM mbuf
+plus the queue's UMEM pool name/pointer and UMEM base, so a run shows which
+pool each port registered. One JSON line per queue at process exit (the
+ONVM manager does not close its ports):
+  {"af_xdp_pmd_tx_path":true,"port_id":1,"queue":0,"umem_pool":"MProc_pktmbuf_pool",...}
+The P4 adapter's two-port topology transmits on a port other than the one
+that received the frame; zero copy then requires that both ports' UMEMs
+were registered over the same pool, which these lines show directly.
+
+--- a/drivers/net/af_xdp/rte_eth_af_xdp.c
++++ b/drivers/net/af_xdp/rte_eth_af_xdp.c
+@@ -101,11 +101,29 @@
+ 	uint64_t tx_dropped;
+ };
+ 
++#ifdef AF_XDP_TX_PATH_DIAG
++#ifndef XDP_UMEM_UNALIGNED_CHUNK_FLAG
++#error "AF_XDP_TX_PATH_DIAG instruments the zero-copy TX routine only"
++#endif
++#include <stdio.h>
++
++/* Which af_xdp_tx_zc() branch each transmitted mbuf took. */
++struct tx_path_diag {
++	uint64_t direct;	/* mbuf->pool == umem->mb_pool: descriptor only */
++	uint64_t copied;	/* other pool: new UMEM mbuf + rte_memcpy */
++	uint16_t port_id;
++	uint16_t queue_id;
++};
++#endif
++
+ struct pkt_tx_queue {
+ 	struct xsk_ring_prod tx;
+ 	struct xsk_umem_info *umem;
+ 
+ 	struct tx_stats stats;
++#ifdef AF_XDP_TX_PATH_DIAG
++	struct tx_path_diag path_diag;
++#endif
+ 
+ 	struct pkt_rx_queue *pair;
+ 	int xsk_queue_idx;
+@@ -448,6 +466,9 @@
+ 			offset = offset << XSK_UNALIGNED_BUF_OFFSET_SHIFT;
+ 			desc->addr = addr | offset;
+ 			count++;
++#ifdef AF_XDP_TX_PATH_DIAG
++			txq->path_diag.direct++;
++#endif
+ 		} else {
+ 			struct rte_mbuf *local_mbuf =
+ 					rte_pktmbuf_alloc(umem->mb_pool);
+@@ -476,6 +497,9 @@
+ 					desc->len);
+ 			rte_pktmbuf_free(mbuf);
+ 			count++;
++#ifdef AF_XDP_TX_PATH_DIAG
++			txq->path_diag.copied++;
++#endif
+ 		}
+ 
+ 		tx_bytes += mbuf->pkt_len;
+@@ -963,7 +987,62 @@
+ 
+ err:
+ 	return ret;
++}
++
++#ifdef AF_XDP_TX_PATH_DIAG
++static struct pkt_tx_queue *tx_path_queues[64]; /* more are not reported */
++
++/* The ONVM manager never closes its ports: report once at process exit. */
++static void
++tx_path_diag_exit(void)
++{
++	unsigned int i;
++
++	for (i = 0; i < RTE_DIM(tx_path_queues); i++) {
++		struct pkt_tx_queue *txq = tx_path_queues[i];
++		const struct xsk_umem_info *umem;
++
++		if (txq == NULL)
++			continue;
++		umem = txq->umem;
++		printf("{\"af_xdp_pmd_tx_path\":true,\"port_id\":%u,\"queue\":%u,"
++		       "\"umem_pool\":\"%s\",\"umem_pool_ptr\":\"%p\","
++		       "\"umem_buffer\":\"%p\",\"direct\":%llu,\"copied\":%llu,"
++		       "\"tx_pkts\":%llu}\n", txq->path_diag.port_id,
++		       txq->path_diag.queue_id,
++		       umem && umem->mb_pool ? umem->mb_pool->name : "",
++		       umem ? (void *)umem->mb_pool : NULL,
++		       umem ? umem->buffer : NULL,
++		       (unsigned long long)txq->path_diag.direct,
++		       (unsigned long long)txq->path_diag.copied,
++		       (unsigned long long)txq->stats.tx_pkts);
++		tx_path_queues[i] = NULL;
++	}
++	fflush(stdout);
++}
++
++static void
++tx_path_diag_register(struct rte_eth_dev *dev, uint16_t queue_id,
++		      struct pkt_tx_queue *txq)
++{
++	static int exit_registered;
++	unsigned int i;
++
++	memset(&txq->path_diag, 0, sizeof(txq->path_diag));
++	txq->path_diag.port_id = dev->data->port_id;
++	txq->path_diag.queue_id = queue_id;
++	for (i = 0; i < RTE_DIM(tx_path_queues); i++) {
++		if (tx_path_queues[i] == txq)
++			break;
++		if (tx_path_queues[i] == NULL) {
++			tx_path_queues[i] = txq;
++			break;
++		}
++	}
++	if (!exit_registered && atexit(tx_path_diag_exit) == 0)
++		exit_registered = 1;
+ }
++#endif
+ 
+ static int
+ eth_tx_queue_setup(struct rte_eth_dev *dev,
+@@ -976,6 +1055,9 @@
+ 	struct pkt_tx_queue *txq;
+ 
+ 	txq = &internals->tx_queues[tx_queue_id];
++#ifdef AF_XDP_TX_PATH_DIAG
++	tx_path_diag_register(dev, tx_queue_id, txq);
++#endif
+ 
+ 	dev->data->tx_queues[tx_queue_id] = txq;
+ 	return 0;
