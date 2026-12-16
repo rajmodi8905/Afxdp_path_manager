@@ -334,6 +334,21 @@ class MeasurePointHooksTest(unittest.TestCase):
             self.mp.nic_series_command({"BENCH_NIC_SERIES": "1",
                                         "BENCH_NIC_SERIES_INTERVAL_MS": "5"}, "/r", config)
 
+    def test_run_point_detects_ingress_build(self):
+        import run_point
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "mgr"
+            binary.write_bytes(b"\0AFXDP_PROFILE_INGRESS=1\0AFXDP_PROFILE_DEMAND=1\0")
+            env = {"BENCH_MANAGER_BINARY": str(binary)}
+            self.assertTrue(run_point.manager_binary_profiled(
+                env, "zero_copy_ipc_o2a", run_point.INGRESS_MARKER))
+            self.assertTrue(run_point.manager_binary_profiled(env, "zero_copy_ipc_o2a"))
+            self.assertFalse(run_point.manager_binary_profiled(
+                env, "xdp_tx", run_point.INGRESS_MARKER))
+            binary.write_bytes(b"\0AFXDP_PROFILE_DEMAND=1\0")
+            self.assertFalse(run_point.manager_binary_profiled(
+                env, "zero_copy_ipc_o2a", run_point.INGRESS_MARKER))
+
     def test_compress_ingress_profile(self):
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp)
