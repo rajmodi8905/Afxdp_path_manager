@@ -82,7 +82,7 @@ def expected_executables(plan, inputs, xpm_root, baseline, pmd_variant):
                         str(xpm_root / 'examples/bridge/build/bridge'): 1})
     binaries = {'amma_onvm_l2fwd': str(ROOT / 'bench/baselines/open_netvm/build/amma_onvm_l2fwd'),
                 'onvm_native_adapter_nf': str(build_record.NF)}
-    result = Counter({str(pmd_build.manager(baseline, pmd_variant)): 1})
+    result = Counter({str(pmd_build.manager(baseline, pmd_variant).resolve()): 1})
     for nf in plan['placement']['nfs']:
         result[binaries[nf['binary']]] += 1
     return result
