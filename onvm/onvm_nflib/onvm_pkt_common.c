@@ -111,14 +111,21 @@ struct xpm_drop_buf {
 };
 static struct xpm_drop_buf xpm_drop_bufs[MAX_NFS];
 static int xpm_deferred_drop;
+static rte_atomic16_t xpm_drop_shutdown = RTE_ATOMIC16_INIT(0);
 
 void
 onvm_pkt_set_deferred_drop(int enabled) {
         xpm_deferred_drop = enabled;
 }
 
+void
+onvm_pkt_stop_deferred_drop_wait(void) {
+        rte_atomic16_set(&xpm_drop_shutdown, 1);
+}
+
 /* Publish this NF's pending drops on its tx_q. With must_make_room, wait
- * until the buffer has space (the manager drains tx_q continuously). */
+ * for space while the process is running. The manager may already have
+ * stopped draining tx_q when it signals its NFs during shutdown. */
 static void
 xpm_flush_drops(struct onvm_nf *nf, int must_make_room) {
         struct xpm_drop_buf *b = &xpm_drop_bufs[nf->instance_id];
@@ -133,7 +140,8 @@ xpm_flush_drops(struct onvm_nf *nf, int must_make_room) {
                         memmove(b->pkts, b->pkts + n, (b->count - n) * sizeof(b->pkts[0]));
                         b->count -= n;
                 }
-                if (!must_make_room || b->count < XPM_DROP_BUF_SIZE)
+                if (!must_make_room || b->count < XPM_DROP_BUF_SIZE ||
+                    rte_atomic16_read(&xpm_drop_shutdown))
                         break;
                 rte_pause();
         }
@@ -396,8 +404,13 @@ onvm_pkt_drop(struct rte_mbuf *pkt, struct onvm_nf *nf) {
                 /* Keep the owner tag: until the tx_q publishes it, this NF
                  * still holds the frame and the recovery sweep can find it. */
                 onvm_get_pkt_meta(pkt)->action = ONVM_NF_ACTION_DROP;
-                if (b->count == XPM_DROP_BUF_SIZE)
+                if (b->count == XPM_DROP_BUF_SIZE) {
                         xpm_flush_drops(nf, 1);
+                        /* Shutdown interrupted a wait on a full ring. The
+                         * manager's owner sweep will find this tagged frame. */
+                        if (b->count == XPM_DROP_BUF_SIZE)
+                                return 1;
+                }
                 b->pkts[b->count++] = pkt;
                 XPM_TEST_POINT(1);
                 return 1;

@@ -1174,6 +1174,7 @@ onvm_nflib_handle_signal(int sig) {
                 return;
 
         /* Stops both starting and running NFs */
+        onvm_pkt_stop_deferred_drop_wait();
         rte_atomic16_set(&main_nf_local_ctx->keep_running, 0);
 
         /* If NF didn't start yet no cleanup is necessary */
