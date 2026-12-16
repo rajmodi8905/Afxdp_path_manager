@@ -143,13 +143,16 @@ def main():
         # initialized PMD that attached XDP and failed before readiness.
         for role in ('DUT_DPDK', 'DUT_AF_XDP'):
             command(['bash', common / 'xdp.sh', 'mark-owned', state, config[role]])
+        # The master lcore (23, adapter_plan) is on NUMA node 2; DPDK reserves the
+        # PMD internals and the NF-info memzone on the master's socket, so that
+        # node needs memory too (else "Failed to init internals").
         port_args = ['--no-pci',
                      '--vdev=net_af_xdp0,iface=' + config['DUT_DPDK'] + ',start_queue=0,queue_count=1',
                      '--vdev=net_af_xdp1,iface=' + config['DUT_AF_XDP'] + ',start_queue=0,queue_count=1']
         primary = spawn(['taskset', '-c', config['DUT_BENCH_CPUS'], 'stdbuf', '-oL', '-eL', manager,
                          '-l', placement['manager_lcores'], '-n', '4', '--master-lcore',
                          placement['manager_master_core'], *port_args, '--proc-type=primary',
-                         '--file-prefix=' + prefix, '--huge-dir=' + str(huge), '--socket-mem=0,0,0,1024',
+                         '--file-prefix=' + prefix, '--huge-dir=' + str(huge), '--socket-mem=0,0,64,1024',
                          '--base-virtaddr=0x7f000000000', '--', '-p', '3', '-n', placement['nf_mask'],
                          '-s', 'stdout', '-z', '1', '-v', '3'], output / 'raw/manager.log', 'adapter-primary')
         (output / 'raw/manager.pid').write_text(str(primary.pid) + '\n')
