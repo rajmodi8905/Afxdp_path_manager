@@ -370,7 +370,8 @@ class HarnessWiringTest(unittest.TestCase):
             dpu_mac_learning.address = original
 
     def test_shell_syntax(self):
-        for script in ("bench/manager/combined/run.sh", "bench/manager/crosschain/run.sh", "bench/p5/coexist_net.sh"):
+        for script in ("bench/manager/combined/run.sh", "bench/manager/crosschain/run.sh",
+                       "bench/p5/coexist_net.sh", "bench/p5/point.sh"):
             subprocess.run(["bash", "-n", str(ROOT / script)], check=True)
         # The coexistence script refuses to change anything without root.
         if os.geteuid() != 0:
@@ -378,6 +379,9 @@ class HarnessWiringTest(unittest.TestCase):
                 done = subprocess.run(["bash", str(ROOT / "bench/p5/coexist_net.sh"), "setup", "--pair", "dpdk",
                                        "--state", tmp], capture_output=True, text=True)
                 self.assertEqual(done.returncode, 77)
+            done = subprocess.run(["bash", str(ROOT / "bench/p5/point.sh"), "q", "zero_copy_ipc_a2o", "64",
+                                   "56000", "5"], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 77)
 
 
 if __name__ == "__main__":
