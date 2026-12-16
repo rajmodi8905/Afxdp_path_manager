@@ -638,7 +638,8 @@ def main():
                 try: entry=json.loads(line)
                 except json.JSONDecodeError: continue
                 if isinstance(entry,dict): records.append(entry)
-        sockets = [entry for entry in records if "port" in entry]
+        # Pass-rule readback lines (E4) also carry "port"; only socket stats count.
+        sockets = [entry for entry in records if "port" in entry and not entry.get("xdp_pass_rules")]
         if variant=='combined_manager_native_only':
             stage_errors,stage_evidence=audit_native_stages(records,hops,received_all)
             errors+=stage_errors

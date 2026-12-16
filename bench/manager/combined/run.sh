@@ -97,11 +97,12 @@ case $direction in
     a2o) crossing_env+=(AFXDP_A2O_AFTER_NATIVE="$((native_nfs-1))" AFXDP_A2O_TARGET_SERVICE=1) ;;
 esac
 # E4 (opt-in): Linux pass-through ports for the XDP program on both ports.
-pass_env=(-u AFXDP_XDP_PASS)
+pass_env=()
+pass_unset=(-u AFXDP_XDP_PASS)
 if [[ -n ${BENCH_XDP_PASS:-} ]]; then
     [[ $BENCH_XDP_PASS =~ ^(tcp|udp):[0-9]{1,5}(,(tcp|udp):[0-9]{1,5})*$ ]] || {
         echo "invalid BENCH_XDP_PASS (tcp|udp:PORT[,...])" >&2; exit 64; }
-    pass_env=(AFXDP_XDP_PASS="$BENCH_XDP_PASS")
+    pass_env=(AFXDP_XDP_PASS="$BENCH_XDP_PASS"); pass_unset=()
 fi
 # E5 (opt-in, BENCH_E5_REAL_NFS=1): the unmodified upstream openNetVM
 # payload_scan and aes_encrypt replace the two stock ONVM forwarders and
@@ -221,7 +222,8 @@ if [[ -n ${BENCH_NF_SPIN_NS:-} ]]; then
 fi
 file_prefix="b4_combined_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
-env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
+# env options (-u) must come before any NAME=VALUE operand.
+env "${pass_unset[@]}" "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_PROFILE_INGRESS_DIR="$output/raw" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CHILD_LOG_DIR="$output/raw" \
     "${crossing_env[@]}" "${pass_env[@]}" AFXDP_CROSSING_COPY="${BENCH_CROSSING_COPY:-0}" \

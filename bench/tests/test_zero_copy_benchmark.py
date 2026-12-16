@@ -26,6 +26,10 @@ class ZeroCopyBenchmarkTests(unittest.TestCase):
     def test_dut_loss_is_valid_when_all_delivered_packets_have_four_stages(self):
         self.assertEqual(audit_records(records(),'zero_copy_ipc_o2a',10)[0],[])
 
+    def test_pass_rule_readback_lines_are_not_socket_records(self):
+        rows=records()+[dict(xdp_pass_rules=True,port=p,count=1,rules=['tcp:5201'],readback_verified=True) for p in ('port0','port1')]
+        self.assertEqual(audit_records(rows,'zero_copy_ipc_o2a',10)[0],[])
+
     def test_zero_copy_counters_do_not_hide_frame_leak(self):
         rows=records();rows[-2]['unaccounted']=1
         self.assertIn('zero-copy audit: shutdown frame conservation failed',audit_records(rows,'zero_copy_ipc_o2a',10)[0])

@@ -16,7 +16,7 @@ SOCKET_ERRORS=('invalid_frame_returns','duplicate_frame_returns','wrong_slice_re
 def audit_records(records,variant,delivered,native_nfs=2,onvm_nfs=2):
     if not 1 <= native_nfs <= 8 or not 1 <= onvm_nfs <= 8:
         raise ValueError("NF counts must be 1..8")
-    errors=[];sockets=[r for r in records if 'port' in r]
+    errors=[];sockets=[r for r in records if 'port' in r and not r.get('xdp_pass_rules')]
     frames=[r for r in records if r.get('frame_audit')]
     if not sockets:errors.append('zero-copy audit: socket records absent')
     for r in sockets:
