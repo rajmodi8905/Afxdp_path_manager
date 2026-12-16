@@ -10,6 +10,18 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[2]
 FLOWS=56
+# P6 reference variants. FLASH AF_XDP-US binds one socket per stage on its own
+# queue but only stage 0 polls an RX ring, so N queues exist and every flow is
+# steered to queue 0 (stock ethtool n-tuple rules, no kernel change).
+FLASH_US_STAGES={'flash_afxdp_us_fixed_2':2,'flash_afxdp_us_fixed_4':4}
+AF_XDP_PORT_VARIANTS=('xdp_tx','flash_vanilla','combined_manager_native_only',
+                      'dpdk2411_af_xdp_testpmd',*FLASH_US_STAGES)
+REFERENCE_IRQ_CPU=31
+
+
+def steering_queue(variant,flow,count):
+    """DUT queue that a generator flow is steered to."""
+    return 0 if variant in FLASH_US_STAGES else flow%count
 
 
 def run(args):
@@ -28,7 +40,7 @@ def flow_mac(base,index):
     return ':'.join(f'{v:02x}' for v in values)
 
 
-def verify_steering_listing(listing,source,destination,count,locations):
+def verify_steering_listing(listing,source,destination,count,locations,variant=None):
     blocks=re.split(r'Filter:\s*(\d+)\s*\n',listing)
     observed={int(blocks[i]):blocks[i+1] for i in range(1,len(blocks),2)}
     if set(observed)!=set(locations):
@@ -38,7 +50,7 @@ def verify_steering_listing(listing,source,destination,count,locations):
         if (f'src mac addr: {flow_mac(source,f)}' not in block or
             f'dest mac addr: {destination.lower()}' not in block or
             'ethertype: 0x88b5' not in block or
-            not re.search(rf'Action:\s*Direct to queue {f%count}\s*(?:\n|$)',observed[location])):
+            not re.search(rf'Action:\s*Direct to queue {steering_queue(variant,f,count)}\s*(?:\n|$)',observed[location])):
             raise RuntimeError(f'hardware steering rule {location} does not match flow {f}')
 
 
@@ -65,7 +77,7 @@ def verify_no_pause(state_dir):
 
 def steered_roles(variant):
     return ['DUT_AF_XDP','DUT_DPDK'] if variant in ('kni_physical_recirculation','zero_copy_ipc_o2a') else [
-        'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only') else 'DUT_DPDK']
+        'DUT_AF_XDP' if variant in AF_XDP_PORT_VARIANTS else 'DUT_DPDK']
 
 
 def prepare(output,config,variant):
@@ -93,7 +105,8 @@ def prepare(output,config,variant):
     verify_no_pause(state_dir)
     queues=int(config['BENCH_QUEUE_COUNT'])
     roles=steered_roles(variant)
-    queue_roles={role:(queues if variant in ('xdp_tx','flash_vanilla') else 1) for role in roles}
+    queue_roles={role:(queues if variant in ('xdp_tx','flash_vanilla') else FLASH_US_STAGES.get(variant,1))
+                 for role in roles}
     interrupts=Path('/proc/interrupts').read_text().splitlines()
     for role,count in queue_roles.items():
         pci=config[role+'_PCI'];iface=config[role]
@@ -111,6 +124,7 @@ def prepare(output,config,variant):
             if variant in ('combined_manager_native_only','combined_manager_onvm_only'):cpu=26
             if variant=='combined_manager_native_only' and os.environ.get('BENCH_NATIVE_NFS')=='2':cpu=31
             if variant=='kni_physical_recirculation':cpu=31
+            if variant in FLASH_US_STAGES or variant=='dpdk2411_af_xdp_testpmd':cpu=REFERENCE_IRQ_CPU
             if variant in ('kni_physical_recirculation','zero_copy_ipc_o2a') and os.environ.get('BENCH_PAIRED_IRQ_CPU')=='23':cpu=23
             if os.environ.get('BENCH_DUT_IRQ_CPU'):
                 cpu=int(os.environ['BENCH_DUT_IRQ_CPU'])
@@ -135,10 +149,11 @@ def prepare(output,config,variant):
             # Register intended ownership before mutation so error cleanup is safe.
             state['interfaces'][iface]['locations'].append(location);save(state_path,state)
             run(['ethtool','-N',iface,'flow-type','ether','src',flow_mac(source,f),
-                 'dst',destination,'proto','0x88b5','action',str(f%count),'loc',str(location)])
+                 'dst',destination,'proto','0x88b5','action',str(steering_queue(variant,f,count)),
+                 'loc',str(location)])
         listing=run(['ethtool','-n',iface])
         (output/'raw'/f'capacity-steering-readback-{iface}.txt').write_text(listing)
-        verify_steering_listing(listing,source,destination,count,state['interfaces'][iface]['locations'])
+        verify_steering_listing(listing,source,destination,count,state['interfaces'][iface]['locations'],variant)
     if os.environ.get('BENCH_ISOLATE_IRQS','1')=='1':
         isolate_other_irqs(state,state_path,config)
     save(state_path,state)
@@ -147,7 +162,7 @@ def prepare(output,config,variant):
         dut_queues=queues,generator_queues=int(config['BENCH_GEN_QUEUES']),flows=FLOWS,
         steering='explicit Ethernet-flow steering; one ordered sequence per flow',
         hardware_rule_readback_verified=bool(state['interfaces']),
-        flow_to_dut_queue=[f%queues for f in range(FLOWS)],
+        flow_to_dut_queue=[steering_queue(variant,f,FLASH_US_STAGES.get(variant,queues)) for f in range(FLOWS)],
         irq_plan=state['queue_plan'],datapath_changes=False)
     if role_irq_overrides:
         # Model test T2 (opt-in): record which role/port each override moved.

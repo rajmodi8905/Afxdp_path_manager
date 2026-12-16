@@ -38,6 +38,10 @@ VARIANTS = {
     "upstream_onvm_af_xdp": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 12, 12, 2),
     "kni_physical_recirculation": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 10, 11, 4),
     "zero_copy_ipc_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 4, 4, 4),
+    # P6 references (opt-in): patched FLASH AF_XDP-US chains, DPDK 24.11 testpmd.
+    "flash_afxdp_us_fixed_2": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 13, 13, 2),
+    "flash_afxdp_us_fixed_4": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 14, 14, 4),
+    "dpdk2411_af_xdp_testpmd": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 15, 15, 0),
 }
 GENERATOR_ERRORS = (
     "duplicates", "out_of_order_packets", "malformed_packets", "wrong_path_id",

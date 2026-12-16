@@ -22,6 +22,9 @@ VARIANTS = (
     'kni_physical_recirculation',
 )
 SIZES = (64, 128, 512, 1024)
+# P6 references: opt-in only, never in the default matrix or protocol 'variants'.
+REFERENCE_VARIANTS = ('flash_afxdp_us_fixed_2', 'flash_afxdp_us_fixed_4', 'dpdk2411_af_xdp_testpmd')
+REFERENCE_SIZES = (1518,)
 STOP = False
 SOURCE_ERRORS = {
     'generator_rx_missed', 'generator_rx_nombuf', 'generator_rx_errors',
@@ -315,6 +318,13 @@ class Campaign:
         }
         if self.perturbation:
             protocol['model_perturbation'] = dict(self.perturbation)
+        references = sorted(set(self.args.variants) & set(REFERENCE_VARIANTS))
+        if references or set(self.args.sizes) - set(SIZES):
+            protocol['p6_reference_selection'] = {
+                'variants': list(self.args.variants), 'sizes_including_fcs': list(self.args.sizes),
+                'flash_afxdp_us_fixed': 'FLASH 5bb8c14 userspace-chain with afxdp-us-fixes.patch; '
+                                        'NOT vanilla FLASH',
+                'dpdk2411_af_xdp_testpmd': 'DPDK 24.11.8 testpmd macswap over net_af_xdp, one queue'}
         save(self.inputs / 'protocol.json', protocol)
         self.manifest = {'created_utc': now(), 'protocol': protocol,
                          'implementation_root': str(implementation), 'sha256': hashes}
@@ -554,8 +564,8 @@ def main():
     parser.add_argument('--harness-root', type=Path, required=True)
     parser.add_argument('--implementation-root', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--variants', nargs='+', choices=VARIANTS, default=list(VARIANTS))
-    parser.add_argument('--sizes', nargs='+', type=int, choices=SIZES, default=list(SIZES))
+    parser.add_argument('--variants', nargs='+', choices=VARIANTS + REFERENCE_VARIANTS, default=list(VARIANTS))
+    parser.add_argument('--sizes', nargs='+', type=int, choices=SIZES + REFERENCE_SIZES, default=list(SIZES))
     parser.add_argument('--crossing-copy', action='store_true',
                         help='control experiment: the O2A crossing copies each packet into a fresh '
                              'destination-slice frame (recorded in the protocol; zero_copy_ipc_o2a only)')

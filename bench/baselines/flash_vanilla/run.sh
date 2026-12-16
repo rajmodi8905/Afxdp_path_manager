@@ -6,6 +6,10 @@ repo_dir=$(cd "$script_dir/../../.." && pwd)
 common_dir="$repo_dir/bench/common"
 probe="$repo_dir/bench/baselines/xdp_redirect/probe.py"
 build_root=${FLASH_BUILD_ROOT:-"$repo_dir/bench/.build/flash_vanilla"}
+if [[ ${FLASH_BENCH_KIND:-one} == afxdp-us-fixed ]]; then
+    # Separate build: benchmark patch + afxdp-us-fixes.patch (setup_afxdp_us.sh).
+    build_root=${FLASH_US_BUILD_ROOT:-"$repo_dir/bench/.build/flash_afxdp_us"}
+fi
 # shellcheck source=../../common/lib.sh
 source "$common_dir/lib.sh"
 bench_load_config "$repo_dir"
@@ -51,6 +55,21 @@ case $kind in
         app_rel=examples/l2fwd/l2fwd
         worker_range=24
         ;;
+    afxdp-us-fixed)
+        # FLASH's own experimental userspace chain (one process, one thread and
+        # one socket per stage, lockless rings) with the documented app-level
+        # fixes. NOT vanilla FLASH. All flows are steered to queue 0.
+        stages=${FLASH_US_STAGES:?set FLASH_US_STAGES to 2 or 4}
+        [[ $stages == 2 || $stages == 4 ]] || { echo "FLASH_US_STAGES must be 2 or 4" >&2; exit 64; }
+        benchmark=b2-afxdp-us-fixed-$stages
+        variant=flash_afxdp_us_fixed_$stages
+        desired_queues=$stages
+        path_id=$((stages == 2 ? 13 : 14))
+        app_rel=examples/unit-tests/userspace-chain
+        # Stage threads on contiguous NUMA3 cores (userspace-chain pins thread i
+        # to cpu_start+i); monitor 24, idle stats thread 25, queue IRQs on 31.
+        worker_range=26-$((25 + stages))
+        ;;
     afxdp-us)
         benchmark=b2-afxdp-us
         variant=af_xdp_us_stock_userspace_chain
@@ -62,6 +81,9 @@ case $kind in
         ;;
     *) echo "invalid FLASH_BENCH_KIND: $kind" >&2; exit 64 ;;
 esac
+stats_cpu=27
+monitor_cpu=26
+if [[ $kind == afxdp-us-fixed ]]; then stats_cpu=25; monitor_cpu=24; fi
 if [[ ${BENCH_CAPACITY_MODE:-0} == 1 && $kind == one ]]; then
     desired_queues=$BENCH_QUEUE_COUNT
     [[ $desired_queues =~ ^[1-8]$ ]] || exit 64
@@ -144,6 +166,11 @@ config["umem"][0]["ifname"] = interface
 if kind == "afxdp-us":
     config["umem"][0]["mode"] = "b"
     config["umem"][0]["nf"][0]["thread"].append({"thread_id": 1, "queue": 1})
+elif kind == "afxdp-us-fixed":
+    # Same UMEM/ring/batch/wait settings as the one-NF reference (mode "m"),
+    # one thread and socket per stage, thread i on queue i.
+    stages = int(os.environ["FLASH_US_STAGES"])
+    config["umem"][0]["nf"][0]["thread"] = [{"thread_id": i, "queue": i} for i in range(stages)]
 elif os.environ.get('BENCH_CAPACITY_MODE')=='1':
     count=int(os.environ['BENCH_CAPACITY_QUEUES'])
     config['umem'][0]['nf'][0]['thread']=[{'thread_id':i,'queue':i} for i in range(count)]
@@ -191,7 +218,7 @@ import sys
 output, kind, queues, workers = sys.argv[1:]
 payload = {
     "schema_version": 1,
-    "classification": "FLASH-vanilla" if kind == "one" else "AF_XDP-US",
+    "classification": {"one": "FLASH-vanilla", "afxdp-us-fixed": "FLASH-AF_XDP-US-patched-not-vanilla"}.get(kind, "AF_XDP-US"),
     "stock_kernel": True,
     "port": "DUT_AF_XDP",
     "queue_count": int(queues),
@@ -202,10 +229,10 @@ payload = {
     "fill_ring": 8192,
     "completion_ring": 8192,
     "packet_batch": 256,
-    "wait_mode": "busy-wait" if kind == "one" else "busy-poll-with-tx-kick",
+    "wait_mode": {"one": "busy-wait", "afxdp-us-fixed": "busy-wait-with-egress-tx-kick"}.get(kind, "busy-poll-with-tx-kick"),
     "bind_mode": "zero-copy",
     "worker_cpus": workers,
-    "stats_cpu": 27,
+    "stats_cpu": 25 if kind == "afxdp-us-fixed" else 27,
     "manager_match": {
         "port": True, "queue": kind == "one", "frame_size": True,
         "frame_count": True, "rings": True, "packet_batch": True,
@@ -214,7 +241,12 @@ payload = {
     "unavoidable_differences": [
         "FLASH allocates its memfd-backed UMEM with ordinary pages; the manager uses hugetlbfs.",
         "AF_XDP-US uses two queues and two workers and is not the primary one-NF comparison."
-    ] if kind != "one" else [
+    ] if kind == "afxdp-us" else [
+        "FLASH allocates its memfd-backed UMEM with ordinary pages; the manager uses hugetlbfs.",
+        "One socket per stage on queues 0..N-1; n-tuple rules steer every flow to queue 0.",
+        "Stage threads on contiguous CPUs 26.. (userspace-chain pinning); XPM uses its own role layout.",
+        "Application-level fixes F1-F5 in afxdp-us-fixes.patch; this is not vanilla FLASH."
+    ] if kind == "afxdp-us-fixed" else [
         "FLASH allocates its memfd-backed UMEM with ordinary pages; the manager uses hugetlbfs."
     ],
 }
@@ -232,7 +264,7 @@ PY
 env FLASH_UDS_DIR="$runtime_dir/uds" \
     FLASH_BENCH_CONFIG="$runtime_dir/amma-config.json" \
     FLASH_BENCH_SKIP_NIC_SETUP=1 LOG_LEVEL=INFO \
-    taskset -c 26 stdbuf -oL -eL "$monitor" >"$output/raw/monitor.log" 2>&1 &
+    taskset -c "$monitor_cpu" stdbuf -oL -eL "$monitor" >"$output/raw/monitor.log" 2>&1 &
 monitor_pid=$!
 bench_register_pid "$state_dir" "$monitor_pid" flash-monitor
 
@@ -253,7 +285,7 @@ done
 ((monitor_ready == 1)) || { echo "FLASH monitor readiness timeout" >&2; exit 1; }
 
 env FLASH_UDS_DIR="$runtime_dir/uds" stdbuf -oL -eL "$app" \
-    -u 0 -f 0 -Q -n 2 -- -c "${worker_range%-*}" -e "${worker_range#*-}" -s 27 \
+    -u 0 -f 0 -Q -n 2 -- -c "${worker_range%-*}" -e "${worker_range#*-}" -s "$stats_cpu" \
     >"$output/raw/app.log" 2>&1 &
 app_pid=$!
 bench_register_pid "$state_dir" "$app_pid" "$variant"
@@ -273,6 +305,20 @@ for _ in {1..150}; do
     sleep 0.1
 done
 ((app_ready == 1)) || { echo "FLASH application readiness timeout" >&2; exit 1; }
+if [[ $kind == afxdp-us-fixed ]]; then
+    # userspace-chain creates its owner rings (1 s each) after the control
+    # plane; wait until every stage thread runs and the monitor is still alive.
+    for _ in {1..150}; do
+        grep -Fq "Data path threads started: $stages" "$output/raw/app.log" &&
+            (($(grep -c 'SOCKET_ID:' "$output/raw/app.log") == stages)) && break
+        sleep 0.1
+    done
+    (($(grep -c 'SOCKET_ID:' "$output/raw/app.log") == stages)) || { echo "stage threads not started" >&2; exit 1; }
+    sleep 1
+    for pid in "$app_pid" "$monitor_pid"; do
+        kill -0 "$pid" 2>/dev/null || { cat "$output/raw/app.log" "$output/raw/monitor.log" >&2; echo "FLASH process died after data-path start" >&2; exit 1; }
+    done
+fi
 "$common_dir/xdp.sh" mark-owned "$state_dir" "$DUT_AF_XDP"
 grep -Fq 'kernel_routes=disabled' "$output/raw/monitor.log" || {
     echo "monitor did not confirm disabled FLASH kernel routing" >&2

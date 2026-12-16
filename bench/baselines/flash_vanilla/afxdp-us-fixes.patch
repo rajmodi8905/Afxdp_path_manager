@@ -1,0 +1,142 @@
+diff --git a/examples/unit-tests/userspace-chain.c b/examples/unit-tests/userspace-chain.c
+index 75b7813..45439d9 100644
+--- a/examples/unit-tests/userspace-chain.c
++++ b/examples/unit-tests/userspace-chain.c
+@@ -10,6 +10,11 @@
+ #include <locale.h>
+ #include <stdlib.h>
+ #include <stddef.h>
++#include <arpa/inet.h>
++#include <sys/socket.h>
++#include <linux/if_xdp.h>
++
++#include <bench_packet.h>
+ 
+ #include <flash_nf.h>
+ #include <flash_params.h>
+@@ -258,7 +263,8 @@ static struct owner_queue *ownerq_create(__u32 nentries)
+ 		return NULL;
+ 	}
+ 
+-	q->ring = (struct owner_us_ring *)malloc(size);
++	/* XPM-P6 F2: indices must start at zero; malloc() leaves them indeterminate. */
++	q->ring = (struct owner_us_ring *)calloc(1, size);
+ 	if (!q->ring) {
+ 		free(q);
+ 		return NULL;
+@@ -413,6 +419,58 @@ static void swap_mac_addresses(void *data)
+ 	*dst_addr = tmp;
+ }
+ 
++/* One cache line per stage thread: no false sharing between stage counters. */
++static struct {
++	uint64_t packets;
++} __attribute__((aligned(64))) stage_counter[FLASH_MAX_SOCKETS];
++
++static int increment_benchmark_hop(void *data, uint32_t len)
++{
++	struct ether_header *eth = data;
++	struct bench_hdr *header;
++	uint32_t magic;
++
++	if (len < sizeof(*eth) + BENCH_HDR_SIZE || ntohs(eth->ether_type) != BENCH_ETHERTYPE)
++		return 0;
++	header = (struct bench_hdr *)((uint8_t *)data + sizeof(*eth));
++	memcpy(&magic, &header->magic, sizeof(magic));
++	if (ntohl(magic) != BENCH_MAGIC)
++		return 0;
++	return bench_hdr_increment_hop(header);
++}
++
++static void egress_kick(struct socket *xsk)
++{
++	if ((cfg->xsk->bind_flags & XDP_USE_NEED_WAKEUP) && !xsk_ring_prod__needs_wakeup(&xsk->tx))
++		return;
++	if (sendto(xsk->fd, NULL, 0, MSG_DONTWAIT, NULL, 0) >= 0 || errno == ENOBUFS || errno == EAGAIN ||
++	    errno == EBUSY || errno == ENETDOWN)
++		return;
++	log_error("TX kick failed: errno %d/\"%s\"", errno, strerror(errno));
++	exit(EXIT_FAILURE);
++}
++
++static void emit_benchmark_stats(void)
++{
++	uint64_t kernel_drops = 0, rx_full = 0;
++
++	printf("{\"flash_benchmark\":true,\"variant\":\"afxdp_us_fixed\",\"stages\":%d,\"stage_packets\":[",
++	       cfg->total_sockets);
++	for (int i = 0; i < cfg->total_sockets; i++) {
++		struct socket *xsk = nf->thread[i]->socket;
++		struct xdp_statistics stats = { 0 };
++		socklen_t len = sizeof(stats);
++
++		printf("%s%lu", i ? "," : "", stage_counter[i].packets);
++		if (getsockopt(xsk->fd, SOL_XDP, XDP_STATISTICS, &stats, &len) == 0) {
++			kernel_drops += stats.rx_dropped;
++			rx_full += stats.rx_ring_full;
++		}
++	}
++	printf("],\"kernel_rx_dropped\":%lu,\"kernel_rx_ring_full\":%lu}\n", kernel_drops, rx_full);
++	fflush(stdout);
++}
++
+ struct Args {
+ 	int socket_id;
+ 	int *next;
+@@ -424,7 +482,8 @@ static void *socket_routine(void *arg)
+ 	struct Args *a = (struct Args *)arg;
+ 	int socket_id = a->socket_id;
+ 	log_info("SOCKET_ID: %d", socket_id);
+-	static __u32 nb_frags;
++	/* XPM-P6 F3: per-thread fragment state (was one static shared by all stage threads). */
++	static __thread __u32 nb_frags;
+ 	int i, ret, nrecv, eop_cnt = 0;
+ 	struct xskmsghdr msg = {};
+ 
+@@ -466,7 +525,16 @@ static void *socket_routine(void *arg)
+ 
+ 			char *pkt = xv->data;
+ 
+-			if (!nb_frags++)
++			/* XPM-P6 F4: every stage does the same per-NF work as an XPM native NF
++			 * (benchmark hop increment); the L2 rewrite happens once, at chain egress,
++			 * as in FLASH's single-NF l2fwd. Upstream swapped MACs in every stage, so
++			 * an even-length chain re-emitted the original addresses. */
++			if (increment_benchmark_hop(pkt, xv->len) != 0) {
++				log_error("benchmark hop counter overflow");
++				exit(EXIT_FAILURE);
++			}
++			stage_counter[socket_id].packets++;
++			if (!nb_frags++ && socket_id == cfg->total_sockets - 1)
+ 				app_conf.sriov ? update_dest_mac(pkt) : swap_mac_addresses(pkt);
+ 
+ 			descs[i].addr = xv->addr;
+@@ -481,6 +549,12 @@ static void *socket_routine(void *arg)
+ 		if (nrecv) {
+ 			if (socket_id == cfg->total_sockets - 1) {
+ 				ret = flash__sendmsg_us(cfg, nf->thread[socket_id]->socket, nf->thread[0]->socket, send, tot_pkt_send);
++				/* XPM-P6 F5: the egress socket's queue receives no traffic, so no NAPI
++				 * poll runs there unless the application kicks TX. The experimental
++				 * _us path kicks only when the TX ring is full, which cannot happen
++				 * because fewer frames circulate than the TX ring holds. Kick as
++				 * libxdp's xdpsock sample does. */
++				egress_kick(nf->thread[socket_id]->socket);
+ 			} else {
+ 				ret = guest_bulk_enqueue_rxtx(guest_queues[socket_id][socket_id + 1], descs, tot_pkt_send);
+ 
+@@ -596,7 +670,15 @@ int main(int argc, char **argv)
+ 	}
+ 	pthread_detach(stats_thread);
+ 
++	/* XPM-P6 F1: flash__wait() polls *cfg->done; upstream never set it (cfg is
++	 * calloc()ed), so the main thread dereferenced NULL as soon as the data path
++	 * started. Every other example sets it. */
++	cfg->done = &done;
++	log_info("Data path threads started: %d", cfg->total_sockets);
+ 	flash__wait(cfg);
++	done = true;
++	usleep(100000);
++	emit_benchmark_stats();
+ 
+ 	flash__xsk_close(cfg, nf);
+ 

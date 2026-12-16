@@ -1,0 +1,9 @@
+# DPDK 24.11 LTS (latest stable point release when pinned, 2026-12-16 IST).
+# MD5 as published on https://core.dpdk.org/download/ ; SHA-256 computed on
+# download; tree verified identical to tag v24.11.8 of the official stable repo.
+DPDK2411_VERSION=24.11.8
+DPDK2411_URL=https://fast.dpdk.org/rel/dpdk-24.11.8.tar.xz
+DPDK2411_MD5_PUBLISHED=622341d66931f42e01c388bfd58bd0de
+DPDK2411_SHA256=f3dbfac841b2db8e53a97d68a5e14ebc943327a955f0afb97f8c14f544fbc4aa
+DPDK2411_GIT=https://github.com/DPDK/dpdk-stable
+DPDK2411_TAG_COMMIT=cb06148972390d1b4727ed4a3b3dae0590d1dcfc

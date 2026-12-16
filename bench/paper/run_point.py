@@ -23,7 +23,11 @@ RUNNERS = {
     "kni_physical_recirculation":"baselines/kni_nic/run.sh",
 }
 EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh",
-                 "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh"}
+                 "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh",
+                 # P6 references (opt-in; not part of the paper's default matrix).
+                 "flash_afxdp_us_fixed_2": "baselines/flash_vanilla/run_us2.sh",
+                 "flash_afxdp_us_fixed_4": "baselines/flash_vanilla/run_us4.sh",
+                 "dpdk2411_af_xdp_testpmd": "baselines/dpdk2411_af_xdp/run.sh"}
 
 
 # Bottleneck-model tests (paper Sec. 4), all opt-in. Each CLI option sets the
