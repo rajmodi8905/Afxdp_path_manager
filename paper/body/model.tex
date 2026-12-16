@@ -49,8 +49,9 @@ X \;\le\; X^{*} \;=\; \frac{1}{\max_c D_c}.
 $X^{*}$ is a capacity: the highest rate the pipeline can sustain at all. It does
 not predict the rate at which loss first exceeds 0.1\%, which also depends on
 burstiness and on how much the queues ahead of the bottleneck can absorb.
-When one core is saturated, as in the perturbation test below, the PDR and
-$X^{*}$ coincide; otherwise the PDR can sit well below $X^{*}$.
+PDR can fall below $X^{*}$ even near saturation, depending on arrival bursts
+and buffering. At lossy operating points the utilization law uses the rate of
+visits to each stage, which can differ from delivered goodput.
 Equation~\ref{eq:bottleneck} makes four structural predictions. (P1)~Adding an
 NF on its own core changes $X^{*}$ only if that core's demand exceeds the
 current maximum. (P2)~A core whose stages touch only descriptors and headers has

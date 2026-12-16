@@ -16,7 +16,7 @@ the boundary guard to the native chain.}
 \end{figure*}
 
 The manager runs one AF\_XDP socket per port, with native NFs on port~0
-and unmodified ONVM NFs as DPDK secondary processes on port~1
+and compatible ONVM NFs as DPDK secondary processes on port~1
 (Figure~\ref{fig:arch}). The chains can run independently or hand off packets
 from native to ONVM (\emph{A2O}) or from ONVM to native (\emph{O2A}).
 
@@ -94,9 +94,9 @@ may edit packets in place and adjust headroom, but may not chain segments,
 replace buffers, keep clones beyond a hand-off, or free a packet other than by
 dropping it through the library, which clears its owner tag
 (\S\ref{sec:failure-design}). ONVM's
-\texttt{simple\_\allowbreak forward} and \texttt{bridge} NFs comply unmodified,
-as do its \texttt{payload\_\allowbreak scan} and \texttt{aes\_\allowbreak encrypt}
-NFs, which drop packets by payload signature and encrypt payloads in place.
+\texttt{simple\_\allowbreak forward} and \texttt{bridge} benchmark variants
+comply and add hop-count instrumentation. The source-unmodified \texttt{payload\_\allowbreak scan} and \texttt{aes\_\allowbreak encrypt}
+NFs also comply and drop packets by payload signature or encrypt payloads in place.
 In a chain of the two ahead of \sys's O2A crossing, offered \res{e5-sent} packets
 in \res{e5-flows} flows, \res{e5-blocked-flows} of which carry the blocked signature,
 \sys delivered all \res{e5-expected-delivered} expected packets, each with its
@@ -110,20 +110,15 @@ for lookup tables that \sys's manager does not provide.
 \subsection{Bounding the fill ring}
 \label{sec:fillbound}
 
-The kernel may consume fill-ring frames faster than user space consumes RX
-descriptors. With NVIDIA's \texttt{mlx5} driver on our kernel, our prototype observed RX
-overflow recycling frames that user space still owned, a violation of the
-single-owner rule. \sys therefore never posts more fill entries than RX
-descriptors it has consumed
-(\texttt{posted}${}-{}$\texttt{received} $\le$ RX ring size), enforced by a refill
-debt counter and a static assertion that the fill ring is no larger than the
-RX ring. A stalled-worker reproduction failed without the bound and passed
-with it.
-
-With 8{,}192-entry rings the kernel holds at most 24{,}576 frames of a slice,
-so a slice of 32{,}768 frames leaves at least 8{,}192 to user space. A stalled
-worker can drain its slice; the NIC then drops arriving packets until it
-resumes, and no frame changes owner.
+A stalled-worker test on our mlx5 setup observed duplicate ownership
+accounting with unbounded refilling. The symptom ceased when the application
+bounded refill debt, \texttt{posted}${}-{}$\texttt{consumed}, by the RX ring
+size. This bound includes the initial posts. A static assertion restricts the
+fill-ring size to the RX-ring size. An independent driver-level reproduction
+would be needed to attribute the original symptom to mlx5. The refill-debt
+bound covers receive-side accounting. TX ownership persists across ports
+until completion, and the 8{,}192-entry rings alone do not bound all
+kernel- and NIC-held frames of a slice.
 
 \subsection{Failure handling}
 \label{sec:failure-design}
@@ -150,8 +145,10 @@ but not yet consumed are on rings and are skipped. An NF that fails to park
 within the bounded wait causes the release to retain those rings until
 shutdown, when all producers are quiescent. The sweep reads one byte for
 each of the 65{,}536 frames only when an NF stops. Recovery is not transactional:
-a kill between clearing the owner tag during a drop and returning the frame
-can leave the frame unaccounted for.
+a deterministic subprocess test of the drop helper leaves a frame untagged
+and unreturned when killed between clearing the owner tag and invoking the
+allocator. Death within a DPDK queue or allocator operation is outside the
+validated recovery contract.
 
 At shutdown the manager drains queues and completions and audits that
 free + posted-to-kernel + in-flight equals 65{,}536 without double counting.

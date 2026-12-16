@@ -4,8 +4,8 @@
 \parhead{NFV platforms} NetVM~\cite{netvm} and ONVM~\cite{onvm} pioneered
 zero-copy NF chains in DPDK shared memory; E2~\cite{e2}, NetBricks~\cite{netbricks},
 ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
-virtualization and hardware offload for NF chains. All assume the platform owns
-the NIC. \sys keeps ONVM's NF model but leaves the NIC to the kernel.
+virtualization and hardware offload for NF chains. \sys studies the shared
+frame lifecycle between an ONVM secondary and an in-process NF.
 
 \parhead{Sharing cores and caches among NFs} NFVnice~\cite{nfvnice} schedules
 ONVM NFs that share cores and applies backpressure along a chain, and
@@ -21,16 +21,18 @@ programmable in-kernel processing and a fast path to user space whose zero-copy
 mode was designed to approach DPDK's packet rates~\cite{afxdplpc}. OVS's AF\_XDP
 data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
 performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs, zero-copy
-when they share a UMEM, and is the closest work; \sys instead targets
-interoperation with unmodified DPDK NFs, and moves packets in user space.
+when they share a UMEM. Its AF\_XDP-US reference forwards between threads
+via shared rings in one process. \sys also uses in-process NF stages and adds
+compatibility with a subset of separately executing ONVM NFs.
 Castillon du Perron et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which
 complements our measurements.
 
 \parhead{DPDK over AF\_XDP} DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets any DPDK
-application use AF\_XDP sockets but gives each application a private UMEM.
-The evaluation compares against the DPDK~20.05 PMD as shipped and with a
-modified transmit routine, and documents an IOMMU interaction that can stall
-the PMD (\S\ref{sec:method}, \S\ref{sec:matched}).
+application use AF\_XDP sockets. DPDK~25.11 supports UMEM sharing across
+unique device/queue tuples while RX and TX remain primary-process operations.
+An ONVM primary could pass its mbuf payload to an in-process callback or
+worker ring. We did not benchmark that adapter. The evaluation uses DPDK~20.05
+with alignment and compatibility changes and compares two TX routines.
 
 \parhead{Performance models of packet processing} Gallenm\"uller
 et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet

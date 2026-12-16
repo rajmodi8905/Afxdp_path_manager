@@ -1,1 +1,26 @@
-% Where the time goes. Numbers: generated/results.tex (profile series).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/xpm-ingress-loss.pdf}
+\caption{Archived O2A release-build surveys (open) and confirmations (filled).
+Left, end-to-end loss by offered rate; the horizontal line marks 0.1\% loss.
+Right, the DUT ingress \texttt{rx\_out\_of\_buffer} delta versus missing
+sequence-numbered packets for each threshold failure. The diagonal marks
+numerical equality. The hardware snapshots also include boundary traffic.}
+\Description{Across 64-, 128-, and 1024-byte loads, out-of-buffer events on
+the ingress port track missing packets in runs above the loss threshold.}
+\label{fig:ingress-loss}
+\end{figure}
+
+\parhead{Where the mixed chain loses packets} We reanalyzed \IngressAuditRuns{}
+main-build O2A survey and confirmation runs at 64, 128 and 1024\,B
+(Figure~\ref{fig:ingress-loss}). All \IngressAuditFailures{} runs above 0.1\%
+loss showed a rise in the DUT ingress \texttt{rx\_out\_of\_buffer} counter,
+which mlx5 records when the receive queue lacks buffers~\cite{mlx5counters}.
+Its delta was \IngressAuditRatioMin{}--\IngressAuditRatioMax{} times the
+sequence-counted losses (median \IngressAuditRatioMedian{}). The crossing,
+native-ring and socket RX-drop counters and the generator's reported RX
+misses stayed at zero in these runs. The hardware snapshots bracket a wider
+interval than the generator and include aggregate traffic. The agreement
+localizes the dominant observed loss to ingress buffer unavailability. It
+leaves open whether refill scheduling, driver service, or arrival bursts
+determine how often the receive queue runs dry.

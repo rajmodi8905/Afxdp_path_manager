@@ -2,7 +2,7 @@
 % cc-*: copying crossing (E1, follow-up build); zc-o2a-*: transfer on that build (E1z);
 % cl-*: both hand-offs at one shared load on one build (E1c); ll-*: main campaign.
 The case \sys was built for is a chain that crosses between the two worlds. Our
-four-NF chain enters on port~1, passes two unmodified ONVM NFs, hands each
+four-NF chain enters on port~1, passes two instrumented ONVM forwarding NFs, hands each
 frame to two native AF\_XDP NFs by transferring its ownership, and leaves on
 port~0. Both ports' queue interrupts and one manager thread share CPU~23.
 
@@ -43,8 +43,8 @@ the KNI detour's \res{ll-kni-64}\,Mpps; at 1024\,B it sustains
 \res{o2a-pdr-1024}\,Mpps against \res{ll-kni-1024}\,Mpps
 (\res{o2a-vs-kni-1024}$\times$; Figure~\ref{fig:crossing}). The KNI detour's
 rate barely changes with frame size, which points to per-packet rather than
-per-byte work, so the ratio measures the per-packet cost of the detour, not of
-its copy; the copying crossing below isolates the copy. We have not identified
+per-byte work, so the ratio describes the complete historical detour, including forwarding
+and recirculation. We have not identified
 what caps the detour: its median latency stays between
 \res{ll-kni-64-lat50-p50} and \res{ll-kni-64-lat10-p50}\,$\mu$s from 10\% to
 90\% of its PDR at 64\,B, a floor of the detour as configured rather than
@@ -107,5 +107,5 @@ them. At 1024\,B transfer changes cache misses per packet by
 \res{cl-change-p50-1024}\% and \res{cl-change-p99-1024}\%. At 64\,B, where
 the copy is cheap, cache misses are unchanged (\res{cl-change-llc-64}\%) and
 the median and 99th percentile change by \res{cl-change-p50-64}\% and
-\res{cl-change-p99-64}\%. Ownership transfer therefore buys rate and latency,
-most at large frames, not CPU.
+\res{cl-change-p99-64}\%. At this offered rate, the clearest gains are in latency and cache misses
+at 1024\,B, with little change in total cycle cost.

@@ -1,0 +1,10 @@
+example,source_scope,result,evidence,limitation
+simple_forward,PR2 benchmark-modified,forwarding verified,033c6009 examples/simple_forward/forward.c; pinned main O2A and ONVM points,Hop-counter instrumentation differs from upstream 61ce33a
+bridge,PR2 benchmark-modified,forwarding verified,033c6009 examples/bridge/bridge.c; pinned main O2A and ONVM points,Hop-counter instrumentation differs from upstream 61ce33a
+payload_scan,byte-identical upstream 61ce33a,source compatibility and fixture verified,examples/upstream/README.md; e5-real-nfs-r2/e5-summary.json,Requires rebuild with XPM library; measured fixture only
+aes_encrypt,byte-identical upstream 61ce33a,source compatibility and fixture verified,examples/upstream/README.md; e5-real-nfs-r2/e5-summary.json,Requires rebuild with XPM library; measured fixture only
+firewall,source tree candidate,unsupported at runtime,examples/upstream/README.md,ONVM lookup table service absent
+flow_tracker,source tree candidate,unsupported at runtime,examples/upstream/README.md,ONVM lookup table service absent
+load_balancer,source tree candidate,unsupported at runtime,examples/upstream/README.md,ONVM lookup table service absent
+NFD; aes_decrypt; arp_response; basic_monitor; fair_queue; flow_table; l2fwd; l3fwd; load_generator; ndpi_stats; nf_router; scaling_example; simple_fwd_tb; speed_tester; test_flow_dir; test_messaging,other examples on original cross-chain-communication branch,NOT_TESTED,b9fc0be9 example Makefiles,No inferred compatibility from source presence or library use
+native simple_forward,manager-registered in-process NF,local tests and wire forwarding verified,onvm/onvm_mgr/afxdp/nfs/afxdp_simple_forward.c,Standalone applications are outside the API

@@ -2,8 +2,8 @@
 \label{sec:impl}
 
 \sys is written in C against libxdp~1.6.3 and DPDK~20.05, the release ONVM
-targets, and keeps ONVM's NF library ABI so that ONVM NFs run unmodified. Its
-version of the library also writes the owner tag and the per-NF burst record of
+targets. Compatible NFs rebuild against XPM's NF library without NF source
+edits. The library writes the owner tag and the per-NF burst record of
 \S\ref{sec:failure-design}; the tag occupies a spare byte of ONVM's packet
 metadata, whose layout and size are unchanged. A
 dedicated RX thread and TX thread serve each port (a one-NF native chain runs in

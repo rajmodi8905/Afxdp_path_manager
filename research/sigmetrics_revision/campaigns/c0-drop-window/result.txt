@@ -1,0 +1,4 @@
+binary_sha256=0c41fd3e4544e53ad8a9dc7f01f042fa2e24cca0c9ff3a5b71687b5a0e51986a
+before_drop_sigkill,owner=7,returns=0
+after_tag_clear_before_return_sigkill,owner=0,returns=0
+completed_drop,owner=0,returns=1

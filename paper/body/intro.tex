@@ -1,47 +1,42 @@
 \section{Introduction}
 \label{sec:intro}
 
-Network function virtualization (NFV) platforms such as NetVM~\cite{netvm},
-OpenNetVM (ONVM)~\cite{onvm}, E2~\cite{e2} and Metron~\cite{metron} reach
-millions of packets per second per core with a DPDK poll-mode driver and
-shared-memory rings. The driver takes the NIC away from the kernel, so ordinary
-sockets, routing, firewall rules and XDP programs cannot use the port. Kernel
-services such as a control-plane daemon, TCP proxy or eBPF monitor require an
-exception path such as the Kernel NIC Interface (KNI)~\cite{dpdkkni}, which
-copies packets. AF\_XDP~\cite{afxdpdoc} uses the eXpress Data Path~\cite{xdp}
-to steer traffic to sockets whose packet memory (UMEM) the NIC can read and
-write directly while the kernel driver retains the NIC. Open vSwitch uses
-AF\_XDP~\cite{ovsafxdp}, and FLASH~\cite{flash} chains native AF\_XDP NFs.
+Network function virtualization platforms such as NetVM~\cite{netvm},
+OpenNetVM (ONVM)~\cite{onvm}, E2~\cite{e2} and Metron~\cite{metron} use
+poll-mode drivers and shared-memory rings. Kernel visibility depends on the
+I/O path, driver and flow steering. For example, bifurcated mlx5 can keep
+Linux netdevs available while steering selected traffic to DPDK~\cite{dpdkmlx5}.
+AF\_XDP~\cite{afxdpdoc} instead uses XDP~\cite{xdp} to steer traffic to
+sockets whose UMEM the NIC can access directly.
 
-Consider an edge host running ONVM payload inspection and encryption that
-needs to add a native AF\_XDP flow monitor to the same chain. Its NICs must
-also carry management, routing and container traffic. Running everything
-in ONVM takes the NICs from the kernel, while porting the chain to AF\_XDP
-requires rewriting the existing NFs. DPDK's AF\_XDP poll-mode driver
-(PMD)~\cite{dpdkafxdp} gives one DPDK application its own sockets and private
-mempool. Chaining its NFs with native programs therefore requires a copy
-or a kernel detour such as KNI. FLASH links native NFs but hosts no DPDK NFs.
+Consider an edge system that runs ONVM payload inspection and encryption and
+needs to hand the resulting frames to an in-process monitor. ONVM and an
+AF\_XDP application normally exchange different buffer representations and
+follow different rules for returning buffers. A deployment can use a
+kernel-mediated path or in-process adaptation. We study an explicit shared
+frame lifecycle for these representations while leaving the NICs bound to
+the Linux drivers.
 
 \sys hosts both NF types on kernel-owned NICs and transfers frames in either
 direction without copying payload. One permanent \texttt{rte\_mbuf} per UMEM
 frame uses that frame as its pinned external buffer. DPDK shared memory maps
 UMEM at the same virtual address in the manager and ONVM processes, so an
 ONVM NF accesses the bytes the NIC wrote and
-\texttt{rte\_pktmbuf\_free} returns the frame to its pool. ONVM NFs rebuild
-without source changes against \sys's NF library and must meet its
+\texttt{rte\_pktmbuf\_free} returns the frame to its pool. Compatible ONVM NFs
+can rebuild against \sys's NF library under its
 single-segment, single-reference contract (\S\ref{sec:ownership}).
 The manager does not provide ONVM's lookup tables. Native NFs use \sys's
 in-process API, which does not host standalone AF\_XDP programs. The prototype
-uses one queue per port, allows up to 1{,}024 bytes of packet data and one
-crossing per packet, and places each NF type on a separate port. We evaluate
-the ONVM-to-native direction.
+uses one queue per port and permits one crossing per packet. We measure
+ONVM-to-native performance on 64--1024-byte wire frames and exercise both
+crossing directions in functional tests.
 
 The kernel and NIC, manager threads, and NF threads and processes share
 frames and can advance or fail independently. A frame may cross ports, be
 dropped, complete on either socket, or be held privately when an NF exits.
-The ownership protocol gives each frame one owner, fences off failed NFs
-with an epoch-based grace period, recovers privately held frames by owner tag,
-and audits frame conservation (\S\ref{sec:design}).
+The ownership protocol tracks frame transfers and uses an epoch-based grace
+period before reclaiming a failed NF's rings. Owner tags enable best-effort
+recovery, and shutdown audits check frame conservation (\S\ref{sec:design}).
 
 We apply operational analysis~\cite{denning1978operational} to pipeline
 stages that share cores. The model predicts when chain length and frame
@@ -88,13 +83,13 @@ NF killed at \res{nf-rate-mpps}\,Mpps & \multicolumn{2}{l}{\res{nf-trials} SIGTE
 
 Our contributions are:
 \begin{itemize}
-\item The design of \sys, which hosts native AF\_XDP NFs and unmodified ONVM NFs
-on one shared UMEM, with zero-copy chaining across the two on a stock kernel
+\item The design of \sys, which connects in-process NFs and a source-compatible
+subset of ONVM NFs through one shared UMEM on a stock kernel
 (\S\ref{sec:design}).
 \item A frame-ownership protocol for frames shared by the kernel, the manager
 and failure-prone NF processes, with an epoch-based grace period for reclaiming
-the rings of a failed NF, owner tags that recover the frames it held off any
-ring, and a conservation audit (\S\ref{sec:design}).
+the rings of a failed NF, best-effort recovery of privately held frames,
+and a conservation audit (\S\ref{sec:design}).
 \item A bottleneck model of AF\_XDP NF chains in which stages share cores,
 tested against predictions written down before the runs: it predicts how
 capacity responds to a raised stage demand, and we show why low-load demand
@@ -105,7 +100,8 @@ copying crossing, with \sys's native side compared to FLASH, its ONVM side to
 stock OpenNetVM over DPDK's AF\_XDP PMD (as shipped and with a modified
 transmit routine), and chain-length, zero-copy and NF-failure experiments
 (\S\ref{sec:eval}).
-\item Two testbed effects that silently invalidate AF\_XDP NFV measurements,
+\item An ingress receive-buffer loss diagnosis for the mixed chain, and two
+testbed effects that can invalidate AF\_XDP NFV measurements,
 with diagnoses and controls: MAC aging in the on-card switch of NICs in
 data-processing-unit (DPU) mode,
 which caps asymmetric paths at ${\approx}$0.19\,Mpps, and IOMMU page crossings

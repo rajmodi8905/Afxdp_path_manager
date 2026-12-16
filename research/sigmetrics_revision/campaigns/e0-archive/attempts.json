@@ -1,0 +1,122 @@
+[
+  {
+    "stage": "paper-final-r3-20261212/01-loss-load",
+    "attempts": 1849,
+    "classifications": {
+      "valid": 1835,
+      "source_censored": 14
+    }
+  },
+  {
+    "stage": "paper-final-r3-20261212/02-chain-length",
+    "attempts": 513,
+    "classifications": {
+      "valid": 513
+    }
+  },
+  {
+    "stage": "paper-final-r3-20261212/04-matched-stock-kernel",
+    "attempts": 728,
+    "classifications": {
+      "valid": 728
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/c1-copy-attribution",
+    "attempts": 252,
+    "classifications": {
+      "valid": 252
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e1-copy-crossing",
+    "attempts": 241,
+    "classifications": {
+      "valid": 241
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e1z-zero-crossing",
+    "attempts": 112,
+    "classifications": {
+      "valid": 112
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e1z2-zero-crossing",
+    "attempts": 138,
+    "classifications": {
+      "valid": 138
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e2-pmd-fixed",
+    "attempts": 174,
+    "classifications": {
+      "valid": 174
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e2-pmd-stock",
+    "attempts": 164,
+    "classifications": {
+      "valid": 164
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e2-xpm",
+    "attempts": 156,
+    "classifications": {
+      "valid": 156
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e2-xpm-fixed",
+    "attempts": 171,
+    "classifications": {
+      "valid": 171
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e3-demand",
+    "attempts": 177,
+    "classifications": {
+      "valid": 177
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e3-spin-0",
+    "attempts": 60,
+    "classifications": {
+      "valid": 60
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e3-spin-100",
+    "attempts": 60,
+    "classifications": {
+      "valid": 60
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e3-spin-200",
+    "attempts": 63,
+    "classifications": {
+      "valid": 63
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e3-spin-300",
+    "attempts": 55,
+    "classifications": {
+      "valid": 55
+    }
+  },
+  {
+    "stage": "paper-followups-20261214/e3-spin-400",
+    "attempts": 54,
+    "classifications": {
+      "valid": 54
+    }
+  }
+]

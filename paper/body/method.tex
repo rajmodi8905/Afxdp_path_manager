@@ -6,10 +6,12 @@
 four eight-core NUMA nodes). The device under test (DUT) and traffic generator
 use separate NVIDIA BlueField-2 cards (ConnectX-6 Dx, 2$\times$100\,GbE,
 firmware 24.41.1000) on different NUMA nodes, with generator ports cabled
-one-to-one to DUT ports. The DUT uses NIC-local CPUs 24--31. In O2A and KNI,
-both queue interrupts and a user-space thread share CPU~23 on the generator
-NIC's node. The controller runs on CPU~0 and the generator uses remaining
-CPUs from~1 upwards. The IOMMU uses default translated (DMA) mode.
+one-to-one to DUT ports. Standalone runs allocate CPUs 24--31 on NUMA 3.
+The mixed O2A measurement allocates nine DUT CPUs. On NUMA 2, CPU~23 runs
+the supervisor and both queue-0 interrupts. On NUMA 3, port~0 RX and TX use
+24 and 25, native NFs use 26 and 27, port~1 RX and TX use 28 and 29, and ONVM
+NFs use 30 and 31. That layout assigns CPUs 1--22 to the generator and CPU~0
+to the controller. The IOMMU uses translated (DMA) mode.
 
 \parhead{Host isolation} We disable frequency boost, pin the performance
 governor, limit CPUs 1--31 to C1, and confine the \texttt{system}, \texttt{user}
@@ -73,14 +75,16 @@ less work than ONVM's manager and per-NF rings.
 \texttt{l2fwd} NF (vanilla FLASH). Its benchmark patch adds the hop counter,
 uses \sys's 8{,}192-entry rings, 65{,}536-frame UMEM and batches of 256, and
 skips the interactive prompt. We evaluate only this single-NF configuration.
-Matched systems use the same eight DUT CPUs and one queue. We report
-per-CPU busy time as active core-equivalents, and perf cycles and generic
-cache misses on those CPUs (L2 misses on Zen~2).
+Matched standalone systems receive eight DUT CPUs. O2A and KNI receive
+nine. Active core-equivalents sum measured C0 residency over that budget,
+including polling. Useful-work occupancy is separately estimated from
+profiled packet-moving iterations. We report cycles and the generic perf
+\texttt{cache-misses} event on the DUT CPUs.
 
 \parhead{Eligibility and ranking} Only \sys's crossing, its copying variant,
 and the KNI detour meet the mixed-chain criteria (\S\ref{sec:intro}).
-Stock OpenNetVM over mlx5 runs DPDK NFs only. Its single-NF rate quantifies
-the kernel-owned NIC trade-off (\S\ref{sec:limits}). We rank eligible systems by
+Stock OpenNetVM over mlx5 provides a single-kind forwarding reference
+(\S\ref{sec:limits}). We compare the measured mixed deployments by
 PDR at the same CPU budget and report p99 latency and CPU cost at common
 loads. FLASH and stock OpenNetVM over AF\_XDP are single-side references.
 

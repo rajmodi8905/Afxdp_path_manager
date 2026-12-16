@@ -13,6 +13,7 @@
 #define TEST_FRAMES 16
 #define TEST_HOLDERS 16
 #define TEST_PAYLOAD 128
+#define TEST_MTU_FRAME_DATA 1514
 #define STRESS_COUNT 20000
 
 struct fixture {
@@ -374,18 +375,19 @@ make_umem_mbuf(struct fixture *f, uint32_t length, uint8_t seed) {
 }
 
 static void
-test_a2o_happy(bool headroom) {
+test_a2o_happy(bool headroom, uint32_t length) {
         struct fixture f;
         struct afxdp_pkt_holder *holder;
         struct rte_mbuf *mbuf = NULL;
         unsigned free_frames;
         uint64_t data_addr;
-        uint8_t expected[TEST_PAYLOAD];
+        uint8_t expected[TEST_MTU_FRAME_DATA];
 
         fixture_init(&f);
-        fill_pattern(expected, sizeof(expected), headroom ? 31 : 11);
+        assert(length <= sizeof(expected));
+        fill_pattern(expected, length, headroom ? 31 : 11);
         free_frames = afxdp_frames_available(&f.xsk);
-        holder = make_native_packet(&f, TEST_PAYLOAD, headroom,
+        holder = make_native_packet(&f, length, headroom,
                                     headroom ? 31 : 11);
         mark_benchmark_packet(expected);
         mark_benchmark_packet((uint8_t *)f.buffer + holder->desc.umem_addr);
@@ -401,7 +403,7 @@ test_a2o_happy(bool headroom) {
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   dpdk_to_afxdp_handoffs) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_packets) == 1);
-        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_bytes) == TEST_PAYLOAD);
+        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_bytes) == length);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   handoff_zero_copy_packets) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
@@ -420,7 +422,7 @@ test_a2o_happy(bool headroom) {
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   benchmark_handoff_packets) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  benchmark_handoff_bytes) == TEST_PAYLOAD);
+                                  benchmark_handoff_bytes) == length);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   benchmark_handoff_copy_packets) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
@@ -430,9 +432,9 @@ test_a2o_happy(bool headroom) {
         assert(mbuf->port == 0);
         assert(onvm_get_pkt_meta(mbuf)->flags &
                ONVM_PKT_FLAG_CROSSCHAIN_DONE);
-        assert(rte_pktmbuf_pkt_len(mbuf) == TEST_PAYLOAD);
+        assert(rte_pktmbuf_pkt_len(mbuf) == length);
         assert(memcmp(rte_pktmbuf_mtod(mbuf, const void *), expected,
-                      TEST_PAYLOAD) == 0);
+                      length) == 0);
         /* Zero copy: the ONVM mbuf IS the frame; the payload never moved. */
         assert(mbuf == afxdp_frame_mbuf(&f.xsk, data_addr));
         assert(rte_pktmbuf_mtod(mbuf, uint8_t *) ==
@@ -569,22 +571,23 @@ test_o2a_holder_backpressure(void) {
 }
 
 static void
-test_o2a_happy_and_midchain(void) {
+test_o2a_happy_and_midchain(uint32_t length) {
         struct fixture f;
         struct rte_mbuf *mbuf;
         struct afxdp_pkt_holder *holder = NULL;
         unsigned free_frames;
         unsigned free_b;
         uint64_t data_addr;
-        uint8_t expected[TEST_PAYLOAD];
+        uint8_t expected[TEST_MTU_FRAME_DATA];
 
         fixture_init(&f);
         f.chain.chain_length = 3;
         f.ipc->o2a_rule.target_stage = 1;
-        fill_pattern(expected, sizeof(expected), 55);
+        assert(length <= sizeof(expected));
+        fill_pattern(expected, length, 55);
         free_frames = afxdp_frames_available(&f.xsk);
         free_b = afxdp_frames_available(&f.xsk_b);
-        mbuf = make_umem_mbuf(&f, TEST_PAYLOAD, 55);
+        mbuf = make_umem_mbuf(&f, length, 55);
         mark_benchmark_packet(expected);
         mark_benchmark_packet(rte_pktmbuf_mtod(mbuf, void *));
         data_addr = (uint64_t)(rte_pktmbuf_mtod(mbuf, uint8_t *) -
@@ -599,7 +602,7 @@ test_o2a_happy_and_midchain(void) {
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   afxdp_to_dpdk_handoffs) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_packets) == 1);
-        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_bytes) == TEST_PAYLOAD);
+        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_bytes) == length);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   handoff_zero_copy_packets) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
@@ -619,7 +622,7 @@ test_o2a_happy_and_midchain(void) {
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   benchmark_handoff_packets) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  benchmark_handoff_bytes) == TEST_PAYLOAD);
+                                  benchmark_handoff_bytes) == length);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
                                   benchmark_handoff_copy_packets) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
@@ -631,7 +634,7 @@ test_o2a_happy_and_midchain(void) {
         /* Identity: the native holder names the very bytes the NF had. */
         assert(holder->desc.umem_addr == data_addr);
         assert(memcmp((uint8_t *)f.buffer + holder->desc.umem_addr,
-                      expected, TEST_PAYLOAD) == 0);
+                      expected, length) == 0);
         /* Native free (e.g. Port 0 TX completion) goes home to Pool B. */
         afxdp_free_umem_frame(&f.xsk, holder->desc.umem_addr);
         (void)afxdp_holder_free_burst(&f.chain, &holder, 1);
@@ -950,13 +953,16 @@ main(int argc, char **argv) {
         int eal_args = rte_eal_init(argc, argv);
         assert(eal_args >= 0);
 
-        test_a2o_happy(false);
-        test_a2o_happy(true);
+        test_a2o_happy(false, TEST_PAYLOAD);
+        test_a2o_happy(true, TEST_PAYLOAD);
+        /* A 1500-byte IP MTU occupies 1514 bytes in UMEM (FCS is on wire). */
+        test_a2o_happy(true, TEST_MTU_FRAME_DATA);
         test_a2o_ring_full();
         test_a2o_service_backpressure();
         test_descriptor_exhaustion();
         test_o2a_holder_backpressure();
-        test_o2a_happy_and_midchain();
+        test_o2a_happy_and_midchain(TEST_PAYLOAD);
+        test_o2a_happy_and_midchain(TEST_MTU_FRAME_DATA);
         test_o2a_ring_full_and_reserve();
         test_zero_copy_guard();
         test_o2a_non_umem_mbuf_refused();

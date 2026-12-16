@@ -1,0 +1,3 @@
+# E1 archive reanalysis criteria
+
+Use original main-build release measurements, including loss-threshold failures, for O2A at 64, 128 and 1024 B. An IPC, native ring, or refill counter that remains zero above the PDR cannot account for positive loss at that point through the measured reject path. A positive counter whose timing or unit cannot be aligned with the offered/received interval is a candidate signal only. Compare cumulative controlled generator and manager counts across warmup plus measurement, and report signed residuals. Treat the wire counters as aggregate and independently timed. Require a controlled intervention before asserting a causal capacity limit. The existing MAC-learning intervention diagnoses the separate historical 0.19 Mpps plateau.

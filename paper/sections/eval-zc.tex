@@ -6,7 +6,7 @@ build with \sys on the ONVM-only two-NF chain, with NIC-to-UMEM zero copy
 enabled in both. The two builds differ in more than the copies, so this
 comparison measures what our zero-copy work as a whole bought on this path;
 the copying crossing of \S\ref{sec:crossing}, which changes only the
-hand-off, isolates the copy itself. Each case alternates five copy and five
+hand-off, isolates the complete hand-off implementation. Each case alternates five copy and five
 zero-copy runs and pairs them by repetition; we report the median paired change
 and its min--max range; cycles and cache misses come from separate profiled
 runs.

@@ -2,7 +2,7 @@
   "evidence_commit": "6dbdf3b587231445c0c00a5a56b5169ff7ce819d",
   "dpdk_gitlink": "51e83370924aca9b912c521500a3e6f06e4b7f71",
   "evidence_sha256": {
-    "paper/drafts/XPM-SIGMETRICS2027-draft.pdf": "7528a862c7ad0075e37f363d0f0d3b049f5900098e609feb5904784452574527",
+    "paper/drafts/XPM-SIGMETRICS2027-draft.pdf": "c87b32bae5f982419b0e5972e5807e57618fb60828eb0bbc1ddceef18aa814fa",
     "paper/generated/chains_latency.csv": "56db32edb963736158958d3136cf3912b14e104072928a00aa722ef2344059a3",
     "paper/generated/chains_pdr.csv": "141de28fcded3e312a0625730578b975d2faecff1a62e11e4a39c0dfc5d03d58",
     "paper/generated/copy-attribution.csv": "6f3f9419a484cf9406a2cbebafef45ab2b329f795bfbbf03fda1a1e71adb6df2",

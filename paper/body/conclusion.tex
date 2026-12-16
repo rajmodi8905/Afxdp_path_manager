@@ -1,13 +1,13 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\sys chains source-unmodified OpenNetVM and native AF\_XDP NFs over one
-zero-copy data path on kernel-owned NICs. Permanent pinned mbufs let both
-NF types use the same frames. An ownership protocol with a grace period
-and owner tags accounted for every frame in 20 failure trials.
-The mixed chain delivers \res{o2a-vs-kni-64}$\times$ the rate of a KNI detour
-at 64\,B and \res{o2a-vs-copy-same-build-1024}$\times$ the rate of a copying
-crossing at 1024\,B. In isolation, each side approaches its single-kind
+\sys shares frames between in-process NFs and a compatible subset of
+OpenNetVM NFs through permanent pinned mbufs. Best-effort recovery accounted
+for all frames at shutdown in 20 termination trials. For the mixed forwarding
+chain, ownership transfer gives \res{o2a-vs-copy-same-build-1024}$\times$
+the goodput of the same-build copy hand-off at 1024\,B; copy leads by
+\res{copy-vs-zc-same-build-pct-64}\% at 64\,B. Ingress out-of-buffer events
+track loss above the observed threshold. In isolation, each side approaches its single-kind
 reference's throughput at the CPU cost of extra stages. At light load, busy polling
 uses \res{o2a-vs-kni-common-cyc-pct-64}\% more cycles per packet than KNI
 while lowering p99 latency by \res{kni-vs-o2a-common-p99-64}$\times$.

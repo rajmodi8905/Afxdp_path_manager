@@ -1,14 +1,12 @@
 % Reference: ONVM NFs on XPM vs stock OpenNetVM over DPDK 20.05's AF_XDP PMD, with its transmit routine
 % fixed and as shipped. Figure and fu-*: one follow-up session (one build, generator and isolation setup
 % for all three); matched-*: the main campaign.
-The reference for \sys's ONVM side runs the same unmodified ONVM NFs on stock
-OpenNetVM over DPDK~20.05's AF\_XDP PMD, the DPDK version stock OpenNetVM builds
-against. That configuration also leaves the NIC to its kernel driver and
-receives through a zero-copy AF\_XDP socket; it differs from \sys only in the
-manager and in the AF\_XDP glue. Both get CPUs 24--31 and one queue, and we vary
-the chain from one to four NFs.
+The reference runs an external forwarding NF with a hop-counter check on
+OpenNetVM over DPDK~20.05's AF\_XDP PMD. \sys uses instrumented forwarding NFs
+with hop accounting and similar forwarding work. Both systems use zero-copy
+socket I/O, CPUs 24--31 and one queue; chains contain one to four NFs.
 
-\parhead{PMD transmit variants} As DPDK~20.05 ships it, the PMD's
+\parhead{PMD transmit variants} In the original DPDK~20.05 TX path, the PMD's
 zero-copy transmit routine reclaims at most one burst of completions per call
 and wakes the kernel before it submits the current burst, so each burst is
 announced to the kernel only by the next call. With it, stock OpenNetVM's PDR

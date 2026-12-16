@@ -171,12 +171,21 @@ def hugepage_metadata() -> dict[str, Any]:
 
 def version_metadata() -> dict[str, Any]:
     dpdk_dir = ROOT / "dpdk"
+    dpdk_git = ("git", "-C", str(dpdk_dir))
+    toplevel = scalar(*dpdk_git, "rev-parse", "--show-toplevel")
+    # Git searches parent directories. An empty submodule directory would
+    # otherwise report the harness revision as the DPDK revision.
+    initialized = toplevel is not None and pathlib.Path(toplevel).resolve() == dpdk_dir.resolve()
+    dpdk_status = scalar(*dpdk_git, "status", "--porcelain") if initialized else None
+    gitlink = scalar("git", "ls-files", "--stage", "--", "dpdk") or ""
+    gitlink_fields = gitlink.split()
     return {
         "kernel": platform.release(),
         "os": scalar("bash", "-c", ". /etc/os-release && printf '%s' \"$PRETTY_NAME\""),
         "dpdk_version": read_text(dpdk_dir / "VERSION"),
-        "dpdk_sha": scalar("git", "-C", str(dpdk_dir), "rev-parse", "HEAD"),
-        "dpdk_dirty": bool(scalar("git", "-C", str(dpdk_dir), "status", "--porcelain")),
+        "dpdk_sha": scalar(*dpdk_git, "rev-parse", "HEAD") if initialized else None,
+        "dpdk_dirty": bool(dpdk_status) if dpdk_status is not None else None,
+        "dpdk_gitlink": gitlink_fields[1] if len(gitlink_fields) == 4 and gitlink_fields[0] == "160000" else None,
         "python": platform.python_version(),
         "perf": scalar("perf", "--version"),
     }
