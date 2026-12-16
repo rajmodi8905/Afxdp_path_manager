@@ -436,11 +436,10 @@ def main():
             profiler.control('enable')
         perf_control("enable")
         enabled_ns = time.monotonic_ns()
-        # Perf initialization can take tens of milliseconds under load. Take
-        # the tick snapshot after its acknowledgement, close to the common
-        # generator start, rather than charging setup to the CPU interval.
-        cpu_started_ns=time.monotonic_ns()
-        before_cpu, before_softirq = cpu_snapshot(), softirq_snapshot()
+        # Timestamp both /proc/stat snapshots after the CPU read itself.
+        before_softirq = softirq_snapshot()
+        before_cpu = cpu_snapshot()
+        cpu_started_ns = time.monotonic_ns()
         (generator_dir/"start").touch()
         deadline = time.monotonic()+args.duration+10
         while not (generator_dir/"measurement-complete").exists():
@@ -453,8 +452,9 @@ def main():
             time.sleep(0.002)
         perf_control("disable")
         disabled_ns = time.monotonic_ns()
-        after_cpu, after_softirq = cpu_snapshot(), softirq_snapshot()
-        cpu_ended_ns=time.monotonic_ns()
+        after_cpu = cpu_snapshot()
+        cpu_ended_ns = time.monotonic_ns()
+        after_softirq = softirq_snapshot()
         if profiler is not None:
             profiler.control('disable')
             profiler.stop()
