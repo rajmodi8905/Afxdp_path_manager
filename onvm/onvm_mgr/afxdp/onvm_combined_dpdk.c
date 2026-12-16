@@ -118,8 +118,12 @@ combined_dpdk_refill(struct afxdp_socket_info *xsk) {
 
         if (want == 0)
                 return;
-        if (want > AFXDP_RX_BATCH_SIZE)
-                want = AFXDP_RX_BATCH_SIZE;
+#if AFXDP_FILL_REFILL_MIN > 1
+        if (want < AFXDP_FILL_REFILL_MIN)
+                return;
+#endif
+        if (want > AFXDP_FILL_REFILL_BATCH)
+                want = AFXDP_FILL_REFILL_BATCH;
 #ifdef AFXDP_PROFILE_INGRESS
         uint32_t requested = want;
 #endif

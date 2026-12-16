@@ -131,6 +131,24 @@ _Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
 #define AFXDP_RX_BATCH_SIZE      256
 #endif
 
+/* Fill-ring refill granularity (P2 interventions; both default to the
+ * historical behaviour). AFXDP_FILL_REFILL_BATCH caps the frames one refill
+ * attempt posts; AFXDP_FILL_REFILL_MIN > 1 defers a refill until at least
+ * that many RX descriptors are owed. Do not lower AFXDP_RX_BATCH_SIZE for
+ * this: the frame allocator and free path clamp their bursts to it. */
+#ifndef AFXDP_FILL_REFILL_BATCH
+#define AFXDP_FILL_REFILL_BATCH  AFXDP_RX_BATCH_SIZE
+#endif
+#ifndef AFXDP_FILL_REFILL_MIN
+#define AFXDP_FILL_REFILL_MIN    1
+#endif
+_Static_assert(AFXDP_FILL_REFILL_BATCH >= 1 &&
+               AFXDP_FILL_REFILL_BATCH <= AFXDP_RX_BATCH_SIZE,
+               "refill batch must be within 1..AFXDP_RX_BATCH_SIZE");
+_Static_assert(AFXDP_FILL_REFILL_MIN >= 1 &&
+               AFXDP_FILL_REFILL_MIN <= AFXDP_FILL_REFILL_BATCH,
+               "refill minimum must be within 1..AFXDP_FILL_REFILL_BATCH");
+
 /* Maximum number of packets to process in a single TX batch. */
 #ifndef AFXDP_TX_BATCH_SIZE
 #define AFXDP_TX_BATCH_SIZE      256

@@ -216,6 +216,10 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
         printf("fill_ring_size=%u\n", AFXDP_FILL_RING_SIZE);
         printf("completion_ring_size=%u\n", AFXDP_COMP_RING_SIZE);
         printf("rx_batch_size=%u\n", AFXDP_RX_BATCH_SIZE);
+#if AFXDP_FILL_REFILL_BATCH != AFXDP_RX_BATCH_SIZE || AFXDP_FILL_REFILL_MIN > 1
+        printf("fill_refill_batch=%u\n", (unsigned)AFXDP_FILL_REFILL_BATCH);
+        printf("fill_refill_min=%u\n", (unsigned)AFXDP_FILL_REFILL_MIN);
+#endif
         printf("tx_batch_size=%u\n", AFXDP_TX_BATCH_SIZE);
         printf("nf_ring_size=%u\n", AFXDP_NF_RING_SIZE);
         printf("nf_ring_burst=%u\n", AFXDP_NF_RING_BURST);
@@ -2164,8 +2168,12 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
 
         if (max_count == 0 || xsk->fill_refill_debt == 0)
                 return;
-        if (max_count > AFXDP_RX_BATCH_SIZE)
-                max_count = AFXDP_RX_BATCH_SIZE;
+#if AFXDP_FILL_REFILL_MIN > 1
+        if (xsk->fill_refill_debt < AFXDP_FILL_REFILL_MIN)
+                return;
+#endif
+        if (max_count > AFXDP_FILL_REFILL_BATCH)
+                max_count = AFXDP_FILL_REFILL_BATCH;
         if (max_count > xsk->fill_refill_debt)
                 max_count = xsk->fill_refill_debt;
 

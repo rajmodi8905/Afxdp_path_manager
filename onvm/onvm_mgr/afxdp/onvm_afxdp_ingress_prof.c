@@ -34,7 +34,10 @@
  *
  * Environment (instrumented build only):
  *   AFXDP_PROFILE_INGRESS_DIR           output directory
- *   AFXDP_PROFILE_INGRESS_PERIOD_US     sampling period, 100..1000000 (1000)
+ *   AFXDP_PROFILE_INGRESS_PERIOD_US     sampling period, 100..1000000 (1000);
+ *                                       0 = no sampler thread (inline counters
+ *                                       and the summary only)
+ *   AFXDP_PROFILE_INGRESS_CPU           sampler CPU (default: manager core)
  *   AFXDP_PROFILE_INGRESS_THREAD_EVERY  thread rows every N ticks (10)
  ********************************************************************/
 
@@ -82,6 +85,7 @@ struct ingress_state {
         uint64_t end_mono_ns;
         uint64_t end_tsc;
         int sampler_cpu;
+        int sampler_core;   /* planned CPU (AFXDP_PROFILE_INGRESS_CPU) */
 };
 
 static struct ingress_state ingress;
@@ -162,10 +166,23 @@ afxdp_ingress_prof_start(struct afxdp_manager_ctx *ctx) {
         if (!dir || !*dir)
                 dir = ".";
         snprintf(ingress.dir, sizeof(ingress.dir), "%s", dir);
+        /* 0: no sampler thread; the inline counters and the summary stay. */
         ingress.period_ns = 1000ULL * ingress_env_u64(
-                "AFXDP_PROFILE_INGRESS_PERIOD_US", 1000, 100, 1000000);
+                "AFXDP_PROFILE_INGRESS_PERIOD_US", 1000, 0, 1000000);
+        if (ingress.period_ns && ingress.period_ns < 100000ULL) {
+                AFXDP_LOG_WARN("ingress profile: period below 100 us, using "
+                               "1000 us");
+                ingress.period_ns = 1000000ULL;
+        }
+        ingress.sampler_core = (int)ingress_env_u64(
+                "AFXDP_PROFILE_INGRESS_CPU", (uint64_t)ctx->manager_core, 0,
+                CPU_SETSIZE - 1);
         ingress.thread_every = (unsigned)ingress_env_u64(
                 "AFXDP_PROFILE_INGRESS_THREAD_EVERY", 10, 1, 1000000);
+        /* Overwritten by the sampler; kept for a sampler-less run. */
+        ingress.start_real_ns = ingress_clock_ns(CLOCK_REALTIME);
+        ingress.start_mono_ns = ingress_clock_ns(CLOCK_MONOTONIC);
+        ingress.start_tsc = afxdp_ingress_tsc();
         ingress.stamps = calloc(AFXDP_NUM_FRAMES, sizeof(uint32_t));
         if (!ingress.stamps) {
                 AFXDP_LOG_WARN("ingress profile: no memory for residence "
@@ -345,7 +362,7 @@ ingress_sampler_main(void *arg) {
         uint64_t next_ns;
         uint64_t last_flush;
 
-        afxdp_set_thread_affinity(ctx->manager_core);
+        afxdp_set_thread_affinity(ingress.sampler_core);
         ingress.sampler_cpu = sched_getcpu();
         ingress.start_real_ns = ingress_clock_ns(CLOCK_REALTIME);
         ingress.start_mono_ns = ingress_clock_ns(CLOCK_MONOTONIC);
@@ -407,7 +424,7 @@ void
 afxdp_ingress_prof_launch(struct afxdp_manager_ctx *ctx) {
         int err;
 
-        if (!ingress.attached || ctx->global_exit ||
+        if (!ingress.attached || ctx->global_exit || !ingress.period_ns ||
             (!ingress.series && !ingress.threads))
                 return;
         err = pthread_create(&ingress.thread, NULL, ingress_sampler_main, ctx);
@@ -470,8 +487,9 @@ ingress_write_summary(void) {
                 "\"residence_shift\":%u,\"stamp_shift\":%u,"
                 "\"num_frames\":%u,\"frame_size\":%u,\"rx_ring\":%u,"
                 "\"tx_ring\":%u,\"fill_ring\":%u,\"comp_ring\":%u,"
-                "\"rx_batch\":%u,\"tx_batch\":%u,\"manager_core\":%d,"
-                "\"sampler_cpu\":%d,\"poll_mode\":%s},"
+                "\"rx_batch\":%u,\"tx_batch\":%u,\"refill_batch\":%u,"
+                "\"refill_min\":%u,\"manager_core\":%d,"
+                "\"sampler_core\":%d,\"sampler_cpu\":%d,\"poll_mode\":%s},"
                 "\"clocks\":{\"start_realtime_ns\":%lu,"
                 "\"start_monotonic_ns\":%lu,\"start_tsc\":%lu,"
                 "\"end_monotonic_ns\":%lu,\"end_tsc\":%lu,"
@@ -485,7 +503,10 @@ ingress_write_summary(void) {
                 AFXDP_FRAME_SIZE, AFXDP_RX_RING_SIZE, AFXDP_TX_RING_SIZE,
                 AFXDP_FILL_RING_SIZE, AFXDP_COMP_RING_SIZE,
                 AFXDP_RX_BATCH_SIZE, AFXDP_TX_BATCH_SIZE,
-                ingress.ctx->manager_core, ingress.sampler_cpu,
+                (unsigned)AFXDP_FILL_REFILL_BATCH,
+                (unsigned)AFXDP_FILL_REFILL_MIN,
+                ingress.ctx->manager_core, ingress.period_ns
+                ? ingress.sampler_core : -1, ingress.sampler_cpu,
                 ingress.ctx->cfg.xsk_poll_mode ? "true" : "false",
                 (unsigned long)ingress.start_real_ns,
                 (unsigned long)ingress.start_mono_ns,
