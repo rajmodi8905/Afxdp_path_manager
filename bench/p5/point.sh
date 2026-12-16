@@ -6,7 +6,10 @@
 #
 # Inputs come from `sequencer.py prepare-inputs` ($P5_INPUTS); output goes to
 # $P5_OUT/qual/NAME. Extra VAR=VALUE pairs (BENCH_XDP_PASS=..., BENCH_CONCURRENT_*)
-# are added to the point's environment.
+# are added to the point's environment. With an E4 TCP queue in place
+# (coexist_net.sh setup --tcp-queue CPU) pass BENCH_CHANNEL_OVERRIDES=IFACE=2,
+# or nic.sh prepare tries to cut the port to one channel, which the kernel
+# refuses while the queue-1 n-tuple rule exists (the point then fails).
 set -u
 (($# >= 5)) || { echo "usage: $0 NAME VARIANT SIZE PPS DURATION [VAR=VALUE ...]" >&2; exit 64; }
 [[ $EUID -eq 0 ]] || { echo "point.sh is a root step" >&2; exit 77; }

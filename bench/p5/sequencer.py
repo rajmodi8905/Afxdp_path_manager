@@ -13,6 +13,12 @@ restoration and cleaning runtime state after every point, resumably.
 The E4 run assumes bench/p5/coexist_net.sh setup has been run (root step) and
 starts iperf3 around each point that needs TCP: the server on the DUT kernel
 stack (root namespace), the client in namespace xpmcoex.
+
+E4 options: --tcp-queue --coexist-state DIR (the coexistence path was set up
+with `coexist_net.sh setup --tcp-queue CPU`: TCP on its own DUT queue 1,
+XPM's XSK on queue 0; verified before and after every point); the
+kernel-only baseline runs the XPM generator at IDLE_PPS unless
+--no-baseline-generator; --cases limits the plan to some E4 cases.
 """
 from __future__ import annotations
 
@@ -82,18 +88,31 @@ def plan_e3(sizes, native_pdr, onvm_pdr, fractions=(0.5, 0.9), repetitions=5):
     return points
 
 
-def plan_e4(variant, sizes, pdr, fractions=(0.5, 0.9), repetitions=5):
+E4_CASES = ("tcp_kernel_only", "tcp_xpm_idle", "xpm_alone", "xpm_and_tcp")
+
+
+def plan_e4(variant, sizes, pdr, fractions=(0.5, 0.9), repetitions=5,
+            baseline_generator_pps=None, cases=None):
     """Per size x load: XPM alone, XPM + TCP; plus TCP with XPM idle.
 
     tcp_kernel_only (no manager, no XDP program) is one baseline per
-    repetition, independent of size.
+    repetition, independent of size. With baseline_generator_pps the baseline
+    also runs the XPM generator at that rate and the first frame size, so all
+    TCP conditions share the generator-port state. cases keeps only those
+    E4 cases (e.g. the no-load TCP check: tcp_kernel_only tcp_xpm_idle).
     """
     if variant not in COEXIST:
         raise ValueError(f"E4 supports {sorted(COEXIST)}")
+    if cases is not None and not set(cases) <= set(E4_CASES):
+        raise ValueError(f"E4 cases are {E4_CASES}")
     points = []
     for rep in range(1, repetitions + 1):
-        points.append(dict(experiment="e4", variant=None, case="tcp_kernel_only", frame_size=None,
-                           load_fraction=0.0, rate_pps=0, repetition=rep, tcp=True))
+        baseline = dict(experiment="e4", variant=None, case="tcp_kernel_only", frame_size=None,
+                        load_fraction=0.0, rate_pps=0, repetition=rep, tcp=True)
+        if baseline_generator_pps:
+            baseline.update(generator_variant=variant, generator_pps=baseline_generator_pps,
+                            generator_frame_size=sizes[0])
+        points.append(baseline)
         for size in sizes:
             points.append(dict(experiment="e4", variant=variant, case="tcp_xpm_idle", frame_size=size,
                                load_fraction=0.0, rate_pps=IDLE_PPS, repetition=rep, tcp=True))
@@ -103,6 +122,8 @@ def plan_e4(variant, sizes, pdr, fractions=(0.5, 0.9), repetitions=5):
                                  (("xpm_and_tcp", True), ("xpm_alone", False)):
                     points.append(dict(experiment="e4", variant=variant, case=case, frame_size=size,
                                        load_fraction=fraction, rate_pps=rate, repetition=rep, tcp=tcp))
+    if cases is not None:
+        points = [p for p in points if p["case"] in cases]
     return points
 
 
@@ -143,6 +164,69 @@ def iperf_window_goodput(server_json, launch_wall, window_start, window_end, mar
             "last_interval": selected[-1] if selected else None}
 
 
+def iperf_window_sender(client_json, launch_wall, window_start, window_end, margin=0.0):
+    """Sender-side retransmits and goodput over client intervals in the window.
+
+    Same interval selection as iperf_window_goodput. The whole-run
+    end.sum_sent.retransmits also counts the XDP attach/detach and generator
+    start/stop transients outside the measured window, so it is reported
+    separately (whole_run_retransmits), never as the condition's figure.
+    """
+    used, retransmits, total_bytes, total_seconds, missing = 0, 0, 0, 0.0, False
+    for interval in client_json.get("intervals", []):
+        s = interval["sum"]
+        start, end = launch_wall + s["start"], launch_wall + s["end"]
+        if start >= window_start + margin and end <= window_end - margin and s["seconds"] > 0:
+            used += 1
+            total_bytes += s["bytes"]
+            total_seconds += s["seconds"]
+            if s.get("retransmits") is None:
+                missing = True
+            else:
+                retransmits += s["retransmits"]
+    return {"intervals_used": used, "retransmits": None if missing or not used else retransmits,
+            "retransmits_per_s": retransmits / total_seconds if total_seconds and not missing else None,
+            "sender_goodput_gbps": total_bytes * 8 / total_seconds / 1e9 if total_seconds else None,
+            "whole_run_retransmits": client_json.get("end", {}).get("sum_sent", {}).get("retransmits")}
+
+
+def tcp_record(server_json, client_json, launch_wall, window_start, window_end, margin=1.0):
+    """The record["tcp"] entry: window-scoped receiver goodput and retransmits."""
+    tcp = iperf_window_goodput(server_json, launch_wall, window_start, window_end, margin)
+    sender = iperf_window_sender(client_json, launch_wall, window_start, window_end, margin)
+    tcp.update(retransmits=sender["retransmits"], retransmits_scope="measured_window",
+               retransmits_per_s=sender["retransmits_per_s"],
+               retransmit_intervals_used=sender["intervals_used"],
+               sender_goodput_gbps=sender["sender_goodput_gbps"],
+               retransmits_whole_run=sender["whole_run_retransmits"])
+    return tcp
+
+
+def profile_value(path, key):
+    """KEY=VALUE from a shell profile such as the frozen paired.env."""
+    for line in Path(path).read_text().splitlines():
+        name, sep, value = line.strip().partition("=")
+        if sep and name == key:
+            return value.strip().strip('"')
+    raise KeyError(f"{key} missing from {path}")
+
+
+def cpu_set(text):
+    cpus = set()
+    for part in text.split(","):
+        if part:
+            lo, _, hi = part.partition("-")
+            cpus.update(range(int(lo), int(hi or lo) + 1))
+    return cpus
+
+
+def channel_overrides(tcp_queue_state):
+    """BENCH_CHANNEL_OVERRIDES for bench/common/nic.sh from tcp-queue.json."""
+    if not tcp_queue_state:
+        return None
+    return f"{tcp_queue_state['iface']}={tcp_queue_state['queue'] + 1}"
+
+
 def measured_window(point_dir):
     """Wall-clock generator measurement window from its control files."""
     generators = sorted(Path(point_dir).glob("generator*"))
@@ -177,6 +261,51 @@ class Sequencer:
             if digest(self.inputs / name) != expected:
                 raise RuntimeError(f"frozen input changed: {name}")
         self.manifest = manifest
+        self.tcp_queue = None
+        if args.experiment == "e4":
+            dut_cpus = cpu_set(profile_value(self.inputs / "paired.env", "DUT_BENCH_CPUS"))
+            self.iperf_server_measured = args.iperf_server_cpu in dut_cpus
+            if not self.iperf_server_measured and not args.allow_unmeasured_iperf_cpu:
+                raise RuntimeError(f"--iperf-server-cpu {args.iperf_server_cpu} lies outside DUT_BENCH_CPUS; "
+                                   "its TCP work would be unaccounted (--allow-unmeasured-iperf-cpu to insist)")
+        if args.experiment == "e4" and args.tcp_queue:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import tcp_queue
+            self.tcp_queue_module = tcp_queue
+            self.tcp_queue = tcp_queue.verify(args.coexist_state.resolve())
+            if self.tcp_queue["cpu"] != args.iperf_server_cpu:
+                raise RuntimeError(f"TCP queue IRQ CPU {self.tcp_queue['cpu']} != --iperf-server-cpu "
+                                   f"{args.iperf_server_cpu}; keep the softirq and the server together")
+        settings = self.settings()
+        if self.state.setdefault("settings", settings) != settings:
+            raise RuntimeError("campaign settings differ from the recorded ones; use a new --output: "
+                               f"{self.state['settings']} vs {settings}")
+
+    def settings(self):
+        if self.args.experiment != "e4":
+            return {}
+        queue = self.tcp_queue
+        return {"tcp_queue": None if queue is None else {k: queue[k] for k in ("iface", "queue", "cpu", "loc")},
+                "iperf_server_cpu": self.args.iperf_server_cpu, "iperf_client_cpu": self.args.iperf_client_cpu,
+                "iperf_server_cpu_in_dut_set": self.iperf_server_measured,
+                "baseline_generator_pps": None if self.args.no_baseline_generator else IDLE_PPS}
+
+    def check_tcp_queue(self, before_point):
+        """Before a point: IRQ back on its CPU, then everything verified (fatal).
+
+        After a point: channels, rule, n-tuple and RSS must be intact (fatal);
+        the IRQ may have been moved by irqbalance, which runs between points
+        (capacity_support pauses it during each measured point).
+        """
+        if self.tcp_queue is None:
+            return None
+        state_dir = self.args.coexist_state.resolve()
+        if before_point:
+            previous = self.tcp_queue_module.reassert_irq(state_dir)
+            self.tcp_queue_module.verify(state_dir)
+            return {"irq_affinity_found": previous}
+        self.tcp_queue_module.verify(state_dir, check_irq=False)
+        return {"verified_after_point": True}
 
     def flush(self):
         self.state["updated_utc"] = now()
@@ -209,6 +338,10 @@ class Sequencer:
             # only difference between xpm_alone and xpm_and_tcp is the TCP load.
             env["BENCH_XDP_PASS"] = f"tcp:{TCP_PORT}"
             env["BENCH_GEN_PROMISCUOUS"] = "rx"
+            if self.tcp_queue is not None:
+                # nic.sh prepare would otherwise cut the TCP queue's port back
+                # to BENCH_QUEUE_COUNT channels at every point.
+                env["BENCH_CHANNEL_OVERRIDES"] = channel_overrides(self.tcp_queue)
         return env
 
     def start_iperf(self, directory, seconds):
@@ -221,6 +354,21 @@ class Sequencer:
                                    "-c", DUT_IP, "-B", GEN_IP, "-p", str(TCP_PORT), "-t", str(seconds),
                                    "-i", "1", "-J", "--logfile", str(directory / "iperf-client.json")])
         return server, client, launch
+
+    def start_baseline_generator(self, point, directory, seconds):
+        """Kernel-only baseline: capacitygen at IDLE_PPS, nothing on the DUT."""
+        log = directory.with_suffix(".log").open("w")
+        process = subprocess.Popen([sys.executable, str(self.root / "bench/p5/baseline_generator.py"),
+                                    "--output", str(directory), "--variant", point["generator_variant"],
+                                    "--frame-size", str(point["generator_frame_size"]),
+                                    "--rate-pps", str(point["generator_pps"]), "--duration", str(seconds)],
+                                   env=self.environment(point), stdout=log, stderr=subprocess.STDOUT)
+        deadline = time.monotonic() + 120
+        while not (directory / "generator/start").exists():
+            if process.poll() is not None or time.monotonic() > deadline:
+                break
+            time.sleep(0.1)
+        return process
 
     @staticmethod
     def stop_iperf(server, client):
@@ -258,11 +406,7 @@ class Sequencer:
         return completed.returncode
 
     def run(self):
-        points = (plan_e3(self.args.sizes, self.args.native_pdr, self.args.onvm_pdr,
-                          self.args.fractions, self.args.repetitions)
-                  if self.args.experiment == "e3" else
-                  plan_e4(self.args.variant, self.args.sizes, self.args.pdr, self.args.fractions,
-                          self.args.repetitions))
+        points = plan(self.args)
         done = {entry["identity"] for entry in self.state["points"]}
         self.state.update(status="running", planned=len(points))
         self.flush()
@@ -277,8 +421,17 @@ class Sequencer:
             record = dict(identity=key, point=point, relative=str(directory.relative_to(self.base)),
                           started_utc=now())
             print(now(), "START", record["relative"], flush=True)
-            iperf = None
+            iperf = generator = None
+            queue_check = self.check_tcp_queue(before_point=True)
+            if queue_check:
+                record["tcp_queue_before"] = queue_check
             try:
+                if point["variant"] is None and point.get("generator_pps"):
+                    # Outlasts the iperf test below (duration + 4 s) with margin.
+                    generator = self.start_baseline_generator(point, directory, self.args.duration + 12)
+                    if not (directory / "generator/start").exists():
+                        raise RuntimeError("baseline generator did not start; see " +
+                                           str(directory.with_suffix(".log")))
                 if point["tcp"]:
                     if point["variant"] is None:
                         seconds = self.args.duration + 4
@@ -300,16 +453,33 @@ class Sequencer:
             finally:
                 if iperf:
                     self.stop_iperf(iperf[0], iperf[1])
+                if generator is not None:
+                    try:
+                        status = generator.wait(timeout=self.args.duration + 120)
+                    except subprocess.TimeoutExpired:
+                        generator.send_signal(signal.SIGINT)
+                        status = generator.wait(timeout=60)
+                    record["baseline_generator_returncode"] = status
+                    if status == 1:
+                        # baseline_generator.py could not restore the host.
+                        self.state["points"].append(dict(record, finished_utc=now()))
+                        self.state.update(status="failed-host-restore")
+                        self.flush()
+                        raise RuntimeError("baseline generator host restoration failed: " + str(directory))
+            queue_check = self.check_tcp_queue(before_point=False)
+            if queue_check:
+                record["tcp_queue_after"] = queue_check
             record["measured_window_wall"] = [window_start, window_end]
             if iperf and window_start:
                 try:
                     server = json.loads((directory / "iperf-server.json").read_text())
-                    record["tcp"] = iperf_window_goodput(server, record["iperf_launch_wall"],
-                                                         window_start, window_end, margin=1.0)
                     client = json.loads((directory / "iperf-client.json").read_text())
-                    record["tcp"]["retransmits"] = client.get("end", {}).get("sum_sent", {}).get("retransmits")
+                    record["tcp"] = tcp_record(server, client, record["iperf_launch_wall"],
+                                               window_start, window_end, margin=1.0)
                 except (OSError, json.JSONDecodeError, KeyError) as error:
                     record["tcp_error"] = f"iperf3 output unusable: {error}"
+            if record.get("baseline_generator_returncode"):
+                record["tcp_error"] = "baseline generator failed (host restored); TCP figure not comparable"
             summary = directory / "point.json"
             record["point_json"] = summary.exists()
             record["finished_utc"] = now()
@@ -341,6 +511,14 @@ def prepare_inputs(implementation, generator, profile, destination):
     return manifest
 
 
+def plan(args):
+    if args.experiment == "e3":
+        return plan_e3(args.sizes, args.native_pdr, args.onvm_pdr, args.fractions, args.repetitions)
+    return plan_e4(args.variant, args.sizes, args.pdr, args.fractions, args.repetitions,
+                   baseline_generator_pps=None if args.no_baseline_generator else IDLE_PPS,
+                   cases=args.cases)
+
+
 def size_rates(text):
     """'64=3000000,1518=800000' -> {64: 3000000, 1518: 800000}."""
     result = {}
@@ -365,12 +543,32 @@ def main():
     parser.add_argument("--split-irq", action="store_true",
                         help="E3: separate queue-IRQ cores for the two DUT ports (needs DUT_BENCH_CPUS=22-31)")
     parser.add_argument("--tcp-lead-seconds", type=int, default=120)
-    parser.add_argument("--iperf-server-cpu", type=int, default=0,
-                        help="DUT-side iperf3 process; every DUT CPU 23-31 is taken by the "
-                             "crossing core plan, so it runs on housekeeping CPU 0 (its TCP "
-                             "receive softirq still runs on the DUT queue IRQ CPU)")
+    # CPU 23 is the one DUT CPU (DUT_BENCH_CPUS=23-31) without a busy-wait
+    # thread in the O2A core plan: it holds only the manager's stats/control
+    # thread (afxdp_mgr_thread_main, usleep(10 ms) loop) and the queue-0 IRQs
+    # (BENCH_PAIRED_IRQ_CPU=23); 24-31 run busy-wait RX/TX/NF threads (an
+    # iperf3 server there gets at most a CFS share against a poller), the
+    # generator owns 1-22 (15 is its only unused lcore and hosts the client),
+    # and CPU 0 is the housekeeping CPU outside the measured set, where host
+    # isolation confines every system service and where TCP's CPU cost would
+    # be invisible to the DUT accounting. On 23 the iperf3 server and (with
+    # --tcp-queue) the queue-1 softirq are inside the measured DUT set, next
+    # to the queue-0 NAPI they compete with: that contention is the
+    # coexistence cost and is counted, not hidden.
+    parser.add_argument("--iperf-server-cpu", type=int, default=23,
+                        help="DUT-side iperf3 server CPU (default 23: in DUT_BENCH_CPUS, no busy-wait thread)")
+    parser.add_argument("--allow-unmeasured-iperf-cpu", action="store_true",
+                        help="E4: accept an iperf3 server CPU outside DUT_BENCH_CPUS (recorded in settings)")
     parser.add_argument("--iperf-client-cpu", type=int, default=15,
                         help="generator-side iperf3 (an unused generator CPU)")
+    parser.add_argument("--tcp-queue", action="store_true",
+                        help="E4: TCP has its own DUT queue (coexist_net.sh setup --tcp-queue CPU)")
+    parser.add_argument("--coexist-state", type=Path,
+                        help="E4: the coexist_net.sh --state DIR (needed with --tcp-queue)")
+    parser.add_argument("--no-baseline-generator", action="store_true",
+                        help="E4: historical kernel-only baseline without the generator")
+    parser.add_argument("--cases", nargs="+", choices=E4_CASES,
+                        help="E4: run only these cases (e.g. tcp_kernel_only tcp_xpm_idle)")
     parser.add_argument("--harness-root", type=Path, default=ROOT)
     parser.add_argument("--inputs", type=Path)
     parser.add_argument("--output", type=Path)
@@ -390,10 +588,10 @@ def main():
         parser.error("e4 needs --pdr")
     if args.experiment is None:
         parser.error("--experiment required")
+    if args.tcp_queue and not args.coexist_state:
+        parser.error("--tcp-queue needs --coexist-state")
     if args.command == "plan":
-        points = (plan_e3(args.sizes, args.native_pdr, args.onvm_pdr, args.fractions, args.repetitions)
-                  if args.experiment == "e3" else
-                  plan_e4(args.variant, args.sizes, args.pdr, args.fractions, args.repetitions))
+        points = plan(args)
         print(json.dumps({"points": len(points), "plan": points}, indent=2))
         return 0
     if os.geteuid() != 0:

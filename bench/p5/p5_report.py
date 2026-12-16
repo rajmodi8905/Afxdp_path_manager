@@ -72,6 +72,19 @@ def summarize_e3(loaded):
     return {"rows": rows, "failed_points": failed}
 
 
+def tcp_retransmits(tcp):
+    """(window-scoped, whole-run) retransmits of one record["tcp"].
+
+    Records written before window scoping carry only the whole-run
+    end.sum_sent figure in "retransmits" (no retransmits_scope); that value
+    includes XDP attach/detach and generator transients, so it is reported
+    as whole-run only and the window figure is unknown.
+    """
+    if tcp.get("retransmits_scope") == "measured_window":
+        return tcp.get("retransmits"), tcp.get("retransmits_whole_run")
+    return None, tcp.get("retransmits")
+
+
 def summarize_e4(loaded):
     """XPM alone vs with TCP per size x load; TCP goodput per condition."""
     xpm, tcp, failed = {}, {}, []
@@ -99,7 +112,9 @@ def summarize_e4(loaded):
     for (case, size, fraction), runs in sorted(tcp.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0, kv[0][2])):
         tcp_rows.append({"case": case, "frame_size": size, "load_fraction": fraction,
                          "goodput_gbps": spread([r.get("goodput_gbps") for r in runs]),
-                         "retransmits": spread([r.get("retransmits") for r in runs]),
+                         "retransmits": spread([tcp_retransmits(r)[0] for r in runs]),
+                         "retransmits_per_s": spread([r.get("retransmits_per_s") for r in runs]),
+                         "retransmits_whole_run": spread([tcp_retransmits(r)[1] for r in runs]),
                          "intervals_used": spread([r.get("intervals_used") for r in runs])})
     return {"xpm_rows": rows, "tcp_rows": tcp_rows, "failed_points": failed}
 
@@ -140,6 +155,8 @@ def markdown(kind, summary):
                          f"{g('both','rx_mpps')} | {g('alone','loss_pct')} | {g('both','loss_pct')} | "
                          f"{g('alone','latency_p99_us')} | {g('both','latency_p99_us')} | {flags} |")
     elif kind == "e4":
+        if summary.get("settings"):
+            lines += [f"Campaign settings: `{json.dumps(summary['settings'], sort_keys=True)}`", ""]
         lines += ["| B | load | XPM alone Mpps | XPM+TCP Mpps | alone loss % | +TCP loss % | alone p99 us | +TCP p99 us |",
                   "|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for r in summary["xpm_rows"]:
@@ -147,11 +164,17 @@ def markdown(kind, summary):
             lines.append(f"| {r['frame_size']} | {r['load_fraction']} | {g('xpm_alone','rx_mpps')} | "
                          f"{g('xpm_and_tcp','rx_mpps')} | {g('xpm_alone','loss_pct')} | {g('xpm_and_tcp','loss_pct')} | "
                          f"{g('xpm_alone','latency_p99_us')} | {g('xpm_and_tcp','latency_p99_us')} |")
-        lines += ["", "| TCP condition | B | load | goodput Gb/s (median, min..max) | retransmits |", "|---|---:|---:|---|---:|"]
+        lines += ["", "| TCP condition | B | load | goodput Gb/s (median, min..max) | retransmits (window) "
+                  "| retransmits/s (window) | retransmits (whole run) |", "|---|---:|---:|---|---:|---:|---:|"]
         for r in summary["tcp_rows"]:
             g = r["goodput_gbps"] or {}
+            m = lambda key: (r.get(key) or {}).get("median")
             lines.append(f"| {r['case']} | {r['frame_size']} | {r['load_fraction']} | "
-                         f"{g.get('median')} ({g.get('min')}..{g.get('max')}) | {(r['retransmits'] or {}).get('median')} |")
+                         f"{g.get('median')} ({g.get('min')}..{g.get('max')}) | {m('retransmits')} | "
+                         f"{m('retransmits_per_s')} | {m('retransmits_whole_run')} |")
+        lines += ["", "Goodput and window retransmits use only iperf3 intervals inside the generator's "
+                  "measured window (1 s margin); the whole-run count includes XDP attach/detach and "
+                  "generator start/stop transients."]
     else:
         lines += ["| point | B | phase | expected | delivered | intentional | unintended | unintended % | NF drops (run) | NF-reconciled unintended (run) |",
                   "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|"]
@@ -172,6 +195,9 @@ def main():
     campaign = args.campaign.resolve()
     summary = (summarize_e5(campaign) if args.kind == "e5" else
                (summarize_e3 if args.kind == "e3" else summarize_e4)(load_points(campaign)))
+    if args.kind == "e4":
+        # TCP queue separation, iperf3 CPUs and baseline generator rate of this campaign.
+        summary["settings"] = json.loads((campaign / "sequencer-status.json").read_text()).get("settings")
     (campaign / f"p5-{args.kind}-summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     (campaign / f"p5-{args.kind}-summary.md").write_text(markdown(args.kind, summary))
     print(markdown(args.kind, summary))

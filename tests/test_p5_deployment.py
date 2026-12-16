@@ -458,5 +458,327 @@ class HarnessWiringTest(unittest.TestCase):
             self.assertEqual(done.returncode, 77)
 
 
+MLX5_RULE = """2 RX rings available
+Total 1 rules
+
+Filter: 200
+\tRule Type: TCP over IPv4
+\tSrc IP addr: 0.0.0.0 mask: 255.255.255.255
+\tDest IP addr: 10.77.0.1 mask: 0.0.0.0
+\tTOS: 0x0 mask: 0xff
+\tSrc port: 0 mask: 0xffff
+\tDest port: 5201 mask: 0x0
+\tAction: Direct to queue 1
+"""
+
+
+class FakeNic:
+    """Enough of mlx5 + ethtool + /proc for tcp_queue setup/restore."""
+
+    def __init__(self, fail_on=None):
+        self.channels, self.ntuple, self.rss_configured = 1, "off", False
+        self.indir = [0] * 128
+        self.rules = {}
+        self.affinity = {467: "26", 337: "23"}
+        self.fail_on = fail_on
+        self.log = []
+
+    def default_indir(self):
+        return [i % self.channels for i in range(128)]
+
+    def text(self, argv):
+        flag = argv[1]
+        if flag == "-l":
+            return (f"Pre-set maximums:\nCombined:\t32\nCurrent hardware settings:\n"
+                    f"RX:\t\tn/a\nCombined:\t{self.channels}\n")
+        if flag == "-k":
+            return f"receive-hashing: on\nntuple-filters: {self.ntuple}\n"
+        if flag == "-x":
+            rows = [f"  {i:3d}:  " + " ".join(f"{v:5d}" for v in self.indir[i:i + 8])
+                    for i in range(0, 128, 8)]
+            return f"RX flow hash indirection table for x with {self.channels} RX ring(s):\n" + "\n".join(rows) + "\n"
+        if flag == "-n":
+            out = f"{self.channels} RX rings available\nTotal {len(self.rules)} rules\n\n"
+            for loc, (ip, port, queue) in sorted(self.rules.items()):
+                out += (f"Filter: {loc}\n\tRule Type: TCP over IPv4\n\tDest IP addr: {ip} mask: 0.0.0.0\n"
+                        f"\tDest port: {port} mask: 0x0\n\tAction: Direct to queue {queue}\n\n")
+            return out
+        raise AssertionError(argv)
+
+    def change(self, argv):
+        argv = [str(a) for a in argv]
+        self.log.append(argv)
+        if self.fail_on and self.fail_on in argv:
+            return 1, "injected failure"
+        flag = argv[1]
+        if flag == "-L":
+            count = int(argv[4])
+            if any(q >= count for _, _, q in self.rules.values()):
+                return 1, "requested channel counts are too low for existing ntuple filters"
+            self.channels = count
+            if not self.rss_configured:
+                self.indir = self.default_indir()
+        elif flag == "-X":
+            if argv[3] == "default":
+                self.rss_configured, self.indir = False, self.default_indir()
+            else:
+                self.rss_configured, self.indir = True, [0] * 128
+        elif flag == "-K":
+            self.ntuple = argv[4]
+        elif flag == "-N" and argv[3] == "delete":
+            if int(argv[4]) not in self.rules:
+                return 1, "no such rule"
+            del self.rules[int(argv[4])]
+        elif flag == "-N":
+            if self.ntuple != "on":
+                return 1, "ntuple off"
+            fields = dict(zip(argv[5::2], argv[6::2]))
+            self.rules[int(fields["loc"])] = (fields["dst-ip"], int(fields["dst-port"]), int(fields["action"]))
+        else:
+            raise AssertionError(argv)
+        return 0, ""
+
+    def run(self, argv):
+        argv = [str(a) for a in argv]
+        if argv[1] in ("-l", "-k", "-x") or argv[1:3] == ["-n", argv[2]] and len(argv) == 3:
+            return self.text(argv)
+        code, stderr = self.change(argv)
+        if code:
+            raise subprocess.CalledProcessError(code, argv, stderr=stderr)
+        return ""
+
+    def interrupts(self):
+        return ("336:  0 0  IR-PCI-MSIX-0000:81:00.1    0-edge      mlx5_async0@pci:0000:81:00.1\n"
+                "337:  9 0  IR-PCI-MSIX-0000:81:00.1    1-edge      mlx5_comp0@pci:0000:81:00.1\n"
+                "467:  3 0  IR-PCI-MSIX-0000:81:00.1    2-edge      mlx5_comp1@pci:0000:81:00.1\n"
+                "468:  3 0  IR-PCI-MSIX-0000:81:00.1    3-edge      mlx5_comp10@pci:0000:81:00.1\n")
+
+    def install(self, module):
+        saved = {name: getattr(module, name) for name in
+                 ("run", "try_run", "interrupts", "irq_affinity", "set_irq_affinity", "iface_pci")}
+        module.run = self.run
+        module.try_run = self.change
+        module.interrupts = self.interrupts
+        module.irq_affinity = lambda irq: self.affinity[irq]
+        module.set_irq_affinity = lambda irq, cpus: self.affinity.__setitem__(irq, str(cpus))
+        module.iface_pci = lambda iface: "0000:81:00.1"
+        return lambda: [setattr(module, k, v) for k, v in saved.items()]
+
+
+class TcpQueueTest(unittest.TestCase):
+    def setUp(self):
+        import tcp_queue
+        self.tq = tcp_queue
+
+    def test_parsers(self):
+        tq = self.tq
+        self.assertEqual(tq.parse_channels("Pre-set maximums:\nCombined:\t32\nCurrent hardware settings:\n"
+                                           "RX:\t\tn/a\nCombined:\t1\n"), 1)
+        self.assertEqual(tq.parse_ntuple("ntuple-filters: off [fixed]\n"), "off")
+        self.assertEqual(tq.parse_indirection("RX flow hash indirection table for x with 2 RX ring(s):\n"
+                                              "    0:      0     1     0     1\n    4:      0     0     0     0\n"),
+                         [0, 1, 0, 1, 0, 0, 0, 0])
+        self.assertEqual(tq.rule_count("1 RX rings available\nTotal 0 rules\n"), 0)
+        self.assertTrue(tq.rule_matches(MLX5_RULE, 200, 5201, 1, "10.77.0.1"))
+        self.assertFalse(tq.rule_matches(MLX5_RULE, 200, 5201, 0, "10.77.0.1"))
+        self.assertFalse(tq.rule_matches(MLX5_RULE, 201, 5201, 1, "10.77.0.1"))
+        self.assertFalse(tq.rule_matches(MLX5_RULE.replace("5201", "52010"), 200, 5201, 1, "10.77.0.1"))
+        nic = FakeNic()
+        self.assertEqual(tq.comp_irq(nic.interrupts(), "0000:81:00.1", 1), 467)  # not comp10
+        self.assertEqual(tq.comp_irq(nic.interrupts(), "0000:81:00.1", 0), 337)
+        self.assertIsNone(tq.comp_irq(nic.interrupts(), "0000:81:00.0", 1))
+
+    def test_setup_plan_argv(self):
+        plan = dict(self.tq.setup_plan("enp129s0f1np1", 5201, "10.77.0.1", 200))
+        self.assertEqual(list(plan), ["channels", "rss", "ntuple", "rule"])
+        self.assertEqual(plan["channels"], ["ethtool", "-L", "enp129s0f1np1", "combined", "2"])
+        self.assertEqual(plan["rss"], ["ethtool", "-X", "enp129s0f1np1", "equal", "1"])
+        self.assertEqual(plan["rule"], ["ethtool", "-N", "enp129s0f1np1", "flow-type", "tcp4",
+                                        "dst-ip", "10.77.0.1", "dst-port", "5201", "action", "1", "loc", "200"])
+        # The rule port is the sequencer's iperf3 port; the location avoids capacity_support's 100..155.
+        self.assertEqual(self.tq.DEFAULT_PORT, sequencer.TCP_PORT)
+        self.assertEqual(self.tq.DEFAULT_DST_IP, sequencer.DUT_IP)
+        self.assertFalse(100 <= self.tq.DEFAULT_LOC < 100 + 56)
+
+    def test_setup_restore_roundtrip_and_idempotence(self):
+        nic = FakeNic()
+        undo = nic.install(self.tq)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                state = self.tq.setup("enp129s0f1np1", "0000:81:00.1", 23, tmp)
+                self.assertEqual((nic.channels, nic.ntuple, set(nic.indir)), (2, "on", {0}))
+                self.assertEqual(nic.rules, {200: ("10.77.0.1", 5201, 1)})
+                self.assertEqual(nic.affinity[467], "23")
+                self.assertEqual(state["original"]["irq_affinity"], "26")
+                self.tq.verify(tmp)
+                nic.affinity[467] = "26"          # irqbalance between points
+                with self.assertRaises(RuntimeError):
+                    self.tq.verify(tmp)
+                self.tq.verify(tmp, check_irq=False)
+                self.assertEqual(self.tq.reassert_irq(tmp), "26")
+                self.tq.verify(tmp)
+                restored = self.tq.restore(tmp)
+                self.assertTrue(restored["restored"])
+                self.assertEqual((nic.channels, nic.ntuple, nic.rules, nic.indir, nic.affinity[467]),
+                                 (1, "off", {}, [0] * 128, "26"))
+                changes = len(nic.log)
+                self.assertTrue(self.tq.restore(tmp)["restored"])   # idempotent: no further changes
+                self.assertEqual(len(nic.log), changes)
+                with self.assertRaises(RuntimeError):
+                    self.tq.verify(tmp)
+                with self.assertRaises(RuntimeError):            # state kept: no second setup
+                    self.tq.setup("enp129s0f1np1", "0000:81:00.1", 23, tmp)
+        finally:
+            undo()
+
+    def test_failed_setup_restores_itself(self):
+        nic = FakeNic(fail_on="flow-type")   # the n-tuple rule insertion fails
+        undo = nic.install(self.tq)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.tq.setup("enp129s0f1np1", "0000:81:00.1", 23, tmp)
+                self.assertEqual((nic.channels, nic.ntuple, nic.rules, nic.indir, nic.affinity[467]),
+                                 (1, "off", {}, [0] * 128, "26"))
+                recorded = json.loads((Path(tmp) / self.tq.STATE_NAME).read_text())
+                self.assertEqual(recorded["steps"], ["channels", "rss", "ntuple", "rule"])
+                self.assertTrue(recorded["restored"])
+        finally:
+            undo()
+
+    def test_setup_refusals(self):
+        nic = FakeNic()
+        nic.rules[7] = ("10.0.0.1", 80, 0)
+        undo = nic.install(self.tq)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaisesRegex(RuntimeError, "existing n-tuple"):
+                    self.tq.setup("enp129s0f1np1", "0000:81:00.1", 23, tmp)
+                self.assertFalse((Path(tmp) / self.tq.STATE_NAME).exists())
+                with self.assertRaisesRegex(RuntimeError, "management"):
+                    self.tq.setup("enp68s0f0np0", "0000:81:00.1", 23, tmp)
+        finally:
+            undo()
+
+    def test_restore_reports_unrestorable_state(self):
+        state = {"queue": 1, "loc": 200, "original": {"channels": 1, "ntuple": "off", "indirection": [0] * 4,
+                                                       "irq": 467, "irq_affinity": "26"}}
+        good = {"channels": 1, "ntuple": "off", "rule_present": False, "indirection": [0] * 4,
+                "irq": 467, "irq_affinity": "26"}
+        self.assertEqual(self.tq.restore_errors(good, state), [])
+        self.assertEqual(len(self.tq.restore_errors(dict(good, channels=2, rule_present=True), state)), 2)
+        self.assertEqual(len(self.tq.restore_errors(dict(good, irq_affinity="23"), state)), 1)
+
+
+class E4FixesTest(unittest.TestCase):
+    def test_plan_baseline_generator_and_cases(self):
+        points = sequencer.plan_e4("zero_copy_ipc_o2a", [64], {64: 3_650_000}, repetitions=3,
+                                   baseline_generator_pps=sequencer.IDLE_PPS)
+        baselines = [p for p in points if p["case"] == "tcp_kernel_only"]
+        self.assertEqual(len(baselines), 3)
+        self.assertTrue(all(p["generator_pps"] == 1000 and p["generator_frame_size"] == 64 and
+                            p["generator_variant"] == "zero_copy_ipc_o2a" and p["variant"] is None
+                            for p in baselines))
+        check = sequencer.plan_e4("zero_copy_ipc_o2a", [64], {64: 3_650_000}, repetitions=3,
+                                  baseline_generator_pps=1000, cases=["tcp_kernel_only", "tcp_xpm_idle"])
+        self.assertEqual([p["case"] for p in check], ["tcp_kernel_only", "tcp_xpm_idle"] * 3)
+        self.assertNotIn("generator_pps", sequencer.plan_e4("zero_copy_ipc_o2a", [64], {64: 1})[0])
+        with self.assertRaises(ValueError):
+            sequencer.plan_e4("zero_copy_ipc_o2a", [64], {64: 1}, cases=["bogus"])
+
+    def test_window_retransmits(self):
+        client = {"intervals": [{"sum": {"start": i, "end": i + 1, "seconds": 1.0, "bytes": 125_000_000,
+                                         "retransmits": 1000 if i in (3, 50) else 2}} for i in range(60)],
+                  "end": {"sum_sent": {"retransmits": 2112}}}
+        server = {"intervals": [{"sum": {"start": i, "end": i + 1, "seconds": 1.0, "bytes": 125_000_000}}
+                                for i in range(60)]}
+        out = sequencer.iperf_window_sender(client, 1000.0, 1010.3, 1040.3, margin=1.0)
+        # Attach (t=3) and detach (t=50) bursts lie outside the window: 27 intervals x 2.
+        self.assertEqual((out["intervals_used"], out["retransmits"]), (27, 54))
+        self.assertAlmostEqual(out["retransmits_per_s"], 2.0)
+        self.assertAlmostEqual(out["sender_goodput_gbps"], 1.0)
+        self.assertEqual(out["whole_run_retransmits"], 2112)
+        tcp = sequencer.tcp_record(server, client, 1000.0, 1010.3, 1040.3)
+        self.assertEqual((tcp["retransmits"], tcp["retransmits_whole_run"], tcp["retransmits_scope"]),
+                         (54, 2112, "measured_window"))
+        self.assertAlmostEqual(tcp["goodput_gbps"], 1.0)
+        self.assertIsNone(sequencer.iperf_window_sender({"intervals": []}, 0, 1, 2)["retransmits"])
+        del client["intervals"][20]["sum"]["retransmits"]
+        self.assertIsNone(sequencer.iperf_window_sender(client, 1000.0, 1010.3, 1040.3, 1.0)["retransmits"])
+
+    def test_channel_override_and_profile(self):
+        self.assertIsNone(sequencer.channel_overrides(None))
+        self.assertEqual(sequencer.channel_overrides({"iface": "enp129s0f1np1", "queue": 1}), "enp129s0f1np1=2")
+        with tempfile.TemporaryDirectory() as tmp:
+            profile = Path(tmp) / "paired.env"
+            profile.write_text("# x\nDUT_BENCH_CPUS=23-31\nGEN_BENCH_CPUS=1-22\n")
+            cpus = sequencer.cpu_set(sequencer.profile_value(profile, "DUT_BENCH_CPUS"))
+        self.assertIn(23, cpus)
+        self.assertNotIn(0, cpus)
+        self.assertEqual(sequencer.cpu_set("1-3,7"), {1, 2, 3, 7})
+
+    def test_iperf_server_default_is_measured_cpu(self):
+        text = (ROOT / "bench/p5/sequencer.py").read_text()
+        self.assertRegex(text, r'"--iperf-server-cpu", type=int, default=23')
+
+    def test_nic_sh_channel_override(self):
+        text = (ROOT / "bench/common/nic.sh").read_text()
+        function = re.search(r"^desired_channels\(\) \{.*?^\}", text, re.M | re.S).group(0)
+        def desired(iface, overrides):
+            env = dict(os.environ, BENCH_QUEUE_COUNT="1", BENCH_CHANNEL_OVERRIDES=overrides)
+            return subprocess.run(["bash", "-c", function + '\ndesired_channels "$1"', "x", iface],
+                                  env=env, capture_output=True, text=True)
+        self.assertEqual(desired("enp129s0f1np1", "enp129s0f1np1=2").stdout.strip(), "2")
+        self.assertEqual(desired("enp129s0f0np0", "enp129s0f1np1=2").stdout.strip(), "1")
+        self.assertEqual(desired("enp129s0f0np0", "").stdout.strip(), "1")
+        self.assertEqual(desired("x", "garbage").returncode, 64)
+
+    def test_baseline_generator_argv_matches_measure_point(self):
+        import baseline_generator
+        config = {"GEN_BENCH_CPUS": "1-22", "BENCH_GEN_MASTER_CORE": "22", "GEN_DPDK_PCI": "0000:c1:00.1",
+                  "GEN_AF_XDP_PCI": "0000:c1:00.0", "GEN_DPDK": "g1", "GEN_AF_XDP": "g0", "DUT_DPDK": "d1",
+                  "BENCH_GEN_QUEUES": "10", "BENCH_GEN_FLOWS": "56"}
+        real_read = Path.read_text
+        macs = {"/sys/class/net/g0/address": "aa:00:00:00:00:00\n", "/sys/class/net/d1/address": "dd:00:00:00:00:01\n"}
+        try:
+            Path.read_text = lambda self, *a, **k: macs[str(self)] if str(self) in macs else real_read(self, *a, **k)
+            argv = baseline_generator.generator_argv(config, "zero_copy_ipc_o2a", "/bin/gen", 64, 1000, 42, 5,
+                                                     "/r/generator", "/r/state/hugetlbfs", "pfx",
+                                                     ["--promiscuous", "rx"])
+        finally:
+            Path.read_text = real_read
+        flags = dict(zip(argv[argv.index("--") + 1::2], argv[argv.index("--") + 2::2]))
+        self.assertEqual(argv[:9], ["taskset", "-c", "1-22", "/bin/gen", "-l", "1-22", "-n", "4", "--master-lcore"])
+        self.assertEqual(argv[9], "22")
+        self.assertEqual(argv.count("-w"), 2)
+        self.assertEqual(flags["--tx-device"], "0000:c1:00.1")    # generator port of the TCP macvlan
+        self.assertEqual(flags["--rx-device"], "0000:c1:00.0")
+        self.assertEqual(flags["--destination"], "dd:00:00:00:00:01")
+        self.assertEqual((flags["--rate-pps"], flags["--frame-size"], flags["--queues"], flags["--flows"],
+                          flags["--promiscuous"], flags["--hops"], flags["--path"]),
+                         ("1000", "64", "10", "56", "rx", "4", "4"))
+        # Same options as measure_point.py's capacity command.
+        source = (ROOT / "bench/paper/measure_point.py").read_text()
+        for option in ("--tx-device", "--rx-device", "--source", "--destination", "--final-source",
+                       "--duration", "--warmup", "--frame-size", "--rate-pps", "--path", "--final-path",
+                       "--hops", "--queues", "--flows", "--socket-mem=0,0,4096,0"):
+            self.assertIn(option, source)
+            self.assertIn(option, argv if option.startswith("--socket") else flags)
+
+    def test_e4_report_window_and_legacy_retransmits(self):
+        def rec(case, tcp):
+            return ({"relative": case, "returncode": 0, "tcp": tcp,
+                     "point": {"case": case, "frame_size": None, "load_fraction": 0.0, "tcp": True}}, None)
+        new = {"goodput_gbps": 6.9, "retransmits": 54, "retransmits_scope": "measured_window",
+               "retransmits_whole_run": 2112, "retransmits_per_s": 2.0, "intervals_used": 27}
+        legacy = {"goodput_gbps": 6.9, "retransmits": 1028, "intervals_used": 27}
+        out = report.summarize_e4([rec("tcp_kernel_only", new), rec("tcp_kernel_only", legacy)])
+        row = out["tcp_rows"][0]
+        self.assertEqual(row["retransmits"]["n"], 1)
+        self.assertEqual(row["retransmits"]["median"], 54)
+        self.assertEqual(row["retransmits_whole_run"]["n"], 2)
+        self.assertIn("retransmits (whole run)", report.markdown("e4", out))
+
+
 if __name__ == "__main__":
     unittest.main()

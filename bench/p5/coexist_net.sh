@@ -2,7 +2,7 @@
 # ROOT STEP (P5 experiment E4): Linux TCP path between the generator side and
 # the DUT kernel stack on the testbed, with exact setup and restore.
 #
-#   coexist_net.sh setup   --pair dpdk|af_xdp --state DIR
+#   coexist_net.sh setup   --pair dpdk|af_xdp --state DIR [--tcp-queue CPU]
 #   coexist_net.sh restore --state DIR
 #   coexist_net.sh verify  --state DIR          (read-only checks)
 #
@@ -16,6 +16,12 @@
 # promiscuous (capacitygen --promiscuous rx). The DUT end is the DUT kernel
 # netdev of the same cable (DUT_DPDK or DUT_AF_XDP), where the manager's XDP
 # program passes the configured TCP port (BENCH_XDP_PASS=tcp:5201).
+#
+# --tcp-queue CPU (queue separation): the DUT netdev gets a second channel and
+# an n-tuple rule steers tcp4 to DUT_IP:5201 into queue 1 (queue-1 IRQ on CPU,
+# which must lie in DUT_BENCH_CPUS), while the manager's zero-copy XSK and
+# all other traffic keep queue 0; see bench/p5/tcp_queue.py. Its snapshot is
+# written before the first change and `restore` undoes and reads it back.
 #
 # Static neighbour entries replace ARP in both directions. Nothing here
 # touches the management NIC, routes other than the /30 on-link route,
@@ -34,10 +40,11 @@ PREFIX=30
 MANAGEMENT=enp68s0f0np0
 
 command=${1:-}; shift || true
-pair=; state=
+pair=; state=; tcp_cpu=
 while (($#)); do
     case $1 in
         --pair) pair=${2:?}; shift 2 ;;
+        --tcp-queue) tcp_cpu=${2:?}; shift 2 ;;
         --state) state=${2:?}; shift 2 ;;
         *) echo "unknown option: $1" >&2; exit 64 ;;
     esac
@@ -46,6 +53,16 @@ done
 [[ $EUID -eq 0 || $command == verify ]] || { echo "coexist_net.sh $command is a root step" >&2; exit 77; }
 
 record() { printf '%s\n' "$*" >>"$state/coexist-net.log"; }
+tcp_queue=(python3 -I "$script_dir/tcp_queue.py")
+in_dut_set() {
+    python3 -I -c '
+import sys
+cpus = set()
+for part in sys.argv[2].split(","):
+    lo, _, hi = part.partition("-")
+    cpus.update(range(int(lo), int(hi or lo) + 1))
+sys.exit(0 if int(sys.argv[1]) in cpus else 1)' "$1" "$DUT_BENCH_CPUS"
+}
 
 case $command in
 setup)
@@ -57,6 +74,12 @@ setup)
     for dev in "$gen" "$dut"; do
         [[ $dev != "$MANAGEMENT" ]] || { echo "refusing the management NIC" >&2; exit 1; }
     done
+    if [[ -n $tcp_cpu ]]; then
+        [[ $tcp_cpu =~ ^[0-9]+$ ]] || { echo "--tcp-queue needs a CPU number" >&2; exit 64; }
+        # measure_point.py rejects DUT NIC IRQs outside the measured CPU set.
+        in_dut_set "$tcp_cpu" || { echo "--tcp-queue CPU $tcp_cpu lies outside DUT_BENCH_CPUS=$DUT_BENCH_CPUS" >&2; exit 64; }
+        case $pair in dpdk) dut_pci=$DUT_DPDK_PCI ;; af_xdp) dut_pci=$DUT_AF_XDP_PCI ;; esac
+    fi
     mkdir -p "$state"
     [[ ! -e $state/coexist-net.json ]] || { echo "state exists; restore first: $state" >&2; exit 1; }
     ip netns list | grep -w "$NETNS" >/dev/null && { echo "namespace $NETNS already exists" >&2; exit 1; }
@@ -69,6 +92,11 @@ setup)
     ip -details link show dev "$gen" >"$state/generator-link-before.txt"
     ip -details addr show dev "$dut" >"$state/dut-addr-before.txt"
     ip route show >"$state/routes-before.txt"
+    if [[ -n $tcp_cpu ]]; then
+        # Writes tcp-queue.json before changing the NIC and undoes a failed setup itself.
+        record "tcp queue on $dut (queue 1, IRQ CPU $tcp_cpu)"
+        "${tcp_queue[@]}" setup --iface "$dut" --pci "$dut_pci" --cpu "$tcp_cpu" --state "$state"
+    fi
     record "netns add $NETNS"
     ip netns add "$NETNS"
     record "macvlan $CHILD on $gen"
@@ -106,6 +134,10 @@ restore)
     ip -o link show | grep -w "$CHILD" >/dev/null && { echo "$CHILD remains" >&2; status=1; }
     ip -o route show | grep "^10\.77\.0\." >/dev/null && { echo "10.77.0.0 route remains" >&2; status=1; }
     ip route show >"$state/routes-after-restore.txt"
+    if [[ -r $state/tcp-queue.json ]]; then
+        # Idempotent; reads back channels, rule, n-tuple feature, RSS table and IRQ affinity.
+        "${tcp_queue[@]}" restore --state "$state" || status=1
+    fi
     if [[ -r $state/routes-before.txt ]] && ! diff -q "$state/routes-before.txt" "$state/routes-after-restore.txt" >/dev/null; then
         echo "routing table differs from the pre-setup snapshot" >&2; status=1
     fi
@@ -119,9 +151,12 @@ verify)
     [[ -r $state/coexist-net.json ]] || { echo "no coexistence state in $state" >&2; exit 1; }
     ip netns list | grep -w "$NETNS" >/dev/null || { echo "namespace $NETNS absent" >&2; exit 1; }
     ip -o addr show | grep -w "$DUT_IP" >/dev/null || { echo "$DUT_IP absent" >&2; exit 1; }
+    if [[ -r $state/tcp-queue.json ]]; then
+        "${tcp_queue[@]}" verify --state "$state" || exit 1
+    fi
     echo "coexistence path present"
     ;;
 *)
-    echo "usage: $0 setup --pair dpdk|af_xdp --state DIR | restore --state DIR | verify --state DIR" >&2
+    echo "usage: $0 setup --pair dpdk|af_xdp --state DIR [--tcp-queue CPU] | restore --state DIR | verify --state DIR" >&2
     exit 64 ;;
 esac
