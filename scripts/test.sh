@@ -12,6 +12,7 @@ bash "$repo_dir/scripts/test_chain_layout.sh"
 bash "$repo_dir/scripts/test_core_plan.sh"
 "$repo_dir/scripts/test_combined_mbuf.sh"
 "$repo_dir/scripts/test_crosschain_ipc.sh"
+bash "$repo_dir/scripts/test_nf_drop_recovery.sh"
 python3 "$repo_dir/scripts/verify_release.py"
 python3 -m unittest discover -s "$repo_dir/tests" -p 'test_*.py'
 echo 'All local tests passed; no hardware traffic was generated.'

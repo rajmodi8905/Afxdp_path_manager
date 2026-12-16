@@ -81,7 +81,74 @@ onvm_pkt_process_next_action(struct queue_mgr *tx_mgr, struct rte_mbuf *pkt, str
  *
  */
 static int
-onvm_pkt_drop(struct rte_mbuf *pkt);
+onvm_pkt_drop(struct rte_mbuf *pkt, struct onvm_nf *nf);
+
+#ifndef XPM_TEST_POINT
+#define XPM_TEST_POINT(n) do { } while (0)
+#endif
+
+/*
+ * XPM deferred drop (frame recovery, zero copy).
+ *
+ * An NF must never return a UMEM frame to its home pool itself. Clearing the
+ * owner tag and then freeing leaves a window in which a killed NF has
+ * untagged an unreturned frame (a leak); freeing and then clearing leaves one
+ * in which a free frame still carries the dead NF's tag, so the recovery sweep
+ * would return it a second time. Instead, while the manager's frame-recovery
+ * memzone exists, a dropped packet keeps its owner tag, waits in this
+ * process-private buffer, and is published on the NF's own tx_q with action
+ * DROP. The manager, which consumes every tx_q, clears the tag and frees it.
+ * At every point a frame is therefore either tagged with this NF and on no
+ * ring (the recovery sweep frees it once) or published on the tx_q (the
+ * manager's drain frees it once).
+ */
+#ifndef XPM_DROP_BUF_SIZE
+#define XPM_DROP_BUF_SIZE 1024
+#endif
+struct xpm_drop_buf {
+        uint16_t count;
+        struct rte_mbuf *pkts[XPM_DROP_BUF_SIZE];
+};
+static struct xpm_drop_buf xpm_drop_bufs[MAX_NFS];
+static int xpm_deferred_drop;
+
+void
+onvm_pkt_set_deferred_drop(int enabled) {
+        xpm_deferred_drop = enabled;
+}
+
+/* Publish this NF's pending drops on its tx_q. With must_make_room, wait
+ * until the buffer has space (the manager drains tx_q continuously). */
+static void
+xpm_flush_drops(struct onvm_nf *nf, int must_make_room) {
+        struct xpm_drop_buf *b = &xpm_drop_bufs[nf->instance_id];
+
+        while (b->count > 0) {
+                unsigned n;
+
+                XPM_TEST_POINT(2);
+                n = rte_ring_enqueue_burst(nf->tx_q, (void **)b->pkts, b->count, NULL);
+                XPM_TEST_POINT(3);
+                if (n > 0) {
+                        memmove(b->pkts, b->pkts + n, (b->count - n) * sizeof(b->pkts[0]));
+                        b->count -= n;
+                }
+                if (!must_make_room || b->count < XPM_DROP_BUF_SIZE)
+                        break;
+                rte_pause();
+        }
+}
+
+void
+onvm_pkt_flush_drops(struct onvm_nf *nf) {
+        if (xpm_deferred_drop && nf != NULL && nf->tx_q != NULL && nf->instance_id < MAX_NFS)
+                xpm_flush_drops(nf, 0);
+}
+
+int
+onvm_pkt_drop_from_nf(struct rte_mbuf *pkt, struct onvm_nf *nf) {
+        return onvm_pkt_drop(pkt, nf);
+}
 
 /**********************************Interfaces*********************************/
 
@@ -101,7 +168,7 @@ onvm_pkt_process_tx_batch(struct queue_mgr *tx_mgr, struct rte_mbuf *pkts[], uin
                         // if the packet is drop, then <return value> is 0
                         // and !<return value> is 1.
                         nf->stats.act_drop++;
-                        nf->stats.tx += !onvm_pkt_drop(pkts[i]);
+                        nf->stats.tx += !onvm_pkt_drop(pkts[i], nf);
                 } else if (meta->action == ONVM_NF_ACTION_NEXT) {
                         /* TODO: Here we drop the packet : there will be a flow table
                         in the future to know what to do with the packet next */
@@ -123,7 +190,7 @@ onvm_pkt_process_tx_batch(struct queue_mgr *tx_mgr, struct rte_mbuf *pkts[], uin
                         }
                 } else {
                         printf("ERROR invalid action : this shouldn't happen.\n");
-                        onvm_pkt_drop(pkts[i]);
+                        onvm_pkt_drop(pkts[i], nf);
                         return;
                 }
         }
@@ -160,7 +227,7 @@ onvm_pkt_flush_nf_queue(struct queue_mgr *tx_mgr, uint16_t nf_id, struct onvm_nf
          * for good, since a restarted NF gets a new instance id (XPM). */
         if (!onvm_nf_is_valid(nf)) {
                 for (i = 0; i < nf_buf->count; i++)
-                        onvm_pkt_drop(nf_buf->buffer[i]);
+                        onvm_pkt_drop(nf_buf->buffer[i], source_nf);
                 if (source_nf != NULL)
                         source_nf->stats.tx_drop += nf_buf->count;
                 nf_buf->count = 0;
@@ -169,7 +236,7 @@ onvm_pkt_flush_nf_queue(struct queue_mgr *tx_mgr, uint16_t nf_id, struct onvm_nf
 
         if (rte_ring_enqueue_bulk(nf->rx_q, (void **)nf_buf->buffer, nf_buf->count, NULL) == 0) {
                 for (i = 0; i < nf_buf->count; i++) {
-                        onvm_pkt_drop(nf_buf->buffer[i]);
+                        onvm_pkt_drop(nf_buf->buffer[i], source_nf);
                 }
                 nf->stats.rx_drop += nf_buf->count;
                 if (source_nf != NULL)
@@ -195,7 +262,7 @@ onvm_pkt_enqueue_nf(struct queue_mgr *tx_mgr, uint16_t dst_service_id, struct rt
         // map service to instance and check one exists
         dst_instance_id = onvm_sc_service_to_nf_map(dst_service_id, pkt);
         if (dst_instance_id == 0) {
-                onvm_pkt_drop(pkt);
+                onvm_pkt_drop(pkt, source_nf);
                 if (source_nf != NULL)
                         source_nf->stats.tx_drop++;
                 return;
@@ -204,7 +271,7 @@ onvm_pkt_enqueue_nf(struct queue_mgr *tx_mgr, uint16_t dst_service_id, struct rt
         // Ensure destination NF is running and ready to receive packets
         nf = &nfs[dst_instance_id];
         if (!onvm_nf_is_valid(nf)) {
-                onvm_pkt_drop(pkt);
+                onvm_pkt_drop(pkt, source_nf);
                 if (source_nf != NULL)
                         source_nf->stats.tx_drop++;
                 return;
@@ -234,7 +301,7 @@ onvm_pkt_flush_port_queue(struct queue_mgr *tx_mgr, uint16_t port) {
         sent = rte_eth_tx_burst(port, tx_mgr->id, port_buf->buffer, port_buf->count);
         if (unlikely(sent < port_buf->count)) {
                 for (i = sent; i < port_buf->count; i++) {
-                        onvm_pkt_drop(port_buf->buffer[i]);
+                        onvm_pkt_drop(port_buf->buffer[i], NULL); /* manager side */
                 }
                 tx_stats->tx_drop[port] += (port_buf->count - sent);
         }
@@ -253,10 +320,8 @@ onvm_pkt_enqueue_tx_thread(struct packet_buf *pkt_buf, struct onvm_nf *nf) {
         if (unlikely(pkt_buf->count > 0 &&
                      rte_ring_enqueue_bulk(nf->tx_q, (void **)pkt_buf->buffer, pkt_buf->count, NULL) == 0)) {
                 nf->stats.tx_drop += pkt_buf->count;
-                for (i = 0; i < pkt_buf->count; i++) {
-                        onvm_get_pkt_meta(pkt_buf->buffer[i])->owner = 0;
-                        rte_pktmbuf_free(pkt_buf->buffer[i]);
-                }
+                for (i = 0; i < pkt_buf->count; i++)
+                        onvm_pkt_drop(pkt_buf->buffer[i], nf);
         } else {
                 nf->stats.tx += pkt_buf->count;
         }
@@ -303,7 +368,7 @@ onvm_pkt_process_next_action(struct queue_mgr *tx_mgr, struct rte_mbuf *pkt, str
                 case ONVM_NF_ACTION_DROP:
                         // if the packet is drop, then <return value> is 0
                         // and !<return value> is 1.
-                        nf->stats.act_drop += !onvm_pkt_drop(pkt);
+                        nf->stats.act_drop += !onvm_pkt_drop(pkt, nf);
                         break;
                 case ONVM_NF_ACTION_TONF:
                         nf->stats.act_tonf++;
@@ -322,12 +387,22 @@ onvm_pkt_process_next_action(struct queue_mgr *tx_mgr, struct rte_mbuf *pkt, str
 /*******************************Helper function*******************************/
 
 static int
-onvm_pkt_drop(struct rte_mbuf *pkt) {
-        if (pkt != NULL)
-                onvm_get_pkt_meta(pkt)->owner = 0; /* no NF holds it any more */
-        rte_pktmbuf_free(pkt);
-        if (pkt != NULL) {
+onvm_pkt_drop(struct rte_mbuf *pkt, struct onvm_nf *nf) {
+        if (pkt == NULL)
+                return 0;
+        if (xpm_deferred_drop && nf != NULL && nf->tx_q != NULL && nf->instance_id < MAX_NFS) {
+                struct xpm_drop_buf *b = &xpm_drop_bufs[nf->instance_id];
+
+                /* Keep the owner tag: until the tx_q publishes it, this NF
+                 * still holds the frame and the recovery sweep can find it. */
+                onvm_get_pkt_meta(pkt)->action = ONVM_NF_ACTION_DROP;
+                if (b->count == XPM_DROP_BUF_SIZE)
+                        xpm_flush_drops(nf, 1);
+                b->pkts[b->count++] = pkt;
+                XPM_TEST_POINT(1);
                 return 1;
         }
-        return 0;
+        onvm_get_pkt_meta(pkt)->owner = 0; /* no NF holds it any more */
+        rte_pktmbuf_free(pkt);
+        return 1;
 }
