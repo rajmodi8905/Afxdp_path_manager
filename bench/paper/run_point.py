@@ -26,8 +26,24 @@ EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh",
                  "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh",
                  # Experiment P4: stock ONVM + in-process XPM native-function adapter.
                  "onvm_native_adapter": "baselines/onvm_native_adapter/run.sh",
-                 "onvm_native_adapter_fused": "baselines/onvm_native_adapter/run.sh"}
+                 "onvm_native_adapter_fused": "baselines/onvm_native_adapter/run.sh",
+                 # P5 deployment points (bench/p5/README.md).
+                 "zero_copy_ipc_a2o": "manager/combined/run.sh",
+                 "independent_concurrent": "manager/combined/run.sh",
+                 "e5_throughput_o2a": "manager/combined/run.sh"}
 ADAPTER_MODES = {"onvm_native_adapter": "dedicated", "onvm_native_adapter_fused": "fused"}
+# Generator port(s) whose MAC the flow MACs derive from (its receive port);
+# every other variant keeps the historical GEN_AF_XDP base.
+FLOW_MAC_BASES = {"zero_copy_ipc_a2o": ("GEN_DPDK",),
+                  "independent_concurrent": ("GEN_AF_XDP", "GEN_DPDK")}
+# Launcher selection variables of the combined runner, per P5 variant.
+COMBINED_SELECTORS = {
+    "zero_copy_ipc_o2a": {"BENCH_ZERO_COPY_O2A": "1"},
+    "zero_copy_ipc_a2o": {"BENCH_ZERO_COPY_A2O": "1"},
+    "independent_concurrent": {"BENCH_INDEPENDENT_CHAINS": "1"},
+    "e5_throughput_o2a": {"BENCH_ZERO_COPY_O2A": "1", "BENCH_E5_REAL_NFS": "1",
+                          "BENCH_E5_THROUGHPUT": "1"},
+}
 
 
 # Bottleneck-model tests (paper Sec. 4), all opt-in. Each CLI option sets the
@@ -40,7 +56,8 @@ MODEL_OPTIONS = {
     'dut_dpdk_irq_cpu': 'BENCH_DUT_DPDK_IRQ_CPU',      # T2: Port 1 queue IRQ
 }
 SPIN_VARIANTS = ('combined_manager_native_only', 'zero_copy_ipc_o2a')
-MANAGER_VARIANTS = ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a')
+MANAGER_VARIANTS = ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a',
+                    'zero_copy_ipc_a2o', 'independent_concurrent', 'e5_throughput_o2a')
 PROFILE_MARKER = b'AFXDP_PROFILE_DEMAND=1'
 INGRESS_MARKER = b'AFXDP_PROFILE_INGRESS=1'
 
@@ -178,7 +195,7 @@ def main():
         parser.error(str(error))
     if args.variant in ('upstream_open_netvm', 'upstream_onvm_af_xdp'):
         environment['BENCH_ONVM_PORT_MODE'] = 'af_xdp' if args.variant == 'upstream_onvm_af_xdp' else 'mlx5'
-    if args.variant=='zero_copy_ipc_o2a':environment['BENCH_ZERO_COPY_O2A']='1'
+    environment.update(COMBINED_SELECTORS.get(args.variant,{}))
     if args.variant in ADAPTER_MODES:environment['BENCH_ONVM_ADAPTER_MODE']=ADAPTER_MODES[args.variant]
     environment.update(BENCH_POINT_MODE="1",BENCH_RUNTIME_EXTRA="150" if environment.get('BENCH_CAPACITY_MODE')=='1' else "45",
         BENCH_REQUESTED_LOAD_PERCENT=str(load),BENCH_PAPER_REPETITION=str(args.repetition))
@@ -191,7 +208,8 @@ def main():
     if environment.get('BENCH_CAPACITY_MODE')=='1' and environment.get('BENCH_DPU_MAC_LEARNING','1')=='1':
         # Before the DUT starts: refresh BlueField OVS MAC learning (see dpu_mac_learning).
         (output/"raw").mkdir(exist_ok=True)
-        dpu_mac_learning.announce(config,output/"raw/dpu-mac-learning.json")
+        dpu_mac_learning.announce(config,output/"raw/dpu-mac-learning.json",
+                                  base_roles=FLOW_MAC_BASES.get(args.variant,('GEN_AF_XDP',)))
     profiled=manager_binary_profiled(environment,args.variant)
     ingress=manager_binary_profiled(environment,args.variant,INGRESS_MARKER)
     if perturbation is not None or profiled:

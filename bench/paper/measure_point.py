@@ -41,7 +41,12 @@ VARIANTS = {
     # Experiment P4: same topology and hop count as the O2A chain.
     "onvm_native_adapter": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 13, 13, 4),
     "onvm_native_adapter_fused": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 14, 14, 4),
+    # P5: native-to-ONVM crossing, the mirror of O2A (enters Port 0, leaves Port 1).
+    "zero_copy_ipc_a2o": ("GEN_AF_XDP", "GEN_DPDK", "DUT_AF_XDP", 15, 15, 4),
+    # P5 E5 at throughput: O2A ports, IPv4/UDP generator mode (no hop field).
+    "e5_throughput_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 16, 16, 0),
 }
+CROSSING_VARIANTS = ("zero_copy_ipc_o2a", "zero_copy_ipc_a2o", "e5_throughput_o2a")
 GENERATOR_ERRORS = (
     "duplicates", "out_of_order_packets", "malformed_packets", "wrong_path_id",
     "wrong_hop_count", "wrong_mac", "bad_timestamps", "recirculation_tx_drops",
@@ -199,6 +204,28 @@ def compress_ingress_profile(raw):
     if profile.exists():
         written[profile.name] = hashlib.sha256(profile.read_bytes()).hexdigest()
     return written
+def generator_mode_arguments(environment, variant, raw, frame_size):
+    """Opt-in P5 capacitygen options; [] keeps the historical command.
+
+    BENCH_GEN_PROMISCUOUS=rx|none limits DPDK promiscuous mode (E4: the
+    generator's transmit-only port must leave Linux TCP to the kernel).
+    e5_throughput_o2a selects the IPv4/UDP mode with payload files written by
+    bench/p5/e5_traffic.py into raw/e5-traffic/.
+    """
+    extra = []
+    mode = environment.get("BENCH_GEN_PROMISCUOUS", "")
+    if mode:
+        if mode not in ("all", "rx", "none"):
+            raise RuntimeError("BENCH_GEN_PROMISCUOUS must be all, rx or none")
+        extra += ["--promiscuous", mode]
+    if variant == "e5_throughput_o2a":
+        sys.path.insert(0, str(ROOT / "bench/p5"))
+        import e5_traffic
+        extra += e5_traffic.prepare_generator_files(
+            Path(raw) / "e5-traffic", frame_size,
+            environment.get("BENCH_E5_SIGNATURE", "E5-BLOCK"),
+            environment.get("BENCH_E5_BLOCKED_FLOWS", e5_traffic.DEFAULT_BLOCKED_FLOWS))
+    return extra
 
 
 def proc_stat(pid):
@@ -352,7 +379,7 @@ def main():
         if not 1 <= onvm_nfs <= 4:
             raise RuntimeError('matched baseline chain lengths are limited to 1..4')
         hops = onvm_nfs
-    if variant in ('zero_copy_ipc_o2a', 'onvm_native_adapter', 'onvm_native_adapter_fused'):
+    if variant in ('zero_copy_ipc_o2a', 'zero_copy_ipc_a2o', 'onvm_native_adapter', 'onvm_native_adapter_fused'):
         hops = native_nfs + onvm_nfs
     recirculate = variant == "kni_physical_recirculation"
     kernel_pids=[]
@@ -405,6 +432,7 @@ def main():
         argv += ["--recirculate"]
     if capacity:
         argv += ['--queues',config['BENCH_GEN_QUEUES'],'--flows',config['BENCH_GEN_FLOWS']]
+        argv += generator_mode_arguments(os.environ, variant, raw, args.frame_size)
     rx_series = rx_series_arguments(os.environ, raw)
     argv += rx_series
     nic_series = nic_series_command(os.environ, raw, config)
@@ -614,7 +642,7 @@ def main():
             stage_errors,stage_evidence=audit_native_stages(records,hops,received_all)
             errors+=stage_errors
             save(raw/'paper-native-stage-audit.json',dict(**stage_evidence,errors=stage_errors,passed=not stage_errors))
-        if variant in {"combined_manager_native_only","combined_manager_onvm_only","kni_physical_recirculation","zero_copy_ipc_o2a"}:
+        if variant in {"combined_manager_native_only","combined_manager_onvm_only","kni_physical_recirculation",*CROSSING_VARIANTS}:
             if not sockets: errors.append("missing AF_XDP socket ownership evidence")
             for entry in sockets:
                 for field in OWNERSHIP_ERRORS:
@@ -624,7 +652,7 @@ def main():
                 # Aggregate counters include ambient e-switch/kernel frames.
                 # The independently sequenced controlled subset must be covered
                 # by wire ingress; never label ambient excess as a bench loop.
-                if (variant!='zero_copy_ipc_o2a' or role==ingress_role) and result["received_packets"]>physical_delta(role,"rx_packets_phy"):
+                if (variant not in CROSSING_VARIANTS or role==ingress_role) and result["received_packets"]>physical_delta(role,"rx_packets_phy"):
                     errors.append("controlled received packets exceed physical NIC ingress")
         if os.environ.get('BENCH_REQUIRE_ZERO_COPY_AUDIT')=='1':
             sys.path.insert(0,str(ROOT/'bench/zerocopy'))
@@ -638,6 +666,18 @@ def main():
             audit_errors, audit_evidence = copy_audit_records(records, received_all, args.frame_size)
             errors += audit_errors
             save(raw / 'copy-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
+        e5_figures = None
+        if variant == 'e5_throughput_o2a':
+            # P5: intentional policy filtering vs unintended loss.
+            sys.path.insert(0, str(ROOT / 'bench/p5'))
+            import accounting
+            drops, drop_errors = accounting.payload_scan_drops(raw)
+            e5 = accounting.e5_accounting(result, drops, [r for r in records if 'native_monitor' in r],
+                                          native_nfs)
+            errors += drop_errors + e5['errors']
+            e5_figures = e5['figures']
+            save(raw / 'e5-accounting.json', dict(figures=e5_figures, errors=drop_errors + e5['errors'],
+                                                   passed=not (drop_errors or e5['errors'])))
         if variant == 'upstream_onvm_af_xdp' or (variant == 'upstream_open_netvm'
                 and os.environ.get('BENCH_MATCHED_BASELINES') == '1'):
             sys.path.insert(0, str(ROOT / 'bench/review'))
@@ -677,7 +717,9 @@ def main():
         metadata["latency_definition"]=result["latency_definition"]
         save(metadata_path,metadata)
         offered, received = result["offered_packets"], result["received_packets"]
-        loss = (offered-received)*100/offered
+        # E5 filters by policy: loss is unintended loss over expected deliveries.
+        expected = e5_figures["expected_packets"] if e5_figures else offered
+        loss = (expected-received)*100/expected if expected else 100.0
         actual = offered/duration
         rate_error = abs(actual-args.rate_pps)*100/args.rate_pps
         cpu_duration=(cpu_ended_ns-cpu_started_ns)/1e9
@@ -704,9 +746,9 @@ def main():
             "frame_size":args.frame_size,"duration_seconds":duration,
             "nf_count":hops,
             "requested_load_percent":float(os.environ.get("BENCH_REQUESTED_LOAD_PERCENT",actual*(args.frame_size+20)*8/1e9)),
-            "offered_packets":offered,"received_packets":received,"correctness_pass":not errors,
+            "offered_packets":offered,"expected_packets":expected,"received_packets":received,"correctness_pass":not errors,
             "generator":result['generator'],"generator_rate_error_pct":rate_error,
-            "generator_rate_pass":rate_error<=1,"loss_pct":loss,"zero_loss":offered==received,
+            "generator_rate_pass":rate_error<=1,"loss_pct":loss,"zero_loss":expected==received,
             "sustainable":not errors and rate_error<=1 and loss<=.01,
             "offered_mpps":actual/1e6,"rx_mpps":received/duration/1e6,
             "rx_wire_gbps":received/duration*(args.frame_size+20)*8/1e9,
@@ -718,6 +760,8 @@ def main():
             "aggregate_cpu_utilization_pct":cpu["active_core_equivalents"]*100,
             "dut_budget_utilization_pct":cpu["active_core_equivalents"]*100/len(dut_cpus),
             "generator_recirculation":metadata["generator_recirculation"],"errors":sorted(set(errors))}
+        if e5_figures:
+            point['e5_accounting'] = e5_figures
         if capacity:
             point.update(dut_queues=int(config['BENCH_QUEUE_COUNT']),generator_queues=result['queues'],
                          traffic_flows=result['flows'],capacity_mode=True)

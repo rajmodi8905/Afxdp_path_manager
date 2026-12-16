@@ -31,7 +31,7 @@ while (($#)); do
 done
 
 [[ $duration =~ ^[0-9]+$ && $duration -gt 0 ]] || exit 64
-[[ $frame_size =~ ^[0-9]+$ && $frame_size -ge 64 && $frame_size -le 1024 ]] || exit 64
+[[ $frame_size =~ ^[0-9]+$ && $frame_size -ge 64 && $frame_size -le 1518 ]] || exit 64  # 1518 = 1514 B data + FCS
 [[ $rate_pps =~ ^[0-9]+$ && $rate_pps -gt 0 ]] || exit 64
 if [[ -z $packet_count ]]; then packet_count=$((duration * rate_pps)); fi
 [[ $packet_count =~ ^[0-9]+$ && $packet_count -gt 0 ]] || exit 64

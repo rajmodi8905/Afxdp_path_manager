@@ -61,11 +61,47 @@ manager=${BENCH_MANAGER_BINARY:-"$repo_dir/onvm/onvm_mgr/build/onvm_mgr_combined
 bpf_obj=${BENCH_BPF_OBJECT:-"$repo_dir/onvm/onvm_mgr/afxdp/af_xdp_kern.o"}
 variant=direct_internal_handoff
 eal_master=23
-if [[ ${BENCH_ZERO_COPY_O2A:-0} == 1 ]]; then
+# Crossing direction (P5). o2a (default, historical): ONVM chain first, then
+# the native chain; traffic enters Port 1 (DUT_DPDK) and leaves Port 0.
+# a2o: full native chain, then the full ONVM chain; traffic enters Port 0
+# (DUT_AF_XDP) and leaves Port 1. off: independent chains (no crossing);
+# native on Port 0 and ONVM on Port 1, each returning on its ingress port.
+direction=o2a
+[[ ${BENCH_ZERO_COPY_O2A:-0} == 1 ]] && direction=o2a
+[[ ${BENCH_ZERO_COPY_A2O:-0} == 1 ]] && direction=a2o
+[[ ${BENCH_INDEPENDENT_CHAINS:-0} == 1 ]] && direction=off
+if (( ${BENCH_ZERO_COPY_O2A:-0} + ${BENCH_ZERO_COPY_A2O:-0} + ${BENCH_INDEPENDENT_CHAINS:-0} > 1 )); then
+    echo "BENCH_ZERO_COPY_O2A, BENCH_ZERO_COPY_A2O and BENCH_INDEPENDENT_CHAINS are exclusive" >&2; exit 64
+fi
+if [[ ${BENCH_ZERO_COPY_O2A:-0} == 1 || ${BENCH_ZERO_COPY_A2O:-0} == 1 || ${BENCH_INDEPENDENT_CHAINS:-0} == 1 ]]; then
     [[ -n ${BENCH_MANAGER_BINARY:-} ]] || { echo "zero-copy measurement requires a frozen implementation binary" >&2; exit 64; }
-    variant=zero_copy_ipc_o2a
+    case $direction in
+        o2a) variant=zero_copy_ipc_o2a ;;
+        a2o) variant=zero_copy_ipc_a2o ;;
+        off) variant=independent_concurrent ;;
+    esac
     # Allocate DPDK rings on NIC-local NUMA node 3; control remains on CPU23.
     eal_master=24
+fi
+if [[ $direction != o2a && ${BENCH_POINT_MODE:-0} != 1 ]]; then
+    echo "a2o and independent chains run only as sequenced capacity points" >&2; exit 64
+fi
+if [[ $direction == off && ${BENCH_CROSSING_COPY:-0} != 0 ]]; then
+    echo "independent chains have no crossing to copy" >&2; exit 64
+fi
+# Crossing placement: each packet traverses the whole source chain, then the
+# whole target chain, exactly once (as in scripts/run_manager.sh).
+crossing_env=(AFXDP_CROSSCHAIN_MODE="$direction")
+case $direction in
+    o2a) crossing_env+=(AFXDP_O2A_AFTER_SERVICE="$onvm_nfs" AFXDP_O2A_TARGET_NATIVE=0) ;;
+    a2o) crossing_env+=(AFXDP_A2O_AFTER_NATIVE="$((native_nfs-1))" AFXDP_A2O_TARGET_SERVICE=1) ;;
+esac
+# E4 (opt-in): Linux pass-through ports for the XDP program on both ports.
+pass_env=(-u AFXDP_XDP_PASS)
+if [[ -n ${BENCH_XDP_PASS:-} ]]; then
+    [[ $BENCH_XDP_PASS =~ ^(tcp|udp):[0-9]{1,5}(,(tcp|udp):[0-9]{1,5})*$ ]] || {
+        echo "invalid BENCH_XDP_PASS (tcp|udp:PORT[,...])" >&2; exit 64; }
+    pass_env=(AFXDP_XDP_PASS="$BENCH_XDP_PASS")
 fi
 # E5 (opt-in, BENCH_E5_REAL_NFS=1): the unmodified upstream openNetVM
 # payload_scan and aes_encrypt replace the two stock ONVM forwarders and
@@ -74,8 +110,18 @@ fi
 e5=${BENCH_E5_REAL_NFS:-0}
 e5_generator=
 [[ $e5 == 0 || $e5 == 1 ]] || exit 64
+e5_throughput=${BENCH_E5_THROUGHPUT:-0}
+[[ $e5_throughput == 0 || $e5_throughput == 1 ]] || exit 64
+if [[ $e5_throughput == 1 ]]; then
+    # P5 E5 at throughput: the same upstream ONVM NFs in a measured capacity
+    # point, feeding native flow_monitor NFs (see bench/p5/README.md).
+    [[ $e5 == 1 && ${BENCH_POINT_MODE:-0} == 1 && $direction == o2a && $onvm_nfs == 2 ]] || {
+        echo 'BENCH_E5_THROUGHPUT needs BENCH_E5_REAL_NFS=1, point mode, o2a and two ONVM NFs' >&2; exit 64; }
+    native_chain=flow_monitor
+    for ((stage=1; stage<native_nfs; stage++)); do native_chain+=,flow_monitor; done
+fi
 if [[ $e5 == 1 ]]; then
-    [[ ${BENCH_POINT_MODE:-0} != 1 && $onvm_nfs == 2 ]] || {
+    [[ ( ${BENCH_POINT_MODE:-0} != 1 || $e5_throughput == 1 ) && $onvm_nfs == 2 ]] || {
         echo 'E5 uses the two-ONVM-NF correctness runner' >&2; exit 64; }
     e5_check="$script_dir/e5_check.py"
     e5_nfs="$repo_dir/examples/upstream"
@@ -84,7 +130,7 @@ if [[ $e5 == 1 ]]; then
     # (systemd services inherit the system locale) bash's [!-~] does not match letters.
     LC_ALL=C bash -c '[[ $1 =~ ^[!-~]{1,23}$ ]]' _ "$e5_signature" \
         || { echo 'invalid BENCH_E5_SIGNATURE' >&2; exit 64; }
-    variant+=_e5_upstream_nfs
+    if [[ $e5_throughput == 1 ]]; then variant=e5_throughput_o2a; else variant+=_e5_upstream_nfs; fi
     e5_generator=e5-af-packet-ipv4-udp-probe
     export AFXDP_ONVM_NF_BINARIES="1=$e5_nfs/payload_scan/payload_scan.sh,2=$e5_nfs/aes_encrypt/aes_encrypt.sh"
     # The manager passes -d only to non-last stages; the o2a crossing
@@ -178,9 +224,8 @@ ulimit -l unlimited
 env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_PROFILE_INGRESS_DIR="$output/raw" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CHILD_LOG_DIR="$output/raw" \
-    AFXDP_CROSSCHAIN_MODE=o2a AFXDP_CROSSING_COPY="${BENCH_CROSSING_COPY:-0}" \
-    AFXDP_O2A_AFTER_SERVICE="$onvm_nfs" \
-    AFXDP_O2A_TARGET_NATIVE=0 AFXDP_MANAGER_CORE="${BENCH_MANAGER_CORE:-23}" \
+    "${crossing_env[@]}" "${pass_env[@]}" AFXDP_CROSSING_COPY="${BENCH_CROSSING_COPY:-0}" \
+    AFXDP_MANAGER_CORE="${BENCH_MANAGER_CORE:-23}" \
     AFXDP_NATIVE_NF_CORES="${BENCH_NATIVE_NF_CORES:-26,27}" AFXDP_ONVM_NF_CORES="${BENCH_ONVM_NF_CORES:-30,31}" \
     stdbuf -oL -eL "$manager" -l "${BENCH_DUT_LCORES:-23-31}" -n 4 --master-lcore "${BENCH_EAL_MASTER_CORE:-$eal_master}" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
@@ -201,7 +246,13 @@ for _ in {1..300}; do
         echo "cross-chain manager exited before readiness" >&2
         exit 1
     fi
-    if grep -Fq 'Cross-chain IPC ready: mode=o2a' "$output/raw/manager.log"; then
+    if [[ $direction == off ]]; then
+        # No crossing: ready once every ONVM NF reported READY.
+        if (( $(grep -c 'ONVM NF READY: instance=' "$output/raw/manager.log" || true) >= onvm_nfs )); then
+            ready=1
+            break
+        fi
+    elif grep -Fq "Cross-chain IPC ready: mode=$direction" "$output/raw/manager.log"; then
         ready=1
         break
     fi
@@ -222,7 +273,16 @@ done
 ps -e -o pid=,ppid=,comm=,args= >"$output/raw/processes-ready.txt"
 
 if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
-    [[ $variant == zero_copy_ipc_o2a ]] || { echo "only the explicitly selected zero-copy IPC variant supports capacity points" >&2; exit 64; }
+    case $variant in
+        zero_copy_ipc_o2a|zero_copy_ipc_a2o|e5_throughput_o2a) ;;
+        independent_concurrent)
+            # Two generators at once: one per chain (bench/p5/concurrent_point.py).
+            python3 "$repo_dir/bench/p5/concurrent_point.py" --output "$output" \
+                --duration "$duration" --frame-size "$frame_size" --rate-pps "$rate_pps" \
+                --stop-pid "$app_pid"
+            exit 0 ;;
+        *) echo "only the explicitly selected zero-copy IPC variants support capacity points" >&2; exit 64 ;;
+    esac
     bench_measure_paper_point --stop-pid "$app_pid"
     exit 0
 fi

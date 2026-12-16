@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""Fixed-rate point sequencer for the P5 deployment experiments E3 and E4.
+
+E1/E2/E5 (A2O, 1518 B, E5 at throughput) use bench/review/ndrpdr.py's
+NDR/PDR search. E3 (concurrent independent chains) and E4 (Linux TCP
+coexistence) compare fixed offered loads alone vs together, which this
+sequencer runs point by point through bench/paper/run_point.py, verifying host
+restoration and cleaning runtime state after every point, resumably.
+
+  sequencer.py plan   --experiment e3|e4 ...        (no privileges; prints JSON)
+  sequencer.py run    --experiment e3|e4 --inputs DIR --output DIR ...   (root)
+
+The E4 run assumes bench/p5/coexist_net.sh setup has been run (root step) and
+starts iperf3 around each point that needs TCP: the server on the DUT kernel
+stack (root namespace), the client in namespace xpmcoex.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+DUT_IP, GEN_IP, NETNS, TCP_PORT = "10.77.0.1", "10.77.0.2", "xpmcoex", 5201
+IDLE_PPS = 1000  # "manager attached, XPM idle" in E4 (lowest rate the runners accept cleanly)
+# E4: the XPM variant and the cable that carries Linux TCP. The TCP port must
+# share the DUT ingress port with the XPM traffic, and the generator port of
+# that cable must be transmit-only (it runs with --promiscuous rx).
+COEXIST = {
+    "zero_copy_ipc_o2a": "dpdk",     # XPM enters DUT_DPDK; TCP on GEN_DPDK <-> DUT_DPDK
+    "zero_copy_ipc_a2o": "af_xdp",   # XPM enters DUT_AF_XDP; TCP on GEN_AF_XDP <-> DUT_AF_XDP
+}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def line_rate(frame_size):
+    return math.floor(1e11 / ((frame_size + 20) * 8))
+
+
+# --------------------------------------------------------------------------
+# Plans (pure; unit-tested; also the run counts in the campaign plan).
+
+def plan_e3(sizes, native_pdr, onvm_pdr, fractions=(0.5, 0.9), repetitions=5):
+    """Each size x load: native alone, ONVM alone, both; same per-chain rates.
+
+    native_pdr/onvm_pdr map frame size -> confirmed single-chain PDR pps.
+    Alone and together runs of one (size, load, repetition) are adjacent so
+    slow drift affects them alike; the order rotates with the repetition.
+    """
+    points = []
+    orders = (("native", "onvm", "both"), ("onvm", "both", "native"), ("both", "native", "onvm"))
+    for size in sizes:
+        for fraction in fractions:
+            native = max(1000, round(native_pdr[size] * fraction))
+            onvm = max(1000, round(onvm_pdr[size] * fraction))
+            for rep in range(1, repetitions + 1):
+                for active in orders[(rep - 1) % 3]:
+                    points.append(dict(experiment="e3", variant="independent_concurrent",
+                                       frame_size=size, load_fraction=fraction, active=active,
+                                       native_pps=native, onvm_pps=onvm, repetition=rep, tcp=False))
+    return points
+
+
+def plan_e4(variant, sizes, pdr, fractions=(0.5, 0.9), repetitions=5):
+    """Per size x load: XPM alone, XPM + TCP; plus TCP with XPM idle.
+
+    tcp_kernel_only (no manager, no XDP program) is one baseline per
+    repetition, independent of size.
+    """
+    if variant not in COEXIST:
+        raise ValueError(f"E4 supports {sorted(COEXIST)}")
+    points = []
+    for rep in range(1, repetitions + 1):
+        points.append(dict(experiment="e4", variant=None, case="tcp_kernel_only", frame_size=None,
+                           load_fraction=0.0, rate_pps=0, repetition=rep, tcp=True))
+        for size in sizes:
+            points.append(dict(experiment="e4", variant=variant, case="tcp_xpm_idle", frame_size=size,
+                               load_fraction=0.0, rate_pps=IDLE_PPS, repetition=rep, tcp=True))
+            for fraction in fractions:
+                rate = max(1000, round(pdr[size] * fraction))
+                for case, tcp in (("xpm_alone", False), ("xpm_and_tcp", True)) if rep % 2 else \
+                                 (("xpm_and_tcp", True), ("xpm_alone", False)):
+                    points.append(dict(experiment="e4", variant=variant, case=case, frame_size=size,
+                                       load_fraction=fraction, rate_pps=rate, repetition=rep, tcp=tcp))
+    return points
+
+
+def identity(point):
+    return json.dumps({k: point[k] for k in sorted(point)}, sort_keys=True)
+
+
+def point_directory(point, index):
+    if point["experiment"] == "e3":
+        name = f"{point['frame_size']}/{index:04d}-{point['active']}-{point['load_fraction']}-r{point['repetition']}"
+    else:
+        name = f"{point['frame_size'] or 'kernel'}/{index:04d}-{point['case']}-{point['load_fraction']}-r{point['repetition']}"
+    return Path("points") / point["experiment"] / name
+
+
+# --------------------------------------------------------------------------
+# iperf3 goodput inside the generator's measured window (pure; unit-tested).
+
+def iperf_window_goodput(server_json, launch_wall, window_start, window_end, margin=0.0):
+    """Receiver goodput over iperf3 intervals lying wholly in the window.
+
+    launch_wall is the wall-clock time the server test started (recorded by the
+    sequencer when the server accepted; falls back to the JSON's 1-s
+    timesecs). Intervals are [launch + start, launch + end] seconds.
+    """
+    intervals = server_json.get("intervals", [])
+    selected, total_bytes, total_seconds = [], 0, 0.0
+    for interval in intervals:
+        s = interval["sum"]
+        start, end = launch_wall + s["start"], launch_wall + s["end"]
+        if start >= window_start + margin and end <= window_end - margin and s["seconds"] > 0:
+            selected.append((s["start"], s["end"]))
+            total_bytes += s["bytes"]
+            total_seconds += s["seconds"]
+    return {"intervals_used": len(selected), "seconds": total_seconds, "bytes": total_bytes,
+            "goodput_gbps": total_bytes * 8 / total_seconds / 1e9 if total_seconds else None,
+            "first_interval": selected[0] if selected else None,
+            "last_interval": selected[-1] if selected else None}
+
+
+def measured_window(point_dir):
+    """Wall-clock generator measurement window from its control files."""
+    generators = sorted(Path(point_dir).glob("generator*"))
+    starts, ends = [], []
+    for directory in generators:
+        start, complete = directory / "start", directory / "measurement-complete"
+        if start.exists() and complete.exists():
+            starts.append(start.stat().st_mtime)
+            ends.append(complete.stat().st_mtime)
+    if not starts:
+        return None
+    return max(starts), min(ends)
+
+
+# --------------------------------------------------------------------------
+# Hardware run (root).
+
+class Sequencer:
+    def __init__(self, args):
+        self.args = args
+        self.root = args.harness_root.resolve()
+        self.base = args.output.resolve()
+        if (self.root / "bench/results").resolve() not in self.base.parents:
+            raise ValueError("output must be under harness bench/results")
+        self.base.mkdir(parents=True, exist_ok=True)
+        self.state_path = self.base / "sequencer-status.json"
+        self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else \
+            {"started_utc": now(), "points": [], "status": "preparing"}
+        self.inputs = args.inputs.resolve()
+        manifest = json.loads((self.inputs / "inputs-manifest.json").read_text())
+        for name, expected in manifest["sha256"].items():
+            if digest(self.inputs / name) != expected:
+                raise RuntimeError(f"frozen input changed: {name}")
+        self.manifest = manifest
+
+    def flush(self):
+        self.state["updated_utc"] = now()
+        pending = self.state_path.with_suffix(".pending")
+        pending.write_text(json.dumps(self.state, indent=2, sort_keys=True) + "\n")
+        pending.replace(self.state_path)
+
+    def environment(self, point):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("BENCH_")}
+        env.update({
+            "BENCH_CAPACITY_MODE": "1", "BENCH_NATIVE_NFS": "2", "BENCH_ONVM_NFS": "2",
+            "BENCH_IMPLEMENTATION_ROOT": self.manifest["implementation_root"],
+            "BENCH_MANAGER_BINARY": str(self.inputs / "onvm_mgr_combined"),
+            "BENCH_BPF_OBJECT": str(self.inputs / "af_xdp_kern.o"),
+            "BENCH_CAPACITY_GENERATOR": str(self.inputs / "bench_capacitygen"),
+            "BENCH_CONFIG": str(self.inputs / "paired.env"),
+            "BENCH_PAIRED_IRQ_CPU": "23", "BENCH_FLASH_SINGLE_QUEUE_IRQ_CPU": "31",
+        })
+        if point["experiment"] == "e3":
+            env.update(BENCH_CONCURRENT_ACTIVE=point["active"],
+                       BENCH_CONCURRENT_ONVM_PPS=str(point["onvm_pps"]))
+        else:
+            env["BENCH_REQUIRE_ZERO_COPY_AUDIT"] = "1"
+            # Pass rule installed in every E4 manager run, TCP or not, so the
+            # only difference between xpm_alone and xpm_and_tcp is the TCP load.
+            env["BENCH_XDP_PASS"] = f"tcp:{TCP_PORT}"
+            env["BENCH_GEN_PROMISCUOUS"] = "rx"
+        return env
+
+    def start_iperf(self, directory, seconds):
+        server_cpu, client_cpu = str(self.args.iperf_server_cpu), str(self.args.iperf_client_cpu)
+        server = subprocess.Popen(["taskset", "-c", server_cpu, "iperf3", "-s", "-1", "-B", DUT_IP,
+                                   "-p", str(TCP_PORT), "-J", "--logfile", str(directory / "iperf-server.json")])
+        time.sleep(0.5)
+        launch = time.time()
+        client = subprocess.Popen(["ip", "netns", "exec", NETNS, "taskset", "-c", client_cpu, "iperf3",
+                                   "-c", DUT_IP, "-B", GEN_IP, "-p", str(TCP_PORT), "-t", str(seconds),
+                                   "-i", "1", "-J", "--logfile", str(directory / "iperf-client.json")])
+        return server, client, launch
+
+    @staticmethod
+    def stop_iperf(server, client):
+        for process in (client, server):
+            if process.poll() is None:
+                process.send_signal(signal.SIGINT)
+        for process in (client, server):
+            try:
+                process.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                process.wait(timeout=10)
+
+    def run_point(self, point, directory):
+        sys.path.insert(0, str(self.root / "bench/paper"))
+        sys.path.insert(0, str(self.root / "bench/review"))
+        from run_point import verify_restoration
+        from runtime_cleanup import clean_point, ensure_capacity
+        ensure_capacity()
+        rate = point["native_pps"] if point["experiment"] == "e3" else point["rate_pps"]
+        directory.parent.mkdir(parents=True, exist_ok=True)
+        with directory.with_suffix(".log").open("w") as log:
+            completed = subprocess.run([
+                sys.executable, str(self.root / "bench/paper/run_point.py"),
+                "--variant", point["variant"], "--frame-size", str(point["frame_size"]),
+                "--offered-pps", str(rate), "--duration", str(self.args.duration),
+                "--repetition", str(point["repetition"]),
+                "--load-label", f"{point['experiment']}-{point.get('case', point.get('active'))}",
+                "--output", str(directory)], env=self.environment(point), stdout=log, stderr=subprocess.STDOUT)
+        verify_restoration(directory, point["variant"])
+        cleanup = clean_point(directory, self.root / "bench/results")
+        (directory / "raw/runtime-cleanup.json").write_text(json.dumps(cleanup, indent=2) + "\n")
+        if any(entry["status"] not in ("removed", "absent") for entry in cleanup):
+            raise RuntimeError("runtime state still active after point: " + str(directory))
+        return completed.returncode
+
+    def run(self):
+        points = (plan_e3(self.args.sizes, self.args.native_pdr, self.args.onvm_pdr,
+                          self.args.fractions, self.args.repetitions)
+                  if self.args.experiment == "e3" else
+                  plan_e4(self.args.variant, self.args.sizes, self.args.pdr, self.args.fractions,
+                          self.args.repetitions))
+        done = {entry["identity"] for entry in self.state["points"]}
+        self.state.update(status="running", planned=len(points))
+        self.flush()
+        for index, point in enumerate(points, 1):
+            key = identity(point)
+            if key in done:
+                continue
+            directory = self.base / point_directory(point, index)
+            if directory.exists():
+                raise RuntimeError("unrecorded attempted point exists; inspect it: " + str(directory))
+            directory.mkdir(parents=True)
+            record = dict(identity=key, point=point, relative=str(directory.relative_to(self.base)),
+                          started_utc=now())
+            print(now(), "START", record["relative"], flush=True)
+            iperf = None
+            try:
+                if point["tcp"]:
+                    if point["variant"] is None:
+                        seconds = self.args.duration + 4
+                    else:
+                        # Covers manager start, MAC learning, warmup and the
+                        # measured interval; only intervals inside it count.
+                        seconds = self.args.duration + self.args.tcp_lead_seconds
+                    iperf = self.start_iperf(directory, seconds)
+                    record["iperf_launch_wall"] = iperf[2]
+                if point["variant"] is None:
+                    window_start = time.time() + 1.5
+                    time.sleep(self.args.duration + 3)
+                    window_end = window_start + self.args.duration
+                    record["returncode"] = 0
+                else:
+                    record["returncode"] = self.run_point(point, directory)
+                    window = measured_window(directory)
+                    window_start, window_end = window if window else (None, None)
+            finally:
+                if iperf:
+                    self.stop_iperf(iperf[0], iperf[1])
+            record["measured_window_wall"] = [window_start, window_end]
+            if iperf and window_start:
+                try:
+                    server = json.loads((directory / "iperf-server.json").read_text())
+                    record["tcp"] = iperf_window_goodput(server, record["iperf_launch_wall"],
+                                                         window_start, window_end, margin=1.0)
+                    client = json.loads((directory / "iperf-client.json").read_text())
+                    record["tcp"]["retransmits"] = client.get("end", {}).get("sum_sent", {}).get("retransmits")
+                except (OSError, json.JSONDecodeError, KeyError) as error:
+                    record["tcp_error"] = f"iperf3 output unusable: {error}"
+            summary = directory / "point.json"
+            record["point_json"] = summary.exists()
+            record["finished_utc"] = now()
+            self.state["points"].append(record)
+            self.flush()
+            print(now(), "DONE", record["relative"], "rc", record["returncode"], flush=True)
+        self.state.update(status="complete", completed_utc=now())
+        self.flush()
+
+
+def prepare_inputs(implementation, generator, profile, destination):
+    """Freeze the binaries and profile a run uses (no privileges needed)."""
+    destination = Path(destination)
+    destination.mkdir(parents=True, exist_ok=False)
+    files = {
+        "onvm_mgr_combined": Path(implementation) / "onvm/onvm_mgr/build/onvm_mgr_combined",
+        "af_xdp_kern.o": Path(implementation) / "onvm/onvm_mgr/afxdp/af_xdp_kern.o",
+        "bench_capacitygen": Path(generator),
+        "paired.env": Path(profile),
+    }
+    for name, source in files.items():
+        shutil.copy2(source, destination / name)
+    manifest = {"created_utc": now(), "implementation_root": str(Path(implementation).resolve()),
+                "implementation_git_sha": subprocess.check_output(
+                    ["git", "-C", str(implementation), "rev-parse", "HEAD"], text=True).strip(),
+                "sources": {k: str(v) for k, v in files.items()},
+                "sha256": {name: digest(destination / name) for name in files}}
+    (destination / "inputs-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return manifest
+
+
+def size_rates(text):
+    """'64=3000000,1518=800000' -> {64: 3000000, 1518: 800000}."""
+    result = {}
+    for item in text.split(","):
+        size, _, rate = item.partition("=")
+        result[int(size)] = int(rate)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("plan", "prepare-inputs", "run"))
+    parser.add_argument("--experiment", choices=("e3", "e4"))
+    parser.add_argument("--variant", choices=sorted(COEXIST), default="zero_copy_ipc_o2a")
+    parser.add_argument("--sizes", nargs="+", type=int, default=[64, 1518])
+    parser.add_argument("--fractions", nargs="+", type=float, default=[0.5, 0.9])
+    parser.add_argument("--repetitions", type=int, default=5)
+    parser.add_argument("--duration", type=int, default=30)
+    parser.add_argument("--native-pdr", type=size_rates, help="E3: SIZE=PPS,... confirmed native-only PDR")
+    parser.add_argument("--onvm-pdr", type=size_rates, help="E3: SIZE=PPS,... confirmed ONVM-only PDR")
+    parser.add_argument("--pdr", type=size_rates, help="E4: SIZE=PPS,... confirmed PDR of --variant")
+    parser.add_argument("--tcp-lead-seconds", type=int, default=120)
+    parser.add_argument("--iperf-server-cpu", type=int, default=0,
+                        help="DUT-side iperf3 process; every DUT CPU 23-31 is taken by the "
+                             "crossing core plan, so it runs on housekeeping CPU 0 (its TCP "
+                             "receive softirq still runs on the DUT queue IRQ CPU)")
+    parser.add_argument("--iperf-client-cpu", type=int, default=15,
+                        help="generator-side iperf3 (an unused generator CPU)")
+    parser.add_argument("--harness-root", type=Path, default=ROOT)
+    parser.add_argument("--inputs", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--implementation-root", type=Path)
+    parser.add_argument("--generator-binary", type=Path)
+    parser.add_argument("--profile", type=Path)
+    args = parser.parse_args()
+    if args.command == "prepare-inputs":
+        if not (args.implementation_root and args.generator_binary and args.profile and args.inputs):
+            parser.error("prepare-inputs needs --implementation-root --generator-binary --profile --inputs")
+        print(json.dumps(prepare_inputs(args.implementation_root, args.generator_binary,
+                                        args.profile, args.inputs), indent=2))
+        return 0
+    if args.experiment == "e3" and not (args.native_pdr and args.onvm_pdr):
+        parser.error("e3 needs --native-pdr and --onvm-pdr")
+    if args.experiment == "e4" and not args.pdr:
+        parser.error("e4 needs --pdr")
+    if args.experiment is None:
+        parser.error("--experiment required")
+    if args.command == "plan":
+        points = (plan_e3(args.sizes, args.native_pdr, args.onvm_pdr, args.fractions, args.repetitions)
+                  if args.experiment == "e3" else
+                  plan_e4(args.variant, args.sizes, args.pdr, args.fractions, args.repetitions))
+        print(json.dumps({"points": len(points), "plan": points}, indent=2))
+        return 0
+    if os.geteuid() != 0:
+        parser.error("run is a root step")
+    if not (args.inputs and args.output):
+        parser.error("run needs --inputs and --output")
+    os.sched_setaffinity(0, {0})
+    with (args.harness_root / "bench/results/.paper-hardware.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        Sequencer(args).run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -63,11 +63,14 @@ def verify_no_pause(state_dir):
     return observed
 
 
-PAIRED=('kni_physical_recirculation','zero_copy_ipc_o2a','onvm_native_adapter','onvm_native_adapter_fused')
+PAIRED_VARIANTS=('kni_physical_recirculation','zero_copy_ipc_o2a','zero_copy_ipc_a2o',
+                 'independent_concurrent','e5_throughput_o2a',
+                 'onvm_native_adapter','onvm_native_adapter_fused')
+PAIRED=PAIRED_VARIANTS
 
 
 def steered_roles(variant):
-    return ['DUT_AF_XDP','DUT_DPDK'] if variant in PAIRED else [
+    return ['DUT_AF_XDP','DUT_DPDK'] if variant in PAIRED_VARIANTS else [
         'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only') else 'DUT_DPDK']
 
 
@@ -114,7 +117,7 @@ def prepare(output,config,variant):
             if variant in ('combined_manager_native_only','combined_manager_onvm_only'):cpu=26
             if variant=='combined_manager_native_only' and os.environ.get('BENCH_NATIVE_NFS')=='2':cpu=31
             if variant=='kni_physical_recirculation':cpu=31
-            if variant in PAIRED and os.environ.get('BENCH_PAIRED_IRQ_CPU')=='23':cpu=23
+            if variant in PAIRED_VARIANTS and os.environ.get('BENCH_PAIRED_IRQ_CPU')=='23':cpu=23
             if os.environ.get('BENCH_DUT_IRQ_CPU'):
                 cpu=int(os.environ['BENCH_DUT_IRQ_CPU'])
             if role in role_irq_overrides:cpu=role_irq_overrides[role]

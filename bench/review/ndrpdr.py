@@ -20,8 +20,14 @@ VARIANTS = (
     'combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a',
     'xdp_tx', 'dpdk_l2fwd', 'flash_vanilla', 'upstream_open_netvm',
     'kni_physical_recirculation',
+    # P5 deployment variants (research/sigmetrics_revision/campaigns/p5-deployment).
+    'zero_copy_ipc_a2o', 'e5_throughput_o2a',
 )
-SIZES = (64, 128, 512, 1024)
+# P5: 1518 B = standard Ethernet MTU (1514 B frame data + FCS).
+SIZES = (64, 128, 512, 1024, 1518)
+DEFAULT_VARIANTS = VARIANTS[:8]
+DEFAULT_SIZES = (64, 128, 512, 1024)
+CROSSING_VARIANTS = ('zero_copy_ipc_o2a', 'zero_copy_ipc_a2o', 'e5_throughput_o2a')
 STOP = False
 SOURCE_ERRORS = {
     'generator_rx_missed', 'generator_rx_nombuf', 'generator_rx_errors',
@@ -126,13 +132,16 @@ def teardown_hashes(initial, harness, amendments):
 
 
 def loss_pass(point, threshold):
+    # E5 points filter by policy: loss is unintended loss over the expected
+    # deliveries (bench/p5/accounting.py); every other point expects all.
+    expected = point.get('expected_packets', point['offered_packets'])
     return (point.get('correctness_pass') is True
             and point.get('generator_rate_pass') is True
             and point.get('cleanup_verified') is True
-            and point['offered_packets'] > 0
-            and 0 <= point['received_packets'] <= point['offered_packets']
-            and (point['offered_packets'] - point['received_packets'])
-            / point['offered_packets'] * 100 <= threshold)
+            and expected > 0
+            and 0 <= point['received_packets'] <= expected <= point['offered_packets']
+            and (expected - point['received_packets'])
+            / expected * 100 <= threshold)
 
 
 class SourceCensored(RuntimeError):
@@ -255,7 +264,11 @@ class Campaign:
         artifacts = {
             'onvm_mgr_combined': implementation / 'onvm/onvm_mgr/build/onvm_mgr_combined',
             'af_xdp_kern.o': implementation / 'onvm/onvm_mgr/afxdp/af_xdp_kern.o',
-            'bench_capacitygen': previous / 'bench_capacitygen',
+            # P5 variants need the generator built from this tree (IPv4/UDP
+            # mode, --promiscuous); --generator-binary selects it.
+            'bench_capacitygen': (self.args.generator_binary.resolve()
+                                  if getattr(self.args, 'generator_binary', None)
+                                  else previous / 'bench_capacitygen'),
             'standalone.env': previous / 'standalone.env',
             'paired.env': previous / 'paired.env',
         }
@@ -373,7 +386,7 @@ class Campaign:
             raise RuntimeError('Unrecorded attempted point exists; inspect it before resuming: ' + str(output))
         from runtime_cleanup import ensure_capacity
         ensure_capacity()
-        paired = variant in ('zero_copy_ipc_o2a', 'kni_physical_recirculation')
+        paired = variant in CROSSING_VARIANTS + ('kni_physical_recirculation',)
         profile = 'paired.env' if paired else ('xdp.env' if variant == 'xdp_tx' else 'standalone.env')
         environment = {k: v for k, v in os.environ.items() if not k.startswith('BENCH_')}
         environment.update({
@@ -387,9 +400,9 @@ class Campaign:
         })
         if paired:
             environment['BENCH_PAIRED_IRQ_CPU'] = '23'
-        if variant in ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a'):
+        if variant in ('combined_manager_native_only', 'combined_manager_onvm_only') + CROSSING_VARIANTS:
             environment['BENCH_REQUIRE_ZERO_COPY_AUDIT'] = '1'
-        if variant == 'zero_copy_ipc_o2a' and self.args.crossing_copy:
+        if variant in CROSSING_VARIANTS and self.args.crossing_copy:
             environment['BENCH_CROSSING_COPY'] = '1'
         environment.update(self.perturbation)
         self.state['current'] = dict(variant=variant, frame_size=size, requested_pps=rate,
@@ -500,7 +513,7 @@ class Campaign:
     def run(self):
         # Qualify both size endpoints for every architecture before any search.
         for variant in self.args.variants:
-            for size in (64, 1024):
+            for size in sorted({64, 1024} | ({1518} if 1518 in self.args.sizes else set())):
                 record = self.point(variant, size, 56000, 5, 'qualification', 1)
                 if record['classification'] != 'valid':
                     raise RuntimeError('Endpoint qualification failed: ' + record['relative'])
@@ -554,8 +567,10 @@ def main():
     parser.add_argument('--harness-root', type=Path, required=True)
     parser.add_argument('--implementation-root', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--variants', nargs='+', choices=VARIANTS, default=list(VARIANTS))
-    parser.add_argument('--sizes', nargs='+', type=int, choices=SIZES, default=list(SIZES))
+    parser.add_argument('--variants', nargs='+', choices=VARIANTS, default=list(DEFAULT_VARIANTS))
+    parser.add_argument('--sizes', nargs='+', type=int, choices=SIZES, default=list(DEFAULT_SIZES))
+    parser.add_argument('--generator-binary', type=Path,
+                        help='capacitygen built from this tree (required by e5_throughput_o2a)')
     parser.add_argument('--crossing-copy', action='store_true',
                         help='control experiment: the O2A crossing copies each packet into a fresh '
                              'destination-slice frame (recorded in the protocol; zero_copy_ipc_o2a only)')
@@ -566,8 +581,11 @@ def main():
     model.add_argument('--dut-af-xdp-irq-cpu', type=int, help='T2: CPU for the DUT_AF_XDP (Port 0) queue IRQ')
     model.add_argument('--dut-dpdk-irq-cpu', type=int, help='T2: CPU for the DUT_DPDK (Port 1) queue IRQ')
     args = parser.parse_args()
-    if args.crossing_copy and args.variants != ['zero_copy_ipc_o2a']:
-        parser.error('--crossing-copy applies only to --variants zero_copy_ipc_o2a')
+    if args.crossing_copy and (len(args.variants) != 1 or args.variants[0] not in
+                               ('zero_copy_ipc_o2a', 'zero_copy_ipc_a2o')):
+        parser.error('--crossing-copy applies only to one crossing variant (o2a or a2o)')
+    if 'e5_throughput_o2a' in args.variants and not args.generator_binary:
+        parser.error('e5_throughput_o2a needs --generator-binary (capacitygen IPv4/UDP mode from this tree)')
     sys.path.insert(0, str(args.harness_root.resolve() / 'bench/capacity'))
     from capacity_support import steered_roles
     try:
