@@ -23,6 +23,7 @@
 #include <rte_prefetch.h>
 #include "../../common/bench_packet.h"
 #include "../../common/rx_series.h"
+#include "ipv4_udp.h"
 
 #define BURST 64
 #define MAX_QUEUES 11
@@ -35,6 +36,12 @@ struct config {
     unsigned frame_size,duration,warmup,path,final_path,hops,queues,flows;
     double rate;
     bool recirculate;
+    /* P5 (opt-in): promiscuous 0=all ports (historical), 1=rx port only, 2=none;
+     * IPv4/UDP traffic mode with per-flow payload policy (E5). */
+    unsigned promiscuous;
+    bool ipv4_udp;
+    const char *payload_file,*blocked_payload_file,*expected_payload_file,*blocked_spec;
+    const char *tx_core_spec,*rx_core_spec;
 };
 static struct config cfg={.frame_size=64,.duration=30,.warmup=5,.queues=11,.flows=56};
 struct flow {
@@ -49,11 +56,16 @@ struct flow {
     double *latency;
     uint64_t *sample_sequence;
     unsigned samples;
+    /* IPv4/UDP mode only. */
+    bool blocked;
+    uint64_t blocked_delivered[2];
+    uint64_t *tx_stamp;
 };
 struct worker {
     unsigned queue,tx_core,rx_core,flow_count,flow_ids[MAX_FLOWS];
     uint64_t malformed,wrong_path,wrong_hops,wrong_mac,bad_timestamps;
     uint64_t reflect_drops,allocation_failures,sample_overflow,ambient;
+    uint64_t payload_mismatches;
 };
 static struct flow flows[MAX_FLOWS];
 static struct worker workers[MAX_QUEUES];
@@ -67,7 +79,10 @@ static _Atomic bool stopping,launched,measurement_requested,measurement_active;
 static _Atomic unsigned warmup_ready,tx_paused,tx_done;
 _Static_assert(ATOMIC_BOOL_LOCK_FREE==2,"signal stop flag must be lock-free");
 static unsigned tx_cores[MAX_QUEUES]={16,17,18,19,20,21,22,8,9,10,11};
-static const unsigned rx_cores[MAX_QUEUES]={1,2,3,4,5,6,7,12,13,14,15};
+static unsigned rx_cores[MAX_QUEUES]={1,2,3,4,5,6,7,12,13,14,15};
+static uint8_t payload_plain[1518],payload_blocked[1518],payload_expected[1518];
+static unsigned payload_length;
+static uint16_t run_nonce;
 static struct rx_series series; /* opt-in --rx-series; off by default */
 static void handle_signal(int sig) {(void)sig; stopping=true;}
 
@@ -91,8 +106,28 @@ static bool mac(const char *text,struct rte_ether_addr *address) {
     for (unsigned i=0;i<6;i++) {if(n[i]>255)return false;address->addr_bytes[i]=(uint8_t)n[i];}
     return true;
 }
+/* "a,b,c" -> up to max unsigned values; returns the count or -1. */
+static int parse_list(const char *text,unsigned *values,unsigned max) {
+    unsigned count=0;const char *item=text;
+    if(!text||!*text)return -1;
+    for(;;){
+        char *end;if(*item<'0'||*item>'9')return -1;
+        errno=0;unsigned long n=strtoul(item,&end,10);
+        if(errno||n>UINT32_MAX||count>=max||(*end&&*end!=','))return -1;
+        values[count++]=(unsigned)n;
+        if(!*end)return (int)count;
+        item=end+1;
+    }
+}
+static void read_payload(const char *path,uint8_t *buffer) {
+    FILE *file=fopen(path,"rb");
+    if(!file)rte_exit(EXIT_FAILURE,"cannot read payload %s: %s\n",path,strerror(errno));
+    size_t n=fread(buffer,1,payload_length+1,file);fclose(file);
+    if(n!=payload_length)rte_exit(EXIT_FAILURE,"payload %s has %zu bytes, frame needs %u\n",path,n,payload_length);
+}
 static int parse_args(int argc,char **argv) {
-    enum {TX=1000,RX,OUT,SRC,DST,FINAL,RATE,FRAME,DURATION,WARMUP,PATH,FPATH,HOPS,RECIRC,QUEUES,FLOWS,SERIES,SERIES_MS};
+    enum {TX=1000,RX,OUT,SRC,DST,FINAL,RATE,FRAME,DURATION,WARMUP,PATH,FPATH,HOPS,RECIRC,QUEUES,FLOWS,SERIES,SERIES_MS,
+          PROMISC,IPV4,PAYLOAD,BPAYLOAD,EPAYLOAD,BLOCKED,TXCORES,RXCORES};
     const struct option options[]={
         {"tx-device",1,0,TX},{"rx-device",1,0,RX},{"output",1,0,OUT},
         {"source",1,0,SRC},{"destination",1,0,DST},{"final-source",1,0,FINAL},
@@ -100,7 +135,10 @@ static int parse_args(int argc,char **argv) {
         {"warmup",1,0,WARMUP},{"path",1,0,PATH},{"final-path",1,0,FPATH},
         {"hops",1,0,HOPS},{"recirculate",0,0,RECIRC},
         {"queues",1,0,QUEUES},{"flows",1,0,FLOWS},
-        {"rx-series",1,0,SERIES},{"rx-series-interval-ms",1,0,SERIES_MS},{0,0,0,0}};
+        {"rx-series",1,0,SERIES},{"rx-series-interval-ms",1,0,SERIES_MS},
+        {"promiscuous",1,0,PROMISC},{"ipv4-udp",0,0,IPV4},{"payload",1,0,PAYLOAD},
+        {"blocked-payload",1,0,BPAYLOAD},{"expected-payload",1,0,EPAYLOAD},{"blocked-flows",1,0,BLOCKED},
+        {"tx-cores",1,0,TXCORES},{"rx-cores",1,0,RXCORES},{0,0,0,0}};
     bool src=false,dst=false,final=false;optind=1;int c;
     while ((c=getopt_long(argc,argv,"",options,NULL))!=-1) switch(c) {
     case TX:cfg.tx_device=optarg;break;case RX:cfg.rx_device=optarg;break;
@@ -112,6 +150,16 @@ static int parse_args(int argc,char **argv) {
     case QUEUES:cfg.queues=integer(optarg);break;case FLOWS:cfg.flows=integer(optarg);break;
     case RECIRC:cfg.recirculate=true;break;
     case SERIES:series.path=optarg;break;case SERIES_MS:series.interval_ms=integer(optarg);break;
+    case PROMISC:
+        if(!strcmp(optarg,"all")){cfg.promiscuous=0;}
+        else if(!strcmp(optarg,"rx")){cfg.promiscuous=1;}
+        else if(!strcmp(optarg,"none")){cfg.promiscuous=2;}
+        else{return -1;}
+        break;
+    case IPV4:cfg.ipv4_udp=true;break;case PAYLOAD:cfg.payload_file=optarg;break;
+    case BPAYLOAD:cfg.blocked_payload_file=optarg;break;case EPAYLOAD:cfg.expected_payload_file=optarg;break;
+    case BLOCKED:cfg.blocked_spec=optarg;break;
+    case TXCORES:cfg.tx_core_spec=optarg;break;case RXCORES:cfg.rx_core_spec=optarg;break;
     case RATE:{char *end;cfg.rate=strtod(optarg,&end);if(!*optarg||*end||!isfinite(cfg.rate))return -1;break;}
     default:return -1;
     }
@@ -122,9 +170,25 @@ static int parse_args(int argc,char **argv) {
        cfg.rate<=0||cfg.rate>1e11/((cfg.frame_size+20)*8)||cfg.path>65535||cfg.final_path>65535||cfg.hops>65535)
         return -1;
     if(series.interval_ms&&(!series.path||series.interval_ms<10||series.interval_ms>1000))return -1;
-    /* The nine-core DUT reserves CPU23. Keep paired-test EAL allocation on
-     * generator-local CPU22, moving its TX worker to unused CPU11 (10 queues). */
-    if(rte_get_master_lcore()==22&&cfg.queues<=10)tx_cores[6]=11;
+    if(cfg.ipv4_udp){
+        /* All three payloads are required; blocked flows are optional. */
+        payload_length=e5_payload_length(cfg.frame_size);
+        if(!payload_length||!cfg.payload_file||!cfg.blocked_payload_file||!cfg.expected_payload_file||cfg.flows>253)return -1;
+    } else if(cfg.payload_file||cfg.blocked_payload_file||cfg.expected_payload_file||cfg.blocked_spec)return -1;
+    if(cfg.blocked_spec){
+        unsigned ids[MAX_FLOWS];int n=parse_list(cfg.blocked_spec,ids,MAX_FLOWS);if(n<1)return -1;
+        for(int i=0;i<n;i++){if(ids[i]>=cfg.flows||flows[ids[i]].blocked)return -1;flows[ids[i]].blocked=true;}
+    }
+    /* Explicit core lists (two concurrent generators need disjoint cores). */
+    if(cfg.tx_core_spec||cfg.rx_core_spec){
+        if(!cfg.tx_core_spec||!cfg.rx_core_spec)return -1;
+        if(parse_list(cfg.tx_core_spec,tx_cores,MAX_QUEUES)<(int)cfg.queues||
+           parse_list(cfg.rx_core_spec,rx_cores,MAX_QUEUES)<(int)cfg.queues)return -1;
+    } else if(rte_get_master_lcore()==22&&cfg.queues<=10) {
+        /* The nine-core DUT reserves CPU23. Keep paired-test EAL allocation on
+         * generator-local CPU22, moving its TX worker to unused CPU11 (10 queues). */
+        tx_cores[6]=11;
+    }
     for(unsigned q=0;q<cfg.queues;q++)
         if(!rte_lcore_is_enabled(tx_cores[q])||!rte_lcore_is_enabled(rx_cores[q])||
            tx_cores[q]==rte_get_master_lcore()||rx_cores[q]==rte_get_master_lcore())return -1;
@@ -158,13 +222,17 @@ static int port_initialize(uint16_t port,unsigned slot) {
            rte_eth_tx_queue_setup(port,q,td,rte_eth_dev_socket_id(port),&tc))return -1;
         if(port==tx_port)tx_pools[q]=pool;
     }
-    if(rte_eth_dev_start(port)||rte_eth_promiscuous_enable(port))return -1;
+    if(rte_eth_dev_start(port))return -1;
+    /* Historical: every port promiscuous. rx: leave the transmit-only port's
+     * L2 filter alone so a kernel netdev sharing it keeps its traffic (E4). */
+    bool promiscuous=cfg.promiscuous==0||(cfg.promiscuous==1&&port==rx_port);
+    if(promiscuous&&rte_eth_promiscuous_enable(port))return -1;
     return 0;
 }
 static void receive_steering(unsigned f) {
     struct rte_flow_attr attr={.ingress=1};
     struct rte_flow_item_eth spec={0},mask={0};
-    spec.dst=flows[f].source;spec.type=htons(BENCH_ETHERTYPE);
+    spec.dst=flows[f].source;spec.type=htons(cfg.ipv4_udp?E5_ETHERTYPE_IPV4:BENCH_ETHERTYPE);
     memset(&mask.dst,255,sizeof(mask.dst));mask.type=UINT16_MAX;
     struct rte_flow_item pattern[]={
         {.type=RTE_FLOW_ITEM_TYPE_ETH,.spec=&spec,.mask=&mask},
@@ -197,26 +265,39 @@ static void transmit_phase(struct worker *w,unsigned phase,uint64_t start,uint64
         uint64_t due=(uint64_t)((long double)(now-start)*rate/hz);
         if(due<=accepted){rte_pause();continue;}
         uint16_t count=(uint16_t)((due-accepted)>BURST?BURST:due-accepted);
-        struct rte_mbuf *packets[BURST];unsigned ids[BURST];
+        struct rte_mbuf *packets[BURST];unsigned ids[BURST];uint64_t sequences[BURST];
         unsigned staged[MAX_FLOWS]={0};
         if(rte_pktmbuf_alloc_bulk(tx_pools[w->queue],packets,count)){w->allocation_failures++;continue;}
         unsigned position=cursor;
         for(unsigned i=0;i<count;i++) {
             unsigned f=w->flow_ids[position++];if(position==w->flow_count)position=0;ids[i]=f;
             uint64_t sequence=flows[f].next+staged[f]++;
+            sequences[i]=sequence;
             if(sequence>=sequence_limit)rte_exit(EXIT_FAILURE,"flow identity capacity exceeded\n");
             uint8_t *data=(uint8_t*)rte_pktmbuf_append(packets[i],cfg.frame_size-4);
             if(!data)rte_exit(EXIT_FAILURE,"generator mbuf too small\n");
             memset(data,0,cfg.frame_size-4);
             struct rte_ether_hdr *eth=(struct rte_ether_hdr*)data;
-            eth->s_addr=flows[f].source;eth->d_addr=cfg.destination;eth->ether_type=htons(BENCH_ETHERTYPE);
+            eth->s_addr=flows[f].source;eth->d_addr=cfg.destination;
+            if(cfg.ipv4_udp){
+                if(!e5_write_headers(data,cfg.frame_size,f,sequence,phase,run_nonce))
+                    rte_exit(EXIT_FAILURE,"IPv4/UDP sequence space exceeded\n");
+                memcpy(data+E5_L4_PAYLOAD_OFFSET,flows[f].blocked?payload_blocked:payload_plain,payload_length);
+                continue;
+            }
+            eth->ether_type=htons(BENCH_ETHERTYPE);
             struct bench_hdr *header=(struct bench_hdr*)(eth+1);
             bench_hdr_init(header,(uint32_t)sequence,(uint16_t)cfg.path,0);
             struct identity id={bench_hton64(sequence),bench_hton64(run_id),(uint8_t)phase};
             memcpy(header+1,&id,sizeof(id));
         }
         uint64_t stamp=rte_get_timer_cycles();
-        for(unsigned i=0;i<count;i++) {
+        if(cfg.ipv4_udp){
+            /* The payload is rewritten by the DUT: keep sampled TX stamps here. */
+            for(unsigned i=0;i<count;i++)
+                if(sequences[i]%sample_stride==0)
+                    __atomic_store_n(&flows[ids[i]].tx_stamp[sequences[i]/sample_stride],stamp,__ATOMIC_RELEASE);
+        } else for(unsigned i=0;i<count;i++) {
             struct rte_ether_hdr *eth=rte_pktmbuf_mtod(packets[i],struct rte_ether_hdr*);
             ((struct bench_hdr*)(eth+1))->tx_timestamp=bench_hton64(stamp);
         }
@@ -235,7 +316,35 @@ static int transmit(void *arg) {
     if(!stopping)transmit_phase(w,1,measurement_start,measurement_end);
     atomic_fetch_add(&tx_done,1);return 0;
 }
+static void receive_ipv4_udp(struct worker *w,struct rte_mbuf *packet,uint64_t observed) {
+    const uint8_t *data=rte_pktmbuf_mtod(packet,const uint8_t*);unsigned length=rte_pktmbuf_data_len(packet);
+    if(length<E5_ETH_LEN||rte_pktmbuf_pkt_len(packet)!=length){w->ambient++;goto release;}
+    unsigned f=data[5];uint64_t sequence=0;unsigned phase=0;
+    enum e5_parse_result kind=e5_parse(data,length,cfg.frame_size,run_nonce,f,&sequence,&phase);
+    if(kind==E5_AMBIENT){w->ambient++;goto release;}
+    const struct rte_ether_hdr *eth=(const struct rte_ether_hdr*)data;
+    if(f>=cfg.flows||memcmp(&eth->d_addr,&flows[f].source,sizeof(eth->d_addr))){w->wrong_mac++;goto release;}
+    if(kind==E5_MALFORMED||f%cfg.queues!=w->queue||sequence>=sequence_limit){w->malformed++;goto release;}
+    if(memcmp(&eth->s_addr,&cfg.final_source,sizeof(eth->s_addr))){w->wrong_mac++;goto release;}
+    struct flow *flow=&flows[f];
+    /* A delivered frame of a policy-blocked flow is a filter failure. */
+    if(flow->blocked){flow->blocked_delivered[phase]++;goto release;}
+    if(memcmp(data+E5_L4_PAYLOAD_OFFSET,payload_expected,payload_length)){w->payload_mismatches++;goto release;}
+    uint8_t mask=(uint8_t)(1u<<(sequence&7));
+    if(flow->seen[sequence>>3]&mask){flow->duplicates++;goto release;}
+    flow->seen[sequence>>3]|=mask;
+    if(flow->started[phase]&&sequence<flow->last[phase])flow->reordered[phase]++;
+    flow->started[phase]=true;flow->last[phase]=sequence;flow->received[phase]++;
+    if(phase==1&&sequence%sample_stride==0){
+        uint64_t stamp=__atomic_load_n(&flow->tx_stamp[sequence/sample_stride],__ATOMIC_ACQUIRE);
+        if(!stamp||observed<stamp)w->bad_timestamps++;
+        else if(flow->samples>=samples_per_flow)w->sample_overflow++;
+        else{unsigned n=flow->samples++;flow->sample_sequence[n]=sequence;flow->latency[n]=(double)(observed-stamp)*1e6/hz;}
+    }
+release:rte_pktmbuf_free(packet);
+}
 static void receive_packet(struct worker *w,struct rte_mbuf *packet,uint64_t observed) {
+    if(cfg.ipv4_udp){receive_ipv4_udp(w,packet,observed);return;}
     if(rte_pktmbuf_data_len(packet)<sizeof(struct rte_ether_hdr)+sizeof(struct bench_hdr)+sizeof(struct identity)){
         w->ambient++;goto release;
     }
@@ -294,12 +403,14 @@ static int receive_loop(void *arg) {
 static int write_results(void) {
     uint64_t offered[2]={0},received[2]={0},reflections[2]={0},duplicates=0,reordered=0;
     uint64_t malformed=0,wrong_path=0,wrong_hops=0,wrong_mac=0,bad_stamp=0,reflect_drops=0,alloc=0,ambient=0,overflow=0;
+    uint64_t blocked_offered[2]={0},blocked_delivered[2]={0},payload_mismatches=0;unsigned blocked_flows=0;
     unsigned samples=0;FILE *raw=output_file("latency-us.txt"),*identities=output_file("latency-samples.csv");
     fprintf(identities,"flow,sequence,latency_us\n");FILE *details=output_file("flow-results.json");fprintf(details,"[\n");
     for(unsigned f=0;f<cfg.flows;f++){
         struct flow *flow=&flows[f];
         for(unsigned p=0;p<2;p++){offered[p]+=flow->sent[p];received[p]+=flow->received[p];reflections[p]+=flow->reflections[p];}
         duplicates+=flow->duplicates;reordered+=flow->reordered[1];samples+=flow->samples;
+        if(flow->blocked){blocked_flows++;for(unsigned p=0;p<2;p++){blocked_offered[p]+=flow->sent[p];blocked_delivered[p]+=flow->blocked_delivered[p];}}
         uint64_t count=flow->sent[0]+flow->sent[1];size_t bytes=(size_t)((count+7)/8);
         if(count>sequence_limit)return -1;
         char filename[64];snprintf(filename,sizeof(filename),"flow-%02u.bitset",f);FILE *bitmap=output_file(filename);
@@ -309,16 +420,18 @@ static int write_results(void) {
         }
         fprintf(details,"%s{\"flow\":%u,\"generator_queue\":%u,\"source_mac\":\"%02x:%02x:%02x:%02x:%02x:%02x\","
             "\"offered_packets\":%"PRIu64",\"received_packets\":%"PRIu64",\"warmup_offered_packets\":%"PRIu64","
-            "\"warmup_received_packets\":%"PRIu64",\"latency_samples\":%u,\"warmup_out_of_order\":%"PRIu64",\"bitmap\":\"%s\"}",
+            "\"warmup_received_packets\":%"PRIu64",\"latency_samples\":%u,\"warmup_out_of_order\":%"PRIu64",\"bitmap\":\"%s\","
+            "\"blocked\":%s,\"blocked_delivered_packets\":%"PRIu64",\"warmup_blocked_delivered_packets\":%"PRIu64"}",
             f?",\n":"",f,f%cfg.queues,flow->source.addr_bytes[0],flow->source.addr_bytes[1],flow->source.addr_bytes[2],
             flow->source.addr_bytes[3],flow->source.addr_bytes[4],flow->source.addr_bytes[5],
-            flow->sent[1],flow->received[1],flow->sent[0],flow->received[0],flow->samples,flow->reordered[0],filename);
+            flow->sent[1],flow->received[1],flow->sent[0],flow->received[0],flow->samples,flow->reordered[0],filename,
+            flow->blocked?"true":"false",flow->blocked_delivered[1],flow->blocked_delivered[0]);
     }
     fprintf(details,"\n]\n");if(fclose(raw)||fclose(identities)||fclose(details))return -1;
     for(unsigned q=0;q<cfg.queues;q++){
         struct worker *w=&workers[q];malformed+=w->malformed;wrong_path+=w->wrong_path;wrong_hops+=w->wrong_hops;
         wrong_mac+=w->wrong_mac;bad_stamp+=w->bad_timestamps;reflect_drops+=w->reflect_drops;
-        alloc+=w->allocation_failures;ambient+=w->ambient;overflow+=w->sample_overflow;
+        alloc+=w->allocation_failures;ambient+=w->ambient;overflow+=w->sample_overflow;payload_mismatches+=w->payload_mismatches;
     }
     uint64_t missed=0,nombuf=0,ierrors=0,oerrors=0,primary_tx=0;
     FILE *hardware=output_file("hardware-accounting.json");fprintf(hardware,"{\"ports\":[");
@@ -352,10 +465,16 @@ static int write_results(void) {
         "\"generator_rx_errors\":%"PRIu64",\"generator_tx_errors\":%"PRIu64",\"tx_allocation_failures\":%"PRIu64","
         "\"ambient_packets\":%"PRIu64",\"latency_samples\":%u,\"sample_stride\":%"PRIu64",\"sample_overflow\":%"PRIu64","
         "\"latency_definition\":\"generator timestamp before TX burst to final generator RX burst observation\","
-        "\"timer_hz\":%"PRIu64",\"run_id\":%"PRIu64"\n}\n",
+        "\"timer_hz\":%"PRIu64",\"run_id\":%"PRIu64",\"traffic_mode\":\"%s\",\"promiscuous\":\"%s\","
+        "\"blocked_flows\":%u,\"blocked_offered_packets\":%"PRIu64",\"warmup_blocked_offered_packets\":%"PRIu64","
+        "\"blocked_delivered_packets\":%"PRIu64",\"warmup_blocked_delivered_packets\":%"PRIu64","
+        "\"payload_mismatches\":%"PRIu64",\"udp_run_nonce\":%u\n}\n",
         cfg.frame_size,elapsed,cfg.rate,cfg.queues,cfg.flows,(double)(warmup_end-warmup_start)/hz,phy,shortfall,
         offered[1],received[1],offered[0],received[0],reflections[1],reflections[0],duplicates,reordered,malformed,
-        wrong_path,wrong_hops,wrong_mac,bad_stamp,reflect_drops,missed,nombuf,ierrors,oerrors,alloc,ambient,samples,sample_stride,overflow,hz,run_id);
+        wrong_path,wrong_hops,wrong_mac,bad_stamp,reflect_drops,missed,nombuf,ierrors,oerrors,alloc,ambient,samples,sample_stride,overflow,hz,run_id,
+        cfg.ipv4_udp?"ipv4-udp":"benchmark-ethertype",cfg.promiscuous==0?"all":(cfg.promiscuous==1?"rx":"none"),
+        blocked_flows,blocked_offered[1],blocked_offered[0],blocked_delivered[1],blocked_delivered[0],payload_mismatches,
+        cfg.ipv4_udp?run_nonce:0);
     return fclose(result);
 }
 int main(int argc,char **argv) {
@@ -364,6 +483,9 @@ int main(int argc,char **argv) {
     if(parse_args(argc,argv))rte_exit(EXIT_FAILURE,"invalid capacitygen settings or CPU plan\n");
     signal(SIGINT,handle_signal);signal(SIGTERM,handle_signal);
     hz=rte_get_timer_hz();run_id=rte_get_timer_cycles()^((uint64_t)getpid()<<32);
+    run_nonce=e5_run_nonce(run_id);
+    if(cfg.ipv4_udp){read_payload(cfg.payload_file,payload_plain);read_payload(cfg.blocked_payload_file,payload_blocked);
+        read_payload(cfg.expected_payload_file,payload_expected);}
     sequence_limit=(uint64_t)ceil(cfg.rate/cfg.flows*(cfg.duration+cfg.warmup+32))+4096;
     sample_stride=(uint64_t)ceil(cfg.rate*cfg.duration/(MAX_SAMPLES/2));if(!sample_stride)sample_stride=1;
     samples_per_flow=MAX_SAMPLES/cfg.flows;
@@ -375,6 +497,11 @@ int main(int argc,char **argv) {
         flow->seen=calloc(bytes,1);flow->latency=calloc(samples_per_flow,sizeof(double));
         flow->sample_sequence=calloc(samples_per_flow,sizeof(uint64_t));
         if(!flow->seen||!flow->latency||!flow->sample_sequence)rte_exit(EXIT_FAILURE,"flow bookkeeping allocation failed\n");
+        if(cfg.ipv4_udp){
+            if(sequence_limit>E5_MAX_SEQUENCE)rte_exit(EXIT_FAILURE,"IPv4/UDP mode carries 31-bit sequences\n");
+            flow->tx_stamp=calloc(sequence_limit/sample_stride+1,sizeof(uint64_t));
+            if(!flow->tx_stamp)rte_exit(EXIT_FAILURE,"flow TX stamp allocation failed\n");
+        }
         for(size_t i=0;i<bytes;i+=4096)((volatile uint8_t*)flow->seen)[i]=0;
         for(size_t i=0;i<samples_per_flow*sizeof(double);i+=4096)((volatile uint8_t*)flow->latency)[i]=0;
         for(size_t i=0;i<samples_per_flow*sizeof(uint64_t);i+=4096)((volatile uint8_t*)flow->sample_sequence)[i]=0;
@@ -414,6 +541,6 @@ int main(int argc,char **argv) {
     int result=complete?write_results():-1;
     rte_eth_dev_stop(tx_port);rte_eth_dev_close(tx_port);
     if(rx_port!=tx_port){rte_eth_dev_stop(rx_port);rte_eth_dev_close(rx_port);}
-    for(unsigned f=0;f<cfg.flows;f++){free(flows[f].seen);free(flows[f].latency);free(flows[f].sample_sequence);}
+    for(unsigned f=0;f<cfg.flows;f++){free(flows[f].seen);free(flows[f].latency);free(flows[f].sample_sequence);free(flows[f].tx_stamp);}
     rte_eal_cleanup();return result?1:0;
 }

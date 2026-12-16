@@ -21,6 +21,9 @@ for unit in pass_rules flow_monitor; do
         "$repo_dir/tests/p5_units/$unit.c" -o "$test_bin"
     "$test_bin"
 done
+gcc -std=gnu11 -Wall -Wextra -Werror -I"$repo_dir/bench/generator/capacitygen" \
+    "$repo_dir/tests/p5_units/ipv4_udp.c" -o "$test_bin"
+"$test_bin"
 # Decision logic of af_xdp_kern.c as plain C (mock helpers; not the verifier).
 gcc -std=gnu11 -Wall -Wextra -Werror -Wno-unused-function -no-pie \
     -I"$repo_dir/tests/p5_units/mock" "$repo_dir/tests/p5_units/xdp_policy.c" -o "$test_bin"
