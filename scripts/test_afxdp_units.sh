@@ -14,3 +14,10 @@ gcc -std=gnu11 -Wall -Wextra -Werror \
     "$repo_dir/tests/afxdp_helpers/main.c" -o "$test_bin"
 "$test_bin"
 echo "AF_XDP helper tests: PASS"
+
+# Ingress profile hooks (-DAFXDP_PROFILE_INGRESS), against fake xsk rings.
+gcc -std=gnu11 -Wall -Wextra -Werror -DAFXDP_PROFILE_INGRESS \
+    "${pkg_flags[@]}" \
+    -I"$repo_dir/onvm/onvm_mgr/afxdp" \
+    "$repo_dir/tests/ingress_prof/main.c" -o "$test_bin"
+"$test_bin"
