@@ -182,6 +182,12 @@ static const char afxdp_build_mode_marker[] __attribute__((used)) =
 static const char afxdp_profile_marker[] __attribute__((used)) =
         "AFXDP_PROFILE_DEMAND=1";
 #endif
+#ifdef AFXDP_PROFILE_INGRESS
+/* Lets the harness record that a measured binary carries the ingress
+ * profile (and therefore also the demand counters it turns on). */
+static const char afxdp_ingress_profile_marker[] __attribute__((used)) =
+        "AFXDP_PROFILE_INGRESS=1";
+#endif
 
 void
 afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
@@ -210,6 +216,10 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
         printf("fill_ring_size=%u\n", AFXDP_FILL_RING_SIZE);
         printf("completion_ring_size=%u\n", AFXDP_COMP_RING_SIZE);
         printf("rx_batch_size=%u\n", AFXDP_RX_BATCH_SIZE);
+#if AFXDP_FILL_REFILL_BATCH != AFXDP_RX_BATCH_SIZE || AFXDP_FILL_REFILL_MIN > 1
+        printf("fill_refill_batch=%u\n", (unsigned)AFXDP_FILL_REFILL_BATCH);
+        printf("fill_refill_min=%u\n", (unsigned)AFXDP_FILL_REFILL_MIN);
+#endif
         printf("tx_batch_size=%u\n", AFXDP_TX_BATCH_SIZE);
         printf("nf_ring_size=%u\n", AFXDP_NF_RING_SIZE);
         printf("nf_ring_burst=%u\n", AFXDP_NF_RING_BURST);
@@ -231,6 +241,11 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
                ctx->cfg.combined_mode ? ctx->cfg.onvm_chain_length : 0);
 #ifdef AFXDP_PROFILE_DEMAND
         printf("profile_demand=1\n");
+#endif
+#ifdef AFXDP_PROFILE_INGRESS
+        printf("profile_ingress=1\n");
+        printf("profile_ingress_residence_shift=%u\n",
+               (unsigned)AFXDP_INGRESS_RESIDENCE_SHIFT);
 #endif
         printf("AFXDP_BUILD_INFO_END\n");
 }
@@ -1737,6 +1752,7 @@ afxdp_complete_tx(struct afxdp_socket_info *xsk) {
                 struct xsk_ring_cons *cq = AFXDP_XSK_CQ(xsk);
                 completed = xsk_ring_cons__peek(cq,
                                                 AFXDP_RX_BATCH_SIZE, &idx_cq);
+                AFXDP_INGRESS_CQ_BATCH(xsk, completed, AFXDP_RX_BATCH_SIZE);
                 if (completed > 0) {
                         uint64_t frames[AFXDP_RX_BATCH_SIZE];
                         uint32_t reclaim_count = 0;
@@ -1782,6 +1798,7 @@ afxdp_drain_cq(struct afxdp_socket_info *xsk) {
                 struct xsk_ring_cons *cq = AFXDP_XSK_CQ(xsk);
                 completed = xsk_ring_cons__peek(cq,
                                                 AFXDP_RX_BATCH_SIZE, &idx_cq);
+                AFXDP_INGRESS_CQ_BATCH(xsk, completed, AFXDP_RX_BATCH_SIZE);
                 if (completed > 0) {
                         uint64_t frames[AFXDP_RX_BATCH_SIZE];
                         uint32_t reclaim_count = 0;
@@ -1903,6 +1920,8 @@ afxdp_submit_egress(struct afxdp_manager_ctx *ctx,
                 if (to_submit > 0) {
                         ret = xsk_ring_prod__reserve(&xsk->tx, to_submit, &tx_idx);
                         uint64_t submitted_bytes = 0;
+
+                        AFXDP_INGRESS_TX_BATCH(xsk, (uint32_t)ret, remaining);
 
                         for (uint32_t i = 0; i < (uint32_t)ret; i++) {
                                 struct afxdp_pkt_holder *h = holders[total_sent + i];
@@ -2149,8 +2168,12 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
 
         if (max_count == 0 || xsk->fill_refill_debt == 0)
                 return;
-        if (max_count > AFXDP_RX_BATCH_SIZE)
-                max_count = AFXDP_RX_BATCH_SIZE;
+#if AFXDP_FILL_REFILL_MIN > 1
+        if (xsk->fill_refill_debt < AFXDP_FILL_REFILL_MIN)
+                return;
+#endif
+        if (max_count > AFXDP_FILL_REFILL_BATCH)
+                max_count = AFXDP_FILL_REFILL_BATCH;
         if (max_count > xsk->fill_refill_debt)
                 max_count = xsk->fill_refill_debt;
 
@@ -2160,17 +2183,22 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         free_frames = afxdp_frames_available(xsk);
         if (available > free_frames)
                 available = free_frames;
-        if (available == 0)
+        if (available == 0) {
+                AFXDP_INGRESS_REFILL(xsk, fq, max_count, 0, free_frames);
                 return;
+        }
 
         allocated = afxdp_alloc_umem_frames(xsk, frames, available);
-        if (allocated == 0)
+        if (allocated == 0) {
+                AFXDP_INGRESS_REFILL(xsk, fq, max_count, 0, free_frames);
                 return;
+        }
 
         reserved = xsk_ring_prod__reserve(fq, allocated, &idx_fq);
         if (reserved != (int)allocated) {
                 (void)afxdp_free_umem_frames(xsk, frames, allocated);
                 AFXDP_COUNTER_INC(&xsk->stats, fill_exhausted);
+                AFXDP_INGRESS_REFILL(xsk, fq, max_count, 0, free_frames);
                 return;
         }
 
@@ -2184,6 +2212,7 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         xsk->fill_refill_debt -= allocated;
         AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted, allocated);
         AFXDP_DEMAND_AUX(allocated);
+        AFXDP_INGRESS_REFILL(xsk, fq, max_count, allocated, free_frames);
 }
 
 /****************************************************************************
@@ -2239,6 +2268,7 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
                 return;
 
         rcvd = xsk_ring_cons__peek(&xsk->rx, receive_budget, &idx_rx);
+        AFXDP_INGRESS_RX_BURST(xsk, idx_rx, rcvd, receive_budget);
         if (rcvd == 0)
                 return;
         AFXDP_DEMAND_MOVED(rcvd);
@@ -2307,6 +2337,7 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
         (void)afxdp_free_umem_frames(xsk, drop_frames, drop_count);
         xsk_ring_cons__release(&xsk->rx, rcvd);
         AFXDP_COUNTER_ADD(&xsk->stats, rx_packets, rcvd);
+        AFXDP_INGRESS_DEBT_ADD(xsk, rcvd);
         xsk->fill_refill_debt += rcvd;
         afxdp_refill_fill_ring(xsk, AFXDP_RX_BATCH_SIZE);
 
@@ -2503,6 +2534,15 @@ afxdp_demand_finish(struct afxdp_demand_slot *slot) {
         slot->wall_ns = afxdp_demand_clock_ns(CLOCK_MONOTONIC) - slot->start_ns;
         slot->cpu_observed = sched_getcpu();
         __atomic_store_n(&slot->finished, 1, __ATOMIC_RELEASE);
+}
+
+unsigned
+afxdp_demand_slots_view(const struct afxdp_demand_slot **slots) {
+        unsigned count = __atomic_load_n(&afxdp_demand_slot_count,
+                                         __ATOMIC_ACQUIRE);
+
+        *slots = afxdp_demand_slots;
+        return count < AFXDP_DEMAND_MAX_SLOTS ? count : AFXDP_DEMAND_MAX_SLOTS;
 }
 
 /* Called from afxdp_cleanup after every worker has been joined. */
@@ -4396,6 +4436,10 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                                "rte_ring packet transport is disabled because "
                                "there is no NF-to-NF boundary");
 
+        /* Profiling build only: attach the ingress counters to the sockets
+         * before any worker touches a ring. */
+        AFXDP_INGRESS_START(ctx);
+
         /* ---- RX threads ---- */
         for (i = 0; !ctx->cfg.bench_onvm_only &&
                     i < AFXDP_NUM_RX_THREADS; i++) {
@@ -4512,6 +4556,10 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                 mgr_started++;
         }
 
+        /* Profiling build only: the ingress sampler, on the manager core
+         * (not started if a worker failed to launch). */
+        AFXDP_INGRESS_LAUNCH(ctx);
+
         /* ---- Wakeup threads ---- */
         for (i = 0; !ctx->global_exit && i < AFXDP_NUM_WAKEUP_THREADS; i++) {
                 err = pthread_create(&wakeup_threads[i], NULL,
@@ -4600,6 +4648,9 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
                 pthread_join(mgr_threads[i], NULL);
         for (i = 0; i < (int)wakeup_started; i++)
                 pthread_join(wakeup_threads[i], NULL);
+
+        /* Profiling build only: join the sampler, write the run summary. */
+        AFXDP_INGRESS_STOP(ctx);
 
         AFXDP_LOG_INFO("All worker threads exited");
         return run_error;

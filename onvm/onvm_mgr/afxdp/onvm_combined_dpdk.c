@@ -118,18 +118,30 @@ combined_dpdk_refill(struct afxdp_socket_info *xsk) {
 
         if (want == 0)
                 return;
-        if (want > AFXDP_RX_BATCH_SIZE)
-                want = AFXDP_RX_BATCH_SIZE;
+#if AFXDP_FILL_REFILL_MIN > 1
+        if (want < AFXDP_FILL_REFILL_MIN)
+                return;
+#endif
+        if (want > AFXDP_FILL_REFILL_BATCH)
+                want = AFXDP_FILL_REFILL_BATCH;
+#ifdef AFXDP_PROFILE_INGRESS
+        uint32_t requested = want;
+#endif
         if (xsk_prod_nb_free(fq, want) < want)
                 want = xsk_prod_nb_free(fq, want);
-        if (want == 0)
+        if (want == 0) {
+                AFXDP_INGRESS_REFILL(xsk, fq, requested, 0, UINT32_MAX);
                 return;
+        }
         allocated = afxdp_alloc_umem_frames(xsk, frames, want);
-        if (allocated == 0)
+        if (allocated == 0) {
+                AFXDP_INGRESS_REFILL(xsk, fq, requested, 0, UINT32_MAX);
                 return;
+        }
         if (xsk_ring_prod__reserve(fq, allocated, &idx_fq) != allocated) {
                 (void)afxdp_free_umem_frames(xsk, frames, allocated);
                 AFXDP_COUNTER_INC(&xsk->stats, fill_exhausted);
+                AFXDP_INGRESS_REFILL(xsk, fq, requested, 0, UINT32_MAX);
                 return;
         }
         for (uint32_t i = 0; i < allocated; i++) {
@@ -142,6 +154,7 @@ combined_dpdk_refill(struct afxdp_socket_info *xsk) {
         xsk->fill_refill_debt -= allocated;
         AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted, allocated);
         AFXDP_DEMAND_AUX(allocated);
+        AFXDP_INGRESS_REFILL(xsk, fq, requested, allocated, UINT32_MAX);
 }
 
 uint16_t
@@ -158,6 +171,7 @@ combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
 
         combined_dpdk_refill(xsk);
         rcvd = xsk_ring_cons__peek(&xsk->rx, max_pkts, &idx_rx);
+        AFXDP_INGRESS_RX_BURST(xsk, idx_rx, rcvd, max_pkts);
         if (rcvd == 0)
                 return 0;
 
@@ -199,6 +213,7 @@ combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
         AFXDP_COUNTER_ADD(&xsk->stats, rx_packets, rcvd_out);
         AFXDP_COUNTER_ADD(&xsk->stats, rx_bytes, rx_bytes);
         AFXDP_COUNTER_ADD(&xsk->stats, zc_rx_packets, rcvd_out);
+        AFXDP_INGRESS_DEBT_ADD(xsk, rcvd);
         xsk->fill_refill_debt += rcvd;
         combined_dpdk_refill(xsk);
         return rcvd_out;
@@ -251,6 +266,7 @@ combined_dpdk_tx(struct afxdp_manager_ctx *ctx,
         if (reserved > 0 &&
             xsk_ring_prod__reserve(&xsk->tx, reserved, &idx_tx) != reserved)
                 reserved = 0;
+        AFXDP_INGRESS_TX_BATCH(xsk, reserved, prepared);
         for (uint16_t i = 0; i < reserved; i++) {
                 struct xdp_desc *tx_desc =
                         xsk_ring_prod__tx_desc(&xsk->tx, idx_tx + i);
