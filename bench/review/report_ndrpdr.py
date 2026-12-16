@@ -107,17 +107,23 @@ def summaries(base):
                             metric + '_ci95_upper': upper,
                             metric + '_minimum': min(values), metric + '_maximum': max(values)})
             rows.append(row)
-        if case['ndr']['rate_pps'] is not None:
-            require(set(case['latency']) == {'0.1', '0.5', '0.9'}, 'Missing NDR-relative latency group')
-            ndr_points = verify_group(base, case['ndr']['records'], records, variant, size, 0)
-            actual_ndr = statistics.median(p['offered_mpps'] * 1e6 for p in ndr_points)
+        # Newer campaigns declare their latency anchor; older ones used confirmed NDR.
+        basis = case.get('latency_basis', 'fraction of confirmed NDR')
+        require(basis in ('fraction of confirmed NDR', 'fraction of confirmed PDR'),
+                f'Unknown latency basis: {basis}')
+        anchor_phase, anchor_threshold = ('pdr', 0.1) if 'PDR' in basis else ('ndr', 0)
+        if case[anchor_phase]['rate_pps'] is not None:
+            require(set(case['latency']) == {'0.1', '0.5', '0.9'}, 'Missing load-relative latency group')
+            anchor_points = verify_group(base, case[anchor_phase]['records'], records, variant, size,
+                                         anchor_threshold)
+            actual_ndr = statistics.median(p['offered_mpps'] * 1e6 for p in anchor_points)
         else:
-            require(not case['latency'], 'Undefined NDR cannot define relative latency loads')
+            require(not case['latency'], 'Undefined anchor cannot define relative latency loads')
         for fraction, paths in case['latency'].items():
             points = verify_group(base, paths, records, variant, size)
             require(records[paths[0]]['identity'][2] == max(1, round(actual_ndr * float(fraction))),
-                    'Latency requested rate is not the declared fraction of actual NDR')
-            row = dict(variant=variant, frame_size=size, phase='latency-' + fraction,
+                    f'Latency requested rate is not the declared fraction of actual {anchor_phase.upper()}')
+            row = dict(variant=variant, frame_size=size, phase='latency-' + fraction, latency_basis=basis,
                        status='measured', requested_pps=records[paths[0]]['identity'][2], repetitions=5)
             for metric in METRICS:
                 values = [p[metric] for p in points]
