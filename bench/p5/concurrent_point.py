@@ -48,6 +48,12 @@ CHAINS = {
     "onvm": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 7, "BENCH_ONVM_NFS", 2),
 }
 SOCKET_MEM_MB = 1536
+# The master lcores (6, 13) are not on the generator NUMA node. DPDK reserves
+# per-process structures on the master's socket (rte_eth_dev_shared_data_prepare
+# calls rte_memzone_reserve(..., rte_socket_id(), ...)), and those nodes have no
+# hugepages by default, so without memory there EAL probing panics with
+# "Cannot allocate ethdev shared data" (qualification point q5-concurrent).
+MASTER_SOCKET_MEM_MB = 64
 
 
 def active_chains(value: str | None) -> list[str]:
@@ -76,9 +82,31 @@ def check_layout(gen_cpus: set[int]) -> None:
         raise RuntimeError("concurrent generator cores lie outside GEN_BENCH_CPUS")
 
 
+def socket_mem(chain: str, gen_numa: int, cpu_nodes: dict[int, int]) -> list[int]:
+    """Per-NUMA-node --socket-mem (MB) for one chain: the packet memory on the
+    generator node plus a small reservation on the master lcore's node."""
+    master_node = cpu_nodes[LAYOUT[chain]["master"]]
+    memory = [0] * (max(max(cpu_nodes.values()), gen_numa) + 1)
+    memory[gen_numa] += SOCKET_MEM_MB
+    if master_node != gen_numa:
+        memory[master_node] += MASTER_SOCKET_MEM_MB
+    return memory
+
+
+def hugepages_needed(chains: list[str], gen_numa: int, cpu_nodes: dict[int, int]) -> dict[int, int]:
+    """2 MB pages per node for the active generators (256 spare on the generator node)."""
+    pages = {gen_numa: 256}
+    for chain in chains:
+        for node, mb in enumerate(socket_mem(chain, gen_numa, cpu_nodes)):
+            if mb:
+                pages[node] = pages.get(node, 0) + mb // 2
+    return pages
+
+
 def generator_command(chain: str, config: dict, macs: dict, binary: str, output: Path,
                       huge_dir: str, prefix: str, duration: int, warmup: int,
-                      frame_size: int, rate: int, hops: int, flows: int) -> list[str]:
+                      frame_size: int, rate: int, hops: int, flows: int,
+                      memory: list[int]) -> list[str]:
     """Exact capacitygen argv for one chain (pure; unit-tested)."""
     tx, rx, ingress, path, _, _ = CHAINS[chain]
     layout = LAYOUT[chain]
@@ -86,7 +114,7 @@ def generator_command(chain: str, config: dict, macs: dict, binary: str, output:
     return ["taskset", "-c", cores(lcores), binary,
             "-l", cores(lcores), "-n", "4", "--master-lcore", str(layout["master"]),
             "-w", config[tx + "_PCI"],
-            f"--socket-mem=0,0,{SOCKET_MEM_MB},0", "--huge-dir", huge_dir,
+            "--socket-mem=" + ",".join(map(str, memory)), "--huge-dir", huge_dir,
             "--file-prefix", prefix, "--",
             "--tx-device", config[tx + "_PCI"], "--rx-device", config[rx + "_PCI"],
             "--source", macs[rx], "--destination", macs[ingress],
@@ -121,7 +149,8 @@ def chain_audit(records: list[dict], chain: str, delivered_all: int, nfs: int) -
 
 def manager_audit(records: list[dict], ownership_fields) -> list[str]:
     errors = []
-    sockets = [r for r in records if "port" in r]
+    # Pass-rule readback lines also carry "port"; only socket stats count.
+    sockets = [r for r in records if "port" in r and not r.get("xdp_pass_rules")]
     if {r["port"] for r in sockets} != {"port0", "port1"}:
         errors.append("both manager ports must report socket records")
     for record in sockets:
@@ -215,12 +244,17 @@ def main() -> int:
             registry[str(pid)] = observed["start"]
             stream.write(f"{pid}\t{observed['start']}\tpaper-dut-component\n")
     mp.command(["bash", ROOT / "bench/common/hugepages.sh", "prepare", raw / "state"])
-    gen_hp = Path(f"/sys/devices/system/node/node{config['GEN_NUMA']}/hugepages/hugepages-2048kB")
-    pages = SOCKET_MEM_MB // 2 * len(chains) + 256
-    if int((gen_hp / "nr_hugepages").read_text()) < pages:
-        (gen_hp / "nr_hugepages").write_text(f"{pages}\n")
-    if int((gen_hp / "free_hugepages").read_text()) < pages:
-        raise RuntimeError("generator-local hugepages unavailable")
+    gen_numa = int(config["GEN_NUMA"])
+    cpu_nodes = {cpu: int(path.parent.name[4:])
+                 for path in Path("/sys/devices/system/node").glob("node[0-9]*/cpulist")
+                 for cpu in parse_cpu_set(path.read_text().strip())}
+    # Node changes are undone by cleanup.sh from run.sh's hugepage snapshot.
+    for node, pages in sorted(hugepages_needed(chains, gen_numa, cpu_nodes).items()):
+        node_hp = Path(f"/sys/devices/system/node/node{node}/hugepages/hugepages-2048kB")
+        if int((node_hp / "nr_hugepages").read_text()) < pages:
+            (node_hp / "nr_hugepages").write_text(f"{pages}\n")
+        if int((node_hp / "free_hugepages").read_text()) < pages:
+            raise RuntimeError(f"generator hugepages unavailable on NUMA node {node}")
     capacity_support.prepare(output, config, "independent_concurrent")
     binary = os.environ.get("BENCH_CAPACITY_GENERATOR",
                             str(ROOT / "bench/generator/capacitygen/build/bench_capacitygen"))
@@ -236,7 +270,7 @@ def main() -> int:
         commands[chain] = generator_command(
             chain, config, macs, binary, directory, str(raw / "state/hugetlbfs"),
             f"p5_conc_{chain}_{os.getpid()}", args.duration, warmup, args.frame_size,
-            rates[chain], hops, flows)
+            rates[chain], hops, flows, socket_mem(chain, gen_numa, cpu_nodes))
     metadata.update(generator_type="two-concurrent-sequenced-capacitygen", active_chains=chains,
                     per_chain_requested_pps={c: rates[c] for c in chains},
                     generator_commands=commands, warmup_seconds=warmup,

@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -101,6 +102,60 @@ class E5AccountingTest(unittest.TestCase):
             self.assertIsNone(drops)
             self.assertTrue(errors)
 
+    @staticmethod
+    def manager_records(text):
+        """The manager.log record parse of bench/paper/measure_point.py."""
+        records = []
+        for line in text.splitlines():
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(entry, dict):
+                records.append(entry)
+        return [r for r in records if "native_monitor" in r]
+
+    def test_interleaved_monitor_records_still_fail(self):
+        # q4-e5 manager.log: both native NF threads printed their teardown
+        # records with several printf calls at once, so neither line parses.
+        flow = '{"src":"198.18.0.18","dst":"0.0.0.1","proto":17,"sport":17300,"dport":32768,"packets":10186,"bytes":1263064}'
+        head = ('{"native_monitor":%d,"nf_id":%d,"packets":427792,"bytes":53046357,"ipv4_l4_packets":427791,'
+                '"other_packets":1,"flows":43,"table_overflow":0,"flow_packet_sum":427791,"top_flows":[')
+        log = "\n".join([head % (0, 0) + head % (1, 1) + flow + "[AFXDP INFO] ONVM compatibility TX thread exiting",
+                         "[AFXDP INFO] ONVM compatibility RX thread exiting", "," + flow + "]}",
+                         "[AFXDP INFO] Native NF 0 thread exited", flow + "]}"])
+        monitors = self.manager_records(log)
+        self.assertEqual(monitors, [])
+        result = generator_result(received_packets=209_993, warmup_received_packets=217_797,
+                                  offered_packets=279_990, warmup_offered_packets=290_396,
+                                  blocked_offered_packets=69_997, warmup_blocked_offered_packets=72_599)
+        errors = accounting.e5_accounting(result, 142_597, monitors, 2)["errors"]
+        self.assertEqual(errors, ["flow_monitor records do not cover every native stage"])
+        # The same figures as whole lines pass: the check itself is right.
+        whole = [json.loads(head % (i, i) + flow + "]}") for i in (0, 1)]
+        self.assertEqual(accounting.e5_accounting(result, 142_597, whole, 2)["errors"], [])
+
+    def test_native_flow_monitor_record_format(self):
+        # The C record formatter (one buffer per stage, emitted with a single
+        # locked write) yields one complete JSON line per stage.
+        compiler = shutil.which("cc") or shutil.which("gcc")
+        if not compiler:
+            self.skipTest("no C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "flow_monitor"
+            subprocess.run([compiler, "-std=gnu11", "-Wall", "-Wextra", "-Werror",
+                            f"-I{ROOT / 'onvm/onvm_mgr/afxdp'}", str(ROOT / "tests/p5_units/flow_monitor.c"),
+                            "-o", str(binary)], check=True)
+            out = subprocess.run([str(binary)], env=dict(os.environ, FM_PRINT_RECORDS="1"),
+                                 check=True, capture_output=True, text=True).stdout
+        monitors = self.manager_records(out)
+        self.assertEqual([m["native_monitor"] for m in monitors], [0, 1])
+        self.assertEqual(len(monitors[0]["top_flows"]), 8)
+        result = generator_result(offered_packets=5_000, received_packets=4_000, warmup_offered_packets=1_000,
+                                  warmup_received_packets=800, blocked_offered_packets=1_000,
+                                  warmup_blocked_offered_packets=200)
+        self.assertEqual(accounting.e5_accounting(result, 1_200, monitors, 2)["errors"], [])
+
 
 class E5TrafficTest(unittest.TestCase):
     def test_payload_classes(self):
@@ -148,7 +203,7 @@ class ConcurrentPointTest(unittest.TestCase):
     def test_generator_commands_are_disjoint(self):
         commands = {chain: concurrent_point.generator_command(
             chain, self.config, self.macs, "/bin/gen", Path("/out") / chain, "/huge", f"p_{chain}",
-            30, 5, 64, 1_000_000, 2, 56) for chain in ("native", "onvm")}
+            30, 5, 64, 1_000_000, 2, 56, [0, 0, 1536, 0]) for chain in ("native", "onvm")}
         native, onvm = commands["native"], commands["onvm"]
         self.assertEqual(native[native.index("--tx-device") + 1], "0000:c1:00.0")
         self.assertEqual(native[native.index("--rx-device") + 1], "0000:c1:00.0")
@@ -160,6 +215,23 @@ class ConcurrentPointTest(unittest.TestCase):
         self.assertNotEqual(native[native.index("--file-prefix") + 1], onvm[onvm.index("--file-prefix") + 1])
         self.assertEqual(native[native.index("--path") + 1], "3")
         self.assertEqual(onvm[onvm.index("--path") + 1], "7")
+
+    def test_master_lcore_socket_gets_memory(self):
+        # amma: node0 0-7, node1 8-15, node2 16-23, node3 24-31; masters 6 and 13.
+        nodes = {cpu: cpu // 8 for cpu in range(32)}
+        self.assertEqual(concurrent_point.socket_mem("native", 2, nodes), [64, 0, 1536, 0])
+        self.assertEqual(concurrent_point.socket_mem("onvm", 2, nodes), [0, 64, 1536, 0])
+        self.assertEqual(concurrent_point.hugepages_needed(["native", "onvm"], 2, nodes),
+                         {0: 32, 1: 32, 2: 1792})
+        self.assertEqual(concurrent_point.hugepages_needed(["onvm"], 2, nodes), {1: 32, 2: 1024})
+        # A master already on the generator node needs nothing extra.
+        self.assertEqual(concurrent_point.socket_mem("native", 0, nodes), [1536, 0, 0, 0])
+        argv = concurrent_point.generator_command(
+            "native", self.config, self.macs, "/bin/gen", Path("/out"), "/huge", "p", 30, 5, 64,
+            1_000_000, 2, 56, concurrent_point.socket_mem("native", 2, nodes))
+        self.assertIn("--socket-mem=64,0,1536,0", argv)
+        master = int(argv[argv.index("--master-lcore") + 1])
+        self.assertGreater(concurrent_point.socket_mem("native", 2, nodes)[nodes[master]], 0)
 
     def test_audits(self):
         records = [{"native_nf": 0, "rx_packets": 10, "tx_packets": 10, "benchmark_hop_failures": 0},
@@ -175,6 +247,8 @@ class ConcurrentPointTest(unittest.TestCase):
         self.assertTrue(concurrent_point.manager_audit(sockets + frames + [{"crosschain_ready": True}],
                                                        ("invalid_frame_returns",)))
         self.assertTrue(concurrent_point.manager_audit(sockets[:1] + frames, ("invalid_frame_returns",)))
+        rules = [{"xdp_pass_rules": True, "port": p, "count": 1, "rules": ["tcp:5201"]} for p in ("port0", "port1")]
+        self.assertEqual(concurrent_point.manager_audit(sockets + frames + rules, ("invalid_frame_returns",)), [])
 
 
 class SequencerTest(unittest.TestCase):

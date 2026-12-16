@@ -39,50 +39,24 @@ flow_monitor_setup(struct afxdp_nf *nf) {
 static void
 flow_monitor_teardown(struct afxdp_nf *nf) {
         struct fm_table *table;
-        uint32_t top[8];
-        unsigned top_count = 0;
+        char record[FM_RECORD_MAX];
+        size_t length;
 
         if (nf->nf_id >= AFXDP_MAX_NFS || !monitor_tables[nf->nf_id])
                 return;
         table = monitor_tables[nf->nf_id];
-        /* Eight largest flows by packets (simple selection; runs once). */
-        for (uint32_t i = 0; i < FM_TABLE_SIZE; i++) {
-                unsigned position;
-
-                if (!table->entries[i].used)
-                        continue;
-                position = top_count < 8 ? top_count++ : 8;
-                while (position > 0 && table->entries[top[position - 1]].packets <
-                                       table->entries[i].packets) {
-                        if (position < 8)
-                                top[position] = top[position - 1];
-                        position--;
-                }
-                if (position < 8)
-                        top[position] = i;
-        }
-        printf("{\"native_monitor\":%u,\"nf_id\":%u,\"packets\":%" PRIu64
-               ",\"bytes\":%" PRIu64 ",\"ipv4_l4_packets\":%" PRIu64
-               ",\"other_packets\":%" PRIu64 ",\"flows\":%" PRIu64
-               ",\"table_overflow\":%" PRIu64 ",\"flow_packet_sum\":%" PRIu64
-               ",\"top_flows\":[",
-               nf->chain_position, nf->nf_id, table->packets, table->bytes,
-               table->ipv4_l4_packets, table->other_packets, table->flows,
-               table->table_overflow, fm_flow_packet_sum(table));
-        for (unsigned i = 0; i < top_count; i++) {
-                const struct fm_entry *entry = &table->entries[top[i]];
-                const uint8_t *s = (const uint8_t *)&entry->key.src;
-                const uint8_t *d = (const uint8_t *)&entry->key.dst;
-
-                printf("%s{\"src\":\"%u.%u.%u.%u\",\"dst\":\"%u.%u.%u.%u\","
-                       "\"proto\":%u,\"sport\":%u,\"dport\":%u,"
-                       "\"packets\":%" PRIu64 ",\"bytes\":%" PRIu64 "}",
-                       i ? "," : "", s[0], s[1], s[2], s[3], d[0], d[1], d[2], d[3],
-                       entry->key.proto, ntohs(entry->key.sport),
-                       ntohs(entry->key.dport), entry->packets, entry->bytes);
-        }
-        printf("]}\n");
+        /* Native NF threads tear down concurrently: one locked write per
+         * record keeps each stage's JSON line intact. */
+        length = fm_format_record(table, nf->chain_position, nf->nf_id,
+                                  record, sizeof(record));
+        flockfile(stdout);
+        if (length)
+                fwrite(record, 1, length, stdout);
+        else
+                fprintf(stdout, "[AFXDP ERROR] flow_monitor %u: record too long\n",
+                        nf->chain_position);
         fflush(stdout);
+        funlockfile(stdout);
         free(table);
         monitor_tables[nf->nf_id] = NULL;
 }

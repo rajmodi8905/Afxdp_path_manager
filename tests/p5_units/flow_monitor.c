@@ -76,6 +76,40 @@ main(void) {
         assert(fm_flow_packet_sum(full) + full->table_overflow == sent);
         assert(full->table_overflow >= 500);
         free(full);
+
+        /* Teardown record: one complete newline-terminated line per stage (the
+         * NF threads emit them concurrently, so it must be a single write). */
+        char record[FM_RECORD_MAX];
+        size_t length = fm_format_record(table, 1, 7, record, sizeof(record));
+        assert(length > 0 && length == strlen(record));
+        assert(record[length - 1] == '\n' && strchr(record, '\n') == record + length - 1);
+        const char prefix[] = "{\"native_monitor\":1,\"nf_id\":7,\"packets\":5603,";
+        assert(strncmp(record, prefix, sizeof(prefix) - 1) == 0);
+        assert(strstr(record, "\"ipv4_l4_packets\":5601,") && strstr(record, "\"flow_packet_sum\":5601,"));
+        assert(strstr(record, "\"sport\":40000,\"dport\":32768,\"packets\":100,"));
+        assert(strcmp(record + length - 4, "}]}\n") == 0);
+        /* Too small: nothing rather than a truncated record. */
+        assert(fm_format_record(table, 1, 7, record, 64) == 0);
+        assert(fm_format_record(table, 1, 7, record, length) == 0);
+        assert(fm_format_record(table, 1, 7, record, length + 1) == length);
+        /* Worst case (8 maximal flows, 20-digit counters) fits FM_RECORD_MAX. */
+        struct fm_table *big = calloc(1, sizeof(*big));
+        assert(big);
+        for (uint32_t i = 0; i < FM_TOP_FLOWS + 1; i++) {
+                big->entries[i].used = true;
+                memset(&big->entries[i].key, 0xff, sizeof(big->entries[i].key));
+                big->entries[i].packets = big->entries[i].bytes = UINT64_MAX;
+        }
+        big->packets = big->bytes = big->ipv4_l4_packets = big->other_packets = UINT64_MAX;
+        big->flows = big->table_overflow = UINT64_MAX;
+        assert(fm_format_record(big, ~0u, ~0u, record, sizeof(record)) > 0);
+        free(big);
+        /* Print one record per stage for bench/tests/test_p5_harness.py. */
+        if (getenv("FM_PRINT_RECORDS"))
+                for (unsigned stage = 0; stage < 2; stage++) {
+                        length = fm_format_record(table, stage, stage, record, sizeof(record));
+                        fwrite(record, 1, length, stdout);
+                }
         free(table);
         puts("flow_monitor table tests: PASS");
         return 0;

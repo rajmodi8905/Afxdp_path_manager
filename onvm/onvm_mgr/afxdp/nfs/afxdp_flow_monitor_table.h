@@ -10,12 +10,16 @@
 #ifndef _AFXDP_FLOW_MONITOR_TABLE_H_
 #define _AFXDP_FLOW_MONITOR_TABLE_H_
 
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #define FM_TABLE_SIZE 4096u      /* power of two */
 #define FM_MAX_PROBE 16u
+#define FM_TOP_FLOWS 8u
+#define FM_RECORD_MAX 4096u      /* > worst-case record length (~2 KB) */
 
 struct fm_key {
         uint32_t src;            /* network byte order */
@@ -123,6 +127,74 @@ fm_flow_packet_sum(const struct fm_table *table) {
                 if (table->entries[i].used)
                         sum += table->entries[i].packets;
         return sum;
+}
+
+/*
+ * The whole per-stage JSON record, newline-terminated, in one buffer: the
+ * caller must emit it with a single stdio call. Each native NF thread runs its
+ * own teardown concurrently, so a record written with several printf calls
+ * interleaves with the other stage's record and with manager log lines, and
+ * the line no longer parses (E5 point q4-e5). Returns the length, or 0 when
+ * the record does not fit (never a truncated record).
+ */
+static inline size_t
+fm_format_record(const struct fm_table *table, unsigned position, unsigned nf_id,
+                 char *out, size_t capacity) {
+        uint32_t top[FM_TOP_FLOWS];
+        unsigned top_count = 0;
+        size_t used;
+        int n;
+
+        /* Largest flows by packets (simple selection; runs once). */
+        for (uint32_t i = 0; i < FM_TABLE_SIZE; i++) {
+                unsigned slot;
+
+                if (!table->entries[i].used)
+                        continue;
+                slot = top_count < FM_TOP_FLOWS ? top_count++ : FM_TOP_FLOWS;
+                while (slot > 0 && table->entries[top[slot - 1]].packets <
+                                   table->entries[i].packets) {
+                        if (slot < FM_TOP_FLOWS)
+                                top[slot] = top[slot - 1];
+                        slot--;
+                }
+                if (slot < FM_TOP_FLOWS)
+                        top[slot] = i;
+        }
+        n = snprintf(out, capacity,
+                     "{\"native_monitor\":%u,\"nf_id\":%u,\"packets\":%" PRIu64
+                     ",\"bytes\":%" PRIu64 ",\"ipv4_l4_packets\":%" PRIu64
+                     ",\"other_packets\":%" PRIu64 ",\"flows\":%" PRIu64
+                     ",\"table_overflow\":%" PRIu64 ",\"flow_packet_sum\":%" PRIu64
+                     ",\"top_flows\":[",
+                     position, nf_id, table->packets, table->bytes,
+                     table->ipv4_l4_packets, table->other_packets, table->flows,
+                     table->table_overflow, fm_flow_packet_sum(table));
+        if (n < 0 || (size_t)n >= capacity)
+                return 0;
+        used = (size_t)n;
+        for (unsigned i = 0; i < top_count; i++) {
+                const struct fm_entry *entry = &table->entries[top[i]];
+                const uint8_t *s = (const uint8_t *)&entry->key.src;
+                const uint8_t *d = (const uint8_t *)&entry->key.dst;
+                const uint8_t *sp = (const uint8_t *)&entry->key.sport;
+                const uint8_t *dp = (const uint8_t *)&entry->key.dport;
+
+                n = snprintf(out + used, capacity - used,
+                             "%s{\"src\":\"%u.%u.%u.%u\",\"dst\":\"%u.%u.%u.%u\","
+                             "\"proto\":%u,\"sport\":%u,\"dport\":%u,"
+                             "\"packets\":%" PRIu64 ",\"bytes\":%" PRIu64 "}",
+                             i ? "," : "", s[0], s[1], s[2], s[3], d[0], d[1], d[2], d[3],
+                             entry->key.proto, (unsigned)(sp[0] << 8 | sp[1]),
+                             (unsigned)(dp[0] << 8 | dp[1]), entry->packets, entry->bytes);
+                if (n < 0 || (size_t)n >= capacity - used)
+                        return 0;
+                used += (size_t)n;
+        }
+        n = snprintf(out + used, capacity - used, "]}\n");
+        if (n < 0 || (size_t)n >= capacity - used)
+                return 0;
+        return used + (size_t)n;
 }
 
 #endif /* _AFXDP_FLOW_MONITOR_TABLE_H_ */
