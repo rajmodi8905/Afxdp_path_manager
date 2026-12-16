@@ -277,7 +277,8 @@ if [[ ${BENCH_POINT_MODE:-0} == 1 ]]; then
         independent_concurrent)
             # Two generators at once: one per chain (bench/p5/concurrent_point.py).
             python3 "$repo_dir/bench/p5/concurrent_point.py" --output "$output" \
-                --duration "$duration" --frame-size "$frame_size" --stop-pid "$app_pid"
+                --duration "$duration" --frame-size "$frame_size" --rate-pps "$rate_pps" \
+                --stop-pid "$app_pid"
             exit 0 ;;
         *) echo "only the explicitly selected zero-copy IPC variants support capacity points" >&2; exit 64 ;;
     esac

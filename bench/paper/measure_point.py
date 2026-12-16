@@ -598,6 +598,18 @@ def main():
             audit_errors, audit_evidence = copy_audit_records(records, received_all, args.frame_size)
             errors += audit_errors
             save(raw / 'copy-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
+        e5_figures = None
+        if variant == 'e5_throughput_o2a':
+            # P5: intentional policy filtering vs unintended loss.
+            sys.path.insert(0, str(ROOT / 'bench/p5'))
+            import accounting
+            drops, drop_errors = accounting.payload_scan_drops(raw)
+            e5 = accounting.e5_accounting(result, drops, [r for r in records if 'native_monitor' in r],
+                                          native_nfs)
+            errors += drop_errors + e5['errors']
+            e5_figures = e5['figures']
+            save(raw / 'e5-accounting.json', dict(figures=e5_figures, errors=drop_errors + e5['errors'],
+                                                   passed=not (drop_errors or e5['errors'])))
         if variant == 'upstream_onvm_af_xdp' or (variant == 'upstream_open_netvm'
                 and os.environ.get('BENCH_MATCHED_BASELINES') == '1'):
             sys.path.insert(0, str(ROOT / 'bench/review'))
@@ -630,7 +642,9 @@ def main():
         metadata["latency_definition"]=result["latency_definition"]
         save(metadata_path,metadata)
         offered, received = result["offered_packets"], result["received_packets"]
-        loss = (offered-received)*100/offered
+        # E5 filters by policy: loss is unintended loss over expected deliveries.
+        expected = e5_figures["expected_packets"] if e5_figures else offered
+        loss = (expected-received)*100/expected if expected else 100.0
         actual = offered/duration
         rate_error = abs(actual-args.rate_pps)*100/args.rate_pps
         cpu_duration=(cpu_ended_ns-cpu_started_ns)/1e9
@@ -657,9 +671,9 @@ def main():
             "frame_size":args.frame_size,"duration_seconds":duration,
             "nf_count":hops,
             "requested_load_percent":float(os.environ.get("BENCH_REQUESTED_LOAD_PERCENT",actual*(args.frame_size+20)*8/1e9)),
-            "offered_packets":offered,"received_packets":received,"correctness_pass":not errors,
+            "offered_packets":offered,"expected_packets":expected,"received_packets":received,"correctness_pass":not errors,
             "generator":result['generator'],"generator_rate_error_pct":rate_error,
-            "generator_rate_pass":rate_error<=1,"loss_pct":loss,"zero_loss":offered==received,
+            "generator_rate_pass":rate_error<=1,"loss_pct":loss,"zero_loss":expected==received,
             "sustainable":not errors and rate_error<=1 and loss<=.01,
             "offered_mpps":actual/1e6,"rx_mpps":received/duration/1e6,
             "rx_wire_gbps":received/duration*(args.frame_size+20)*8/1e9,
@@ -671,6 +685,8 @@ def main():
             "aggregate_cpu_utilization_pct":cpu["active_core_equivalents"]*100,
             "dut_budget_utilization_pct":cpu["active_core_equivalents"]*100/len(dut_cpus),
             "generator_recirculation":metadata["generator_recirculation"],"errors":sorted(set(errors))}
+        if e5_figures:
+            point['e5_accounting'] = e5_figures
         if capacity:
             point.update(dut_queues=int(config['BENCH_QUEUE_COUNT']),generator_queues=result['queues'],
                          traffic_flows=result['flows'],capacity_mode=True)
