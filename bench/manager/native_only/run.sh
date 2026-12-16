@@ -119,6 +119,7 @@ fi
 file_prefix="b2_native_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
 env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
+    AFXDP_PROFILE_INGRESS_DIR="$output/raw" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CROSSCHAIN_MODE=off \
     AFXDP_MANAGER_CORE="$manager_core" AFXDP_NATIVE_NF_CORES="${BENCH_NATIVE_NF_CORES:-26,27}" \
     AFXDP_PORT0_RX_CORE="${BENCH_PORT0_RX_CORE:-}" AFXDP_PORT0_TX_CORE="${BENCH_PORT0_TX_CORE:-}" \

@@ -107,6 +107,7 @@ BENCH_DURATION_SECONDS="$duration" python3 "$common_dir/metadata.py" \
 file_prefix="b3_onvm_$(basename "$output" | tr -c '[:alnum:]' '_')"
 ulimit -l unlimited
 env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
+    AFXDP_PROFILE_INGRESS_DIR="$output/raw" \
     AFXDP_FILE_PREFIX="$file_prefix" AFXDP_CHILD_LOG_DIR="$output/raw" \
     AFXDP_CROSSCHAIN_MODE=off AFXDP_ONVM_NF_CORES="${BENCH_ONVM_NF_CORES:-30,31}" \
     AFXDP_MANAGER_CORE="${BENCH_MANAGER_CORE:-27}" \

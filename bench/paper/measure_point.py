@@ -149,6 +149,55 @@ def rx_series_arguments(environment, raw):
     return ["--rx-series", str(Path(raw)/RX_SERIES_FILE), "--rx-series-interval-ms", str(interval)]
 
 
+NIC_SERIES_FILE = "nic-series.jsonl"
+INGRESS_PROFILE_FILES = ("ingress-series.csv", "ingress-threads.csv")
+
+
+def nic_series_command(environment, raw, config):
+    """Opt-in NIC counter time series (P2 ingress diagnosis).
+
+    BENCH_NIC_SERIES=1 runs bench/common/nic_series.py on the controller CPU
+    for the measurement window: `ethtool -S` of both DUT ports every
+    BENCH_NIC_SERIES_INTERVAL_MS (default 100) plus /proc/softirqs and the
+    /proc/stat rows of the DUT CPUs, into raw/nic-series.jsonl, stamped with
+    CLOCK_MONOTONIC like the manager's ingress series. Unset, returns None
+    and the measurement is exactly the historical one.
+    """
+    if environment.get("BENCH_NIC_SERIES") != "1":
+        return None
+    interval = int(environment.get("BENCH_NIC_SERIES_INTERVAL_MS", "100"))
+    if not 10 <= interval <= 1000:
+        raise RuntimeError("BENCH_NIC_SERIES_INTERVAL_MS must be within 10..1000")
+    queues = environment.get("BENCH_NIC_SERIES_QUEUES", "0")
+    if not all(part.isdigit() for part in queues.split(",")):
+        raise RuntimeError("BENCH_NIC_SERIES_QUEUES must be a comma-separated queue list")
+    return [sys.executable, str(ROOT/"bench/common/nic_series.py"),
+            "--output", str(Path(raw)/NIC_SERIES_FILE),
+            "--interval-ms", str(interval), "--queues", queues,
+            "--cpus", config["DUT_BENCH_CPUS"], "--softirqs",
+            config["DUT_AF_XDP"], config["DUT_DPDK"]]
+
+
+def compress_ingress_profile(raw):
+    """gzip the manager's streamed ingress series (instrumented build only);
+    returns {file: sha256 of the compressed file}."""
+    import gzip, shutil
+    written = {}
+    for name in INGRESS_PROFILE_FILES:
+        source = Path(raw)/name
+        if not source.exists():
+            continue
+        target = source.with_name(name + ".gz")
+        with source.open("rb") as plain, gzip.open(target, "wb", compresslevel=6) as packed:
+            shutil.copyfileobj(plain, packed)
+        source.unlink()
+        written[target.name] = hashlib.sha256(target.read_bytes()).hexdigest()
+    profile = Path(raw)/"ingress-profile.json"
+    if profile.exists():
+        written[profile.name] = hashlib.sha256(profile.read_bytes()).hexdigest()
+    return written
+
+
 def proc_stat(pid):
     try:
         text = Path(f"/proc/{pid}/stat").read_text()
@@ -355,6 +404,7 @@ def main():
         argv += ['--queues',config['BENCH_GEN_QUEUES'],'--flows',config['BENCH_GEN_FLOWS']]
     rx_series = rx_series_arguments(os.environ, raw)
     argv += rx_series
+    nic_series = nic_series_command(os.environ, raw, config)
     metadata.update({"generator_type": "multi-queue-sequenced-capacitygen" if capacity else "sequenced-dpdk-pointgen", "warmup_seconds": warmup,
                      "duration_seconds": args.duration, "capacity_claim": False,
                      "generator_command": argv, "generator_binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
@@ -365,6 +415,10 @@ def main():
         metadata["rx_series"] = {"file": "raw/"+RX_SERIES_FILE, "interval_ms": int(rx_series[-1]),
                                  "clock": "CLOCK_REALTIME", "source_sha256": hashlib.sha256(
                                      (ROOT/"bench/common/rx_series.h").read_bytes()).hexdigest()}
+    if nic_series:
+        metadata["nic_series"] = {"file": "raw/"+NIC_SERIES_FILE, "command": nic_series,
+                                  "clock": "CLOCK_MONOTONIC", "source_sha256": hashlib.sha256(
+                                      (ROOT/"bench/common/nic_series.py").read_bytes()).hexdigest()}
     if capacity:
         metadata['run'] = int(os.environ['BENCH_PAPER_REPETITION'])
     if os.environ.get('BENCH_IMPLEMENTATION_ROOT'):
@@ -377,7 +431,7 @@ def main():
              "--interfaces",*[config[role] for role in ("DUT_AF_XDP","DUT_DPDK","GEN_AF_XDP","GEN_DPDK")]],
             stdout=(raw/"paper-nic-before.log").open("w"))
     errors = []
-    generator = perf = profiler = None
+    generator = perf = profiler = nic_sampler = None
     ctl_read, ctl_write = os.pipe()
     ack_read, ack_write = os.pipe()
     try:
@@ -399,6 +453,12 @@ def main():
                  "--interfaces",*[config[role] for role in ("DUT_AF_XDP","DUT_DPDK","GEN_AF_XDP","GEN_DPDK")]],
                 stdout=(raw/"paper-nic-measurement-before.log").open("w"))
         save(raw/"paper-thread-affinity.json",{"dut":dut_affinity,"generator":generator_affinity})
+        if nic_series:
+            # Inherits the controller's CPU 0 affinity: outside both CPU sets.
+            nic_sampler = subprocess.Popen(nic_series, stdout=(raw/"nic-series.log").open("w"),
+                                           stderr=subprocess.STDOUT)
+            with (raw/"state/pids.tsv").open("a") as stream:
+                stream.write(f"{nic_sampler.pid}\t{proc_stat(nic_sampler.pid)['start']}\tnic-series\n")
         irqs_before = irq_snapshot(config)
         if any(not parse_cpu_set(entry["cpus"]) <= dut_cpus for entry in irqs_before):
             raise RuntimeError("DUT NIC IRQ work lies outside the measured CPU set")
@@ -449,6 +509,10 @@ def main():
             time.sleep(0.002)
         perf_control("disable")
         disabled_ns = time.monotonic_ns()
+        if nic_sampler is not None:
+            nic_sampler.send_signal(signal.SIGTERM)
+            if nic_sampler.wait(timeout=15) != 0:
+                errors.append("NIC counter series failed")
         after_cpu, after_softirq = cpu_snapshot(), softirq_snapshot()
         cpu_ended_ns=time.monotonic_ns()
         if profiler is not None:
@@ -480,6 +544,9 @@ def main():
             raise RuntimeError("sequenced generator failed")
         for pid in args.stop_pid:
             stop_owned(pid, registry)
+        ingress_files = compress_ingress_profile(raw)
+        if ingress_files:
+            save(raw/"ingress-profile-files.json", ingress_files)
         for pid in processes:
             current=proc_stat(pid)
             if current is not None and current["state"]!="Z":
@@ -666,7 +733,7 @@ def main():
                 profiler.stop()
         finally:
             try:
-                for process in (perf,generator):
+                for process in (perf,generator,nic_sampler):
                     if process is not None and process.poll() is None:
                         process.send_signal(signal.SIGINT)
                         try: process.wait(timeout=10)
