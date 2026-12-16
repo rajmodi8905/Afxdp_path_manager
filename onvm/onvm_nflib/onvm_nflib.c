@@ -672,6 +672,7 @@ onvm_nflib_thread_main_loop(void *arg) {
                 /* Flush the packet buffers */
                 onvm_pkt_enqueue_tx_thread(nf->nf_tx_mgr->to_tx_buf, nf);
                 onvm_pkt_flush_all_nfs(nf->nf_tx_mgr, nf);
+                onvm_pkt_flush_drops(nf);
 
                 onvm_nflib_dequeue_messages(nf_local_ctx);
                 if (nf->function_table->user_actions != ONVM_NO_CALLBACK) {
@@ -706,10 +707,8 @@ onvm_nflib_return_pkt_bulk(struct onvm_nf *nf, struct rte_mbuf **pkts, uint16_t 
                 return -1;
         if (unlikely(rte_ring_enqueue_bulk(nf->tx_q, (void **)pkts, count, NULL) == 0)) {
                 nf->stats.tx_drop += count;
-                for (i = 0; i < count; i++) {
-                        onvm_get_pkt_meta(pkts[i])->owner = 0;
-                        rte_pktmbuf_free(pkts[i]);
-                }
+                for (i = 0; i < count; i++)
+                        onvm_pkt_drop_from_nf(pkts[i], nf);
                 return -ENOBUFS;
         } else {
                 nf->stats.tx_returned += count;
@@ -1011,6 +1010,8 @@ onvm_nflib_lookup_shared_structs(void) {
         {
                 const struct rte_memzone *mz_reclaim = rte_memzone_lookup(MZ_NF_RECLAIM);
                 nf_reclaim = mz_reclaim != NULL ? mz_reclaim->addr : NULL;
+                /* Frame recovery active: NFs must not free frames themselves. */
+                onvm_pkt_set_deferred_drop(nf_reclaim != NULL);
         }
 
         mz_scp = rte_memzone_lookup(MZ_SCP_INFO);
@@ -1173,6 +1174,7 @@ onvm_nflib_handle_signal(int sig) {
                 return;
 
         /* Stops both starting and running NFs */
+        onvm_pkt_stop_deferred_drop_wait();
         rte_atomic16_set(&main_nf_local_ctx->keep_running, 0);
 
         /* If NF didn't start yet no cleanup is necessary */
