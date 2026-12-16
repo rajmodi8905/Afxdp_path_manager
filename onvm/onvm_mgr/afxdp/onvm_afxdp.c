@@ -66,7 +66,9 @@
 #include "onvm_afxdp_core_plan.h"
 #include "onvm_afxdp_chain.h"
 #include "onvm_afxdp_pkt_helper.h"
+#include "onvm_afxdp_pass_rules.h"
 #include "nfs/afxdp_simple_forward.h"
+#include "nfs/afxdp_flow_monitor.h"
 
 #include "onvm_combined_dpdk.h"
 #include "onvm_combined_control.h"
@@ -4024,6 +4026,82 @@ afxdp_wakeup_thread_main(void *arg) {
         return NULL;
 }
 
+/*
+ * E4 (opt-in): pass configured IPv4 TCP/UDP ports to the kernel stack.
+ * AFXDP_XDP_PASS="tcp:5201[,udp:5001...]" fills xpm_pass_ports in the given
+ * program's object and sets xpm_pass_config[0] to the rule count, then reads
+ * every entry back. Unset or empty: no map is touched (historical policy).
+ */
+static int
+afxdp_install_pass_rules(struct xdp_program *prog, const char *port) {
+        const char *spec = getenv("AFXDP_XDP_PASS");
+        struct afxdp_pass_rule rules[AFXDP_PASS_RULES_MAX];
+        struct bpf_object *obj;
+        struct bpf_map *ports_map, *config_map;
+        int count, ports_fd, config_fd;
+        uint32_t zero = 0, stored = 0;
+        bool verified = true;
+
+        count = afxdp_parse_pass_rules(spec, rules, AFXDP_PASS_RULES_MAX);
+        if (count < 0) {
+                AFXDP_LOG_ERR("invalid AFXDP_XDP_PASS='%s' (expected "
+                              "tcp|udp:PORT[,...], at most %d distinct rules)",
+                              spec, AFXDP_PASS_RULES_MAX);
+                return -EINVAL;
+        }
+        if (count == 0)
+                return 0;
+        obj = xdp_program__bpf_obj(prog);
+        ports_map = obj ? bpf_object__find_map_by_name(obj, "xpm_pass_ports") : NULL;
+        config_map = obj ? bpf_object__find_map_by_name(obj, "xpm_pass_config") : NULL;
+        if (!ports_map || !config_map) {
+                AFXDP_LOG_ERR("AFXDP_XDP_PASS set, but the XDP object has no "
+                              "pass-rule maps; rebuild af_xdp_kern.o");
+                return -ENOENT;
+        }
+        ports_fd = bpf_map__fd(ports_map);
+        config_fd = bpf_map__fd(config_map);
+        if (ports_fd < 0 || config_fd < 0)
+                return -ENOENT;
+        for (int i = 0; i < count; i++) {
+                struct { uint8_t proto, pad; uint16_t port; } key = {
+                        rules[i].proto, 0, htons(rules[i].port) };
+                uint8_t one = 1;
+
+                if (bpf_map_update_elem(ports_fd, &key, &one, BPF_ANY) != 0) {
+                        AFXDP_LOG_ERR("cannot install XDP pass rule %d: %s",
+                                      i, strerror(errno));
+                        return -errno;
+                }
+        }
+        stored = (uint32_t)count;
+        if (bpf_map_update_elem(config_fd, &zero, &stored, BPF_ANY) != 0) {
+                AFXDP_LOG_ERR("cannot enable XDP pass rules: %s", strerror(errno));
+                return -errno;
+        }
+        for (int i = 0; i < count; i++) {
+                struct { uint8_t proto, pad; uint16_t port; } key = {
+                        rules[i].proto, 0, htons(rules[i].port) };
+                uint8_t value = 0;
+
+                if (bpf_map_lookup_elem(ports_fd, &key, &value) != 0 || value != 1)
+                        verified = false;
+        }
+        stored = 0;
+        if (bpf_map_lookup_elem(config_fd, &zero, &stored) != 0 ||
+            stored != (uint32_t)count)
+                verified = false;
+        printf("{\"xdp_pass_rules\":true,\"port\":\"%s\",\"count\":%d,"
+               "\"rules\":[", port, count);
+        for (int i = 0; i < count; i++)
+                printf("%s\"%s:%u\"", i ? "," : "",
+                       rules[i].proto == AFXDP_PASS_PROTO_TCP ? "tcp" : "udp",
+                       rules[i].port);
+        printf("],\"readback_verified\":%s}\n", verified ? "true" : "false");
+        fflush(stdout);
+        return verified ? 0 : -EIO;
+}
+
 /****************************************************************************
  *
  *                     PUBLIC API IMPLEMENTATION
@@ -4138,6 +4216,9 @@ afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
                         }
                         AFXDP_LOG_INFO("Found xsks_map (fd=%d)", ctx->xsk_map_fd);
                 }
+                err = afxdp_install_pass_rules(ctx->xdp_prog, "port0");
+                if (err)
+                        return err;
         }
 
         /* ---- Step 6: Adopt pre-allocated UMEM buffer or allocate now ---- */
@@ -4294,6 +4375,9 @@ afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
                         AFXDP_LOG_INFO("Found xsks_map for Port 1 (fd=%d)",
                                        ctx->xsk_map_fd_dpdk);
                 }
+                err = afxdp_install_pass_rules(ctx->xdp_prog_dpdk, "port1");
+                if (err)
+                        return err;
 
                 /* Create AF_XDP Socket 1 with Slice B frames */
                 AFXDP_LOG_INFO("Combined mode: Socket 1 → Slice B "
@@ -4320,6 +4404,11 @@ afxdp_init(struct afxdp_manager_ctx *ctx, int argc, char **argv) {
         /* Initialize the native chain only when Port 0 is active. */
         if (!ctx->cfg.bench_onvm_only && afxdp_simple_forward_register() != 0) {
                 AFXDP_LOG_ERR("failed to register native simple_forward");
+                return -EINVAL;
+        }
+        if (!ctx->cfg.bench_onvm_only &&
+            afxdp_flow_monitor_register(ctx->xsk_socket->umem->buffer) != 0) {
+                AFXDP_LOG_ERR("failed to register native flow_monitor");
                 return -EINVAL;
         }
         if (!ctx->cfg.bench_onvm_only) {

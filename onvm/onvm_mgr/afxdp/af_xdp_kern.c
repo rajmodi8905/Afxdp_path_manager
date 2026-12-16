@@ -31,6 +31,7 @@
 #include <linux/in.h>
 #include <linux/ip.h>
 #include <linux/tcp.h>
+#include <linux/udp.h>
 
 #ifndef bpf_htons
 #define bpf_htons(x) __builtin_bswap16(x)
@@ -65,6 +66,53 @@ struct {
         __type(value, __u32);
         __uint(max_entries, 64);
 } xsks_map SEC(".maps");
+
+/*
+ * Optional pass-through rules for ordinary Linux traffic (experiment E4).
+ *
+ * The manager fills xpm_pass_ports from AFXDP_XDP_PASS ("tcp:5201,udp:5001")
+ * and stores the rule count in xpm_pass_config[0]; see
+ * onvm_afxdp_pass_rules.h. A matching IPv4 TCP/UDP frame (source or
+ * destination port) goes to the kernel stack. With no rules the count is zero
+ * and the program skips the hash lookups, so its behaviour is the historical
+ * ARP + SSH policy exactly.
+ */
+struct xpm_pass_key {
+        __u8 proto;     /* IPPROTO_TCP or IPPROTO_UDP           */
+        __u8 pad;       /* always zero                          */
+        __u16 port;     /* network byte order                   */
+};
+
+struct {
+        __uint(type, BPF_MAP_TYPE_HASH);
+        __type(key, struct xpm_pass_key);
+        __type(value, __u8);
+        __uint(max_entries, 32);
+} xpm_pass_ports SEC(".maps");
+
+struct {
+        __uint(type, BPF_MAP_TYPE_ARRAY);
+        __type(key, __u32);
+        __type(value, __u32);
+        __uint(max_entries, 1);
+} xpm_pass_config SEC(".maps");
+
+static __always_inline int
+xpm_port_passes(__u8 proto, __u16 port)
+{
+        struct xpm_pass_key key = { .proto = proto, .pad = 0, .port = port };
+
+        return bpf_map_lookup_elem(&xpm_pass_ports, &key) != NULL;
+}
+
+static __always_inline int
+xpm_pass_rules_active(void)
+{
+        __u32 zero = 0;
+        __u32 *count = bpf_map_lookup_elem(&xpm_pass_config, &zero);
+
+        return count && *count;
+}
 
 /****************************************************************************
  *
@@ -117,6 +165,21 @@ int xdp_sock_prog(struct xdp_md *ctx)
 
                         /* If destination or source port is 22 (SSH) */
                         if (tcph->dest == bpf_htons(22) || tcph->source == bpf_htons(22))
+                                return XDP_PASS;
+
+                        /* Configured pass-through ports (E4, opt-in). */
+                        if (xpm_pass_rules_active() &&
+                            (xpm_port_passes(IPPROTO_TCP, tcph->dest) ||
+                             xpm_port_passes(IPPROTO_TCP, tcph->source)))
+                                return XDP_PASS;
+                } else if (iph->protocol == IPPROTO_UDP &&
+                           xpm_pass_rules_active()) {
+                        struct udphdr *udph = (struct udphdr *)((__u8 *)iph + (iph->ihl * 4));
+
+                        if ((void *)(udph + 1) > data_end)
+                                return XDP_PASS;
+                        if (xpm_port_passes(IPPROTO_UDP, udph->dest) ||
+                            xpm_port_passes(IPPROTO_UDP, udph->source))
                                 return XDP_PASS;
                 }
         }
