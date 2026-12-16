@@ -87,6 +87,22 @@ def restore(state_path):
                             f'AllowedCPUs={before}'], check=True)
         except subprocess.CalledProcessError as exc:
             errors.append(f'{unit}: {exc}')
+    # systemd does not clear cpuset.cpus when AllowedCPUs is reset to empty, so
+    # the slices (and every service and login session in them) stayed confined
+    # to the housekeeping CPU after "restore". Re-open them explicitly to the
+    # root cgroup's CPUs and check the effective set.
+    root_cpus = Path('/sys/fs/cgroup/cpuset.cpus.effective').read_text().strip()
+    for unit, before in state['slices'].items():
+        cpuset = Path('/sys/fs/cgroup') / unit / 'cpuset.cpus'
+        if before or not cpuset.exists():
+            continue
+        try:
+            cpuset.write_text(root_cpus + '\n')
+            effective = (cpuset.parent / 'cpuset.cpus.effective').read_text().strip()
+            if effective != root_cpus:
+                errors.append(f'{unit}: effective CPUs {effective} != {root_cpus}')
+        except OSError as exc:
+            errors.append(f'{unit}: {exc}')
     for path, value in state['files'].items():
         try:
             write(path, value)
