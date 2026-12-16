@@ -40,6 +40,38 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(len({p["offered_pps"] for p in first}), 1)
         self.assertEqual(len(points), 3 * 5 * 2 * 4)
 
+    def test_pilot_isolates_inline_sampler_and_nic_poll_costs(self):
+        points = sweep.plan_phase("pilot")
+        labels = [p["block"] for p in points[:4]]
+        self.assertEqual(labels, ["pilot-release", "pilot-inline", "pilot-sampler", "pilot-sampler-nic"])
+        self.assertEqual([p["block"] for p in points[4:]], labels[::-1])
+        self.assertEqual({(p["variant"], p["frame_size"], p["offered_pps"]) for p in points},
+                         {("zero_copy_ipc_o2a", 64, 2_950_000)})
+        envs = [sweep.point_environment(p, Path("/in"), Path("/bin"), {}) for p in points[:4]]
+        self.assertEqual([env["BENCH_NIC_SERIES"] for env in envs], ["0", "0", "0", "1"])
+        self.assertEqual([env.get("AFXDP_PROFILE_INGRESS_PERIOD_US") for env in envs],
+                         [None, "0", None, None])
+
+    def test_pilot_checks_loss_and_expected_artifacts(self):
+        point = sweep.plan_phase("pilot")[3]
+        env = sweep.point_environment(point, Path("/in"), Path("/bin"), {})
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            raw = directory / "raw"
+            raw.mkdir()
+            (directory / "point.json").write_text(json.dumps(
+                {"generator_rate_pass": True, "loss_pct": 0.01}))
+            self.assertEqual(len(sweep.pilot_errors(directory, point, env)), 4)
+            for name in ("ingress-series.csv.gz", "ingress-threads.csv.gz", "nic-series.jsonl"):
+                (raw / name).touch()
+            (raw / "ingress-profile.json").write_text('{"sampler":{"ticks":0}}')
+            self.assertEqual(len(sweep.pilot_errors(directory, point, env)), 1)
+            (raw / "ingress-profile.json").write_text('{"sampler":{"ticks":200}}')
+            self.assertEqual(sweep.pilot_errors(directory, point, env), [])
+            (directory / "point.json").write_text(json.dumps(
+                {"generator_rate_pass": True, "loss_pct": 0.11}))
+            self.assertEqual(len(sweep.pilot_errors(directory, point, env)), 1)
+
     def test_phase_c_needs_knees_and_marks_manual_steps(self):
         with self.assertRaises(ValueError):
             sweep.plan_phase("C")

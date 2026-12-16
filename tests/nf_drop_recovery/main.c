@@ -208,6 +208,79 @@ run_stop_case(const char *name, int deferred, unsigned ring_count, int n,
         return check(name, 0, n, expect_leak);
 }
 
+static void
+request_shutdown(int signal_number) {
+        (void)signal_number;
+        onvm_pkt_stop_deferred_drop_wait();
+}
+
+/* Fill the TX ring and private buffer, then interleave either a manager
+ * drain or SIGTERM with the first forced flush that makes no progress. */
+static int
+run_backpressure(int shutdown) {
+        const unsigned queued = 15;
+        const int n = queued + XPM_DROP_BUF_SIZE + 1;
+        int status;
+        struct rte_ring *r = reset(16, 0, n);
+
+        sh->stop_point = 3;
+        sh->stop_hit = 2; /* initial publication, then forced full-ring flush */
+        pid_t c = fork();
+        CHECK(c >= 0);
+        if (c == 0) {
+                CHECK(signal(SIGTERM, request_shutdown) != SIG_ERR);
+                alarm(5);
+                onvm_pkt_set_deferred_drop(1);
+                for (unsigned i = 0; i < queued; i++)
+                        CHECK(onvm_pkt_drop_from_nf(&sh->frame[i], &sh->nf) == 1);
+                onvm_pkt_flush_drops(&sh->nf);
+                for (unsigned i = queued; i < (unsigned)n; i++)
+                        CHECK(onvm_pkt_drop_from_nf(&sh->frame[i], &sh->nf) == 1);
+                CHECK(xpm_drop_bufs[DEAD_ID].count == XPM_DROP_BUF_SIZE);
+                _exit(0);
+        }
+        CHECK(waitpid(c, &status, WUNTRACED) == c && WIFSTOPPED(status));
+        CHECK(rte_ring_full(r));
+        CHECK(owner(n - 1) == DEAD_ID && sh->returned[n - 1] == 0);
+        if (shutdown)
+                CHECK(kill(c, SIGTERM) == 0);
+        else {
+                struct rte_mbuf *pkt;
+                CHECK(rte_ring_dequeue(r, (void **)&pkt) == 0);
+                onvm_get_pkt_meta(pkt)->owner = 0;
+                test_free(pkt);
+        }
+        CHECK(kill(c, SIGCONT) == 0);
+        CHECK(waitpid(c, &status, 0) == c && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+        CHECK(rte_ring_count(r) == queued);
+        manager_recover(r, DEAD_ID);
+        return check(shutdown ? "deferred: SIGTERM during full-buffer wait"
+                              : "deferred: manager drain releases full-buffer wait", 0, n, 0);
+}
+
+static int
+run_drop_accounting(void) {
+        struct rte_ring *r = reset(2, 0, 2);
+        struct queue_mgr tx_mgr = {0};
+        struct rte_mbuf *policy[] = { &sh->frame[0] };
+        struct packet_buf failed = { .count = 1, .buffer = { &sh->frame[1] } };
+
+        onvm_pkt_set_deferred_drop(1);
+        onvm_get_pkt_meta(policy[0])->action = ONVM_NF_ACTION_DROP;
+        onvm_get_pkt_meta(failed.buffer[0])->action = ONVM_NF_ACTION_OUT;
+        onvm_pkt_process_tx_batch(&tx_mgr, policy, 1, &sh->nf);
+        onvm_pkt_flush_drops(&sh->nf);
+        CHECK(rte_ring_full(r));
+        onvm_pkt_enqueue_tx_thread(&failed, &sh->nf);
+        CHECK(sh->nf.stats.act_drop == 1 && sh->nf.stats.tx_drop == 1 && sh->nf.stats.tx == 0);
+        CHECK(failed.count == 0 && owner(1) == DEAD_ID);
+        CHECK(manager_consume(r) == 1);
+        onvm_pkt_flush_drops(&sh->nf);
+        CHECK(manager_consume(r) == 1);
+        CHECK(sh->nf.stats.act_drop == 1 && sh->nf.stats.tx_drop == 1);
+        return check("deferred: policy vs TX enqueue drop counters", 0, 2, 0);
+}
+
 /* Randomized: the manager consumes concurrently; SIGKILL at a random time. */
 static int
 run_random(unsigned iters, unsigned seed) {
@@ -294,6 +367,9 @@ main(int argc, char **argv) {
         ok &= run_stop_case("deferred: buffer full forces flush, killed after", 1, 1024, 100, 0, 3, 2, 0, 0);
         ok &= run_stop_case("deferred: buffer full forces flush, killed before", 1, 1024, 100, 0, 2, 3, 0, 0);
         ok &= run_stop_case("deferred: completed, then NF dies", 1, 1024, 200, 8, 0, 0, 0, 0);
+        ok &= run_backpressure(0);
+        ok &= run_backpressure(1);
+        ok &= run_drop_accounting();
         ok &= run_restart();
         ok &= run_random(iters, 12345);
         printf(ok ? "ALL PASS\n" : "SOME FAILED\n");

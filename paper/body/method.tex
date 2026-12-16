@@ -13,9 +13,11 @@ the supervisor and both queue-0 interrupts. On NUMA 3, port~0 RX and TX use
 NFs use 30 and 31. That layout assigns CPUs 1--22 to the generator and CPU~0
 to the controller. The IOMMU uses translated (DMA) mode.
 
-\parhead{Host isolation} We disable frequency boost, pin the performance
-governor, limit CPUs 1--31 to C1, and confine the \texttt{system}, \texttt{user}
-and \texttt{init} groups to CPU~0. The harness pauses \texttt{irqbalance}, pins
+\parhead{Host isolation} The archived throughput campaigns disabled frequency
+boost, pinned the performance governor, limited CPUs 1--31 to C1, and confined
+the \texttt{system}, \texttt{user} and \texttt{init} groups to CPU~0. The follow-up
+experiments used the benchmark slice and the per-run settings below with the
+host's existing boost, idle-state and slice settings. The harness pauses \texttt{irqbalance}, pins
 queue interrupts to declared DUT CPUs, moves other movable interrupts off
 benchmark CPUs, disables Ethernet PAUSE, and restores host state after each
 measurement. We do not use \texttt{isolcpus}.
@@ -37,8 +39,9 @@ Comparisons are within one campaign stage or session. For example, the same
 two-NF native chain confirmed \res{ll-native-64} and
 \res{matched-native-2-64}\,Mpps at 64\,B across two stages.
 
-The NF-failure series (\S\ref{sec:failure}) uses the recovery build
-(\S\ref{sec:failure-design}); other results use the earlier build. Remeasuring
+The archived NF-failure series (\S\ref{sec:failure}) uses the recovery build
+(\S\ref{sec:failure-design}). The other archived results use the builds
+identified in their campaign records. Remeasuring
 on the recovery build, PDR changed by \res{reg-onvm-min} to \res{reg-onvm-max}\%
 in eight ONVM-chain cases (\S\ref{sec:matched}) and by \res{reg-o2a-min} to
 \res{reg-o2a-max}\% for the crossing at 64 and 1024\,B. Both ranges are smaller

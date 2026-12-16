@@ -12,5 +12,5 @@ Ingress receive-buffer unavailability tracks loss across the tested threshold
 failures at 64, 128 and 1024 bytes. A calibrated model predicts the response
 to deliberately saturating a native NF within \res{t1-h3-errmax}\%.
 Best-effort recovery accounted for all frames at shutdown in
-\res{nf-trials} observed NF termination trials. A deterministic test exposes
-an ownership gap when an NF dies between clearing its tag and returning a frame.
+\res{nf-trials} archived NF termination trials. A local fail-stop fixture
+verified frame return for a follow-up library that defers drops to the manager.

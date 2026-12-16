@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """P2 ingress campaign: generate the point list and run it point by point.
 
-  sweep.py plan --phase A|B|C [--knees knees.json] > points.json   (no root)
+  sweep.py plan --phase pilot|A|B|C [--knees knees.json] > points.json   (no root)
   sweep.py run  --points points.json --inputs DIR --binaries DIR \
-                --output bench/results/p2-ingress-<date> [--dry-run]  (root)
+                --output bench/results/p2-ingress-<date> \
+                [--hardware-lock FILE | --dry-run]  (root for live runs)
 
 `plan` writes the pre-registered points of plan.md as JSON. Each point names
 its block, variant, frame size, offered rate, repetition, manager binary
@@ -21,6 +22,7 @@ interrupted campaign resumes at the first point not yet recorded.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import subprocess
@@ -81,7 +83,18 @@ def point(block, variant, size, mpps, rep, build, env=None, manual=None):
 
 def plan_phase(phase: str, knees: dict | None = None) -> list[dict]:
     points = []
-    if phase == "A":
+    if phase == "pilot":
+        controls = (
+            ("release", "default", {"BENCH_NIC_SERIES": "0"}),
+            ("inline", "ingress", {"BENCH_NIC_SERIES": "0", "AFXDP_PROFILE_INGRESS_PERIOD_US": "0"}),
+            ("sampler", "ingress", {"BENCH_NIC_SERIES": "0"}),
+            ("sampler-nic", "ingress", {}),
+        )
+        for rep in (1, 2):
+            ordered = controls if rep == 1 else reversed(controls)
+            for label, build, env in ordered:
+                points.append(point("pilot-" + label, "zero_copy_ipc_o2a", 64, 2.95, rep, build, env))
+    elif phase == "A":
         for size, rates in O2A_GRID.items():
             for rep in (1, 2, 3):
                 for mpps in rates:
@@ -113,7 +126,7 @@ def plan_phase(phase: str, knees: dict | None = None) -> list[dict]:
                         points.append(point("C-" + block, "zero_copy_ipc_o2a", size,
                                             round(mpps, 3), rep, build, env, manual))
     else:
-        raise ValueError("phase must be A, B or C")
+        raise ValueError("phase must be pilot, A, B or C")
     return points
 
 
@@ -125,7 +138,7 @@ def point_dir(base: Path, p: dict) -> Path:
 def point_environment(p: dict, inputs: Path, binaries: Path, config: dict) -> dict:
     """The environment ndrpdr.py gives run_point.py, plus the P2 switches."""
     paired = p["variant"] == "zero_copy_ipc_o2a"
-    env = {k: v for k, v in os.environ.items() if not k.startswith("BENCH_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("BENCH_", "AFXDP_PROFILE_INGRESS_"))}
     env.update({
         "BENCH_CAPACITY_MODE": "1", "BENCH_NATIVE_NFS": "2",
         "BENCH_IMPLEMENTATION_ROOT": str(ROOT),
@@ -144,18 +157,43 @@ def point_environment(p: dict, inputs: Path, binaries: Path, config: dict) -> di
     return env
 
 
-def recorded(output: Path) -> set[str]:
+def recorded(output: Path) -> dict[str, int]:
     progress = output / "progress.jsonl"
     if not progress.exists():
-        return set()
-    return {json.loads(line)["directory"] for line in progress.read_text().splitlines() if line}
+        return {}
+    records = (json.loads(line) for line in progress.read_text().splitlines() if line)
+    return {record["directory"]: record["status"] for record in records}
+
+
+def pilot_errors(directory: Path, p: dict, env: dict) -> list[str]:
+    result = json.loads((directory / "point.json").read_text())
+    errors = []
+    if result.get("generator_rate_pass") is not True or result["loss_pct"] > 0.1:
+        errors.append("pilot exceeds the generator rate tolerance or the 0.1% loss limit")
+    raw = directory / "raw"
+    instrumented = p["build"] == "ingress"
+    sampled = instrumented and env.get("AFXDP_PROFILE_INGRESS_PERIOD_US") != "0"
+    for filename, expected in (
+        ("ingress-profile.json", instrumented),
+        ("ingress-series.csv.gz", instrumented),
+        ("ingress-threads.csv.gz", instrumented),
+        ("nic-series.jsonl", env["BENCH_NIC_SERIES"] == "1"),
+    ):
+        if (raw / filename).is_file() != expected:
+            errors.append(f"pilot {'missing' if expected else 'unexpected'} {filename}")
+    if instrumented and (raw / "ingress-profile.json").is_file():
+        try:
+            ticks = json.loads((raw / "ingress-profile.json").read_text())["sampler"]["ticks"]
+            if sampled != (ticks > 0):
+                errors.append("pilot ingress sampler ticks disagree with its configured state")
+        except (ValueError, TypeError, KeyError):
+            errors.append("pilot ingress profile is malformed")
+    return errors
 
 
 def run(args) -> int:
     points = json.loads(args.points.read_text())
     output = args.output.resolve()
-    if not args.dry_run and os.geteuid() != 0:
-        raise SystemExit("hardware points need root (or use --dry-run)")
     output.mkdir(parents=True, exist_ok=True)
     done = recorded(output)
     config = {"PORT1_RX_CORE": args.port1_rx_core}
@@ -163,6 +201,8 @@ def run(args) -> int:
         directory = point_dir(output, p)
         relative = str(directory.relative_to(output))
         if relative in done:
+            if p["block"].startswith("pilot-") and done[relative] != 0:
+                raise SystemExit("pilot failed previously; preserve this attempt and use a new output directory")
             continue
         if "PORT1_RX_CORE" in p["environment"].values() and not args.port1_rx_core:
             print(f"STOP before {relative}: --port1-rx-core is required for {p['block']}",
@@ -186,21 +226,29 @@ def run(args) -> int:
             continue
         if not binary.exists():
             raise SystemExit(f"missing manager build {binary}")
+        log_path = directory.with_suffix(".log")
+        if directory.exists() or log_path.exists():
+            raise SystemExit("inspect the unrecorded attempt before resuming: " + relative)
         sys.path.insert(0, str(ROOT / "bench/review"))
         from runtime_cleanup import clean_point, ensure_capacity
         ensure_capacity()
         directory.parent.mkdir(parents=True, exist_ok=True)
-        with directory.with_suffix(".log").open("w") as log:
+        with log_path.open("x") as log:
             status = subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
         cleanup = clean_point(directory, ROOT / "bench/results")
+        errors = []
+        if status == 0 and p["block"].startswith("pilot-"):
+            errors = pilot_errors(directory, p, env)
+            if errors:
+                status = 1
         (directory / "raw").mkdir(parents=True, exist_ok=True)
         (directory / "raw/p2-point.json").write_text(json.dumps(
-            dict(p, status=status, binary=str(binary), cleanup=cleanup), indent=2) + "\n")
+            dict(p, status=status, binary=str(binary), cleanup=cleanup, pilot_errors=errors), indent=2) + "\n")
         with (output / "progress.jsonl").open("a") as stream:
             stream.write(json.dumps({"directory": relative, "status": status}) + "\n")
         if any(entry["status"] not in ("removed", "absent") for entry in cleanup):
             raise SystemExit("runtime state still active after " + relative)
-        if status != 0 and not args.continue_on_failure:
+        if status != 0 and (p["block"].startswith("pilot-") or not args.continue_on_failure):
             print("point failed: " + relative, flush=True)
             return status
     return 0
@@ -211,7 +259,7 @@ def main(argv=None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     plan = sub.add_parser("plan")
-    plan.add_argument("--phase", required=True, choices="ABC")
+    plan.add_argument("--phase", required=True, choices=("pilot", "A", "B", "C"))
     plan.add_argument("--knees", type=Path,
                       help='JSON {variant: {"64": Mpps, ...}}; phase A: extra control '
                            'rates (lists), phase C: the O2A knee per size')
@@ -225,6 +273,8 @@ def main(argv=None) -> int:
                     help="directory of onvm_mgr_combined.<build label>")
     go.add_argument("--output", type=Path, required=True)
     go.add_argument("--duration", type=int, default=30)
+    go.add_argument("--hardware-lock", type=Path,
+                    help="existing shared bench/results/.paper-hardware.lock (required for live runs)")
     go.add_argument("--port1-rx-core",
                     help="CPU of the Port 1 RX thread, read from a phase A manager.log "
                          "core plan; required for the I5 block")
@@ -239,7 +289,22 @@ def main(argv=None) -> int:
         knees = json.loads(args.knees.read_text()) if args.knees else None
         print(json.dumps(plan_phase(args.phase, knees), indent=1))
         return 0
-    return run(args)
+    if args.dry_run:
+        return run(args)
+    if os.geteuid() != 0:
+        go.error("hardware points need root (or use --dry-run)")
+    if args.hardware_lock is None or args.hardware_lock.name != ".paper-hardware.lock":
+        go.error("--hardware-lock must point to the existing shared benchmark hardware lock")
+    try:
+        lock = args.hardware_lock.open("rb")
+    except OSError as exc:
+        go.error(f"unable to open shared benchmark hardware lock: {exc}")
+    with lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            go.error("another campaign owns the shared benchmark hardware lock")
+        return run(args)
 
 
 if __name__ == "__main__":

@@ -523,7 +523,8 @@ def main():
             profiler.control('enable')
         perf_control("enable")
         enabled_ns = time.monotonic_ns()
-        # Timestamp both /proc/stat snapshots after the CPU read itself.
+        # Timestamp both /proc/stat snapshots at the same point in the read.
+        # Keep the softirq reads and sampler teardown outside this interval.
         before_softirq = softirq_snapshot()
         before_cpu = cpu_snapshot()
         cpu_started_ns = time.monotonic_ns()
@@ -539,13 +540,11 @@ def main():
             time.sleep(0.002)
         perf_control("disable")
         disabled_ns = time.monotonic_ns()
-        if nic_sampler is not None:
-            nic_sampler.send_signal(signal.SIGTERM)
-            if nic_sampler.wait(timeout=15) != 0:
-                errors.append("NIC counter series failed")
         after_cpu = cpu_snapshot()
         cpu_ended_ns = time.monotonic_ns()
         after_softirq = softirq_snapshot()
+        if nic_sampler is not None:
+            nic_sampler.send_signal(signal.SIGTERM)
         if profiler is not None:
             profiler.control('disable')
             profiler.stop()
@@ -556,6 +555,8 @@ def main():
             save(raw / 'function-profile/metadata.json', profile)
         tasks_after = {pid: task_snapshot(pid) for pid in processes}
         kernel_after={pid:task_snapshot(pid) for pid in kernel_pids}
+        if nic_sampler is not None and nic_sampler.wait(timeout=15) != 0:
+            errors.append("NIC counter series failed")
         if descendants(args.stop_pid)!=processes:
             errors.append("DUT process population changed during measurement")
         for pid in processes:

@@ -50,6 +50,8 @@ import json
 import re
 import statistics
 import sys
+from bisect import bisect_left, bisect_right
+from operator import itemgetter
 from pathlib import Path
 
 U32 = 1 << 32
@@ -60,6 +62,7 @@ NAPI_POLL = re.compile(r"^ch\d+_poll$")
 DEFAULTS = dict(free_low=256, fill_low=64, debt_high=1024, rx_high=0.5,
                 held_high=0.5, burst_factor=2.0, fill_ring=8192)
 CLASSES = ("umem_exhaustion", "fill_starvation", "kernel_servicing", "unobserved")
+MONO_NS = itemgetter("mono_ns")
 
 
 def ring_occupancy(producer: int, consumer: int) -> int:
@@ -124,19 +127,16 @@ def matching_delta(prev: dict, cur: dict, pattern: re.Pattern) -> int | None:
 
 
 def window_rows(rows: list[dict], start: int, end: int) -> list[dict]:
-    return [r for r in rows if start <= r["mono_ns"] <= end]
+    return rows[bisect_left(rows, start, key=MONO_NS):bisect_right(rows, end, key=MONO_NS)]
 
 
-def bracket_delta(rows: list[dict], start: int, end: int, field: str) -> int | None:
-    """Cumulative counter change across the window, from the last manager
-    sample at/before start to the first at/after end (superset)."""
-    before = [r for r in rows if r["mono_ns"] <= start]
-    after = [r for r in rows if r["mono_ns"] >= end]
-    first = before[-1] if before else (rows[0] if rows else None)
-    last = after[0] if after else (rows[-1] if rows else None)
-    if first is None or last is None or field not in first:
-        return None
-    return last[field] - first[field]
+def bracket_rows(rows: list[dict], start: int, end: int) -> tuple[dict, dict]:
+    """Last sample at/before start and first sample at/after end, clamped to the series."""
+    if not rows:
+        return {}, {}
+    first = max(0, bisect_right(rows, start, key=MONO_NS) - 1)
+    last = min(len(rows) - 1, bisect_left(rows, end, key=MONO_NS))
+    return rows[first], rows[last]
 
 
 def receive_rates(rows: list[dict]) -> list[float]:
@@ -159,8 +159,9 @@ def interval_state(rows, start, end, prev, cur, limits, run_median_pps=None) -> 
         "rx_batches": "rx_batches", "rx_limited": "rx_limited",
         "manager_rx_packets": "rx_packets",
     }
+    first, last = bracket_rows(rows, start, end)
     for key, field in deltas.items():
-        state[key] = bracket_delta(rows, start, end, field)
+        state[key] = last[field] - first[field] if field in first else None
     state["driver_xsk_alloc_err"] = matching_delta(prev, cur, XSK_ALLOC_ERR)
     state["napi_polls"] = matching_delta(prev, cur, NAPI_POLL)
     if not inside:

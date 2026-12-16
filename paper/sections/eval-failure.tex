@@ -55,3 +55,11 @@ polls every 10\,ms, in every trial. Every OpenNetVM NF pays these waits when it
 starts; a shorter poll in the library or a pre-forked standby NF would remove
 most of the outage, and neither touches the ownership protocol. SIGTERM and
 SIGKILL produced outages in the same range.
+
+\parhead{Forwarding after the drop-path change}
+At a common offered load of 1.0\,Mpps, we compared the immediate pre-change
+build and the follow-up deferred-drop build using two ONVM NFs. Each build
+had two 30\,s runs at each of 64 and 1024 bytes on wire. All eight runs met
+the 0.1\% loss limit. The paired changes in DUT CPU cycles per offered packet
+ranged from $-0.062$\% to $+0.013$\%. This comparison covers the forwarding
+workload. The cost of deliberate drops remains to be measured.

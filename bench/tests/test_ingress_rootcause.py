@@ -128,6 +128,13 @@ class ClassificationTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_window_and_brackets_preserve_inclusive_edges(self):
+        rows = [dict(mono_ns=ts, rx_packets=i) for i, ts in enumerate((10, 20, 20, 30, 40))]
+        self.assertEqual(rc.window_rows(rows, 20, 30), rows[1:4])
+        self.assertEqual(rc.bracket_rows(rows, 20, 30), (rows[2], rows[3]))
+        self.assertEqual(rc.bracket_rows(rows, 0, 50), (rows[0], rows[-1]))
+        self.assertEqual(rc.bracket_rows([], 0, 50), ({}, {}))
+
     def test_each_hypothesis(self):
         (Scenario()
          .at(2, 100, free=0, short_pool=1)          # pool empty

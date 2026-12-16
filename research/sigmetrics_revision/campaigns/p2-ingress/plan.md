@@ -147,14 +147,22 @@ uses `bench/results/zero-copy-manager-20261202/inputs`) into
 
 ```sh
 P=research/sigmetrics_revision/campaigns/p2-ingress
-python3 $P/sweep.py plan --phase A [--knees control-knees.json] > pointsA.json     # no root
-sudo python3 $P/sweep.py run --points pointsA.json --inputs $INPUTS \
-     --binaries ~raj.modi/xpm-next/p2-ingress-instrumentation/bin \
-     --output bench/results/p2-ingress-<date>/A            # [root]; resumable; add --dry-run first
+python3 "$P/sweep.py" plan --phase pilot > points-pilot.json
+python3 "$P/sweep.py" run --points points-pilot.json --inputs "$INPUTS" \
+     --binaries "$BINARIES" --output bench/results/p2-ingress-pilot-dry-run --dry-run
+sudo python3 "$P/sweep.py" run --points points-pilot.json --inputs "$INPUTS" \
+     --binaries "$BINARIES" --output bench/results/p2-ingress-pilot \
+     --hardware-lock "$PAPER_HARDWARE_LOCK"
 ```
+`PAPER_HARDWARE_LOCK` is the existing shared `bench/results/.paper-hardware.lock`
+in the testbed checkout. Use the same lock path when the harness runs from an
+isolated checkout. After qualification, generate phase A with `plan --phase A`
+and use a new output directory. An unsuccessful pilot attempt is retained and
+requires a new output directory for another qualification.
+
 `sweep.py run` calls `bench/paper/run_point.py` per point. It uses the
 NDR/PDR environment: capacity mode, two native NFs, the paired IRQ CPU 23
-for O2A, and the zero-copy audit. It adds `BENCH_NIC_SERIES=1`, writes
+for O2A, and the zero-copy audit. It adds `BENCH_NIC_SERIES=1` for phases A–C, writes
 `raw/p2-point.json`, and cleans DPDK runtime state like `ndrpdr.py`. It stops
 at any point whose block needs a manual root step until that block is
 accepted with `--accept-manual <block>`.
@@ -165,6 +173,7 @@ block holds all other settings at the release configuration.**
 
 | phase | content | points |
 |---|---|---|
+| Pilot | O2A 2+2, 64 B, 2.95 Mpps. Release, instrumented with sampler off, instrumented with the 1 ms sampler, then the same sampler with NIC polling. Repeat in reverse order. Require generator rate pass, ≤0.1% loss and the expected series artifacts. | 8 |
 | A: offered-load sweep | O2A 2+2 crossing chain (`zero_copy_ipc_o2a`); 64 B: 3.00–3.85 Mpps (9 rates), 128 B: 2.95–3.50 (8), 1024 B: 2.60–3.80 (8), bracketing every archived E1 failure; 3 reps | 75 |
 |  | controls `combined_manager_native_only` (two native NFs) and `combined_manager_onvm_only` (two ONVM NFs), same absolute rates (equal ingress rate), 2 reps; plus up to 3 rates per size around each control's archived PDR via `--knees` (lead fills from the paper data) | 100 (+≤36) |
 | B: overhead | O2A at a rate every archived run passed and one near the knee per size (64 B: 2.95/3.65, 128 B: 2.93/3.19, 1024 B: 2.60/3.59 Mpps), 5 reps, builds interleaved per rate: default, ingress (1 ms), ingress with sampler off (`PERIOD_US=0`), ingress at 10 ms | 120 |
