@@ -2,7 +2,7 @@
 # P4 competing ONVM adapter: after P5 part C. TX zero-copy qualification, then main campaign (fixed PMD).
 set -u
 V=/var/lib/pr1-final; P4=/home/raj.modi/xpm-next/p4-onvm-native-adapter; XPM=/home/raj.modi/xpm-next/xpm-next-run
-OUT=$XPM/bench/results/p4-adapter-run; S=$XPM/bench/results/p5-deployment/sequence.tsv
+OUT=$P4/bench/results/p4-adapter-run; S=$XPM/bench/results/p5-deployment/sequence.tsv
 GEN=$XPM/bench/generator/capacitygen/build/bench_capacitygen; ENV=/home/raj.modi/Afxdp_path_manager/bench/results/zero-copy-manager-20261202/inputs/paired.env
 export SUDO_UID=1005 SUDO_GID=1005 PYTHONDONTWRITEBYTECODE=1 GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=$P4 GIT_CONFIG_KEY_1=safe.directory GIT_CONFIG_VALUE_1=$XPM
 rec() { printf '%s\t%s\t%s\n' "$1" "$(TZ=Asia/Kolkata date +%FT%T)" "$2" >> $S; }
