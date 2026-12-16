@@ -1,0 +1,88 @@
+{
+  "built_utc": "2026-12-16T07:04:45.285101+00:00",
+  "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0",
+  "nf": "/home/raj.modi/xpm-next/p4-onvm-native-adapter/bench/baselines/onvm_native_adapter/build/onvm_native_adapter_nf",
+  "nf_flags": "DPDK legacy extapp (stock SDK) + -O3 -fcommon",
+  "nf_sha256": "fcf98d508311576e2232a0ec96694a587e73f760c339d0c59c7158dc06893cd2",
+  "nic_free_tests": "passed",
+  "qualification_status": "not_run",
+  "repository_head": "cae533b778f4337e214c5d935bd406c44d6b0b6b",
+  "scope": "ONVM NF host; XPM registry and simple_forward compiled unmodified; the ONVM manager, nflib, DPDK and PMD are the stock baseline builds (unchanged).",
+  "sources": {
+    "bench/baselines/onvm_native_adapter/Makefile": {
+      "git_blob_at_head": "14377cc31d4019c1babf81ed23771a2906e50a7e",
+      "sha256": "2d17103fb11b8bae40f3405db61f852b2950a0a30cb97faaefef7435c7b2335d"
+    },
+    "bench/baselines/onvm_native_adapter/adapter_host.h": {
+      "git_blob_at_head": "0e911220417f556b7e40b363a769e7f6f7d9e420",
+      "sha256": "f57b85629c00bcc68524658aa3abf8ec47ad8819db1c911a0a6adbded9765ba7"
+    },
+    "bench/baselines/onvm_native_adapter/build.sh": {
+      "git_blob_at_head": "a004c9305e0f949fc07c71e236b67d7a8362e958",
+      "sha256": "a41ed280b958df03092550d98c4988b51ecf32bfd15a3219756bdd88fb8ae7fa"
+    },
+    "bench/baselines/onvm_native_adapter/onvm_native_adapter_nf.c": {
+      "git_blob_at_head": "ebe63d9226f60d0c9de81b50c16314fd2f9d9db5",
+      "sha256": "20a5f045553d6f53839da7b79dd018873a4b5882b0fd2970a7d258606d659123"
+    },
+    "bench/baselines/onvm_native_adapter/test_adapter.c": {
+      "git_blob_at_head": "a2ce7475be096696633df9bb9254287dd3c12e1e",
+      "sha256": "8c57c5b8aa05912b64af0d8ef543036f0a3fc153c5ec52d853ff5177d739cc9c"
+    },
+    "bench/baselines/onvm_native_adapter/test_probe_nf.c": {
+      "git_blob_at_head": "0be1a2cf5107458aaef3ce72cf98950ae3301376",
+      "sha256": "4758bfe914c0b9474183ade199151c9692ae6a9ccac354654130f18c257173c7"
+    },
+    "bench/baselines/onvm_native_adapter/xpm_native_adapter.c": {
+      "git_blob_at_head": "a36213a6554fe4b1788a9364ac4746bff5ab2b7a",
+      "sha256": "c02a0750fc3934e326f6c527c60dcc8bc771ed0862d433c00943dd500c2f7deb"
+    },
+    "bench/baselines/onvm_native_adapter/xpm_native_adapter.h": {
+      "git_blob_at_head": "caf9710152a2407afc852ce105700e90d2adff12",
+      "sha256": "983fa8af19f49d05569d4c0e5ba6889e8227ac69caf612031cdd622bcc3e210f"
+    },
+    "bench/common/bench_packet.h": {
+      "git_blob_at_head": "adba5615be9c9c6a844b2e9fac471211e2612b50",
+      "sha256": "2cf12313c8d83a2944eaba544696c8e0fd9a7a5ac5bf84a2ea8d6ddc7914d8ad"
+    },
+    "onvm/onvm_mgr/afxdp/nfs/afxdp_simple_forward.c": {
+      "git_blob_at_head": "1a77f6e287ce62fcff2906ea5fe1650b5225b80f",
+      "sha256": "aa1ddedefca95dbe820b5c4048f770a7dfb1ed9b6acb3312f09e02564d254dad"
+    },
+    "onvm/onvm_mgr/afxdp/nfs/afxdp_simple_forward.h": {
+      "git_blob_at_head": "c0c212fafc5c049e3267d554f85cf5015c3e487a",
+      "sha256": "98764f585dd31ed85cad20595e67710f274d1005bb45770c5f12ae1f6bcb2739"
+    },
+    "onvm/onvm_mgr/afxdp/onvm_afxdp_config.h": {
+      "git_blob_at_head": "95657731931be1765b2babbad041deb9d21afea9",
+      "sha256": "f1dcf635fb140ec9b32f6b4239858e417c8adbf3f51f5c2598320206a867a1fd"
+    },
+    "onvm/onvm_mgr/afxdp/onvm_afxdp_demand.h": {
+      "git_blob_at_head": "8c8ae3e9a7d5c078f6cbccb9d0fafec9c7f5eb07",
+      "sha256": "46fa715a22b9495f927b39a9311b3371bbd14311579ccbcd464936d2ca4b14d6"
+    },
+    "onvm/onvm_mgr/afxdp/onvm_afxdp_nf_registry.c": {
+      "git_blob_at_head": "c11cc5993e1e97dbd6e5eb7d08d1873c095ec724",
+      "sha256": "dcdf56bb609fc6cd253b00233f4dd867df6ee4013c7ef905434ddc89eaed2842"
+    },
+    "onvm/onvm_mgr/afxdp/onvm_afxdp_nf_registry.h": {
+      "git_blob_at_head": "bab4ba71d642c0b4a9475a90b382838b4adf372e",
+      "sha256": "e412f21a5a64bc53293b64164383dedd24615f1abc22f7a44308df2f8d1683b9"
+    },
+    "onvm/onvm_mgr/afxdp/onvm_afxdp_pkt_helper.h": {
+      "git_blob_at_head": "ba0e7b87d269daa308a96605fe22a2569acf681a",
+      "sha256": "5f0a28b81d0c89071c4487b037f8d7673c178eb317dff909d0fd44753c4aa1b3"
+    },
+    "onvm/onvm_mgr/afxdp/onvm_afxdp_types.h": {
+      "git_blob_at_head": "7a9f0faacf39d55608d6b8388de4e84019339ffc",
+      "sha256": "100374ff5a55e2575f2b2f6b41a4f23ff7f8079b528ac637b8e0ba53e3756eab"
+    }
+  },
+  "sources_clean_at_build": true,
+  "stock_build_manifest_sha256": "772f1e569522c7ad5d8eb77038693475d7027ffb97b1e546fedb47c51eee3b11",
+  "stock_onvm_build_root": "/home/raj.modi/xpm-next/p4-onvm-native-adapter/bench/.build/onvm_af_xdp",
+  "stock_sdk_config_sha256": "dcb5147ee8c254e4db7d212514fd26672b2080c4ee9a4b332cf0bd5e16d100c7",
+  "test_log_sha256": "e13ac8e2ae6912b169a19e18231772b091eb1e73272a8b5cfdc8970c18ebab13",
+  "xpm_adapter_library_sha256": "102e23a277e415243dbf6667af6d60eeba644f3f10219d1435fa3654baf547f5",
+  "xpm_side_flags": "-O3 -march=native -DUSE_COMBINED -DUSE_AFXDP -DALLOW_EXPERIMENTAL_API -fno-strict-aliasing"
+}

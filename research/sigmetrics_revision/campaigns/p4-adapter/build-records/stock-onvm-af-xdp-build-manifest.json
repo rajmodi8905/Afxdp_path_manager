@@ -1,0 +1,16 @@
+{
+  "built_utc": "2026-12-16T07:03:48.670015+00:00",
+  "onvm_revision": "61ce33a4ca6d3d7662bb091bdd8bcfc9a61c792d",
+  "dpdk_revision": "e2a234488854fdeee267a2aa582aa082fce01d6e",
+  "target": "x86_64-afxdp-onvm-linuxapp-gcc",
+  "sdk_config_sha256": "dcb5147ee8c254e4db7d212514fd26672b2080c4ee9a4b332cf0bd5e16d100c7",
+  "manager_sha256": "70c3d91b9273210d6dfa1d6da5c95a7fb67f7cd62a637fd19b156b119e996e7a",
+  "nf_sha256": "19c08e2b1896ad9ea92095e47b23bd2e8052a938806199a51e41a688c12cebcb",
+  "initialization_adapter_sha256": "5c4e539b333ed828c8012582a7ca7d2ce7930cea9cb4b3f3734b8c613fe0960e",
+  "upstream_source_patches": [],
+  "installed_system_packages": false,
+  "adapter_scope": "Single-queue RSS and descriptor initialization, force/query NIC XSK zero-copy, setup/teardown socket health only. PMD packet path unchanged.",
+  "adapter_unit_tests": "passed against pinned SDK headers; mocked sockets only",
+  "qualification_status": "not_run",
+  "runtime_requirements": "Primary uses --no-pci and net_af_xdp0 vdev; NFs are separate secondary processes."
+}

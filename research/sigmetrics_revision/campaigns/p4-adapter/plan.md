@@ -115,6 +115,9 @@ Each point holds `point.json`/`measurement-summary.json` (offered and delivered 
 
 ## Local verification (done)
 
+Built on amma in `~/xpm-next/p4-onvm-native-adapter` at commit `cae533b` with `nice -n 19` and `-j2`. The stock build is `onvm_mgr` sha256 `70c3d91b…`; `amma_onvm_l2fwd` is `19c08e2b…`. The adapter NF is `onvm_native_adapter_nf` sha256 `fcf98d50…`. The records are copied to `build-records/`: the adapter build record, the stock build manifest and the test log, which shows 12/12 passing. The micro-measurement from that run, 21.5 / 36.6 TSC cycles per packet for a host with 1 / 2 stages, was taken on shared CPU 0 under nice. It is indicative only and is not a datapath result. The `fixed` and `fixed-txpath` PMD builds were **not** made, because the coordinator asked to keep amma build load minimal. They are run-plan step 2.
+
+
 - On amma, `build.sh` builds the XPM-side archive with `-Werror` from unmodified XPM sources, the NF and the test against the stock SDK. The test (12 functional cases plus a cycles-per-packet micro-measurement) is run, and its log is pinned in the build record.
 - `python3 -m unittest test_adapter_audit` checks placement against XPM's core map, the audit on synthetic records (a clean point, coverage, hop, foreign-pool, port and XSK failures, and TX-path verified, copied and split pools), harness registration (topology equals O2A, unique path ids, both ports steered) and the campaign environment and binaries.
 - `bench/baselines/onvm_af_xdp/test_pmd_build.py` covers the new `fixed-txpath` variant, and patch 3 applies after patch 1 to the pinned PMD source.
