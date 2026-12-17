@@ -298,6 +298,7 @@ class Campaign:
             # Control experiment E1: the O2A crossing copies into a fresh
             # destination-slice frame instead of transferring ownership.
             'crossing_handoff': 'copy' if self.args.crossing_copy else 'zero-copy',
+            'qualification_rate_pps': self.args.qualification_rate,
             'survey_seconds': 5, 'measurement_seconds': 30, 'warmup_seconds': 5,
             'repetitions': 5, 'ndr_loss_pct': 0, 'pdr_loss_pct': 0.1,
             'search': 'Seed from historical stress throughput only as a starting guess. '
@@ -514,7 +515,7 @@ class Campaign:
         # Qualify both size endpoints for every architecture before any search.
         for variant in self.args.variants:
             for size in sorted({64, 1024} | ({1518} if 1518 in self.args.sizes else set())):
-                record = self.point(variant, size, 56000, 5, 'qualification', 1)
+                record = self.point(variant, size, self.args.qualification_rate, 5, 'qualification', 1)
                 if record['classification'] != 'valid':
                     raise RuntimeError('Endpoint qualification failed: ' + record['relative'])
         seeds = {}
@@ -569,6 +570,9 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--variants', nargs='+', choices=VARIANTS, default=list(DEFAULT_VARIANTS))
     parser.add_argument('--sizes', nargs='+', type=int, choices=SIZES, default=list(DEFAULT_SIZES))
+    parser.add_argument('--qualification-rate', type=int, default=56000,
+                        help='Endpoint qualification rate in pps (default 56000). E5 at 1024/1518 B needs a '
+                             'rate below the stock ONVM aes_encrypt NF\'s own compute ceiling (~15-22 kpps).')
     parser.add_argument('--generator-binary', type=Path,
                         help='capacitygen built from this tree (required by e5_throughput_o2a)')
     parser.add_argument('--crossing-copy', action='store_true',
