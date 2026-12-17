@@ -16,3 +16,22 @@ The follow-up resumes C0 and E1 from Raj's pinned branches in an isolated checko
 | E6 | Reused corrected legacy PMD and FLASH data. Inspected author paper and versioned docs and tracked failed multi-NF attempts. [Controls](baseline_comparison.md#e6--single-kind-references) | Partial. Matched multi-NF FLASH and modern PMD measurements remain open. |
 | R1 | Revised manuscript and added evidence/decision/compliance records. Original draft kept as source input. | Review draft delivered; submission readiness unresolved. |
 | M1, E7, C1, E8, E9 | Outside one-day scope. | Deferred. |
+
+## Next iteration (brief of 2026-12-16), status 2026-12-17 13:00 IST
+
+| Priority | Work and evidence | Status |
+|---|---|---|
+| P1 ownership | Drop-path frame leak fixed on `p1-ownership-fix`. Deterministic tests: every frame returned exactly once, 0 failures in 5,000 random kills. Overhead at 1 Mpps: −0.06% to +0.01%. [Report](campaigns/p1-ownership/report.md) | Supported. Unsupported failure conditions listed in the report. |
+| P2 ingress loss | Threshold loss occurs with ~23,000 free frames and a full fill ring: kernel servicing of the hardware RQ, not UMEM exhaustion or fill-ring starvation. IRQ on the polling core removed loss at 3.2 Mpps. Burstiness refuted (bursts of 16 cut loss ~40×). [Report](campaigns/p2-ingress/report.md) | Causal explanation supported at the tested loads. |
+| P3 copy vs transfer | Transfer keeps cache misses ~35/pkt at all sizes; copy rises to 66 and p99 is up to 53 µs worse at 1518 B. Equal at 64–128 B. [Report](campaigns/p3-copy-transfer/report.md) | "Copy helps small packets by early frame return" partially supported; no throughput effect at this load. |
+| P4 competing adapter | Probe qualified (6/6 points, 0 loss). TX zero-copy qualification passed. Main campaign running. | Running. |
+| P5 deployment | A2O 64/1024/1518 and O2A 1518 complete. E5 64 B complete. E3 and E4 first runs were testing artifacts (shared IRQ core; single-queue TCP on the XSK path); fixed harness reruns queued after P4. [Data](campaigns/p5-deployment/data) | Partly complete. |
+| P6 references | Vanilla FLASH chain mode never signals readiness; DPDK 24.11 does not build on amma. | Blocked. |
+
+### Testbed incident, 2026-12-17
+
+- amma froze at 03:31 IST during the E3 split-IRQ rerun (journal ends abruptly, no crash dump) and was rebooted by someone at 11:12 IST. Cause unknown.
+- The reboot loaded kernel 6.8.0-149 (installed 2 Dec). All earlier results used 6.8.0-138. P4, E5 1518 B, E4 and E3 reruns are on 6.8.0-149; cross-campaign comparisons must note this.
+- After reboot, the empty USB root hub `usb3` looped on runtime suspend, keeping CPU 8 ~100% busy in kernel work. A generator worker on CPU 8 was stalled ~65 ms at the warmup-to-measurement switch, so every point failed the 1% collector-window check. With the user's approval, `/sys/bus/usb/devices/usb3/power/control` was set to `on` (CPU 8 busy: 0.6%). Collector windows returned to 5.012–5.013 s. To be set back to `auto` at the end.
+- Reboot side effects restored to pre-freeze values: node-3 hugepages 1024, test-port channels 1, `/run/dpdk` recreated. The XPM checkout's git metadata lived in `/tmp`; it now has its own repository at the same commit with a clean tree.
+- The P4 adapter NF occasionally takes more than 10 s to exit after a completed measurement. The queue retries only that case (at most 3 times) and keeps each failed attempt under `p4-adapter-run/aside/`.
