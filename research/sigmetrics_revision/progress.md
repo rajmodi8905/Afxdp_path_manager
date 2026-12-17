@@ -1,5 +1,7 @@
 # SIGMETRICS 2027 progress
 
+**Continuing this work? Start with [HANDOVER.md](HANDOVER.md).**
+
 One-day scope agreed 2026-12-16. P0 packages only, with existing measurements reused. See the [claim ledger](claim_ledger.csv) and [decision](final_review.md).
 
 The follow-up resumes C0 and E1 from Raj's pinned branches in an isolated checkout. The [local report](campaigns/p0-resume/report.md) records the fixture checks. The [live acquisition report](campaigns/p0-resume/live-acquisition.md) records the subsequent authorized hardware runs.
