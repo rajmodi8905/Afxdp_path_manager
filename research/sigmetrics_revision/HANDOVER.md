@@ -51,37 +51,57 @@ Integrity rules from the brief:
 | `~/xpm-next/xpm-next-run/bench/results/p5-deployment/sequence.tsv` | **Queue log**: one line per step, as `step<TAB>time<TAB>rc`. Read this first |
 | `.../p5-deployment/aside/` and `p4-adapter-run/aside/` | Failed or superseded attempts. They are moved here, never deleted |
 
-## 4. State as of 18 Dec 2026, ~17:30 IST (nothing running)
+## 4. State as of 18 Dec 2026, ~19:00 IST
 
-**Done since the reboot (18 Dec):**
-- E5 1518 B re-run with the backlog-aware audit: complete, NDR = PDR = 20 kpps (AES-NF bound).
-- P4 need_wakeup: first run invalid (port-1 RX path never issued the Fill-ring wakeup; fixed in
-  `c9ca55f3`, run set aside under `p4-onvm-native-adapter/bench/results/aside/`). Fixed run at 64 B:
-  PDR 2.81 Mpps vs 2.83 without → need_wakeup is **not** the cause; stopped after 64 B (`STOP` file).
-- CPU-23 profile (`p4-profile`) and `perf c2c` (`p4-c2c`) at 64 B, 2.7 Mpps, XPM vs adapter-dedicated:
-  XPM spends 32% of CPU-23 samples in `__xsk_map_redirect` vs 2% for the adapter. No contended
-  kernel cache line found. Cause open — see `campaigns/p4-adapter/report.md` §6 for the next experiment.
-- Stage reports written: `campaigns/p4-adapter/report.md`, `campaigns/p5-deployment/report.md`;
-  `claim_ledger.csv` updated.
+**Running:** unit `xpm-p4-redirect` (script `run-scripts/p4-redirect.sh`): full P4 XPM-only campaign
+(64/128/1024/1518 B, PDR + latency) with the redirect-only XDP program, output
+`~/xpm-next/p4-onvm-native-adapter/bench/results/p4-redirect/main`. Started 18:16 IST, expected
+~20:45 IST. Progress: `grep "^Current\|completed cases" .../p4-redirect/main/progress.md`;
+queue log `~/xpm-next/xpm-next-run/bench/results/p5-deployment/sequence.tsv` (`p4r-*` lines;
+`p4r-done` = finished). Stop cleanly between attempts with `touch .../p4-redirect/STOP`.
+
+**P4 root cause found (18 Dec, 17:00–18:45 IST).** XPM's O2A ceiling (~2.82 Mpps at 64 B vs the
+adapter's 3.47) came from XPM's own XDP program: it parses every packet (ARP / TCP-22 / pass rules),
+so the queue IRQ CPU 23 — NUMA node 2, while the NIC and UMEM are on node 3 — takes the first DRAM
+miss on each frame (~117 ns/packet, visible as a stall in `__xsk_map_redirect`). The DPDK PMD's
+default program (used by the adapter) never reads the packet. Evidence chain (all on amma under
+`p4-onvm-native-adapter/bench/results/`):
+1. need_wakeup on (`p4-needwakeup2`): 2.81 Mpps → not the cause.
+2. 2048-entry rings (`p4-ring2048`, build `~/xpm-next/xpm-ring2048`): 2.81 Mpps → not the cause.
+3. Saturated CPU-23 profile (`p4-profile-sat`): XPM 355 ns/packet vs adapter 288; the difference is
+   `__xsk_map_redirect` (124.5 vs 7 ns). `perf c2c` (`p4-c2c`): no contended kernel line; IBS shows a stall, not a slow load.
+4. Redirect-only program (`p4-minxdp`, build `~/xpm-next/xpm-minxdp`, source
+   `campaigns/p4-adapter/diag/af_xdp_kern_min.c`): **3.66 Mpps** at saturation, 0.00007% loss at 3.3 Mpps.
+Fix committed as an opt-in second program `xdp_redirect_prog` in `af_xdp_kern.c` (xpm-next-run
+`76b861d2`), selected by `BENCH_XDP_PROG=xdp_redirect_prog` (manager `-P`); default unchanged; the
+manager refuses `AFXDP_XDP_PASS` with it. P4 branch `b2712489` passes the variable too.
+**Paper must disclose:** XPM changed after the first comparison; redirect-only gives up kernel
+pass-through on benchmark ports; the IRQ CPU's NUMA placement limits both designs.
+
+**Also done 18 Dec:** E5 1518 B complete (20 kpps, AES-NF bound); P4 and P5 stage reports written;
+claim ledger updated. need_wakeup switch (`01825645` + port-1 fix `c9ca55f3`) kept as opt-in.
 
 **Freezes:** amma froze twice (17 Dec 03:31 IST in E3 `--split-irq`; ~18:16 IST in E4 `--tcp-queue`).
 **User decision (18 Dec): never run those two configurations again;** reported as a stability limitation.
 
-**Root:** grant file `/etc/sudoers.d/92-pr1-e2e-full2`, sudo `NOTAFTER` 07:36 IST Sun 20 Dec;
-removal timer `pr1-e2e-full2-revoke.timer` re-armed for the same time. Never extend or create grants
-yourself. Hardware lock: `~/Afxdp_path_manager/bench/results/.paper-hardware.lock`. Run hardware jobs
-only as `sudo systemd-run --unit=... --collect --slice=afxdpbench.slice <script>` (VPN-independent).
-Build the manager with `RTE_SDK=$HOME/Afxdp_path_manager/dpdk RTE_TARGET=x86_64-native-linuxapp-gcc ./scripts/build.sh`.
-Scripts: `run-scripts/resume-seq4.sh` (last queue), `p4-profile.sh`, `p4-c2c.sh`.
-Profiling driver: `bench/review/adapter_profile.py` on the P4 branch (`PROFILE_MODE=c2c` for c2c).
+**Root:** grant `/etc/sudoers.d/92-pr1-e2e-full2`, sudo `NOTAFTER` 07:36 IST Sun 20 Dec; removal timer
+`pr1-e2e-full2-revoke.timer` re-armed for the same time. Never extend or create grants yourself.
+Hardware lock: `~/Afxdp_path_manager/bench/results/.paper-hardware.lock`. Run hardware jobs only as
+`sudo systemd-run --unit=... --collect --slice=afxdpbench.slice <script>` (VPN-independent).
+Build: `RTE_SDK=$HOME/Afxdp_path_manager/dpdk RTE_TARGET=x86_64-native-linuxapp-gcc ./scripts/build.sh`;
+compile-time overrides go in `EXTRA_CFLAGS` on the `onvm/onvm_mgr` make (env `CFLAGS` breaks the DPDK mk).
+Profiling driver: `bench/review/adapter_profile.py` on the P4 branch (`--rate`, `PROFILE_MODE=c2c`).
 Gotcha: `pgrep -f <name>` over ssh matches the ssh shell itself; check with `ps` instead.
 
 ## 5. What is left
-1. P4 root cause (report §6): change XPM's ingress socket one item at a time toward the PMD's setup
-   (separate UMEM per port, PMD ring sizes, socket created on a NUMA-3 CPU), re-profile CPU 23 each time.
-2. Optional, needs the user: kernel 6.8.0-138 comparison (reboot) and crash capture for the freezes (kdump).
-3. P6 (FLASH chain, modern DPDK) remains blocked.
-4. Before leaving amma: usb3 `auto`, no XDP on test ports, empty `AllowedCPUs`, boost 1, lock free.
+1. When `p4r-done` appears: run `bench/review/report_adapter.py` (P4 checkout) over `p4-redirect/main`,
+   compare XPM's PDR/latency per size with the adapter rows of `p4-adapter-run/main`, fill §2b of
+   `campaigns/p4-adapter/report.md`, update `claim_ledger.csv` (`p4-adapter-performance`, `novelty`).
+2. Fairness check the other way: both systems with IRQs on a NUMA-3 CPU (one size).
+3. Consider re-measuring headline XPM numbers with `xdp_redirect_prog` (same program class as the baselines).
+4. Optional, needs the user: kernel 6.8.0-138 comparison (reboot), crash capture for the freezes (kdump).
+5. P6 (FLASH chain, modern DPDK) remains blocked.
+6. Before leaving amma: usb3 `auto`, no XDP on test ports, empty `AllowedCPUs`, boost 1, lock free.
 
 ## 6. Known results so far (64 B unless stated)
 
