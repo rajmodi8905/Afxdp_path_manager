@@ -184,7 +184,7 @@ env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     AFXDP_NATIVE_NF_CORES="${BENCH_NATIVE_NF_CORES:-26,27}" AFXDP_ONVM_NF_CORES="${BENCH_ONVM_NF_CORES:-30,31}" \
     stdbuf -oL -eL "$manager" -l "${BENCH_DUT_LCORES:-23-31}" -n 4 --master-lcore "${BENCH_EAL_MASTER_CORE:-$eal_master}" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
-    -d "$DUT_AF_XDP" -D "$DUT_DPDK" -Q 0 -N -z -f "$bpf_obj" \
+    -d "$DUT_AF_XDP" -D "$DUT_DPDK" -Q 0 -N -z -f "$bpf_obj" -P "${BENCH_XDP_PROG:-xdp_sock_prog}" \
     -C "$native_chain" -L "$onvm_nfs" -R 10 -v \
     -t "$((warmup_seconds + duration + 10 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
