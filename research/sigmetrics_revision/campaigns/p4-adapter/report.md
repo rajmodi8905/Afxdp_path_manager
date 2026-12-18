@@ -40,46 +40,61 @@ PDR 2.81 Mpps (without: 2.83); zero loss at 10/50/90% of PDR. **No improvement.*
 (The first attempt lost 5–60% at all loads because the port-1 RX path never issued the wakeup;
 that was our bug, fixed, and the run is set aside.)
 
-**IRQ-CPU profile, 64 B, 2.7 Mpps, both systems loss-free** (`perf record -C 23`, share of samples):
+**Candidate fix 2 — 2048-entry AF_XDP rings (PMD-like; default 8192), 64 B:** 2.81 Mpps ceiling,
+14.8% loss at 3.3 Mpps, same profile. **No improvement.**
 
-| Kernel function | XPM | Adapter |
+**IRQ-CPU profile at saturation** (5 Mpps offered, CPU 23 100% busy, so share × 1/delivered rate = time per packet):
+
+| | XPM (default XDP program) | Adapter (PMD default program) |
 |---|---|---|
-| `__xsk_map_redirect` (hand the packet to the AF_XDP socket) | **32.4%** | 1.9% |
-| `iommu_dma_sync_single_for_cpu` | 4.7% | 15.9% |
-| `mlx5e_xdp_mpwqe_add_dseg` | 5.6% | 4.8% |
-| `retbleed_return_thunk` | 3.9% | 4.5% |
+| Delivered | 2.82 Mpps | 3.47 Mpps |
+| CPU-23 time per packet | ≈355 ns | ≈288 ns |
+| `__xsk_map_redirect` | 124.5 ns | 7.0 ns |
+| `iommu_dma_sync_single_for_cpu` | 18.1 ns | 49.4 ns |
+| Rest of the RX/TX path | similar | similar |
 
-Inside `__xsk_map_redirect`, 94% of XPM's samples fall on the instructions right after the
-zero-copy receive returns (`cmpq $0,0x320(%r12)`, the socket's flush-list check), which
-usually indicates a stall on that load or skid from the receive itself.
-`perf c2c` (all CPUs) shows no contended *kernel* cache line for XPM; its top HITM lines are
-user-space lines shared by XPM's native NF threads and port-0 TX thread (CPUs 25–27).
+AMD IBS (precise, no skid) puts XPM's `__xsk_map_redirect` samples on four instructions after the
+zero-copy receive returns; the sampled load there is an L1 hit, so the time is a pipeline stall on
+earlier work, not that load. `perf c2c` found no contended kernel cache line. Load-latency weight on
+CPU 23 is dominated (both systems) by remote-node DRAM reads of freshly DMA'd frames: CPU 23 is on
+NUMA node 2, the NIC and the UMEM on node 3.
+
+**Candidate fix 3 — redirect-only XDP program** (`diag/af_xdp_kern_min.c`, identical to the PMD's default
+program: no packet read in the kernel), same XPM build otherwise, 64 B:
+
+| Offered | Default program | Redirect-only |
+|---|---|---|
+| 5 Mpps (saturation) | 2.82 Mpps delivered | **3.66 Mpps** delivered |
+| 3.3 Mpps | 14.8% loss | **0.00007%** loss |
+
+`__xsk_map_redirect` leaves the top of the profile. Cause identified: XPM's XDP program parses every
+packet (ARP / TCP-22 / pass rules), which makes the remote IRQ CPU take the first DRAM miss on each
+frame (~117 ns/packet); the PMD's program defers that touch to the user-space RX thread on a NUMA-3 core.
+Made available as an opt-in program `xdp_redirect_prog` (`BENCH_XDP_PROG`, commit 76b861d2); the full
+P4 XPM campaign with it is `p4-redirect/main` (results in §2b when complete).
 
 ## 3. Interpretation
 - **On this kernel the simple adapter beats XPM by 17–24% at 64, 1024 and 1518 B;
   XPM wins only at 128 B** (+22%). H0 ("the adapter matches XPM") is therefore *not refuted*;
   for 3 of 4 sizes the adapter is faster.
-- XPM's ceiling is not in XPM's own datapath (no internal drops, plenty of frames): it is
-  the kernel's per-packet work on the shared IRQ CPU, and the extra work is concentrated in
-  delivering each packet to XPM's ingress AF_XDP socket. Why that step costs XPM ~15× more
-  samples than the DPDK PMD's socket is **not yet explained**: kernel-line contention was not
-  found, and need_wakeup was ruled out. Remaining suspects: socket/UMEM configuration
-  differences (XPM shares one UMEM across both ports; ring sizes; aligned vs unaligned chunks),
-  memory placement of XPM's socket, and the 6.8.0-138 → 149 regression.
-- Because both run on the same kernel, NIC, driver and IRQ placement, this is an
-  implementation cost of XPM's socket path, not shown to be inherent to the architecture —
-  but until it is fixed and re-measured, the paper cannot claim a datapath advantage over
-  this adapter.
+- XPM's ceiling was not in XPM's datapath (no internal drops, plenty of frames) and not in the
+  architecture: it was XPM's XDP program reading every packet on an IRQ CPU that is remote from
+  the NIC. The comparison was therefore unequal (the adapter got the PMD's read-free program).
+  With the same read-free program XPM saturates at 3.66 Mpps at 64 B, level with the adapter.
+- This is a testing/implementation issue, fixed as an opt-in program. The paper must disclose that
+  XPM was changed after the first comparison, and that the redirect-only program gives up kernel
+  pass-through (ARP/SSH/TCP rules) on the benchmark ports.
+- The underlying testbed limit for both designs is the IRQ CPU's NUMA placement (node 2 vs NIC node 3).
 
 ## 4. Claims
 | Claim | Status |
 |---|---|
-| XPM's mixed-chain datapath outperforms the simplest ONVM-only alternative | **Refuted** on kernel 6.8.0-149 (adapter faster at 64/1024/1518 B) |
+| XPM's mixed-chain datapath outperforms the simplest ONVM-only alternative | Refuted with XPM's default XDP program; with the equal (redirect-only) program see §2b |
 | XPM is faster at 128 B | Supported (2.85 vs 2.34 Mpps) |
 | XPM's ceiling is inside XPM | Refuted (0 internal drops; limit is kernel softirq on CPU 23) |
 | need_wakeup removes the gap | Refuted (2.81 vs 2.83 Mpps) |
-| XPM's extra cost is in kernel delivery to its AF_XDP socket | Supported (`__xsk_map_redirect` 32% vs 2%) |
-| Cause of that extra cost | Untested / open |
+| Ring size is the cause | Refuted (2048-entry rings: no change) |
+| XPM's XDP program packet parse on the remote IRQ CPU is the cause | Supported (redirect-only: 2.82 → 3.66 Mpps at saturation) |
 
 ## 5. Limitations
 - One kernel (6.8.0-149); the 138 → 149 change was not isolated (needs a reboot into 138).
@@ -88,6 +103,5 @@ user-space lines shared by XPM's native NF threads and port-0 TX thread (CPUs 25
 - XPM uses 8 busy cores, the adapter 6 (dedicated) or 4 (fused); per-core efficiency favours the adapter further.
 
 ## 6. Next highest-priority experiment
-Give XPM's port-1 ingress socket the PMD's configuration one item at a time (separate UMEM
-per port instead of one shared UMEM; the PMD's ring sizes; socket created on a NUMA-3 CPU),
-re-profiling CPU 23 at 2.7 Mpps after each change; then repeat both systems on kernel 6.8.0-138.
+Finish `p4-redirect` (all four sizes, PDR + latency) and replace XPM's row; then, for fairness in the
+other direction, move both systems' IRQs to a NIC-local CPU (NUMA 3) and repeat one size.
