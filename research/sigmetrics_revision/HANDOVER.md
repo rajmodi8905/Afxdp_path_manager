@@ -51,25 +51,32 @@ Integrity rules from the brief:
 | `~/xpm-next/xpm-next-run/bench/results/p5-deployment/sequence.tsv` | **Queue log**: one line per step, as `step<TAB>time<TAB>rc`. Read this first |
 | `.../p5-deployment/aside/` and `p4-adapter-run/aside/` | Failed or superseded attempts. They are moved here, never deleted |
 
-## 4. What is running now
+## 4. State as of 18 Dec 2026, ~16:00 IST (nothing running)
 
-Root unit **`xpm-resume-seq4`** runs `/var/lib/xpm-next/resume-seq.sh` (copy in `run-scripts/resume-seq.sh`). It started at 12:37 IST. Steps, in order:
+**Second freeze.** amma froze again at ~18:16 IST on 17 Dec, during E4 v2 point `0006-xpm_and_tcp-0.9-r1`
+(XPM at 90% load with Linux TCP steered to a second NIC queue, IRQ on CPU 23). It was rebooted at
+11:35 IST on 18 Dec (still kernel 6.8.0-149). The first freeze (03:31 IST, 17 Dec) was during E3
+split-IRQ point 0005. Both freezes happened in the only two configurations that add a second
+queue/IRQ to a NIC port already running AF_XDP zero-copy; earlier runs without those settings never
+froze. **The user decided (18 Dec): do not run E3 `--split-irq` or E4 `--tcp-queue` again; report
+the freezes as a stability limitation.** Cause unproven (no crash dump; system journal needs root).
 
-1. **P4 TX zero-copy qualification:** done, rc 0, 6/6 points valid.
-2. **P4 main campaign:** `p4-onvm-native-adapter/bench/results/p4-adapter-run/main/`, about 10 h, expected around 22:45 IST. It compares XPM O2A against `adapter-dedicated` and `adapter-fused` at 64/128/1024/1518 B, at loss threshold and at 10/50/90% latency loads. If a point fails only because a DUT process took more than 10 s to exit, the step retries, at most 3 times. The attempt is moved to `aside/*-slowstop-N` and logged in the queue as `p4-retry`.
-3. **E5 at 1518 B:** real NFs (payload scan, AES, monitor), fresh campaign in `p5-deployment/e5-1518`.
-4. **E4:** first a no-load check comparing one channel with a dedicated TCP queue (`e4-check/`), then the full rerun with the TCP queue (`e4-v2`).
-5. **E3, split interrupts:** `e3-split`. It runs last because amma froze during this step on 17 Dec.
-6. `resume-done`.
+**Finished before the freeze:** P4 complete (12/12 cases). E4 no-load checks (`e4-check-b`, `-c`) done.
+**Failed:** E5 1518 B (zero-copy audit; fixed offline, see below).
 
-Every step applies and restores host isolation. A step that fails within 10 minutes writes `halt <step>-fast-fail` and stops the queue.
+**Root:** the 93-xpm-next grant expired (its timer fired at boot). The user must re-grant before any
+hardware run. Then: `sudo install -o root -g root -m 0700 research/sigmetrics_revision/run-scripts/resume-seq3.sh /var/lib/xpm-next/resume-seq3.sh`
+and `sudo systemd-run --unit=xpm-resume-seq6 --collect --slice=afxdpbench.slice /var/lib/xpm-next/resume-seq3.sh`.
+`resume-seq3.sh` restores what the reboot reset (node-3 hugepages 1024, /run/dpdk, one channel per
+test port, usb3 power on), runs **P4 XPM-only with need_wakeup on** (`p4-needwakeup/main`, ~2 h),
+then **E5 1518 B fresh** (~45 min), then sets usb3 back to auto. Queue log: `p5-deployment/sequence.tsv`.
 
-**Check progress:**
-```bash
-ssh amma.iitgn.ac.in 'systemctl is-active xpm-resume-seq4; tail -5 ~/xpm-next/xpm-next-run/bench/results/p5-deployment/sequence.tsv; grep -c "DONE.*valid" ~/xpm-next/p4-onvm-native-adapter/bench/results/p4-adapter-run/main.log'
-```
-
-**Root access:** `/etc/sudoers.d/93-xpm-next`, passwordless, expires Fri 18 Dec 04:15 IST (timer `xpm-next-revoke`). Never extend or create grants yourself; the user runs the grant command. Hardware lock: `~/Afxdp_path_manager/bench/results/.paper-hardware.lock`. Run hardware jobs only as `sudo systemd-run --unit=... --collect --slice=afxdpbench.slice <script>`, so they don't depend on the VPN.
+**Root access rules:** never extend or create grants yourself; the user runs the grant command.
+Hardware lock: `~/Afxdp_path_manager/bench/results/.paper-hardware.lock`. Run hardware jobs only as
+`sudo systemd-run --unit=... --collect --slice=afxdpbench.slice <script>`, so they don't depend on the VPN.
+The pinned DPDK SDK for building the manager is `~/Afxdp_path_manager/dpdk` (v20.05):
+`RTE_SDK=$HOME/Afxdp_path_manager/dpdk RTE_TARGET=x86_64-native-linuxapp-gcc ./scripts/build.sh`
+(the old `/tmp/afxdp-pr1-review` copy was wiped by the reboot).
 
 ## 5. After the queue finishes
 
@@ -99,6 +106,11 @@ ssh amma.iitgn.ac.in 'systemctl is-active xpm-resume-seq4; tail -5 ~/xpm-next/xp
 | E3 first run | Capped at ~1.95 Mpps per chain, 45% loss at 0.9. **Testing issue:** both DUT ports' IRQs were on CPU 23 (fixed with split IRQs) |
 | E4 first run | TCP fell from 6.9 to 0.6 Gb/s. **Mostly testing issues:** single queue, baseline run without the generator, whole-run retransmits, iperf on CPU 0 (fixed in `f716e99d`) |
 | P1 overhead at 1 Mpps | −0.06% to +0.01% |
+
+| P4 (complete, kernel 149), PDR Mpps XPM / adapter-dedicated / adapter-fused | 64 B 2.83/3.43/3.43; 128 B 2.85/2.34/2.28; 1024 B 2.79/3.39/3.39; 1518 B 2.79/3.43/3.46 |
+| P4 diagnosis | XPM is capped at ~2.93 Mpps delivered; **all** loss is ingress `rx_out_of_buffer` on the ONVM-side port, zero drops inside XPM, 24,576 free frames; CPU 23 (both ports' IRQs) 92-100% softirq. Same variant delivered 3.69 Mpps at the same CPU-23 load before the reboot (kernel 138). XPM binds without `XDP_USE_NEED_WAKEUP` and calls `sendto()` per TX burst (~930k/s), each scheduling NAPI on CPU 23; DPDK's PMD uses need_wakeup. Opt-in fix `AFXDP_NEED_WAKEUP=1` (`01825645`), not yet measured |
+| E5 at 1024/1518 B | Bounded by the stock ONVM `aes_encrypt` NF (~22 / ~15 kpps); XPM delivers all it emits. Audit failures were final-snapshot timing (fixed `037b15b6`) |
+| Freezes | 2, both in second-queue/IRQ configs (E3 split-IRQ, E4 tcp-queue); not rerun by user decision |
 
 Odd result to explain before use: in some A2O/O2A rows, p99 latency at 50% load is higher than at 90%.
 

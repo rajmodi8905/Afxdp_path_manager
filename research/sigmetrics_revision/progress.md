@@ -19,6 +19,13 @@ The follow-up resumes C0 and E1 from Raj's pinned branches in an isolated checko
 | R1 | Revised manuscript and added evidence/decision/compliance records. Original draft kept as source input. | Review draft delivered; submission readiness unresolved. |
 | M1, E7, C1, E8, E9 | Outside one-day scope. | Deferred. |
 
+## Status 2026-12-18 ~16:00 IST
+
+- P4 complete: the competing adapter beats XPM by ~20-24% at 64/1024/1518 B; XPM wins at 128 B. XPM's limit is ingress kernel refill on the shared IRQ core; candidate XPM fix (need_wakeup, opt-in) built, awaiting hardware.
+- amma froze a second time (17 Dec 18:16 IST, E4 tcp-queue at 90%). E3 split-IRQ and E4 tcp-queue are dropped (user decision) and reported as a stability limitation.
+- E5 1518 B audit fixed offline; rerun pending.
+- Root expired; next queue: `run-scripts/resume-seq3.sh` (see HANDOVER.md section 4).
+
 ## Next iteration (brief of 2026-12-16), status 2026-12-17 13:00 IST
 
 | Priority | Work and evidence | Status |
