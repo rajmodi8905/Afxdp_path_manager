@@ -4128,6 +4128,11 @@ afxdp_install_pass_rules(struct xdp_program *prog, const char *port) {
         }
         if (count == 0)
                 return 0;
+        if (strcmp(xdp_program__name(prog), AFXDP_DEFAULT_XDP_PROG) != 0) {
+                AFXDP_LOG_ERR("AFXDP_XDP_PASS needs XDP program '%s' (loaded: '%s')",
+                              AFXDP_DEFAULT_XDP_PROG, xdp_program__name(prog));
+                return -EINVAL;
+        }
         obj = xdp_program__bpf_obj(prog);
         ports_map = obj ? bpf_object__find_map_by_name(obj, "xpm_pass_ports") : NULL;
         config_map = obj ? bpf_object__find_map_by_name(obj, "xpm_pass_config") : NULL;

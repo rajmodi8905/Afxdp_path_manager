@@ -195,4 +195,18 @@ int xdp_sock_prog(struct xdp_md *ctx)
 }
 
 /* Required license declaration for BPF programs */
+/* Redirect-only program (opt-in: manager -P xdp_redirect_prog, harness
+ * BENCH_XDP_PROG). Like the DPDK AF_XDP PMD's default program it never reads
+ * the packet, so the first touch of the DMA'd frame happens in the user-space
+ * RX thread instead of in softirq on the queue's IRQ CPU. P4 measured that
+ * touch at ~117 ns per packet when the IRQ CPU is on another NUMA node than
+ * the NIC (O2A PDR 2.8 -> 3.66 Mpps at 64 B). It provides no ARP/SSH or
+ * AFXDP_XDP_PASS pass-through: use it only where the kernel needs no traffic
+ * from the port. */
+SEC("xdp")
+int xdp_redirect_prog(struct xdp_md *ctx)
+{
+        return bpf_redirect_map(&xsks_map, ctx->rx_queue_index, XDP_PASS);
+}
+
 char _license[] SEC("license") = "GPL";
