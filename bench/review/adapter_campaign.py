@@ -149,7 +149,7 @@ class AdapterCampaign(Chains):
                       pmd_build.root(baseline, variant) / 'build-manifest.json', baseline / 'build-manifest.json'})
         paths.update(p for p in self.inputs.iterdir() if p.is_file())
         protocol = {
-            'experiment': 'P4-onvm-native-adapter', 'campaign_id': 'p4-adapter', 'plans': all_plans(),
+            'experiment': 'P4-onvm-native-adapter', 'campaign_id': 'p4-adapter', 'plans': [p for p in all_plans() if p['kind'] in self.args.systems],
             'frame_sizes_including_fcs': list(SIZES), 'pdr_loss_pct': 0.1,
             'qualifications': 'every system at 64 and 1518 B, 100 kpps, 5 s, zero loss',
             'search': 'ndrpdr.search 5 s surveys to 1% resolution; five fresh 30 s confirmations (ndrpdr confirm)',
@@ -198,7 +198,7 @@ class AdapterCampaign(Chains):
         self.state['updated_utc'] = ndr.now()
         ndr.save(self.state_path, self.state)
         lines = ['# P4: XPM O2A versus stock ONVM with an in-process native-function adapter', '',
-                 f"Status: {self.state['status']}; completed cases {len(self.state['cases'])}/{3 * len(SIZES)}.",
+                 f"Status: {self.state['status']}; completed cases {len(self.state['cases'])}/{len(self.manifest['protocol']['plans']) * len(SIZES)}.",
                  f"Current: {self.state['current']}", f"Error: {self.state['error']}", '',
                  '| System | Frame bytes | Confirmed PDR pps |', '|---|---:|---:|']
         for case in self.state['cases'].values():
@@ -251,6 +251,9 @@ def main():
     parser.add_argument('--pmd', default='fixed', choices=['fixed', 'fixed-txpath'])
     parser.add_argument('--paired-env', type=Path, help='crossing-profile env of the loss/load campaign')
     parser.add_argument('--qualify-only', action='store_true')
+    parser.add_argument('--systems', nargs='+', default=['xpm-o2a', 'adapter-dedicated', 'adapter-fused'],
+                        choices=['xpm-o2a', 'adapter-dedicated', 'adapter-fused'],
+                        help='subset of systems (recorded in the protocol); default all three')
     args = parser.parse_args()
     if os.geteuid() != 0:
         parser.error('root required')
