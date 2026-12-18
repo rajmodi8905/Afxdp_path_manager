@@ -2183,6 +2183,17 @@ afxdp_native_inject_holders(struct afxdp_manager_ctx *ctx,
         return injected;
 }
 
+/* need_wakeup: the driver stopped refilling its RX queue (it could not get
+ * fill entries) and waits for us; recvfrom() reschedules it.  Shared by the
+ * native RX path and the combined-mode DPDK-side RX path (port 1). */
+void
+afxdp_fill_wakeup(struct afxdp_socket_info *xsk) {
+        if (afxdp_need_wakeup &&
+            xsk_ring_prod__needs_wakeup(AFXDP_XSK_FQ(xsk)))
+                (void)recvfrom(xsk_socket__fd(xsk->xsk), NULL, 0,
+                               MSG_DONTWAIT, NULL, NULL);
+}
+
 static void
 afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         struct xsk_ring_prod *fq = AFXDP_XSK_FQ(xsk);
@@ -2193,11 +2204,7 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         uint32_t allocated;
         int reserved;
 
-        /* need_wakeup: the driver stopped refilling its RX queue (it could not
-         * get fill entries) and waits for us; recvfrom() reschedules it. */
-        if (afxdp_need_wakeup && xsk_ring_prod__needs_wakeup(fq))
-                (void)recvfrom(xsk_socket__fd(xsk->xsk), NULL, 0,
-                               MSG_DONTWAIT, NULL, NULL);
+        afxdp_fill_wakeup(xsk);
         if (max_count == 0 || xsk->fill_refill_debt == 0)
                 return;
 #if AFXDP_FILL_REFILL_MIN > 1

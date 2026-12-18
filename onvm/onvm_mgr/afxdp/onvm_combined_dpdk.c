@@ -116,6 +116,7 @@ combined_dpdk_refill(struct afxdp_socket_info *xsk) {
         uint32_t want = xsk->fill_refill_debt;
         uint32_t allocated;
 
+        afxdp_fill_wakeup(xsk);
         if (want == 0)
                 return;
 #if AFXDP_FILL_REFILL_MIN > 1

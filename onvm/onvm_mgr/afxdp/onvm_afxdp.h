@@ -223,6 +223,9 @@ afxdp_frame_transition(struct afxdp_socket_info *xsk, uint64_t frame,
 
 /** Complete outstanding TX operations and reclaim UMEM frames. */
 void afxdp_complete_tx(struct afxdp_socket_info *xsk);
+/* need_wakeup mode: kick the kernel when it stopped consuming the Fill ring.
+ * Every Fill-ring producer must call it on each RX-loop pass (no-op by default). */
+void afxdp_fill_wakeup(struct afxdp_socket_info *xsk);
 void afxdp_complete_tx_idle(struct afxdp_socket_info *xsk);
 
 /** Pin the calling thread to a specific CPU core. */
