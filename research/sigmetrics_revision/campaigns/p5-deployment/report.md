@@ -11,7 +11,7 @@ All rates are NDR (0 loss) / PDR (≤0.1% loss), median of 5 repetitions unless 
 - E4 Linux TCP (iperf3, XDP pass rule `tcp:5201`) beside XPM: first run, 25 points;
   the network namespace and addresses were restored exactly.
 - E5 real NFs (payload_scan → aes_encrypt, unmodified ONVM sources → native flow_monitor ×2):
-  64 B complete; 1518 B: see §2 (re-run with the backlog-aware audit, 18 Dec).
+  64 B and 1518 B complete (1518 B re-run 18 Dec 16:40–17:07 IST with the backlog-aware audit).
 - Two follow-up configurations were tried to separate shared-resource effects:
   E3 with the two ports' IRQs on different CPUs (`--split-irq`) and E4 with TCP steered
   to its own NIC queue (`--tcp-queue`). **Both froze the host** (below); by the user's
@@ -57,6 +57,10 @@ At 1024/1518 B the stock `aes_encrypt` NF (software AES) is limited to ≈22 / �
 so the chain runs at the NF's own capacity there; XPM forwarded everything the NF produced.
 The 1518 B qualification rate is therefore 10 kpps (`--qualification-rate`, recorded in the protocol).
 
+**E5, real NFs, 1518 B** (re-run with the backlog-aware audit): NDR = PDR = 20.0 kpps; all 42
+points valid and zero loss at 10/50/90% of PDR. The chain runs at the software AES NF's capacity
+(standalone ≈15–22 kpps at 1024–1518 B), so this measures the NF, not XPM.
+
 **Host freezes** (kernel 6.8.0-149, no crash record in the journal):
 - 17 Dec 03:31 IST, during E3 `--split-irq` (second port's IRQ moved to another CPU).
 - 17 Dec ≈18:16 IST, at E4 `--tcp-queue` point `xpm_and_tcp-0.9-r1` (TCP on its own
@@ -93,7 +97,7 @@ the same E3/E4 campaigns, never froze.
 ## 5. Limitations
 - E3/E4 have one layout each; the split-IRQ / separate-queue variants are blocked by the freezes.
 - Freeze cause unproven (no kdump/netconsole); kernel 6.8.0-149 was new at the time.
-- E5 at 1518 B measures the AES NF's capacity, not XPM's.
+- E5 at 1518 B measures the AES NF's capacity (20 kpps), not XPM's.
 - A2O vs O2A gap at 1518 B unexplained.
 
 ## 6. Next highest-priority experiment

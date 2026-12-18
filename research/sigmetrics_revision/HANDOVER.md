@@ -51,50 +51,37 @@ Integrity rules from the brief:
 | `~/xpm-next/xpm-next-run/bench/results/p5-deployment/sequence.tsv` | **Queue log**: one line per step, as `step<TAB>time<TAB>rc`. Read this first |
 | `.../p5-deployment/aside/` and `p4-adapter-run/aside/` | Failed or superseded attempts. They are moved here, never deleted |
 
-## 4. State as of 18 Dec 2026, ~16:00 IST (nothing running)
+## 4. State as of 18 Dec 2026, ~17:30 IST (nothing running)
 
-**Second freeze.** amma froze again at ~18:16 IST on 17 Dec, during E4 v2 point `0006-xpm_and_tcp-0.9-r1`
-(XPM at 90% load with Linux TCP steered to a second NIC queue, IRQ on CPU 23). It was rebooted at
-11:35 IST on 18 Dec (still kernel 6.8.0-149). The first freeze (03:31 IST, 17 Dec) was during E3
-split-IRQ point 0005. Both freezes happened in the only two configurations that add a second
-queue/IRQ to a NIC port already running AF_XDP zero-copy; earlier runs without those settings never
-froze. **The user decided (18 Dec): do not run E3 `--split-irq` or E4 `--tcp-queue` again; report
-the freezes as a stability limitation.** Cause unproven (no crash dump; system journal needs root).
+**Done since the reboot (18 Dec):**
+- E5 1518 B re-run with the backlog-aware audit: complete, NDR = PDR = 20 kpps (AES-NF bound).
+- P4 need_wakeup: first run invalid (port-1 RX path never issued the Fill-ring wakeup; fixed in
+  `c9ca55f3`, run set aside under `p4-onvm-native-adapter/bench/results/aside/`). Fixed run at 64 B:
+  PDR 2.81 Mpps vs 2.83 without → need_wakeup is **not** the cause; stopped after 64 B (`STOP` file).
+- CPU-23 profile (`p4-profile`) and `perf c2c` (`p4-c2c`) at 64 B, 2.7 Mpps, XPM vs adapter-dedicated:
+  XPM spends 32% of CPU-23 samples in `__xsk_map_redirect` vs 2% for the adapter. No contended
+  kernel cache line found. Cause open — see `campaigns/p4-adapter/report.md` §6 for the next experiment.
+- Stage reports written: `campaigns/p4-adapter/report.md`, `campaigns/p5-deployment/report.md`;
+  `claim_ledger.csv` updated.
 
-**Finished before the freeze:** P4 complete (12/12 cases). E4 no-load checks (`e4-check-b`, `-c`) done.
-**Failed:** E5 1518 B (zero-copy audit; fixed offline, see below).
+**Freezes:** amma froze twice (17 Dec 03:31 IST in E3 `--split-irq`; ~18:16 IST in E4 `--tcp-queue`).
+**User decision (18 Dec): never run those two configurations again;** reported as a stability limitation.
 
-**Root:** the 93-xpm-next grant expired (its timer fired at boot). The user must re-grant before any
-hardware run. Then: `sudo install -o root -g root -m 0700 research/sigmetrics_revision/run-scripts/resume-seq3.sh /var/lib/xpm-next/resume-seq3.sh`
-and `sudo systemd-run --unit=xpm-resume-seq6 --collect --slice=afxdpbench.slice /var/lib/xpm-next/resume-seq3.sh`.
-`resume-seq3.sh` restores what the reboot reset (node-3 hugepages 1024, /run/dpdk, one channel per
-test port, usb3 power on), runs **P4 XPM-only with need_wakeup on** (`p4-needwakeup/main`, ~2 h),
-then **E5 1518 B fresh** (~45 min), then sets usb3 back to auto. Queue log: `p5-deployment/sequence.tsv`.
+**Root:** grant file `/etc/sudoers.d/92-pr1-e2e-full2`, sudo `NOTAFTER` 07:36 IST Sun 20 Dec;
+removal timer `pr1-e2e-full2-revoke.timer` re-armed for the same time. Never extend or create grants
+yourself. Hardware lock: `~/Afxdp_path_manager/bench/results/.paper-hardware.lock`. Run hardware jobs
+only as `sudo systemd-run --unit=... --collect --slice=afxdpbench.slice <script>` (VPN-independent).
+Build the manager with `RTE_SDK=$HOME/Afxdp_path_manager/dpdk RTE_TARGET=x86_64-native-linuxapp-gcc ./scripts/build.sh`.
+Scripts: `run-scripts/resume-seq4.sh` (last queue), `p4-profile.sh`, `p4-c2c.sh`.
+Profiling driver: `bench/review/adapter_profile.py` on the P4 branch (`PROFILE_MODE=c2c` for c2c).
+Gotcha: `pgrep -f <name>` over ssh matches the ssh shell itself; check with `ps` instead.
 
-**Root access rules:** never extend or create grants yourself; the user runs the grant command.
-Hardware lock: `~/Afxdp_path_manager/bench/results/.paper-hardware.lock`. Run hardware jobs only as
-`sudo systemd-run --unit=... --collect --slice=afxdpbench.slice <script>`, so they don't depend on the VPN.
-The pinned DPDK SDK for building the manager is `~/Afxdp_path_manager/dpdk` (v20.05):
-`RTE_SDK=$HOME/Afxdp_path_manager/dpdk RTE_TARGET=x86_64-native-linuxapp-gcc ./scripts/build.sh`
-(the old `/tmp/afxdp-pr1-review` copy was wiped by the reboot).
-
-## 5. After the queue finishes
-
-1. **Analyse.** The tools are in the checkouts on amma; run them with `python3 -I`.
-   - P4: `bench/review/report_adapter.py` in the P4 checkout, over `p4-adapter-run/main`.
-   - E3: `bench/p5/p5_report.py e3 --campaign .../e3-split`.
-   - E4: `p5_report.py e4 --campaign` for each of `e4-check/one-channel`, `e4-check/tcp-queue` and `e4-v2`.
-   - E5: `p5_report.py e5 --campaign .../e5-1518`, plus `bench/review/report_ndrpdr.py`.
-2. **Classify each result as a testing or an architecture issue:**
-   - If E3 (each chain at 50%/90% load, alone vs both together) still caps near 1.95 Mpps per chain with split IRQs, that's an architecture limit: report it.
-   - If E4 TCP with a dedicated queue stays far below the 6.9 Gb/s TCP-alone baseline, that's an architecture limit of the XDP_PASS path on the XSK queue: report it.
-   - If P4's competing adapter matches or beats XPM, say so in the paper (novelty claim).
-3. **Write the P4 and P5 stage reports** as `campaigns/p4-adapter/report.md` and `campaigns/p5-deployment/report.md`, in the 6-point format. Update `claim_ledger.csv` and `progress.md`. Commit and push to `xpm-next-run`.
-4. **Clean up amma:**
-   - Set the USB hub back: `echo auto | sudo tee /sys/bus/usb/devices/usb3/power/control`.
-   - Confirm no XDP programs are on the test ports (`ip -d link show` on `enp129s0f0np0`, `enp129s0f1np1`, `enp193s0f0np0`, `enp193s0f1np1`).
-   - Confirm `user.slice` and `system.slice` have empty `AllowedCPUs` with effective cpuset 0-31, CPU boost is 1, no `xpmcoex` netns remains, the hardware lock is free, and test-port channels are 1.
-5. **Report to the user in IST:** the results, testing vs architecture classification, and what changed.
+## 5. What is left
+1. P4 root cause (report §6): change XPM's ingress socket one item at a time toward the PMD's setup
+   (separate UMEM per port, PMD ring sizes, socket created on a NUMA-3 CPU), re-profile CPU 23 each time.
+2. Optional, needs the user: kernel 6.8.0-138 comparison (reboot) and crash capture for the freezes (kdump).
+3. P6 (FLASH chain, modern DPDK) remains blocked.
+4. Before leaving amma: usb3 `auto`, no XDP on test ports, empty `AllowedCPUs`, boost 1, lock free.
 
 ## 6. Known results so far (64 B unless stated)
 

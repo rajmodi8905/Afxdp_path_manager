@@ -19,6 +19,13 @@ The follow-up resumes C0 and E1 from Raj's pinned branches in an isolated checko
 | R1 | Revised manuscript and added evidence/decision/compliance records. Original draft kept as source input. | Review draft delivered; submission readiness unresolved. |
 | M1, E7, C1, E8, E9 | Outside one-day scope. | Deferred. |
 
+## Status 2026-12-18 ~17:30 IST
+- E5 1518 B complete (20 kpps, AES-bound; all points valid). P5 report written.
+- P4 report written: adapter faster at 64/1024/1518 B, XPM at 128 B. need_wakeup refuted as the fix
+  (2.81 vs 2.83 Mpps). Profile: XPM's extra kernel cost is in `__xsk_map_redirect` (32% vs 2%); cause open.
+- Claim ledger updated (novelty performance part, independent chains and stability refuted;
+  TCP coexistence partially supported).
+
 ## Status 2026-12-18 ~16:00 IST
 
 - P4 complete: the competing adapter beats XPM by ~20-24% at 64/1024/1518 B; XPM wins at 128 B. XPM's limit is ingress kernel refill on the shared IRQ core; candidate XPM fix (need_wakeup, opt-in) built, awaiting hardware.
