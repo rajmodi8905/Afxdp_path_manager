@@ -52,6 +52,8 @@ else rec p4nw-halt isolation; fi
 chown -R raj.modi: $OUT4
 cd $XPM
 # ---- 2) E5 at 1518 B (fresh; backlog-aware audit, 10 kpps qualification).
+TS=$(date +%Y%m%dT%H%M%S); mkdir -p $R5/aside
+[ -d $R5/e5-1518 ] && mv $R5/e5-1518 $R5/aside/e5-1518-auditfail-$TS; [ -f $R5/e5-1518.log ] && mv $R5/e5-1518.log $R5/aside/e5-1518-auditfail-$TS.log
 prep; ST=$V/host-isolation.e5r3-$(date -u +%Y%m%dT%H%M%S).json
 if iso $ST > $R5/isolation-e5c.json; then
   python3 bench/review/ndrpdr.py --harness-root $XPM --implementation-root $XPM --output $R5/e5-1518 --qualification-rate 10000 \
