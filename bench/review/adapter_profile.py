@@ -27,19 +27,29 @@ class ProfileCampaign(ac.AdapterCampaign):
         for plan in self.manifest['protocol']['plans']:
             self.active_plan = plan
             data = out / f"{plan['kind']}-{self.args.size}-{self.args.rate}.perf.data"
-            perf = subprocess.Popen(['perf', 'record', '-q', '-C', IRQ_CPU, '-F', '2999', '-g',
-                                     '-o', str(data)], stdout=subprocess.DEVNULL,
-                                    stderr=subprocess.DEVNULL)
+            c2c = os.environ.get('PROFILE_MODE') == 'c2c'
+            if c2c:
+                data = data.with_name(data.name.replace('.perf.data', '.c2c.data'))
+                cmd = ['perf', 'c2c', 'record', '-a', '-o', str(data), '--', 'sleep', str(self.args.duration + 40)]
+            else:
+                cmd = ['perf', 'record', '-q', '-C', IRQ_CPU, '-F', '2999', '-g', '-o', str(data)]
+            perf = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
                 record = self.point(plan['variant'], self.args.size, self.args.rate,
                                     self.args.duration, 'profile', 1)
             finally:
                 perf.send_signal(signal.SIGINT)
                 perf.wait(timeout=120)
-            report = subprocess.run(['perf', 'report', '-i', str(data), '--stdio', '--no-children',
-                                     '--sort', 'symbol', '-g', 'none', '--percent-limit', '0.3'],
-                                    capture_output=True, text=True)
-            (out / f"{plan['kind']}-{self.args.size}-{self.args.rate}.report.txt").write_text(report.stdout)
+            if c2c:
+                report = subprocess.run(['perf', 'c2c', 'report', '-i', str(data), '--stdio', '-c', 'tid,iaddr',
+                                         '--full-symbols'], capture_output=True, text=True)
+                name = f"{plan['kind']}-{self.args.size}-{self.args.rate}.c2c.txt"
+            else:
+                report = subprocess.run(['perf', 'report', '-i', str(data), '--stdio', '--no-children',
+                                         '--sort', 'symbol', '-g', 'none', '--percent-limit', '0.3'],
+                                        capture_output=True, text=True)
+                name = f"{plan['kind']}-{self.args.size}-{self.args.rate}.report.txt"
+            (out / name).write_text(report.stdout + report.stderr[-4000:])
             self.state.setdefault('profiles', {})[plan['kind']] = {
                 'point': record['relative'], 'classification': record['classification'],
                 'perf_data': str(data.relative_to(self.base))}
