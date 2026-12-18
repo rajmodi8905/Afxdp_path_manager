@@ -100,6 +100,15 @@
 
 static int afxdp_preflight_checks(struct afxdp_config *cfg);
 static void afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv);
+
+/*
+ * AFXDP_NEED_WAKEUP=1 (opt-in, default off): bind with XDP_USE_NEED_WAKEUP and
+ * kick the kernel only when it asks. Without it every published TX burst costs a
+ * sendto(), and on mlx5 each such wakeup schedules NAPI on the queue's IRQ CPU,
+ * the same CPU that refills the RX hardware queue (P2/P4: that softirq core is the
+ * O2A bottleneck). The default keeps the earlier campaigns' behaviour unchanged.
+ */
+static bool afxdp_need_wakeup = false;
 static unsigned afxdp_chain_spec_count(const char *spec);
 static struct afxdp_umem_info *afxdp_configure_umem(void *buffer, uint64_t size);
 static struct afxdp_socket_info *afxdp_configure_socket(struct afxdp_manager_ctx *ctx,
@@ -424,6 +433,17 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                 }
         }
 
+        {
+                const char *wake = getenv("AFXDP_NEED_WAKEUP");
+                if (wake && strcmp(wake, "1") == 0) {
+                        afxdp_need_wakeup = true;
+                        cfg->xsk_bind_flags |= XDP_USE_NEED_WAKEUP;
+                        AFXDP_LOG_INFO("AF_XDP need_wakeup enabled: kernel kicks only on request");
+                } else if (wake && *wake && strcmp(wake, "0") != 0) {
+                        AFXDP_LOG_ERR("AFXDP_NEED_WAKEUP must be 0 or 1");
+                        exit(EXIT_FAILURE);
+                }
+        }
         if (cfg->bench_native_only && cfg->bench_onvm_only) {
                 AFXDP_LOG_ERR("benchmark isolation modes are mutually exclusive");
                 exit(EXIT_FAILURE);
@@ -1746,8 +1766,9 @@ afxdp_complete_tx(struct afxdp_socket_info *xsk) {
          * Kick the kernel to process our TX ring.
          * MSG_DONTWAIT ensures we don't block if kernel is busy.
          */
-        (void)sendto(xsk_socket__fd(xsk->xsk), NULL, 0,
-                     MSG_DONTWAIT, NULL, 0);
+        if (!afxdp_need_wakeup || xsk_ring_prod__needs_wakeup(&xsk->tx))
+                (void)sendto(xsk_socket__fd(xsk->xsk), NULL, 0,
+                             MSG_DONTWAIT, NULL, 0);
 
         /* Drain the Completion Ring: reclaim UMEM frames */
         {
@@ -1949,9 +1970,13 @@ afxdp_submit_egress(struct afxdp_manager_ctx *ctx,
                                            __ATOMIC_RELAXED);
                         /* Publish every new TX burst to mlx5.  Waiting for the
                          * outstanding count to reach zero can strand later
-                         * descriptors behind an incomplete earlier burst. */
-                        (void)sendto(xsk_socket__fd(xsk->xsk), NULL, 0,
-                                     MSG_DONTWAIT, NULL, 0);
+                         * descriptors behind an incomplete earlier burst.
+                         * With need_wakeup the kernel says when a kick is
+                         * needed, so no descriptor is stranded either way. */
+                        if (!afxdp_need_wakeup ||
+                            xsk_ring_prod__needs_wakeup(&xsk->tx))
+                                (void)sendto(xsk_socket__fd(xsk->xsk), NULL, 0,
+                                             MSG_DONTWAIT, NULL, 0);
                         AFXDP_COUNTER_ADD(&xsk->stats, tx_bytes,
                                           submitted_bytes);
                         AFXDP_COUNTER_ADD(&xsk->stats, tx_packets,
@@ -2168,6 +2193,11 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
         uint32_t allocated;
         int reserved;
 
+        /* need_wakeup: the driver stopped refilling its RX queue (it could not
+         * get fill entries) and waits for us; recvfrom() reschedules it. */
+        if (afxdp_need_wakeup && xsk_ring_prod__needs_wakeup(fq))
+                (void)recvfrom(xsk_socket__fd(xsk->xsk), NULL, 0,
+                               MSG_DONTWAIT, NULL, NULL);
         if (max_count == 0 || xsk->fill_refill_debt == 0)
                 return;
 #if AFXDP_FILL_REFILL_MIN > 1
