@@ -70,6 +70,7 @@ def main():
     parser_args.add_argument('--systems', nargs='+', default=['xpm-o2a', 'adapter-dedicated'])
     args = parser_args.parse_args()
     args.qualify_only = False
+    args.crossing_copy = False  # same defaults adapter_campaign.py leaves to ndrpdr
     args.rate, args.size, args.duration = int(extra['--rate']), int(extra['--size']), int(extra['--duration'])
     if os.geteuid() != 0:
         sys.exit('root required')
