@@ -51,14 +51,13 @@ Integrity rules from the brief:
 | `~/xpm-next/xpm-next-run/bench/results/p5-deployment/sequence.tsv` | **Queue log**: one line per step, as `step<TAB>time<TAB>rc`. Read this first |
 | `.../p5-deployment/aside/` and `p4-adapter-run/aside/` | Failed or superseded attempts. They are moved here, never deleted |
 
-## 4. State as of 18 Dec 2026, ~19:00 IST
+## 4. State as of 18 Dec 2026, ~19:50 IST (nothing running)
 
-**Running:** unit `xpm-p4-redirect` (script `run-scripts/p4-redirect.sh`): full P4 XPM-only campaign
-(64/128/1024/1518 B, PDR + latency) with the redirect-only XDP program, output
-`~/xpm-next/p4-onvm-native-adapter/bench/results/p4-redirect/main`. Started 18:16 IST, expected
-~20:45 IST. Progress: `grep "^Current\|completed cases" .../p4-redirect/main/progress.md`;
-queue log `~/xpm-next/xpm-next-run/bench/results/p5-deployment/sequence.tsv` (`p4r-*` lines;
-`p4r-done` = finished). Stop cleanly between attempts with `touch .../p4-redirect/STOP`.
+**P4 equal-program result (18 Dec 18:16–19:39 IST, `p4-redirect/main`, all valid):** XPM with
+`xdp_redirect_prog` vs the adapter (whose PMD loads libbpf 0.5.0's redirect-only default program):
+64 B 3.62 vs 3.43 (+5.6%); 128 B 3.20 vs 2.34 (+36.9%); 1024 B 3.58 vs 3.39 (+5.6%); 1518 B 3.68 vs 3.46
+(+6.2%). Latency equal or lower. But XPM busy-polls 8.7 cores vs 6.7 / 4.7, so per core the adapter is
+more efficient (0.42 vs 0.51 / 0.73 Mpps per core). Details: `campaigns/p4-adapter/report.md` §2b.
 
 **P4 root cause found (18 Dec, 17:00–18:45 IST).** XPM's O2A ceiling (~2.82 Mpps at 64 B vs the
 adapter's 3.47) came from XPM's own XDP program: it parses every packet (ARP / TCP-22 / pass rules),
@@ -94,9 +93,7 @@ Profiling driver: `bench/review/adapter_profile.py` on the P4 branch (`--rate`, 
 Gotcha: `pgrep -f <name>` over ssh matches the ssh shell itself; check with `ps` instead.
 
 ## 5. What is left
-1. When `p4r-done` appears: run `bench/review/report_adapter.py` (P4 checkout) over `p4-redirect/main`,
-   compare XPM's PDR/latency per size with the adapter rows of `p4-adapter-run/main`, fill §2b of
-   `campaigns/p4-adapter/report.md`, update `claim_ledger.csv` (`p4-adapter-performance`, `novelty`).
+1. Done: P4 §2b filled, ledger updated (`p4-adapter-performance`, `p4-ceiling-cause`, `novelty`).
 2. Fairness check the other way: both systems with IRQs on a NUMA-3 CPU (one size).
 3. Consider re-measuring headline XPM numbers with `xdp_redirect_prog` (same program class as the baselines).
 4. Optional, needs the user: kernel 6.8.0-138 comparison (reboot), crash capture for the freezes (kdump).

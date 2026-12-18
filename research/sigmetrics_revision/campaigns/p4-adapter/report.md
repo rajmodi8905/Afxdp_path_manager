@@ -71,7 +71,31 @@ program: no packet read in the kernel), same XPM build otherwise, 64 B:
 packet (ARP / TCP-22 / pass rules), which makes the remote IRQ CPU take the first DRAM miss on each
 frame (~117 ns/packet); the PMD's program defers that touch to the user-space RX thread on a NUMA-3 core.
 Made available as an opt-in program `xdp_redirect_prog` (`BENCH_XDP_PROG`, commit 76b861d2); the full
-P4 XPM campaign with it is `p4-redirect/main` (results in §2b when complete).
+P4 XPM campaign with it is `p4-redirect/main` (§2b).
+
+**§2b. Equal-program comparison** — XPM with `xdp_redirect_prog` (`p4-redirect/main`, 18 Dec 18:16–19:39 IST,
+all points valid) against the unchanged adapter rows. The adapter's DPDK 20.05 PMD creates its sockets with
+`libbpf_flags = 0`, so libbpf 0.5.0 loads its default program, `bpf_redirect_map(&xsks_map, rx_queue_index, XDP_PASS)`:
+no packet read and no kernel pass-through while a socket is bound. Both systems now run the same class of program.
+
+| Frame | XPM PDR | Adapter dedicated | Adapter fused | XPM vs best adapter |
+|---|---|---|---|---|
+| 64 B | **3.62** | 3.43 | 3.43 | +5.6% |
+| 128 B | **3.20** | 2.34 | 2.28 | +36.9% |
+| 1024 B | **3.58** | 3.39 | 3.39 | +5.6% |
+| 1518 B | **3.68** | 3.43 | 3.46 | +6.2% |
+
+At 50% of each system's own PDR (64 B; other sizes similar):
+
+| | XPM | Adapter dedicated | Adapter fused |
+|---|---|---|---|
+| p50 / p99 latency | 82 / 123 µs | 86 / 132 µs | 85 / 131 µs |
+| Cache misses per packet | 28.0 | 35.8 | 28.7 |
+| Busy core-equivalents | 8.7 | 6.7 | 4.7 |
+| PDR per busy core | 0.42 Mpps | 0.51 Mpps | 0.73 Mpps |
+
+Cycles per packet are not comparable as work (all threads busy-poll); core count is the efficiency measure.
+With XPM's default (pass-through) program the old row stands: 2.83 / 2.85 / 2.79 / 2.79 Mpps.
 
 ## 3. Interpretation
 - **On this kernel the simple adapter beats XPM by 17–24% at 64, 1024 and 1518 B;
@@ -80,7 +104,9 @@ P4 XPM campaign with it is `p4-redirect/main` (results in §2b when complete).
 - XPM's ceiling was not in XPM's datapath (no internal drops, plenty of frames) and not in the
   architecture: it was XPM's XDP program reading every packet on an IRQ CPU that is remote from
   the NIC. The comparison was therefore unequal (the adapter got the PMD's read-free program).
-  With the same read-free program XPM saturates at 3.66 Mpps at 64 B, level with the adapter.
+  With the same read-free program XPM is faster than the best adapter variant at every size
+  (+5.6% at 64 and 1024 B, +6.2% at 1518 B, +36.9% at 128 B) with equal or lower latency, but
+  it uses 8.7 busy cores against 6.7 (dedicated) or 4.7 (fused): per core, the adapter is more efficient.
 - This is a testing/implementation issue, fixed as an opt-in program. The paper must disclose that
   XPM was changed after the first comparison, and that the redirect-only program gives up kernel
   pass-through (ARP/SSH/TCP rules) on the benchmark ports.
@@ -89,8 +115,9 @@ P4 XPM campaign with it is `p4-redirect/main` (results in §2b when complete).
 ## 4. Claims
 | Claim | Status |
 |---|---|
-| XPM's mixed-chain datapath outperforms the simplest ONVM-only alternative | Refuted with XPM's default XDP program; with the equal (redirect-only) program see §2b |
-| XPM is faster at 128 B | Supported (2.85 vs 2.34 Mpps) |
+| XPM's mixed-chain datapath outperforms the simplest ONVM-only alternative (throughput) | Supported with equal XDP programs (+5.6% to +36.9%, §2b); refuted with XPM's default pass-through program |
+| ... per busy core | Refuted (0.42 vs 0.51 / 0.73 Mpps per core) |
+| XPM is faster at 128 B | Supported (3.20 vs 2.34 Mpps) |
 | XPM's ceiling is inside XPM | Refuted (0 internal drops; limit is kernel softirq on CPU 23) |
 | need_wakeup removes the gap | Refuted (2.81 vs 2.83 Mpps) |
 | Ring size is the cause | Refuted (2048-entry rings: no change) |
@@ -103,5 +130,5 @@ P4 XPM campaign with it is `p4-redirect/main` (results in §2b when complete).
 - XPM uses 8 busy cores, the adapter 6 (dedicated) or 4 (fused); per-core efficiency favours the adapter further.
 
 ## 6. Next highest-priority experiment
-Finish `p4-redirect` (all four sizes, PDR + latency) and replace XPM's row; then, for fairness in the
-other direction, move both systems' IRQs to a NIC-local CPU (NUMA 3) and repeat one size.
+Fairness check the other way: both systems with IRQs on a NIC-local CPU (NUMA 3), one size; and a
+matched-core comparison (XPM restricted to the adapter's core budget, if its design allows).
