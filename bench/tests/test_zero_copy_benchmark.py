@@ -44,6 +44,29 @@ class ZeroCopyBenchmarkTests(unittest.TestCase):
         rows=records();rows[-1]['benchmark_dpdk_to_afxdp_handoffs']=9
         self.assertTrue(audit_records(rows,'zero_copy_ipc_o2a',10)[0])
 
+    def test_final_snapshot_backlog_is_bounded_by_measured_ring_depth(self):
+        # E5 1518 B: the last periodic snapshot predates 5 packets still queued at an ONVM NF.
+        rows=records();rows[-1]['benchmark_dpdk_to_afxdp_handoffs']=7
+        for r in rows:
+            if r.get('onvm_nf')==1:r.update(tx_packets=7,rx_ring_depth=3)
+        errors,evidence=audit_records(rows,'zero_copy_ipc_o2a',10)
+        self.assertEqual(errors,[])
+        self.assertEqual(evidence['final_snapshot_onvm_backlog'],dict(queued=3,allowance=3+64))
+
+    def test_shortfall_without_queued_backlog_still_fails(self):
+        rows=records();rows[-1]['benchmark_dpdk_to_afxdp_handoffs']=7
+        for r in rows:
+            if r.get('onvm_nf')==1:r.update(rx_ring_depth=0,tx_ring_depth=0)
+        self.assertIn('zero-copy audit: controlled IPC handoffs do not cover delivered packets',
+                      audit_records(rows,'zero_copy_ipc_o2a',10)[0])
+
+    def test_shortfall_beyond_backlog_allowance_fails(self):
+        rows=records();rows[-1]['benchmark_dpdk_to_afxdp_handoffs']=12
+        for r in rows:
+            if r.get('onvm_nf')==1:r.update(rx_ring_depth=1)
+        self.assertIn('zero-copy audit: controlled IPC handoffs do not cover delivered packets',
+                      audit_records(rows,'zero_copy_ipc_o2a',200)[0])
+
     def test_unsupported_shapes_and_payload_copies_reject_point(self):
         rows=records();rows[0]['copy_tx_bytes']=60;rows[-1]['unsupported_mbuf']=1
         self.assertEqual(len(audit_records(rows,'zero_copy_ipc_o2a',10)[0]),2)
