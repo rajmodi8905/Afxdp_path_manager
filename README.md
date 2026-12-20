@@ -17,4 +17,4 @@ cp config/manager.env config/local.env
 sudo ./scripts/run_manager.sh --config config/local.env --mode o2a --duration 30
 ```
 
-[Buffer ownership and recovery](docs/zero-copy.md) · [Evaluation and benchmark entry points](docs/evaluation.md)
+[Buffer ownership and recovery](docs/zero-copy.md) · [Evaluation and benchmark entry points](docs/evaluation.md) · [Reproducibility scripts](reproduce/README.md)

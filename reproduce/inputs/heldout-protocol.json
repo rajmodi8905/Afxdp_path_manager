@@ -1,0 +1,17 @@
+{
+  "prediction_scope": "Transfer the archived 64-byte NF demand estimates to an independently measured 1024-byte native-only chain",
+  "archive": "bench/results/paper-followups-20261214/e3-spin-0",
+  "frame_bytes_including_fcs": 1024,
+  "native_nfs": 2,
+  "perturbed_native_nf_zero_based": 1,
+  "calibration": "Only the unperturbed 1024-byte confirmed delivered PDR sets C. The NF demands are fixed at their archived 64-byte values.",
+  "spin_ns_calibration": 0,
+  "spin_ns_heldout": [250, 400],
+  "unperturbed_control": "Predict C at every perturbation",
+  "h1_absolute": {"other_capacity_mpps": 1.576, "nf_demand_ns": 142.4},
+  "h2": {"nf_demand_ns": 142.4},
+  "h3": {"nf_demand_ns": 33.2},
+  "calibrated_prediction": "min(C,1000/(nf_demand_ns+spin_ns))",
+  "prediction_error_pct": "100*(median_delivered_mpps/predicted_mpps-1)",
+  "confirm": "Five 30-second confirmations at <=0.1% unintended loss after five seconds warm-up"
+}

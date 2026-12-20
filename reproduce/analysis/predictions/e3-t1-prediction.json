@@ -1,0 +1,72 @@
+{
+ "written_ist": "2026-12-14T21:15+05:30",
+ "test": "E3-T1: spin W ns per packet in native-nf-1 (CPU 27) of the two-NF native chain, 64 B, PDR at <=0.1% loss; campaigns e3-spin-{0,100,200,300,400}",
+ "read_before_writing": {
+  "e3-demand": "latency points only (10/50/90% of PDR); not its PDR",
+  "e3-spin-0": "confirmed PDR 3.927491 Mpps",
+  "e3-spin-100..400": "nothing"
+ },
+ "inputs_sha256": {
+  "fu/e3d/points/combined_manager_native_only/64/00058-latency-0.1-387692-r1/raw/manager.log": "069132649bd339a5eae22d604fac92fbb8a32d374c09ea705c574317dff4704f",
+  "fu/e3d/points/combined_manager_native_only/64/00059-latency-0.1-387692-r2/raw/manager.log": "e6d815f83a04d68b721cf182775cd01f7d4a09cd32c1ec4773dd7465ed826aca",
+  "fu/e3d/points/combined_manager_native_only/64/00060-latency-0.1-387692-r3/raw/manager.log": "15f32a53958c1c97b70574b2fd99290b77dec7636a60c96accb4b6c568644727",
+  "fu/e3d/points/combined_manager_native_only/64/00061-latency-0.1-387692-r4/raw/manager.log": "1b9580717c91beae288a8bcf5883a78a3583a4c6919802e17807bafec92d4560",
+  "fu/e3d/points/combined_manager_native_only/64/00062-latency-0.1-387692-r5/raw/manager.log": "f96b59e053091fc9dbd48818ac74baa747c309535718b80f1e301e549993c80c",
+  "fu/e3d/points/combined_manager_native_only/64/00063-latency-0.5-1938461-r1/raw/manager.log": "9242a95eadb46d3f88654bbb8c8a455337414841e8b715fe4653f15fbe4823de",
+  "fu/e3d/points/combined_manager_native_only/64/00064-latency-0.5-1938461-r2/raw/manager.log": "6da9d4bfd00c92a6bb648ffcbfd0d4710a7827057204bd9da57b291149c6a545",
+  "fu/e3d/points/combined_manager_native_only/64/00065-latency-0.5-1938461-r3/raw/manager.log": "0fbe1733ca2be650c10a284d3a855f78fd9c125f324643b00027d677411af3c4",
+  "fu/e3d/points/combined_manager_native_only/64/00066-latency-0.5-1938461-r4/raw/manager.log": "6909a1b5bd08b9daf6d8529de3bd21f09c937b3304a9c64575045592a4283c39",
+  "fu/e3d/points/combined_manager_native_only/64/00067-latency-0.5-1938461-r5/raw/manager.log": "1689a9419c1eee477df567b6e74a0d90ef4f2176fc4e0af900f38c308370e74b",
+  "fu/e3d/points/combined_manager_native_only/64/00068-latency-0.9-3489231-r1/raw/manager.log": "1f436b8695fc267299bf32fce9ce4eef406d33529ab99c91d62e790101ea2e6f",
+  "fu/e3d/points/combined_manager_native_only/64/00069-latency-0.9-3489231-r2/raw/manager.log": "a29be8c741e364e163c3b6c3a80bb33dd8f1dce1097a0d5accd66b942b78bb33",
+  "fu/e3d/points/combined_manager_native_only/64/00070-latency-0.9-3489231-r3/raw/manager.log": "32f356f506a4bef5067a9fd461bf46de558810287fc73e6b42c7a0888d7de74b",
+  "fu/e3d/points/combined_manager_native_only/64/00071-latency-0.9-3489231-r4/raw/manager.log": "03d75d4b599aaafc7e79b914f33f3e613f44ccf5c72f7083275226ee88350021",
+  "fu/e3d/points/combined_manager_native_only/64/00072-latency-0.9-3489231-r5/raw/manager.log": "95089b1b35df334098d33e07cbfba2f36ce0e91ce1b9a9eb391baeb30bde367f"
+ },
+ "hypotheses": {
+  "H1_model_as_designed": {
+   "how": "model.py t1 on the 10%-of-PDR demand points: X_others = min over the other cores (CPU 25 port0-tx)",
+   "x_others_mpps": 1.576,
+   "x_others_upper_mpps": 1.708,
+   "d_nf_ns": 142.4,
+   "knee_ns": 492.1,
+   "knee_ns_upper": 448.3,
+   "prediction": "PDR(W) stays at PDR(0) for every W <= 400 ns (the NF never becomes the bottleneck)",
+   "note": "its absolute capacity (1.58 Mpps) is already 2.5x below the measured PDR(0) of 3.93 Mpps",
+   "pdr_mpps_relative_to_pdr0": {
+    "0": 1.0,
+    "100": 1.0,
+    "200": 1.0,
+    "300": 1.0,
+    "400": 1.0
+   }
+  },
+  "H2_calibrated_low_load_demand": {
+   "how": "X_others = measured PDR(0); NF demand from the 10% points",
+   "x_others_mpps": 3.927491,
+   "d_nf_ns": 142.4,
+   "knee_ns": 112.2,
+   "pdr_mpps": {
+    "0": 3.927,
+    "100": 3.927,
+    "200": 2.921,
+    "300": 2.26,
+    "400": 1.844
+   }
+  },
+  "H3_calibrated_saturated_demand": {
+   "how": "X_others = measured PDR(0); NF demand from the 90% points (batched)",
+   "x_others_mpps": 3.927491,
+   "d_nf_ns": 33.2,
+   "knee_ns": 221.4,
+   "pdr_mpps": {
+    "0": 3.927,
+    "100": 3.927,
+    "200": 3.927,
+    "300": 3.001,
+    "400": 2.308
+   }
+  }
+ },
+ "decision_rule": "A hypothesis is supported if every measured PDR(W), W = 100..400, is within 10% of its prediction; otherwise it is rejected. The paper reports which hypotheses survive, including if none does."
+}

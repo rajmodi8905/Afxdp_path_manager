@@ -37,3 +37,10 @@ jobs:
           make test
           bash bench/tests/run_measurement_tests.sh
           python3 -m unittest discover -s bench/tests -p test_zero_copy_benchmark.py
+
+  reproducibility:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the reproducibility scripts
+        run: bash reproduce/smoke.sh

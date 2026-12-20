@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+python=${PYTHON:-python3}
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+"$python" -B -m unittest discover -s "$here/analysis" -p 'test_*.py'
+for driver in run_e1 run_e2 run_followup run_c1 run_e6_resume; do
+    "$python" -B "$here/campaign/$driver.py" --help >/dev/null
+done
+for script in "$here"/campaign/*.sh "$here/regenerate.sh"; do
+    bash -n "$script"
+done
+"$python" -B "$here/campaign/emit_e1_tex.py" \
+    --e1 "$here/example-coexistence" --out "$scratch/coexistence.tex"
+grep -Fq 'res@e1-tcp-F-median\endcsname{42.19}' "$scratch/coexistence.tex"
+echo "Reproducibility smoke checks passed."

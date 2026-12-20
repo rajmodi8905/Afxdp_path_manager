@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Rebuild paper table inputs and analysis figures from the supplied evidence.
+set -euo pipefail
+if [[ $# != 5 ]]; then
+    echo "Usage: $0 HISTORICAL_RESULTS WORKSPACE WORKSTREAMS CAMPAIGN OUTPUT" >&2
+    exit 64
+fi
+here=$(cd "$(dirname "$0")" && pwd)
+historical=$1
+workspace=$2
+workstreams=$3
+campaign=$4
+output=$5
+python=${PYTHON:-python3}
+mkdir -p "$output"
+bash "$here/analysis/regenerate.sh" "$historical" "$output"
+"$python" -B "$here/analysis/followup_results.py" --workspace "$workspace" \
+    --workstreams "$workstreams" --output "$output"
+"$python" -B "$here/campaign/emit_e1_tex.py" --e1 "$campaign/e1" --out "$output/coexistence.tex"
+"$python" -B "$here/analysis/remaining_results.py" --campaign "$campaign" --output "$output" --e6
+"$python" -B "$here/analysis/plot_ingress.py" "$here/inputs/ingress-figure.csv" \
+    "$output/xpm-ingress-loss.pdf" "$output/xpm-ingress-loss.tex"
+"$python" -B "$here/figures/src/make_packet_journey.py" "$output/xpm-packet-journey.pdf"
+"$python" -B "$here/figures/src/make_diagrams.py" "$output"

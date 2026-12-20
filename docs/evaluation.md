@@ -22,3 +22,5 @@ python3 bench/review/ndrpdr.py --help
 ```
 
 The point runner uses `BENCH_CONFIG` to read the host profile. It records counters, actual offered and delivered rates, audit outcomes and restoration evidence under `bench/results/`. Use `zero_copy_ipc_o2a` for a mixed forwarding point and `e5_throughput_o2a` for the scan, encrypt and monitor workload. Build the [upstream-compatible NFs](../examples/upstream/README.md) before running that workload.
+
+See the [reproducibility guide](../reproduce/README.md) for the campaign entry points, recorded inputs, and table and figure regeneration.
