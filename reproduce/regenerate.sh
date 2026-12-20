@@ -21,6 +21,9 @@ adapter_results="$workstreams/p4-onvm-native-adapter/bench/results"
     --redirect "$adapter_results/p4-redirect/main" --adapters "$adapter_results/p4-adapter-run/main" \
     --output "$output/adapter-confirmations.csv"
 "$python" -B "$here/campaign/emit_e1_tex.py" --e1 "$campaign/e1" --out "$output/coexistence.tex"
+"$python" -B "$here/campaign/emit_redirect_replay_tex.py" \
+    --points "${XPM_REDIRECT_REPLAY_CSV:-$here/inputs/redirect-replay-points.csv}" \
+    --out "$output/redirect-replay.tex"
 "$python" -B "$here/analysis/remaining_results.py" --campaign "$campaign" --output "$output" --e6
 "$python" -B "$here/analysis/plot_ingress.py" "$here/inputs/ingress-figure.csv" \
     "$output/xpm-ingress-loss.pdf" "$output/xpm-ingress-loss.tex"

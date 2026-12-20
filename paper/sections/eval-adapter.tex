@@ -36,11 +36,12 @@ its confirmed rate at 64 and 128\,B and lowers it at 1024 and 1518\,B.
 The repaired adapter exposes its default redirect program, so the
 classifier column measures a policy change within \sys.
 
-An independent session rechecks selected offered rates with the fused
-adapter. At 64\,B and 3.618\,Mpps, \sys and the fused adapter both
-meet the loss threshold in all five runs. At 1518\,B and 3.959\,Mpps,
-\sys passes \res{e2-recheck-xpm-redirect-1518-passing} of five runs and
-the fused adapter passes \res{e2-recheck-adapter-fused-1518-passing}.
-The 64-byte result shows that the earlier separation between
-these implementations depends on the session. The 1518-byte result
-establishes a repeatable operating point for the tested \sys layout.
+\input{generated/redirect-replay}
+We replay the archived redirect-only \sys operating points, interleaving
+\sys and the fused adapter at the same offered loads and moving other
+movable interrupts off the benchmark CPUs. Each offered rate met the
+five-run loss criterion in the archived measurements. At 64, 128, 1024,
+and 1518\,B, the replay delivers median rates of
+\res{redirect-replay-64}, \res{redirect-replay-128},
+\res{redirect-replay-1024}, and \res{redirect-replay-1518}\,Mpps,
+respectively. Some replay trials exceed the loss limit at each frame size.

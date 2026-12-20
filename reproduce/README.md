@@ -12,7 +12,7 @@ The smoke test checks the offline exporters, loads the acquisition entry points,
 
 ## Regenerate tables and figures
 
-Install the plotting dependencies in a virtual environment using [the analysis requirements](../bench/review/requirements-analysis.txt). The historical input tree is [archived at commit 6dbdf3b5](https://github.com/rajmodi8905/Afxdp_path_manager/tree/6dbdf3b587231445c0c00a5a56b5169ff7ce819d/results/paper-evaluation/results-paper). For the later sessions, use the acquisition evidence bundle containing the original run JSON, manifests, and counters. Raw measurements and built binaries are separate inputs to the exporters. The code repository contains the scripts and compact derived tables.
+Install the plotting dependencies in a virtual environment using [the analysis requirements](../bench/review/requirements-analysis.txt). The historical input tree is [archived at commit 6dbdf3b5](https://github.com/rajmodi8905/Afxdp_path_manager/tree/6dbdf3b587231445c0c00a5a56b5169ff7ce819d/results/paper-evaluation/results-paper). For the later sessions, use the acquisition evidence bundle containing the original run JSON, manifests, and counters. Raw measurements and built binaries are separate inputs to the exporters. The code repository contains the scripts and compact derived tables. The fixed-rate redirect replay medians uses the bundled `inputs/redirect-replay-points.csv`. Set `XPM_REDIRECT_REPLAY_CSV` to export the medians from a fresh replay.
 
 ```sh
 PYTHON=python3 bash reproduce/regenerate.sh \
@@ -39,6 +39,7 @@ The [ingress profiling source patch](inputs/ingress-manager.patch) applies to hi
 | Historical audit | `audit_history.py` | Original TCP records and historical harness. |
 | TCP coexistence | `qualify_linux_queues.sh`, then `run_e1.py` | Uses `p5-deployment/inputs` with its manifest. Writes the two-queue A–G matrix and restoration evidence. Run `finalize_e1.py --campaign DIR` to generate summaries of a new acquisition. |
 | Matched adapter and recheck | `run_e2.py --output DIR` | Uses the repaired DPDK 20.05 adapter. Set `XPM_ADAPTER_INPUTS` for its frozen generator and input manifest. Run `--recheck-from STATUS_JSON` in a separate output session. |
+| Fixed-rate redirect replay | `run_redirect_replay.py --output DIR` | Interleaves redirect XPM and the fused adapter at the archived rates. `emit_redirect_replay_tex.py --points DIR/replay-points.csv --out FILE` exports the manuscript values. |
 | IRQ and pacing | `build_e3_generators.sh`, then `run_followup.py e3 --output DIR` | Build the generator SDK with mlx5 enabled and set `RTE_SDK` and `XPM_GENERATOR_TARGET`. Set `XPM_INGRESS_HARNESS` to the checkout holding the frozen release and profiling managers. Use `run_e2.py --fine-sweep-from STATUS_JSON --output DIR` for the paired size survey. |
 | Independent chains | `run_followup.py e4 --output DIR` | Uses `p5-deployment/inputs-e3split` for the solo and concurrent layouts. |
 | Live NF recovery | `run_c1.py --output DIR` | Requires the deferred-drop build and the registered release NF executables. Targets only benchmark-owned processes. For local validation, run `XPM_DROP_ITERS=5000 bash scripts/test_nf_drop_recovery.sh` without NIC traffic. |
