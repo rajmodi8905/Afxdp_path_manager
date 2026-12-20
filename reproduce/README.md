@@ -46,4 +46,4 @@ The [ingress profiling source patch](inputs/ingress-manager.patch) applies to hi
 | Scan, encrypt and monitor | `run_e6_resume.py --output DIR` | Uses the frozen workload managers under `p5-deployment/e5/inputs` and `p5-deployment/e5-1518/inputs`. Runs endpoint qualifications, five matched common-load pairs, and separate PDR confirmations for both handoffs. |
 | Held-out capacity model | `run_followup.py m1 --output DIR` | Uses the baseline input snapshot under `paper-followups-20261214/e3-spin-0/inputs` and the registered held-out protocol. |
 
-The `summarize_*.py` and `audit_*.py` scripts consume completed sessions without driving traffic. Use the artifact's recorded configurations to preserve different CPU placements, policy settings and binaries across cohorts.
+The `summarize_*.py` and `audit_*.py` scripts consume completed sessions without driving traffic. `audit_p4_selected.py` separately verifies the PDR confirmations for the historical redirect and direct-adapter comparison. Use the artifact's recorded configurations to preserve different CPU placements, policy settings and binaries across cohorts.

@@ -16,6 +16,10 @@ mkdir -p "$output"
 bash "$here/analysis/regenerate.sh" "$historical" "$output"
 "$python" -B "$here/analysis/followup_results.py" --workspace "$workspace" \
     --workstreams "$workstreams" --output "$output"
+adapter_results="$workstreams/p4-onvm-native-adapter/bench/results"
+"$python" -B "$here/campaign/audit_p4_selected.py" \
+    --redirect "$adapter_results/p4-redirect/main" --adapters "$adapter_results/p4-adapter-run/main" \
+    --output "$output/adapter-confirmations.csv"
 "$python" -B "$here/campaign/emit_e1_tex.py" --e1 "$campaign/e1" --out "$output/coexistence.tex"
 "$python" -B "$here/analysis/remaining_results.py" --campaign "$campaign" --output "$output" --e6
 "$python" -B "$here/analysis/plot_ingress.py" "$here/inputs/ingress-figure.csv" \
