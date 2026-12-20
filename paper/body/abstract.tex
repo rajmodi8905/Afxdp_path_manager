@@ -1,0 +1,20 @@
+Mixed network function chains need to exchange packets across incompatible
+buffer interfaces. \sys gives one manager direct control over packet steering,
+receive-buffer refill, and transmit completions on kernel-bound NICs. This lets
+independently executing native and OpenNetVM functions share a frame across ports.
+Each AF\_XDP frame has a permanent pinned DPDK mbuf and a home pool. The
+manager converts packet representations without copying payload and preserves ownership
+through transmission. Native functions keep their packet interface and
+ONVM functions keep their process boundary, while the manager can devote a
+queue to forwarding or pass selected traffic to the kernel.
+
+On a 100\,GbE testbed, the ONVM-to-native chain sustains
+\res{o2a-wire-1518-gbps}\,Gb/s at standard MTU. Ownership transfer incurs
+\res{copy-1518-cache-decrease}\% fewer cache misses per delivered packet
+than same-build copying at the same offered load with 1518-byte frames.
+Against zero-copy OpenNetVM adapters, forwarding throughput depends on
+frame size and measurement session. Splitting the port interrupts reduces
+128-byte ingress loss at matched load and lets independent native and
+OpenNetVM chains sustain 5.45\,Mpps in aggregate at 64\,B.
+For Linux TCP alongside the mixed chain, separating the receive queues
+improves TCP goodput under co-load while substantial contention remains.

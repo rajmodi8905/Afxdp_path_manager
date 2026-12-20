@@ -1,0 +1,12 @@
+\subsection{Implementation}
+\label{sec:impl}
+
+\sys uses libxdp~1.6.3 and DPDK~20.05, which is the release targeted by
+the evaluated ONVM version. It rebuilds compatible NFs against its NF
+library, placing the owner tag in a spare byte of existing metadata.
+RX and TX workers serve each port, with an inline RX fast path for a
+single native NF. Longer native chains use manager threads, and ONVM
+NFs are supervised secondary processes. The classifier can pass
+selected traffic to the kernel. A redirect-only program is available
+for ports dedicated to forwarding. Both attach to the kernel-bound
+NIC and use the manager's AF\_XDP socket state.

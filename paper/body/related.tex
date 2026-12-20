@@ -1,0 +1,39 @@
+\section{Related Work}
+\label{sec:related}
+
+\parhead{NFV platforms} NetVM~\cite{netvm} and ONVM~\cite{onvm} pioneered
+zero-copy NF chains in DPDK shared memory; E2~\cite{e2}, NetBricks~\cite{netbricks},
+ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
+virtualization and hardware offload for NF chains. \sys studies the shared
+frame lifecycle between an ONVM secondary and an in-process NF.
+
+\parhead{Sharing cores and caches among NFs} NFVnice~\cite{nfvnice} schedules
+co-located ONVM NFs and applies backpressure, and ResQ~\cite{resq} isolates
+cache and I/O resources for consolidated NFs. Shenango~\cite{shenango}
+reallocates cores at microsecond scale to reduce the cost of busy polling
+at light load.
+
+\parhead{AF\_XDP systems} XDP~\cite{xdp} and AF\_XDP~\cite{afxdpdoc} provide
+programmable in-kernel processing and a fast path to user space whose zero-copy
+mode was designed to approach DPDK's packet rates~\cite{afxdplpc}. OVS's AF\_XDP
+data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
+performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs, zero-copy
+when they share a UMEM. Its AF\_XDP-US reference forwards between threads
+via shared rings in one process. \sys also uses in-process NF stages and adds
+compatibility with a subset of separately executing ONVM NFs.
+Castillon du Perron et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which
+complements our measurements.
+
+\parhead{DPDK over AF\_XDP} The PMD supplies socket I/O to a DPDK primary.
+DPDK~25.11 supports custom XDP programs and UMEM sharing across distinct
+device/queue tuples~\cite{dpdkafxdp}. Our adapter executes
+native callbacks over ONVM's mbufs using a repaired DPDK~20.05 PMD
+(\S\ref{sec:adapter}). \sys integrates control of NIC I/O with a single
+ownership protocol for native NFs and ONVM secondaries.
+
+\parhead{Performance models of packet processing} Gallenm\"uller
+et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet
+CPU cycles and validate the model against forwarding measurements. We apply the
+operational laws~\cite{denning1978operational} to pipelines whose stages share
+cores, and show where such a model breaks for busy-polling stages: their
+per-packet demand depends on load, so it must be measured near saturation.

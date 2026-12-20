@@ -1,0 +1,31 @@
+\section{Discussion and Limitations}
+\label{sec:limits}
+
+\parhead{Queue control and policy}
+\sys uses one AF\_XDP socket per port. Its classifier can pass selected
+traffic to the kernel on the served queue, and queues without a socket
+retain their normal kernel path. The redirect-only forwarding configuration
+uses the served queue for the NF path. Kernel service and compatibility with
+other traffic depend on the deployed steering policy. The coexistence
+experiment shows shared host-resource costs even when TCP takes an unbound
+queue. The intervention moves traffic between queues on the same IRQ CPU.
+Performance under distinct CPU placement remains open.
+The adapter comparison covers the repaired DPDK~20.05 implementation
+and its available XDP policy. The evaluation uses one host and one NIC
+family.
+
+\parhead{Native interface and fault scope}
+Compatible ONVM NFs use the single-segment, single-reference contract
+and the rebuilt library. Standalone AF\_XDP applications and NFs
+requiring ONVM lookup tables fall outside that interface. Shared UMEM
+lets an NF write other frames if it violates the trusted-code assumption.
+Recovery covers the tested fail-stop cases. Jumbo frames, multiqueue
+scaling, and broader workloads remain open.
+
+\parhead{CPU cost}
+Busy polling consumes cycles even at light load. The common-load
+comparisons show that transfer can reduce cache misses and RTT without a
+proportionate reduction in cycles. Independent stages preserve a clear
+handoff and ownership boundary, while fusing functions can remove rings
+and reduce the number of pollers. These trade-offs depend on placement,
+batching, and load.

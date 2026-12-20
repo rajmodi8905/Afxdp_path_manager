@@ -1,0 +1,94 @@
+The O2A chain receives on port~1, runs two ONVM forwarding NFs, transfers
+each frame to two native forwarders, and transmits on port~0. We compare
+the whole deployment against a KNI recirculation path. We then change the
+handoff within \sys to measure the contribution of ownership transfer.
+
+\parhead{KNI} O2A sustains \res{o2a-pdr-64}\,Mpps at 64\,B.
+That is \res{o2a-vs-kni-64}$\times$ the rate of the KNI detour
+(\res{ll-kni-64}\,Mpps). At 1024\,B, it sustains
+\res{o2a-pdr-1024}\,Mpps against \res{ll-kni-1024}\,Mpps.
+This compares complete deployments. The KNI path includes a kernel copy,
+scheduling and forwarding, and a physical recirculation
+(\S\ref{sec:method}). At a comparable offered load near 0.36\,Mpps
+and 64\,B, median RTT is \res{ll-o2a-64-lat10-p50}\,$\mu$s for \sys
+and \res{ll-kni-64-lat90-p50}\,$\mu$s for KNI. At that load, \sys's
+polling costs \res{o2a-vs-kni-common-cyc-pct-64}\% more DUT cycles per
+delivered packet. Active core-equivalents are \res{ll-o2a-64-lat10-cores}
+for \sys and \res{ll-kni-64-lat90-cores} for KNI. At their respective PDRs,
+\sys forwards
+\res{o2a-vs-kni-per-core-64}$\times$ as many packets per active
+core-equivalent.
+
+\parhead{Same-build copying} The copying crossing allocates a destination
+frame, copies the packet, and returns the source frame immediately. The
+throughput comparison uses identical manager, NF, and generator binaries,
+CPU and IRQ placement, and offered traffic profiles within each size.
+Transfer delivers higher confirmed rates at 128, 512, 1024, and
+1518\,B, while copy leads at 64\,B and the two rates are close at
+256\,B (Table~\ref{tab:copy-pdr}). The 64-byte ordering agrees with
+the earlier confirmation series. The result measures the entire handoff,
+including allocation and source-frame return.
+
+\begin{table}[t]
+\centering\small
+\caption{Same-build copying and ownership transfer at the confirmed PDR
+(median delivered Mpps over five 30-second runs per mode). The 1024-byte
+pair comes from the earlier same-build campaign.}
+\label{tab:copy-pdr}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Frame (B) & Copy & Transfer \\
+\midrule
+64   & \res{e5-copy-64-pdr}   & \res{e5-transfer-64-pdr} \\
+128  & \res{e5-copy-128-pdr}  & \res{e5-transfer-128-pdr} \\
+256  & \res{e5-copy-256-pdr}  & \res{e5-transfer-256-pdr} \\
+512  & \res{e5-copy-512-pdr}  & \res{e5-transfer-512-pdr} \\
+1024 & \res{cc-o2a-1024}    & \res{zc-o2a-1024} \\
+1518 & \res{e5-copy-1518-pdr} & \res{e5-transfer-1518-pdr} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In a separate profiling build at common load, the median sampled
+source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
+with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
+64 and 128\,B. Both modes occupy the same median bucket at 1518\,B.
+The early return can shorten residence, yet copying leads at 64\,B
+and trails at 128\,B. The sampled home pools retained more than
+21{,}000 free frames in these profiles. The measurements leave the
+cause of the small-frame crossover open.
+
+\begin{table}[t]
+\centering\small
+\caption{Ownership transfer and copying at 1.20\,Mpps offered and zero loss.
+Percentage changes are relative to copy. There are five alternating runs
+per mode at 64 and 1024\,B and three runs per mode in the 1518-byte series.}
+\label{tab:copy-cost}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{p99 RTT ($\mu$s)} & \multicolumn{2}{c}{Change per packet (\%)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Frame (B) & Copy & Transfer & Cache misses & DUT cycles \\
+\midrule
+64 & \res{cl-copy-64-p99} & \res{cl-zero-64-p99} & \res{cl-change-llc-64} & \res{cl-change-cyc-64} \\
+1024 & \res{cl-copy-1024-p99} & \res{cl-zero-1024-p99} & \res{cl-change-llc-1024} & \res{cl-change-cyc-1024} \\
+1518 & \res{copy-1518-common-p99} & \res{transfer-1518-common-p99} & $-$\res{copy-1518-cache-decrease} & $-$\res{copy-1518-cycles-decrease} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At a common offered rate of 1.20\,Mpps, both modes deliver every packet
+(Table~\ref{tab:copy-cost}). At 1024\,B, misses per delivered packet fall
+from \res{cl-copy-1024-llc} to \res{cl-zero-1024-llc}, and the median and
+p99 RTT both fall. At 1518\,B the cache reduction is similar. At 64\,B the
+cache event rate is essentially unchanged. The total CPU cycle count per
+packet changes by less than 1\% at all three sizes, consistent with polling
+on the same set of cores in both modes. Transfer saves cache work on
+larger packets even where that saving has little effect on total CPU use.
+At the added 256- and 512-byte common-load points
+(\res{e5-256-common-rate} and \res{e5-512-common-rate}\,Mpps), the
+paired cache-miss changes per delivered packet are
+\res{e5-256-miss-change} and \res{e5-512-miss-change}. The corresponding
+p99 changes are \res{e5-256-p99-change} and
+\res{e5-512-p99-change}\,$\mu$s. At 512\,B, the p99 increases
+while cache misses decrease.

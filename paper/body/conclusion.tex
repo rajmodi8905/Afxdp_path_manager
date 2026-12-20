@@ -1,0 +1,17 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\sys manages steering and the complete frame lifecycle across two
+AF\_XDP ports. A permanent pinned mbuf lets ONVM processes and native
+stages exchange the same frame, with a defined owner and home pool
+through completion and recovery. On the measured testbed this supports
+both crossing directions at standard MTU. The same-build copy experiment
+shows size-dependent throughput and cache costs. The ingress measurements
+locate loss near the receive queue and show that separating the port
+interrupts improves the confirmed operating rate. With one IRQ core per
+port, the independent chains meet the loss limit at the tested concurrent loads,
+with higher tail latency near their standalone capacities. A separate
+receive queue improves TCP goodput under co-load while both queues share
+an interrupt CPU. The supervised ONVM stages recover in the tested
+fail-stop cases. The earlier phase measurements identify library startup
+as the largest contributor to the service interruption in that build.

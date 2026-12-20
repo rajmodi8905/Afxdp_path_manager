@@ -1,0 +1,94 @@
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/xpm-ingress-loss.pdf}
+\caption{Earlier O2A loss by offered rate (left) and ingress
+\texttt{rx\_out\_of\_buffer} versus missing sequence numbers above the
+0.1\% loss threshold (right). Open and filled points on the left mark
+surveys and confirmations. The diagonal on the right marks equality.
+Hardware snapshots also include boundary traffic.}
+\Description{At 64, 128 and 1024 bytes, ingress out-of-buffer events
+track missing packet sequences in runs above the loss threshold.}
+\label{fig:ingress-loss}
+\end{figure}
+
+\parhead{Ingress buffer availability}
+Of \IngressAuditRuns{} O2A runs at 64, 128 and 1024\,B, all
+\IngressAuditFailures{} above the 0.1\% loss threshold show ingress
+\texttt{rx\_out\_of\_buffer} deltas within
+\IngressAuditRatioMin{}--\IngressAuditRatioMax{} times the number of
+missing sequence identities (Figure~\ref{fig:ingress-loss}).
+The mlx5 counter records packets arriving when the hardware receive queue
+lacks buffers~\cite{mlx5counters}. The measured crossing, native-ring and
+socket drop counters remain zero. This places the dominant observed loss
+before the user-space handoff.
+In the IRQ and pacing follow-up, all \res{e3-out-of-buffer-positive}
+runs above the threshold (of \res{e3-over-limit}) have ingress
+out-of-buffer events. The median ratio to missing packets is
+\res{e3-ingress-median-ratio}, with a minimum of
+\res{e3-ingress-low-ratio}. The counter accounts for much of the loss in
+most runs, and the low ratio motivates caution about attributing every
+loss to a single stage.
+In high-load brackets at 64 and 1024\,B, loss windows still have sampled
+minima of roughly 7{,}300 Fill entries and over 22{,}000 free home frames.
+Available software buffers alongside NIC buffer misses are consistent
+with a delay in servicing the hardware receive queue.
+
+At 128\,B and 3.50\,Mpps, the ingress counter agrees with missing
+sequences within two packets across three runs. CPU~23 spends
+\res{ingress-knee-irq-min}--\res{ingress-knee-irq-max}\% of the interval
+in interrupt work. The profiled manager and native workers use
+\res{ingress-knee-useful-min}--\res{ingress-knee-useful-max} useful
+core-equivalents, excluding ONVM secondaries. The ingress RX worker spends
+\res{ingress-knee-rx-min}--\res{ingress-knee-rx-max}\% of one core in
+packet-moving iterations. The pool also becomes
+transiently empty, with \res{ingress-knee-pool-pct}\% of out-of-buffer
+events in sampling windows classified as pool exhaustion. The millisecond
+samples leave the exact hardware queue state unobserved.
+
+\begin{table}[t]
+\centering\small
+\caption{Effect of IRQ placement and generator batching at 128\,B.
+Median loss over three 30\,s repeats per condition. Each intervention has
+its own control. The last two rows use the same CPU budget in both layouts.}
+\label{tab:ingress}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.22\linewidth}rr@{}}
+\toprule
+Intervention & Mpps & Change & Control (\%) & Changed (\%) \\
+\midrule
+IRQ placement & 3.20 & CPU~23 to RX poller & \res{ingress-irq-separate-moderate-loss} & \res{ingress-irq-rx-moderate-loss} \\
+IRQ placement & 3.50 & CPU~23 to RX poller & \res{ingress-irq-separate-loss} & \res{ingress-irq-rx-loss} \\
+Generator batching & 3.50 & Wait for 16 packets & \res{ingress-regular-loss} & \res{ingress-burst16-loss} \\
+Split egress IRQ & 3.20 & CPU~23 to CPU~22 & \res{e3-shared-3200000-loss} & \res{e3-split-3200000-loss} \\
+Split egress IRQ & 3.50 & CPU~23 to CPU~22 & \res{e3-shared-3500000-loss} & \res{e3-split-3500000-loss} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{Placement and batching}
+Moving the ingress IRQ from CPU~23 to its RX poller leaves loss near zero
+at 3.20\,Mpps and increases it sharply at 3.50\,Mpps
+(Table~\ref{tab:ingress}). This is consistent with shared-core contention
+once IRQ demand is high. In a follow-up with CPU~22 reserved in both
+layouts, moving only the egress IRQ there raises the confirmed delivered
+PDR from \res{e3-shared-128-pdr} to \res{e3-split-128-pdr}\,Mpps at
+128\,B. At 64\,B the rates are \res{e3-shared-64-pdr} and
+\res{e3-split-64-pdr}\,Mpps, and at 1024\,B they are
+\res{e3-shared-1024-pdr} and \res{e3-split-1024-pdr}\,Mpps.
+At 3.20\,Mpps, median ingress-core interrupt occupancy falls from
+\res{e3-shared-3200000-irq}\% to \res{e3-split-3200000-irq}\% as
+loss drops below the threshold. At 3.50\,Mpps, loss remains above
+the threshold and all \res{e3-split-3500000-empty} split runs sample
+an empty home pool. The split allows more arrivals to progress and
+changes which buffers are under pressure.
+
+The earlier 16-packet pacing intervention reduced loss in its session.
+At the same nominal 128-byte load of 3.50\,Mpps in the instrumented
+follow-up with CPU~22 reserved,
+waiting for 1, 4, 8, 16, or 32 packets produces median losses from
+\res{e3-pacing-loss-min}\% to \res{e3-pacing-loss-max}\%.
+The generator's sampled enqueue batches confirm that pacing changed.
+This software timing proxy leaves wire interarrival times and NIC buffer
+occupancy unresolved. A short sweep between 112 and 160\,B finds losses
+above the threshold at neighboring sizes in both implementations, while
+all \res{e3-fine-128-passing} 128-byte points pass. These
+unreplicated surveys leave the cause of the earlier size dip open.

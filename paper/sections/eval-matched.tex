@@ -1,0 +1,18 @@
+\parhead{ONVM reference}
+Both systems use zero-copy AF\_XDP, eight DUT CPUs, one queue, and
+equivalent ONVM forwarding chains of one to four NFs. At 64\,B with one
+NF, \sys delivers \res{fu-xpm-onvm-1-64}\,Mpps and OpenNetVM over the
+repaired PMD delivers \res{fu-fixed-onvm-af-xdp-1-64}\,Mpps. Across
+one to four NFs, \sys delivers
+\res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$
+the baseline at 64\,B and
+\res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$
+at 1024\,B. At the respective PDRs, \sys uses
+\res{fu-onvm-vs-fixed-cyc-absmin-64}--\res{fu-onvm-vs-fixed-cyc-absmax-64}\%
+fewer cycles and
+\res{fu-onvm-vs-fixed-llc-absmin-64}--\res{fu-onvm-vs-fixed-llc-absmax-64}\%
+fewer cache misses per delivered 64-byte packet. Both systems poll the
+same number of cores. The cycle ratio partly reflects the difference in delivery
+rate, while the cache-miss gap is larger. This comparison measures the
+two datapaths as deployed. Permanent pinned mbufs are one plausible
+contributor to the cache result.

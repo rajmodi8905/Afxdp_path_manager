@@ -1,0 +1,63 @@
+\parhead{Service demand depends on load}
+For 64-byte forwarding with two native NFs, TX demand falls from
+\res{dem-tx-10}\,ns per packet at 10\% of PDR to \res{dem-tx-50}\,ns
+at 50\% and \res{dem-tx-90}\,ns at 90\%. Larger batches amortize ring
+checks and wakeups. Using low-load demands in Equation~\ref{eq:bottleneck}
+gives \res{dem-xstar-native}\,Mpps, below the measured
+\res{dem-pdr-native}\,Mpps on that profiling build. The same procedure
+underestimates confirmed rates across the profiled chains by factors from
+\res{dem-ratio-min} to \res{dem-ratio-max}. The violation comes from treating
+measurements at one load as constants at another. At 90\% of PDR the
+native chain's largest measured useful-work share is \res{util-max-90}\%,
+and the inferred bound is \res{xstar-90}\,Mpps. A throughput bound based
+on these polling stages leaves room above the unperturbed loss threshold.
+
+\begin{table}[t]
+\centering\small
+\caption{Measured and predicted delivered rates (Mpps) at the PDR as extra
+work per packet is added to the second native NF. H1 scales the observed
+baseline by the relative throughput predicted from low-load demands.
+H2 and H3 calibrate the rest of the path at $W=0$ and use low-load and
+high-load NF demand, respectively.}
+\label{tab:model}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$W$ (ns) & Measured & H1 & H2 & H3 \\
+\midrule
+0   & \res{t1-rx-0}   & \multicolumn{3}{c}{baseline} \\
+100 & \res{t1-rx-100} & \res{t1-h1-100} & \res{t1-h2-100} & \res{t1-h3-100} \\
+200 & \res{t1-rx-200} & \res{t1-h1-200} & \res{t1-h2-200} & \res{t1-h3-200} \\
+300 & \res{t1-rx-300} & \res{t1-h1-300} & \res{t1-h2-300} & \res{t1-h3-300} \\
+400 & \res{t1-rx-400} & \res{t1-h1-400} & \res{t1-h2-400} & \res{t1-h3-400} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{Induced saturation}
+Table~\ref{tab:model} tests the predicted knee by adding 100--400\,ns
+per packet to one NF. PDR stays near its baseline through 200\,ns,
+then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
+and 400\,ns. H1 predicts no relative change because the low-load estimate
+keeps the TX thread as the bottleneck. Its absolute bound is
+\res{t1-h1-xstar}\,Mpps. Table~\ref{tab:model} applies its flat relative
+prediction to the observed release-build baseline. H2 changes the estimate for the
+rest of the pipeline but still uses a low-load NF demand of
+\res{t1-dnf-low}\,ns. It predicts an NF bottleneck starting too early.
+We divide the absolute difference between measured and predicted rates
+by the predicted rate. The maximum errors for H1 and H2 are \res{t1-h1-errmax}\% and
+\res{t1-h2-errmax}\%, respectively. H3 uses the calibrated baseline and a
+90\%-load NF demand of \res{t1-dnf-sat}\,ns. It places the knee at
+\res{t1-h3-knee}\,ns, between the last unchanged point and the first
+decrease, and predicts the measured rates within \res{t1-h3-errmax}\%.
+
+Past the knee, the delivered rate times the estimated NF demand,
+$X(D_{\mathit{NF}}+W)$, is near one core. Most of that demand comes from
+the imposed work, so the experiment is most informative about where the
+knee lies. In a held-out 1024-byte test, we calibrate only the unperturbed
+PDR and keep the 64-byte NF demands fixed. At 250 and 400\,ns, H3 predicts
+\res{m1-250-h3} and \res{m1-400-h3}\,Mpps, against measured rates of
+\res{m1-250-rate} and \res{m1-400-rate}\,Mpps. The absolute errors are
+\res{m1-250-h3-error}\% and \res{m1-400-h3-error}\%. A constant baseline
+prediction also fits the 250\,ns point, but overestimates the rate
+at 400\,ns. This validation covers imposed NF saturation. We use packet-loss
+and per-core counters to examine the unperturbed mixed-chain PDR.

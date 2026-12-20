@@ -1,0 +1,33 @@
+% Macros for the SIGMETRICS paper.
+\newcommand{\sys}{XPM\xspace}
+
+% Measured values are defined in the generated data files.
+\makeatletter
+% A negative value prints with a typographic minus, not a hyphen.
+\def\xpm@sign{\@ifnextchar-{\textminus\@gobble}{}}
+\DeclareRobustCommand{\res}[1]{\ifcsname res@#1\endcsname
+  \expandafter\expandafter\expandafter\xpm@sign\csname res@#1\endcsname\else
+  \PackageError{xpm}{no measured value for #1}{}\fi}
+\makeatother
+\newcommand{\pending}[1]{\PackageError{xpm}{pending result: #1}{}}
+\newcommand{\genfig}[2]{\IfFileExists{#2.expected}
+  {\PackageError{xpm}{placeholder figure #2}{}}
+  {\includegraphics[#1]{#2}}}
+
+% Run-in paragraph headings include a period.
+% \protect\@ keeps the period a sentence end after a capital (AF_XDP., PMD.), so
+% acmart does not add a second one.
+\newcommand{\parhead}[1]{\ifsigm\paragraph{#1\protect\@.}\else\paragraph{#1}\fi}
+
+% Width of a figure that is one column wide in a two-column venue.
+\newlength{\smallfig}
+
+% Load measured results from the evaluation artifacts.
+\InputIfFileExists{generated/results.tex}{}{}
+\InputIfFileExists{generated/copy.tex}{}{}
+\InputIfFileExists{generated/failure.tex}{}{}
+\InputIfFileExists{generated/model.tex}{}{}
+\InputIfFileExists{generated/regression.tex}{}{}
+\input{generated/followup}
+\input{generated/remaining}
+\input{generated/remaining-e6}
