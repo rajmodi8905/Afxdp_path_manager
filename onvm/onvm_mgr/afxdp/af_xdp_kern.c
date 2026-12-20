@@ -31,6 +31,7 @@
 #include <linux/in.h>
 #include <linux/ip.h>
 #include <linux/tcp.h>
+#include <linux/udp.h>
 
 #ifndef bpf_htons
 #define bpf_htons(x) __builtin_bswap16(x)
@@ -67,23 +68,51 @@ struct {
 } xsks_map SEC(".maps");
 
 /*
- * Per-CPU statistics map: Counts packets seen per RX queue.
+ * Optional pass-through rules for ordinary Linux traffic (experiment E4).
  *
- * This is a per-CPU array so each CPU core updates its own counter
- * without any locking overhead. The userspace monitor can aggregate
- * these counters to compute total packet rates.
- *
- * Type:        BPF_MAP_TYPE_PERCPU_ARRAY
- * Key:         __u32 (RX queue index)
- * Value:       __u32 (packet count)
- * Max entries: 64
+ * The manager fills xpm_pass_ports from AFXDP_XDP_PASS ("tcp:5201,udp:5001")
+ * and stores the rule count in xpm_pass_config[0]; see
+ * onvm_afxdp_pass_rules.h. A matching IPv4 TCP/UDP frame (source or
+ * destination port) goes to the kernel stack. With no rules the count is zero
+ * and the program skips the hash lookups, so its behaviour is the historical
+ * ARP + SSH policy exactly.
  */
+struct xpm_pass_key {
+        __u8 proto;     /* IPPROTO_TCP or IPPROTO_UDP           */
+        __u8 pad;       /* always zero                          */
+        __u16 port;     /* network byte order                   */
+};
+
 struct {
-        __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+        __uint(type, BPF_MAP_TYPE_HASH);
+        __type(key, struct xpm_pass_key);
+        __type(value, __u8);
+        __uint(max_entries, 32);
+} xpm_pass_ports SEC(".maps");
+
+struct {
+        __uint(type, BPF_MAP_TYPE_ARRAY);
         __type(key, __u32);
         __type(value, __u32);
-        __uint(max_entries, 64);
-} xdp_stats_map SEC(".maps");
+        __uint(max_entries, 1);
+} xpm_pass_config SEC(".maps");
+
+static __always_inline int
+xpm_port_passes(__u8 proto, __u16 port)
+{
+        struct xpm_pass_key key = { .proto = proto, .pad = 0, .port = port };
+
+        return bpf_map_lookup_elem(&xpm_pass_ports, &key) != NULL;
+}
+
+static __always_inline int
+xpm_pass_rules_active(void)
+{
+        __u32 zero = 0;
+        __u32 *count = bpf_map_lookup_elem(&xpm_pass_config, &zero);
+
+        return count && *count;
+}
 
 /****************************************************************************
  *
@@ -137,6 +166,21 @@ int xdp_sock_prog(struct xdp_md *ctx)
                         /* If destination or source port is 22 (SSH) */
                         if (tcph->dest == bpf_htons(22) || tcph->source == bpf_htons(22))
                                 return XDP_PASS;
+
+                        /* Configured pass-through ports (E4, opt-in). */
+                        if (xpm_pass_rules_active() &&
+                            (xpm_port_passes(IPPROTO_TCP, tcph->dest) ||
+                             xpm_port_passes(IPPROTO_TCP, tcph->source)))
+                                return XDP_PASS;
+                } else if (iph->protocol == IPPROTO_UDP &&
+                           xpm_pass_rules_active()) {
+                        struct udphdr *udph = (struct udphdr *)((__u8 *)iph + (iph->ihl * 4));
+
+                        if ((void *)(udph + 1) > data_end)
+                                return XDP_PASS;
+                        if (xpm_port_passes(IPPROTO_UDP, udph->dest) ||
+                            xpm_port_passes(IPPROTO_UDP, udph->source))
+                                return XDP_PASS;
                 }
         }
 
@@ -145,18 +189,24 @@ int xdp_sock_prog(struct xdp_md *ctx)
         /* Get the RX queue index this packet arrived on */
         int index = ctx->rx_queue_index;
 
-        /* Update per-queue packet counter */
-        __u32 *pkt_count = bpf_map_lookup_elem(&xdp_stats_map, &index);
-        if (pkt_count) {
-                (*pkt_count)++;
-        }
-
-        /* Check if an AF_XDP socket exists for this queue */
-        if (bpf_map_lookup_elem(&xsks_map, &index))
-                return bpf_redirect_map(&xsks_map, index, 0);
-
-        return XDP_PASS;
+        /* bpf_redirect_map uses the low flag bits as the fallback action when
+         * this queue has no XSKMAP entry, avoiding a redundant map lookup. */
+        return bpf_redirect_map(&xsks_map, index, XDP_PASS);
 }
 
 /* Required license declaration for BPF programs */
+/* Redirect-only program (opt-in: manager -P xdp_redirect_prog, harness
+ * BENCH_XDP_PROG). Like the DPDK AF_XDP PMD's default program it never reads
+ * the packet, so the first touch of the DMA'd frame happens in the user-space
+ * RX thread instead of in softirq on the queue's IRQ CPU. P4 measured that
+ * touch at ~117 ns per packet when the IRQ CPU is on another NUMA node than
+ * the NIC (O2A PDR 2.8 -> 3.66 Mpps at 64 B). It provides no ARP/SSH or
+ * AFXDP_XDP_PASS pass-through: use it only where the kernel needs no traffic
+ * from the port. */
+SEC("xdp")
+int xdp_redirect_prog(struct xdp_md *ctx)
+{
+        return bpf_redirect_map(&xsks_map, ctx->rx_queue_index, XDP_PASS);
+}
+
 char _license[] SEC("license") = "GPL";

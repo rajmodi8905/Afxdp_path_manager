@@ -1,0 +1,39 @@
+name: Build and test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  local-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang llvm pkg-config libelf-dev \
+            zlib1g-dev libpcap-dev libbpf-dev libnuma-dev python3 python3-yaml m4
+          git clone --branch v1.6.3 --depth 1 https://github.com/xdp-project/xdp-tools.git "$RUNNER_TEMP/xdp-tools"
+          make -C "$RUNNER_TEMP/xdp-tools" -j2 libxdp PREFIX=/usr
+          sudo make -C "$RUNNER_TEMP/xdp-tools" libxdp_install PREFIX=/usr
+          sudo ldconfig
+      - name: Build the pinned DPDK SDK
+        run: |
+          target=x86_64-native-linuxapp-gcc
+          make -C dpdk config T="$target" O="$target"
+          make -C dpdk O="$target" -j2 RTE_DEVEL_BUILD=n \
+            CONFIG_RTE_KNI_KMOD=n CONFIG_RTE_EAL_IGB_UIO=n \
+            CONFIG_RTE_LIBRTE_MLX5_PMD=n CONFIG_RTE_LIBRTE_PMD_AF_XDP=n
+      - name: Build and test XPM
+        run: |
+          make build
+          make test
+          bash bench/tests/run_measurement_tests.sh
+          python3 -m unittest discover -s bench/tests -p test_zero_copy_benchmark.py

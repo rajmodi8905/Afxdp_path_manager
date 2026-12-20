@@ -52,25 +52,20 @@
 #define _ONVM_AFXDP_CHAIN_H_
 
 #include "onvm_afxdp_types.h"
-#include "onvm_afxdp_ring.h"
 
 /******************************** Holder Pool *********************************/
 
-/**
- * Allocate a packet holder from the pre-allocated pool.
- *
- * @return
- *   Pointer to holder, or NULL if pool is exhausted.
- */
-struct afxdp_pkt_holder *
-afxdp_holder_alloc(struct afxdp_chain_ctx *chain);
+/** Allocate up to count packet holders with one rte_ring dequeue. */
+uint32_t
+afxdp_holder_alloc_burst(struct afxdp_chain_ctx *chain,
+                         struct afxdp_pkt_holder **holders,
+                         uint32_t count);
 
-/**
- * Return a packet holder to the pool.
- */
-void
-afxdp_holder_free(struct afxdp_chain_ctx *chain,
-                  struct afxdp_pkt_holder *holder);
+/** Return a holder batch with one rte_ring enqueue. */
+uint32_t
+afxdp_holder_free_burst(struct afxdp_chain_ctx *chain,
+                        struct afxdp_pkt_holder **holders,
+                        uint32_t count);
 
 /**
  * Return a UMEM frame to the socket free-list.
@@ -83,46 +78,6 @@ afxdp_free_umem_frame(struct afxdp_socket_info *xsk, uint64_t frame);
 /******************************** Chain API ************************************/
 
 /**
- * Initialize the NF chain.
- *
- * Allocates the chain context, creates per-NF SPSC rings, pre-allocates
- * the packet holder pool, and registers NF handler callbacks.
- *
- * @param ctx
- *   Manager context. On success, ctx->chain is set.
- * @param num_nfs
- *   Number of NFs in the static chain (e.g. 2 for simple_forward × 2).
- * @return
- *   0 on success, negative errno on failure.
- */
-int
-afxdp_chain_init(struct afxdp_manager_ctx *ctx, uint16_t num_nfs);
-
-/**
- * Forward packets through the NF chain.
- *
- * For each NF in chain order:
- *   1. Dequeue burst from NF's RX ring
- *   2. Call the NF handler callback for each packet
- *   3. Based on meta.action, route to next NF's RX ring or to egress
- *
- * Packets marked ACTION_OUT are returned via the egress arrays.
- *
- * @param chain
- *   Chain context.
- * @param egress_holders
- *   Output array to receive holders destined for NIC TX.
- * @param max_egress
- *   Maximum number of egress holders to return.
- * @return
- *   Number of holders placed in egress_holders.
- */
-uint32_t
-afxdp_chain_forward(struct afxdp_chain_ctx *chain,
-                    struct afxdp_pkt_holder **egress_holders,
-                    uint32_t max_egress);
-
-/**
  * Print per-NF statistics.
  */
 void
@@ -132,25 +87,37 @@ afxdp_chain_print_stats(const struct afxdp_chain_ctx *chain);
  * Tear down all chaining resources.
  *
  * Frees all rings, the holder pool, and the chain context itself.
- * Sets ctx->chain to NULL.
+ * Sets *chain_ptr to NULL.
+ *
+ * @param chain_ptr
+ *   Pointer to the chain pointer to tear down (e.g., &ctx->chain).
  */
 void
-afxdp_chain_teardown(struct afxdp_manager_ctx *ctx);
+afxdp_chain_teardown(struct afxdp_chain_ctx **chain_ptr);
 
 /**
- * Initialize the NF chain from a comma-separated NF type spec string.
+ * Initialize an NF chain from a comma-separated NF type spec string.
  *
- * Tokenizes the spec (e.g. "simple_forward,firewall"), looks up each
- * NF type in the registry, and assigns the handler function table.
+ * Tokenizes the spec, validates each native NF type, and creates the
+ * rte_ring-backed chain used by the combined experiment.
  *
  * @param ctx
  *   Manager context.
  * @param spec
  *   Comma-separated NF type names.
+ * @param out_chain
+ *   Output pointer — the newly created chain context is stored here.
+ * @param xsk
+ *   Back-reference to the XSK socket.
+ * @param label
+ *   Human-readable label for stats display.
  * @return
  *   0 on success, negative errno on failure.
  */
 int
-afxdp_chain_init_from_spec(struct afxdp_manager_ctx *ctx, const char *spec);
+afxdp_chain_init_from_spec(struct afxdp_manager_ctx *ctx, const char *spec,
+                           struct afxdp_chain_ctx **out_chain,
+                           struct afxdp_socket_info *xsk,
+                           const char *label);
 
 #endif /* _ONVM_AFXDP_CHAIN_H_ */

@@ -62,7 +62,7 @@
 #define ONVM_NF_HANDLE_TX 1                   // should be true if NFs primarily pass packets to each other
 #define ONVM_NF_SHUTDOWN_CORE_REASSIGNMENT 0  // should be true if on NF shutdown onvm_mgr tries to reallocate cores
 
-#define ONVM_MAX_CHAIN_LENGTH 4  // the maximum chain length
+#define ONVM_MAX_CHAIN_LENGTH 8  // logical stages; service-chain slot zero is reserved
 #define MAX_NFS 128              // total number of concurrent NFs allowed (-1 because ID 0 is reserved)
 #define MAX_SERVICES 32          // total number of unique services allowed
 #define MAX_NFS_PER_SERVICE 32   // max number of NFs per service.
@@ -78,6 +78,9 @@
 #define ONVM_NF_ACTION_NEXT 1  // to whatever the next action is configured by the SDN controller in the flow table
 #define ONVM_NF_ACTION_TONF 2  // send to the NF specified in the argument field (assume it is on the same host)
 #define ONVM_NF_ACTION_OUT  3  // send the packet out the NIC port set in the argument field
+
+/* Manager-reserved metadata bit: packet has already crossed chains once. */
+#define ONVM_PKT_FLAG_CROSSCHAIN_DONE (1u << 7)
 
 #define PKT_WAKEUP_THRESHOLD 1 // for shared core mode, how many packets are required to wake up the NF
 #define MSG_WAKEUP_THRESHOLD 1 // for shared core mode, how many messages on an NF's ring are required to wake up the NF
@@ -109,11 +112,18 @@
 
 struct onvm_pkt_meta {
         uint8_t action;       /* Action to be performed */
+        /* XPM (zero copy): instance id of the NF that last dequeued the
+         * packet from a ring, 0 when no NF holds it. Uses what was padding,
+         * so the layout of every other field is unchanged. */
+        uint8_t owner;
         uint16_t destination; /* where to go next */
         uint16_t src;         /* who processed the packet last */
         uint8_t chain_index;  /*index of the current step in the service chain*/
         uint8_t flags;        /* bits for custom NF data. Use with caution to prevent collisions from different NFs. */
 };
+
+_Static_assert(sizeof(struct onvm_pkt_meta) == sizeof(uint64_t),
+               "onvm_pkt_meta must stay within mbuf udata64");
 
 static inline struct onvm_pkt_meta *
 onvm_get_pkt_meta(struct rte_mbuf *pkt) {
@@ -351,7 +361,7 @@ struct onvm_service_chain_entry {
 };
 
 struct onvm_service_chain {
-        struct onvm_service_chain_entry sc[ONVM_MAX_CHAIN_LENGTH];
+        struct onvm_service_chain_entry sc[ONVM_MAX_CHAIN_LENGTH + 1];
         uint8_t chain_length;
         int ref_cnt;
 };
@@ -385,6 +395,38 @@ struct ft_request {
 #define MZ_ONVM_CONFIG "MProc_onvm_config"
 #define MZ_SCP_INFO "MProc_scp_info"
 #define MZ_FTP_INFO "MProc_ftp_info"
+#define MZ_NF_RECLAIM "MProc_nf_reclaim"
+
+/*
+ * XPM: recovering the frames of an NF that dies (zero copy).
+ *
+ * An NF that is killed can hold packets no ring records: the burst it is
+ * processing and its staging buffers. Each such packet carries the NF's
+ * instance id in onvm_pkt_meta.owner, written right after the dequeue, and
+ * every later consumer (the next NF, the manager) rewrites it. To close the
+ * gap between the dequeue and the tagging, the NF dequeues straight into its
+ * slot's pkts[] and advances rx_snap (its rx ring's consumer tail) only once
+ * the burst is tagged: after the NF dies, rx ring tail - rx_snap packets of
+ * pkts[] were dequeued but not yet tagged. When an NF dies the manager parks
+ * the other NFs at the top of their loops (pause_gen odd; each acknowledges
+ * in park_ack), then frees the untagged burst and every frame still tagged
+ * with the dead NF that is not on a ring. The manager creates this memzone;
+ * without it the NF library behaves exactly as before.
+ */
+struct onvm_nf_reclaim_slot {
+        volatile uint32_t armed;    /* set by the NF before it reports ready */
+        volatile uint32_t rx_snap;  /* rx_q consumer tail after the last tagged burst */
+        volatile uint32_t park_ack; /* last odd pause_gen this NF parked for */
+        uint32_t reserved;
+        struct rte_mbuf *pkts[PACKET_READ_SIZE];
+} __rte_cache_aligned;
+
+struct onvm_nf_reclaim {
+        volatile uint32_t pause_gen; /* odd: NFs park at the top of their loop */
+        uint8_t pad[RTE_CACHE_LINE_SIZE - sizeof(uint32_t)];
+        struct onvm_nf_reclaim_slot slot[MAX_NFS];
+} __rte_cache_aligned;
+_Static_assert(MAX_NFS <= 256, "onvm_pkt_meta.owner holds an instance id in 8 bits");
 
 #define _MGR_MSG_QUEUE_NAME "MSG_MSG_QUEUE"
 #define _NF_MSG_QUEUE_NAME "NF_%u_MSG_QUEUE"

@@ -1,0 +1,82 @@
+Experiment E2, patch 1 of 2: DPDK 20.05 net_af_xdp TX routine only.
+Applies with `patch -p1` to DPDK v20.05 (e2a234488854fdeee267a2aa582aa082fce01d6e),
+the revision the onvm_af_xdp baseline pins.
+
+Candidate cause of the stock ONVM-over-AF_XDP ceiling, changed in isolation:
+
+af_xdp_tx_zc(), the routine built when the kernel headers define
+XDP_UMEM_UNALIGNED_CHUNK_FLAG (the test host's do):
+ 1. Order. Pristine code called kick_tx() before
+    xsk_ring_prod__submit(&txq->tx, count), so the send() wakeup reached the
+    kernel before the current burst was visible in the TX ring; the burst then
+    waited for a later call's wakeup. Now every exit path submits first and
+    then calls kick_tx() once. The two ring-full branches no longer kick before
+    submitting; they jump to the common exit, which submits and kicks.
+ 2. Reap. Pristine code reaped at most nb_pkts completions per call
+    (pull_umem_cq(umem, nb_pkts)). Now it reaps every ready completion,
+    bounded by the completion-ring size (umem->cq.size; 2048 in 20.05).
+af_xdp_tx_cp(), the copy-mode routine built only with older headers, already
+submits before kicking; only change 2 applies to it.
+
+Nothing else changes: kick_tx() (including its EAGAIN reap of 32), RX, ring and
+UMEM sizes, setup and teardown are as in 20.05. One side effect: the exit taken
+when an mbuf outside the UMEM pool cannot get a UMEM buffer now also kicks; ONVM
+transmits only UMEM-pool mbufs, so that exit is not reached in this baseline.
+
+Later upstream releases moved the same way: v20.08 reaps up to
+XSK_RING_CONS__DEFAULT_NUM_DESCS completions once the ring is half full, and
+v21.11 submits before its final kick (it still kicks before submitting when
+the ring is full).
+
+diff --git a/drivers/net/af_xdp/rte_eth_af_xdp.c b/drivers/net/af_xdp/rte_eth_af_xdp.c
+index 06124ba..1758a7d 100644
+--- a/drivers/net/af_xdp/rte_eth_af_xdp.c
++++ b/drivers/net/af_xdp/rte_eth_af_xdp.c
+@@ -428,14 +428,14 @@ af_xdp_tx_zc(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+ 	struct xdp_desc *desc;
+ 	uint64_t addr, offset;
+ 
+-	pull_umem_cq(umem, nb_pkts);
++	/* Reap every ready completion, not at most one burst's worth. */
++	pull_umem_cq(umem, umem->cq.size);
+ 
+ 	for (i = 0; i < nb_pkts; i++) {
+ 		mbuf = bufs[i];
+ 
+ 		if (mbuf->pool == umem->mb_pool) {
+ 			if (!xsk_ring_prod__reserve(&txq->tx, 1, &idx_tx)) {
+-				kick_tx(txq);
+ 				goto out;
+ 			}
+ 			desc = xsk_ring_prod__tx_desc(&txq->tx, idx_tx);
+@@ -458,7 +458,6 @@ af_xdp_tx_zc(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+ 
+ 			if (!xsk_ring_prod__reserve(&txq->tx, 1, &idx_tx)) {
+ 				rte_pktmbuf_free(local_mbuf);
+-				kick_tx(txq);
+ 				goto out;
+ 			}
+ 
+@@ -482,10 +481,10 @@ af_xdp_tx_zc(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+ 		tx_bytes += mbuf->pkt_len;
+ 	}
+ 
+-	kick_tx(txq);
+-
+ out:
++	/* Make the burst visible to the kernel before waking it. */
+ 	xsk_ring_prod__submit(&txq->tx, count);
++	kick_tx(txq);
+ 
+ 	txq->stats.tx_pkts += count;
+ 	txq->stats.tx_bytes += tx_bytes;
+@@ -507,7 +506,8 @@ af_xdp_tx_cp(void *queue, struct rte_mbuf **bufs, uint16_t nb_pkts)
+ 
+ 	nb_pkts = RTE_MIN(nb_pkts, ETH_AF_XDP_TX_BATCH_SIZE);
+ 
+-	pull_umem_cq(umem, nb_pkts);
++	/* Reap every ready completion, not at most one burst's worth. */
++	pull_umem_cq(umem, umem->cq.size);
+ 
+ 	nb_pkts = rte_ring_dequeue_bulk(umem->buf_ring, addrs,
+ 					nb_pkts, NULL);

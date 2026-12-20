@@ -1,0 +1,40 @@
+From 51e83370924aca9b912c521500a3e6f06e4b7f71 Mon Sep 17 00:00:00 2001
+From: HarshDhru23 <harsh.dhru@iitgn.ac.in>
+Date: Sun, 27 Sep 2026 13:12:34 +0530
+Subject: [PATCH] Enable VFIO and export DPDK linker flags
+
+---
+ config/common_base | 2 +-
+ mk/rte.app.mk      | 3 +++
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/config/common_base b/config/common_base
+index c7d5c73215..86d21fbcbf 100644
+--- a/config/common_base
++++ b/config/common_base
+@@ -105,7 +105,7 @@ CONFIG_RTE_BACKTRACE=y
+ CONFIG_RTE_LIBEAL_USE_HPET=n
+ CONFIG_RTE_EAL_ALWAYS_PANIC_ON_ERROR=n
+ CONFIG_RTE_EAL_IGB_UIO=n
+-CONFIG_RTE_EAL_VFIO=n
++CONFIG_RTE_EAL_VFIO=y
+ CONFIG_RTE_MAX_VFIO_GROUPS=64
+ CONFIG_RTE_MAX_VFIO_CONTAINERS=64
+ CONFIG_RTE_MALLOC_DEBUG=n
+diff --git a/mk/rte.app.mk b/mk/rte.app.mk
+index 0ce8cf5417..e14fb3c049 100644
+--- a/mk/rte.app.mk
++++ b/mk/rte.app.mk
+@@ -422,6 +422,9 @@ O_TO_EXE = $(LD) -o $@ $(OBJS-y) \
+ 	$(LDLIBS) $(LDFLAGS) $(LDFLAGS_$(@)) $(EXTRA_LDFLAGS) \
+ 	$(MAPFLAGS)
+ endif
++$(shell if [ ! -d ${RTE_SDK}/${RTE_TARGET}/lib ]; then mkdir -p ${RTE_SDK}/${RTE_TARGET}/lib; fi)
++LINKER_FLAGS = $(call linkerprefix,$(LDLIBS))
++$(shell echo ${LINKER_FLAGS} > ${RTE_SDK}/${RTE_TARGET}/lib/ldflags.txt)
+ O_TO_EXE_STR = $(subst ','\'',$(O_TO_EXE)) #'# fix syntax highlight
+ O_TO_EXE_DISP = $(if $(V),"$(O_TO_EXE_STR)","  LD $(@)")
+ O_TO_EXE_CMD = "cmd_$@ = $(O_TO_EXE_STR)"
+-- 
+2.34.1
+
