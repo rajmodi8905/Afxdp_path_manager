@@ -9,11 +9,11 @@ in either direction, then returns the frame to its home pool after
 transmission, including on the opposite port. The design uses a stock
 Linux kernel and requires no SR-IOV virtual functions.
 
-In a controlled, single-session comparison at 1518\,B, the redirect-only
-mixed chain delivers \res{e2-xpm-redirect-1518}\,Mpps at the 0.1\% loss
-criterion, compared with \res{e2-adapter-fused-1518}\,Mpps for a fused
-zero-copy OpenNetVM adapter. At a common offered rate at that size, the
-fused adapter uses fewer DUT cycles per delivered packet. Transferring ownership of
+Against a fused zero-copy OpenNetVM adapter, the relative throughput of
+the redirect-only mixed chain depends on frame size, and a fixed-rate
+replay at the same offered loads does not reproduce a consistent
+ordering. At common load the fused adapter uses fewer DUT cycles per
+delivered packet. Transferring ownership of
 1518-byte frames incurs \res{copy-1518-cache-decrease}\% fewer cache
 misses per delivered packet than same-build copying. Separately, a
 matched-load IRQ intervention locates a constraint near the NIC receive

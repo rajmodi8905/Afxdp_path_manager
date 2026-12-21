@@ -14,6 +14,10 @@ and its available XDP policy. The evaluation uses one host and one NIC
 family with translated IOMMU addressing. During separate exploratory
 IRQ and TCP-steering trials on Linux \texttt{6.8.0-149}, the testbed
 operator observed two host freezes. No cause was established.
+The artifact revision corrects ONVM NEXT chain indexing, poll-mode
+refill after a timeout, the copy-mode idle transmit flush, and IPv4
+fragment handling in the classifier. The results in this section were
+measured with the earlier builds identified in the artifact.
 
 \parhead{Native interface and fault scope}
 Compatible ONVM NFs use the single-segment, single-reference contract

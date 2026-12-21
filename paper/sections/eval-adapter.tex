@@ -8,37 +8,58 @@ frames between native holders and ONVM mbufs.
 
 \begin{table}[t]
 \centering\small
-\caption{Adapter comparison at 1518\,B in one interleaved session. PDR
-is the median of five 30-second confirmations that meet the 0.1\% loss
-limit. CPU cost is measured at a common offered rate of
-\res{e2-common-1518}\,Mpps.}
+\caption{Adapter comparison in one interleaved session (PDR, Mpps). Each
+value is the median of five 30-second confirmations that meet the 0.1\%
+loss limit. The last row gives thousand DUT cycles per delivered packet
+at a common offered rate of \res{e2-common-1518}\,Mpps and 1518\,B.}
 \label{tab:adapter}
-\begin{tabular}{@{}lrr@{}}
+\begin{tabular}{@{}rrrrr@{}}
 \toprule
-Datapath & PDR (Mpps) & Thousand DUT cycles per delivered packet \\
+Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
 \midrule
-Dedicated adapter & \res{e2-adapter-dedicated-1518} & \res{e2-adapter-dedicated-1518-cycles} \\
-Fused adapter & \res{e2-adapter-fused-1518} & \res{e2-adapter-fused-1518-cycles} \\
-\sys redirect & \res{e2-xpm-redirect-1518} & \res{e2-xpm-redirect-1518-cycles} \\
-\sys classifier & \res{e2-xpm-classifier-1518} & \res{e2-xpm-classifier-1518-cycles} \\
+64   & \res{e2-adapter-dedicated-64} & \res{e2-adapter-fused-64} & \res{e2-xpm-redirect-64} & \res{e2-xpm-classifier-64} \\
+128  & \res{e2-adapter-dedicated-128} & \res{e2-adapter-fused-128} & \res{e2-xpm-redirect-128} & \res{e2-xpm-classifier-128} \\
+1024 & \res{e2-adapter-dedicated-1024} & \res{e2-adapter-fused-1024} & \res{e2-xpm-redirect-1024} & \res{e2-xpm-classifier-1024} \\
+1518 & \res{e2-adapter-dedicated-1518} & \res{e2-adapter-fused-1518} & \res{e2-xpm-redirect-1518} & \res{e2-xpm-classifier-1518} \\
+\midrule
+Cycles, 1518 & \res{e2-adapter-dedicated-1518-cycles} & \res{e2-adapter-fused-1518-cycles} & \res{e2-xpm-redirect-1518-cycles} & \res{e2-xpm-classifier-1518-cycles} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-At 1518\,B, redirect-only \sys reaches a higher confirmed rate than
-either adapter layout, while the fused adapter requires fewer DUT
-cycles per delivered packet at common load (Table~\ref{tab:adapter}).
-The CPU measure includes polling on the respective sets of workers.
-The adapter uses its default redirect program. We added the
-redirect-only program after the initial classifier comparison, and
-the interleaved campaign includes both \sys policies.
+In this session the fused adapter reaches a higher confirmed rate than
+redirect-only \sys at 64, 128, and 1024\,B, and \sys leads at 1518\,B
+(Table~\ref{tab:adapter}). At common load the fused adapter needs fewer
+DUT cycles per delivered packet. The CPU measure includes polling on the
+respective sets of workers. The adapter uses its default redirect
+program. We added the redirect-only program after the initial classifier
+comparison, and the interleaved campaign includes both \sys policies.
 
 \input{generated/redirect-replay}
-We replay the archived redirect-only \sys operating points, interleaving
-\sys and the fused adapter at the same offered loads and moving other
-movable interrupts off the benchmark CPUs. Each offered rate met the
-five-run loss criterion in the archived measurements. At 64, 128, 1024,
-and 1518\,B, the replay delivers median rates of
-\res{redirect-replay-64}, \res{redirect-replay-128},
-\res{redirect-replay-1024}, and \res{redirect-replay-1518}\,Mpps,
-respectively. Some replay trials exceed the loss limit at each frame size.
+\begin{table}[t]
+\centering\small
+\caption{Fixed-rate replay of the archived redirect-only operating points.
+Both systems alternate at the same offered load with other movable
+interrupts moved off the benchmark CPUs. Each cell gives the median
+delivered rate (Mpps) and the number of the five 30-second runs that met
+the 0.1\% loss limit.}
+\label{tab:replay}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Frame (B) & Offered (Mpps) & \sys redirect & Fused adapter \\
+\midrule
+64   & 3.618 & \res{redirect-replay-64} (\res{redirect-replay-pass-64}/5) & \res{redirect-replay-fused-64} (\res{redirect-replay-fused-pass-64}/5) \\
+128  & 3.196 & \res{redirect-replay-128} (\res{redirect-replay-pass-128}/5) & \res{redirect-replay-fused-128} (\res{redirect-replay-fused-pass-128}/5) \\
+1024 & 3.579 & \res{redirect-replay-1024} (\res{redirect-replay-pass-1024}/5) & \res{redirect-replay-fused-1024} (\res{redirect-replay-fused-pass-1024}/5) \\
+1518 & 3.675 & \res{redirect-replay-1518} (\res{redirect-replay-pass-1518}/5) & \res{redirect-replay-fused-1518} (\res{redirect-replay-fused-pass-1518}/5) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The replay does not reproduce a consistent ordering
+(Table~\ref{tab:replay}). At 1518\,B, \sys meets the loss limit in
+\res{redirect-replay-pass-1518} of five runs at 3.675\,Mpps, below its
+confirmed rate in Table~\ref{tab:adapter}, while the fused adapter meets
+it in all five. The adapter is also more repeatable at 1024\,B, and \sys
+at 128\,B. Differences between these two datapaths are therefore within
+the variation between sessions on this testbed.
