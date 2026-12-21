@@ -4,7 +4,9 @@
 \parhead{NFV platforms} NetVM~\cite{netvm} and ONVM~\cite{onvm} pioneered
 zero-copy NF chains in DPDK shared memory; E2~\cite{e2}, NetBricks~\cite{netbricks},
 ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
-virtualization and hardware offload for NF chains. \sys studies the shared
+virtualization and hardware offload for NF chains. L$^2$5GC builds a 5G core
+on ONVM~\cite{l25gc}, and SPRIGHT chains serverless functions through
+eBPF-based shared-memory processing~\cite{spright}. \sys studies the shared
 frame lifecycle between an ONVM secondary and an in-process NF.
 
 \parhead{Sharing cores and caches among NFs} NFVnice~\cite{nfvnice} schedules
@@ -21,9 +23,18 @@ performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs, zero-copy
 when they share a UMEM. Its AF\_XDP-US reference forwards between threads
 via shared rings in one process. \sys also uses in-process NF stages and adds
 compatibility with a subset of separately executing ONVM NFs.
-CNDP also uses AF\_XDP as its packet I/O layer, exposing a userspace
-library for cloud network functions~\cite{cndp}. Castillon du Perron
-et~al.~\cite{afxdpdelays} analyze AF\_XDP latency.
+Parola et~al.\ compare user-space and in-kernel packet processing for
+edge data centers~\cite{parola-ccr23}, and Castillon du Perron
+et~al.~\cite{afxdpdelays} analyze AF\_XDP latency. VPP provides an
+AF\_XDP device driver~\cite{vpp-afxdp}.
+CNDP is the closest buffer design~\cite{cndp}. It can place the sockets of
+several ports on one UMEM, keeps a fixed buffer header in every frame, and
+returns each buffer to its pool of origin when transmission completes. Its
+applications use CNDP's own buffer and device interfaces; CNDP does not run
+DPDK secondary processes and exchanges packets with DPDK applications through
+a separate memif interface. \sys adds a permanent DPDK mbuf for every frame,
+so unmodified-source ONVM NFs and native functions can pass the same frame
+between runtimes, and an audit and recovery protocol that spans both.
 
 \parhead{Mixed execution environments}
 MiddleNet uses SR-IOV to steer flows to DPDK packet functions or Linux
@@ -41,9 +52,16 @@ native callbacks over ONVM's mbufs using a repaired DPDK~20.05 PMD
 (\S\ref{sec:adapter}). \sys integrates control of NIC I/O with a single
 ownership protocol for native NFs and ONVM secondaries.
 
+\parhead{NF fault tolerance} FTMB~\cite{ftmb} and CHC~\cite{chc} recover
+NF state after failures. \sys's recovery is narrower: it restores frame
+accounting and restarts stateless ONVM NFs, and does not checkpoint or
+replay NF state.
+
 \parhead{Performance models of packet processing} Gallenm\"uller
 et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet
-CPU cycles and validate the model against forwarding measurements. We apply the
+CPU cycles and validate the model against forwarding measurements, and
+Cai et~al.\ break down where the host network stack spends its
+cycles~\cite{cai-sigcomm21}. We apply the
 operational laws~\cite{denning1978operational} to pipelines whose stages share
 cores, and show where such a model breaks for busy-polling stages: their
 per-packet demand depends on load, so it must be measured near saturation.
