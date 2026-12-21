@@ -58,6 +58,7 @@
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -544,7 +545,7 @@ struct afxdp_manager_ctx {
 
         int xsk_map_fd;                       /* fd of the XSKMAP in the kernel */
 
-        volatile sig_atomic_t global_exit;
+        _Atomic sig_atomic_t global_exit;
         bool use_hugepages;                   /* true → munmap; false → free()    */
         bool hugepage_preallocated;           /* pre-alloc'd before rte_eal_init()*/
         /* Combined mode: UMEM lives in a DPDK memzone (reserved after EAL

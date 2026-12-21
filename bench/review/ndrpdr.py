@@ -299,10 +299,11 @@ class Campaign:
             # destination-slice frame instead of transferring ownership.
             'crossing_handoff': 'copy' if self.args.crossing_copy else 'zero-copy',
             'qualification_rate_pps': self.args.qualification_rate,
-            'survey_seconds': 5, 'measurement_seconds': 30, 'warmup_seconds': 5,
+            'survey_seconds': 5, 'survey_repetitions': 3,
+            'measurement_seconds': 30, 'warmup_seconds': 5,
             'repetitions': 5, 'ndr_loss_pct': 0, 'pdr_loss_pct': 0.1,
             'search': 'Seed from historical stress throughput only as a starting guess. '
-                      'Find measured passing/failing bounds, expand to wire limit, bisect to 1% '
+                      'Use a majority of three short trials at each rate. Expand to wire limit, bisect to 1% '
                       'of passing pps (minimum 1000pps resolution). Source errors censor, never pass.',
             'confirmation': 'Fresh five-run groups at 98% of passing survey pps; if a run '
                             'exceeds threshold, retain group and reduce rate 5%; at most 12 candidates. '
@@ -446,10 +447,16 @@ class Campaign:
         return record
 
     def survey(self, variant, size, rate, threshold):
-        record = self.point(variant, size, rate, 5, 'survey', 1)
-        if record['classification'] == 'source_censored':
-            raise SourceCensored(record['relative'])
-        return record['result']
+        results = {True: [], False: []}
+        for rep in range(1, 4):
+            record = self.point(variant, size, rate, 5, 'survey', rep)
+            if record['classification'] == 'valid':
+                point = record['result']
+                results[loss_pass(point, threshold)].append(point)
+        for verdict in (True, False):
+            if len(results[verdict]) >= 2:
+                return results[verdict][0]
+        raise SourceCensored(f'No majority among short trials at {rate} pps')
 
     def confirm(self, variant, size, result, threshold, name):
         rate = result['passing_pps']

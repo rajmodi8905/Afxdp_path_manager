@@ -1124,13 +1124,15 @@ combined_onvm_dequeue_egress(struct afxdp_manager_ctx *ctx,
                         if (meta->action == ONVM_NF_ACTION_TONF)
                                 target = service_nf(ctl, meta->destination);
                         else if (meta->action == ONVM_NF_ACTION_NEXT) {
-                                uint8_t next = ++meta->chain_index;
-                                if (next <= ctl->default_chain->chain_length)
+                                unsigned next = (unsigned)meta->chain_index + 1;
+                                if (next <= ctl->default_chain->chain_length) {
+                                        meta->chain_index = (uint8_t)next;
                                         target = service_nf(
                                                 ctl,
                                                 ctl->default_chain->sc[next].destination);
-                                else
+                                } else {
                                         meta->action = ONVM_NF_ACTION_OUT;
+                                }
                         }
                         if (target) {
                                 /* Consecutive packets for one target form a

@@ -55,6 +55,30 @@ class ThresholdSearch(unittest.TestCase):
             self.assertFalse(M.loss_pass(changed, 100))
         self.assertFalse(M.loss_pass(dict(clean, received_packets=1_000_001), 100))
 
+class RepeatedSurvey(unittest.TestCase):
+    def test_search_does_not_stop_at_a_single_short_failure(self):
+        class Fake(M.Campaign):
+            def point(self, variant, size, rate, duration, phase, rep):
+                capacity = rate - 100 if rep == 1 else 2_000_000
+                return {'classification': 'valid', 'result': point(rate, capacity)}
+
+        campaign = Fake.__new__(Fake)
+        result = M.search(lambda rate: campaign.survey('native', 64, rate, 0),
+                          1_500_000, 3_000_000, 0)
+        self.assertGreater(result['passing_pps'], 1_980_000)
+        self.assertGreater(result['upper_pps'], 2_000_000)
+
+    def test_disagreement_with_a_censored_trial_leaves_rate_unknown(self):
+        class Fake(M.Campaign):
+            def point(self, variant, size, rate, duration, phase, rep):
+                if rep == 1:
+                    return {'classification': 'source_censored'}
+                return {'classification': 'valid', 'result': point(rate, rate, loss=rep - 2)}
+
+        with self.assertRaises(M.SourceCensored):
+            Fake.__new__(Fake).survey('native', 64, 3_000_000, 0)
+
+
 class ConfirmationSearch(unittest.TestCase):
     def test_deep_descent_and_long_group_refinement(self):
         class Fake(M.Campaign):

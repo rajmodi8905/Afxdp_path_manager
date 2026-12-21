@@ -204,7 +204,8 @@ combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(m);
                         memset(meta, 0, sizeof(*meta));
                         meta->action = ONVM_NF_ACTION_NEXT;
-                        meta->chain_index = 0;
+                        /* Ingress enqueues directly to the first service. */
+                        meta->chain_index = 1;
                 }
                 bufs[rcvd_out++] = m;
                 rx_bytes += len;
@@ -347,9 +348,8 @@ combined_dpdk_rx_thread(void *arg) {
                                 ctx->global_exit = true;
                                 break;
                         }
-                        if (poll_ret <= 0)
-                                continue;
-                        if (fd_count == 2 && (fds[1].revents & POLLIN))
+                        /* Timeouts still need to service refill debt. */
+                        if (poll_ret > 0 && fd_count == 2 && (fds[1].revents & POLLIN))
                                 crosschain_drain_eventfd(fds[1].fd);
                 }
 

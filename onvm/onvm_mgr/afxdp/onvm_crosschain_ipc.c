@@ -678,7 +678,8 @@ crosschain_import_a2o(struct afxdp_manager_ctx *ctx, unsigned budget) {
                         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(mbuf);
                         memset(meta, 0, sizeof(*meta));
                         meta->action = ONVM_NF_ACTION_NEXT;
-                        meta->chain_index = (uint8_t)(desc->target_stage - 1);
+                        /* The packet enters this stage directly, just as on port ingress. */
+                        meta->chain_index = (uint8_t)desc->target_stage;
                         meta->flags = ONVM_PKT_FLAG_CROSSCHAIN_DONE;
                 }
                 lengths[converted] = desc->len;

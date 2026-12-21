@@ -429,6 +429,7 @@ test_a2o_happy(bool headroom, uint32_t length) {
                                   benchmark_handoff_copy_bytes) == 0);
         assert(rte_ring_dequeue(f.service_ring, (void **)&mbuf) == 0);
         assert(last_service == 2);
+        assert(onvm_get_pkt_meta(mbuf)->chain_index == 2);
         assert(mbuf->port == 0);
         assert(onvm_get_pkt_meta(mbuf)->flags &
                ONVM_PKT_FLAG_CROSSCHAIN_DONE);

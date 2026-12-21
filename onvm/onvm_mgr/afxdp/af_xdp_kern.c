@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*********************************************************************
  *                     openNetVM
  *              https://sdnfv.github.io
@@ -26,16 +27,13 @@
  ********************************************************************/
 
 #include <linux/bpf.h>
+#include <bpf/bpf_endian.h>
 #include <bpf/bpf_helpers.h>
 #include <linux/if_ether.h>
 #include <linux/in.h>
 #include <linux/ip.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
-
-#ifndef bpf_htons
-#define bpf_htons(x) __builtin_bswap16(x)
-#endif
 
 /****************************************************************************
  *
@@ -152,7 +150,12 @@ int xdp_sock_prog(struct xdp_md *ctx)
                 struct iphdr *iph = (struct iphdr *)(eth + 1);
 
                 /* Boundary check for IP header */
-                if ((void *)(iph + 1) > data_end)
+                if ((void *)(iph + 1) > data_end || iph->ihl < 5)
+                        return XDP_PASS;
+
+                /* Send all fragments of a datagram to the same reassembly path.
+                 * The mask covers the More Fragments bit and the offset. */
+                if (iph->frag_off & bpf_htons(0x3fff))
                         return XDP_PASS;
 
                 if (iph->protocol == IPPROTO_TCP) {
