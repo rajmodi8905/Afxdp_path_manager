@@ -8,33 +8,30 @@ frames between native holders and ONVM mbufs.
 
 \begin{table}[t]
 \centering\small
-\caption{Mixed-chain PDR (Mpps) in one interleaved session. Rates are
-medians of five 30-second confirmations that meet the 0.1\% loss limit.
-The adapter's default XDP program and redirect-only \sys both redirect
-forwarding traffic from the bound queue.}
+\caption{Adapter comparison at 1518\,B in one interleaved session. PDR
+is the median of five 30-second confirmations that meet the 0.1\% loss
+limit. CPU cost is measured at a common offered rate of
+\res{e2-common-1518}\,Mpps.}
 \label{tab:adapter}
-\begin{tabular}{@{}rrrrr@{}}
+\begin{tabular}{@{}lrr@{}}
 \toprule
-Frame (B) & Dedicated & Fused & \sys redirect & \sys classifier \\
+Datapath & PDR (Mpps) & Thousand DUT cycles per delivered packet \\
 \midrule
-64   & \res{e2-adapter-dedicated-64} & \res{e2-adapter-fused-64} & \res{e2-xpm-redirect-64} & \res{e2-xpm-classifier-64} \\
-128  & \res{e2-adapter-dedicated-128} & \res{e2-adapter-fused-128} & \res{e2-xpm-redirect-128} & \res{e2-xpm-classifier-128} \\
-1024 & \res{e2-adapter-dedicated-1024} & \res{e2-adapter-fused-1024} & \res{e2-xpm-redirect-1024} & \res{e2-xpm-classifier-1024} \\
-1518 & \res{e2-adapter-dedicated-1518} & \res{e2-adapter-fused-1518} & \res{e2-xpm-redirect-1518} & \res{e2-xpm-classifier-1518} \\
+Dedicated adapter & \res{e2-adapter-dedicated-1518} & \res{e2-adapter-dedicated-1518-cycles} \\
+Fused adapter & \res{e2-adapter-fused-1518} & \res{e2-adapter-fused-1518-cycles} \\
+\sys redirect & \res{e2-xpm-redirect-1518} & \res{e2-xpm-redirect-1518-cycles} \\
+\sys classifier & \res{e2-xpm-classifier-1518} & \res{e2-xpm-classifier-1518-cycles} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-In the interleaved session, redirect-only \sys trails the fused adapter
-at 64, 128, and 1024\,B and leads at 1518\,B
-(Table~\ref{tab:adapter}). At a common offered rate of \res{e2-common-1518}\,Mpps
-and 1518\,B, redirect-only \sys uses
-\res{e2-xpm-redirect-1518-cycles} thousand DUT cycles per delivered
-packet, including polling, versus \res{e2-adapter-fused-1518-cycles}
-thousand for the fused adapter. Switching only \sys's XDP program raises
-its confirmed rate at 64 and 128\,B and lowers it at 1024 and 1518\,B.
-The repaired adapter exposes its default redirect program, so the
-classifier column measures a policy change within \sys.
+At 1518\,B, redirect-only \sys reaches a higher confirmed rate than
+either adapter layout, while the fused adapter requires fewer DUT
+cycles per delivered packet at common load (Table~\ref{tab:adapter}).
+The CPU measure includes polling on the respective sets of workers.
+The adapter uses its default redirect program. We added the
+redirect-only program after the initial classifier comparison, and
+the interleaved campaign includes both \sys policies.
 
 \input{generated/redirect-replay}
 We replay the archived redirect-only \sys operating points, interleaving

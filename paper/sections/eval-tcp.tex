@@ -60,7 +60,7 @@ interrupt work. Moving TCP to Q1 still leaves its receiver sharing that CPU.
 The installed mlx5 module can construct an skb and copy packet data
 after an XSK RX packet passes to Linux. The idle comparison includes this
 path difference along with the effects of polling and host placement.
-Splitting the receive queues improves TCP under co-load while both
-queues still share a CPU. The result measures coexistence and
-interference on this testbed, without isolating the cost of the copy or
-establishing a general performance guarantee.
+The co-load conditions characterize overload. Even with TCP steered to
+the Linux-owned queue, its goodput remains a small fraction of the idle
+rate. These measurements combine the effects of XSK binding, polling,
+and contention on the shared IRQ CPU.

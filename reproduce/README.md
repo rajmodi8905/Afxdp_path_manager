@@ -8,11 +8,11 @@ This directory contains the campaign entry points, audits, paper table exporters
 bash reproduce/smoke.sh
 ```
 
-The smoke test checks the offline exporters, loads the acquisition entry points, and recreates the TCP coexistence table inputs from the bundled summary. `inputs/benchmark-update-values.csv` records the published values for the follow-up evaluation. The ingress figure and the AES overload summary have compact input tables under `inputs/`.
+The smoke test runs the offline analysis unit tests, checks `--help` for six acquisition drivers, and syntax-checks the campaign shell scripts. It verifies one TCP coexistence value and regenerates the redirect replay table from the bundled inputs. `inputs/benchmark-update-values.csv` records the published values for the follow-up evaluation. The ingress figure and the AES overload summary have compact input tables under `inputs/`.
 
 ## Regenerate tables and figures
 
-Install the plotting dependencies in a virtual environment using [the analysis requirements](../bench/review/requirements-analysis.txt). The historical input tree is [archived at commit 6dbdf3b5](https://github.com/rajmodi8905/Afxdp_path_manager/tree/6dbdf3b587231445c0c00a5a56b5169ff7ce819d/results/paper-evaluation/results-paper). For the later sessions, use the acquisition evidence bundle containing the original run JSON, manifests, and counters. Raw measurements and built binaries are separate inputs to the exporters. The code repository contains the scripts and compact derived tables. The fixed-rate redirect replay medians uses the bundled `inputs/redirect-replay-points.csv`. Set `XPM_REDIRECT_REPLAY_CSV` to export the medians from a fresh replay.
+Install the plotting dependencies in a virtual environment using [the analysis requirements](../bench/review/requirements-analysis.txt). The historical input tree is [archived at commit 6dbdf3b5](https://github.com/rajmodi8905/Afxdp_path_manager/tree/6dbdf3b587231445c0c00a5a56b5169ff7ce819d/results/paper-evaluation/results-paper). For the later sessions, use the acquisition evidence bundle containing the original run JSON, manifests, and counters. Raw measurements and built binaries are separate inputs to the exporters. The code repository contains the scripts and compact derived tables. The fixed-rate redirect replay exporter uses the bundled `inputs/redirect-replay-points.csv`. Set `XPM_REDIRECT_REPLAY_CSV` to export the medians from a fresh replay.
 
 ```sh
 PYTHON=python3 bash reproduce/regenerate.sh \
@@ -24,11 +24,29 @@ PYTHON=python3 bash reproduce/regenerate.sh \
 - `WORKSTREAMS` contains `p4-onvm-native-adapter/bench/results/`, including the matched adapter trials and recheck.
 - `LATEST_CAMPAIGN` contains `e1/`, `e2/`, `e3/`, `e4/`, `c1/`, `e5/`, `e6/`, and `m1/`. Preserve the session pointers and each session's `runs.json`, `manifest.json` and point records.
 
-If the bundle was relocated, set `XPM_PATH_MAP` to an untracked JSON file mapping each original absolute path prefix to its new absolute prefix. Use the prefixes from the acquisition manifests. The exporters check hashes against the original record bytes. Each generated provenance file identifies the runs used. To produce PDF versions of the diagrams, run `reproduce/figures/src/make_diagrams.py OUTPUT --pdf` with Chromium or Chrome available. Set `CHROME_BIN` to choose the executable.
+If the bundle was relocated, set `XPM_PATH_MAP` to an untracked JSON file mapping each original absolute path prefix to its new absolute prefix. Use the prefixes from the acquisition manifests. The exporters check hashes against the original record bytes. The provenance files emitted by the exporters identify the runs used. The model plot is generated from the same audited PDR confirmations as its numeric results. To produce PDF versions of the diagrams, run `reproduce/figures/src/make_diagrams.py OUTPUT --pdf` with Chromium or Chrome available. Set `CHROME_BIN` to choose the executable.
+
+## Find the evidence for a result
+
+Dates below are UTC. The short hexadecimal values are SHA-256 prefixes of the measured manager binaries unless marked as source revisions. The full hashes and the generator, NF, and XDP hashes are in the acquisition manifests.
+
+| Paper result | Campaign or input | Build identity |
+| --- | --- | --- |
+| Historical KNI and FLASH references, chain-length figure | `paper-final-r3-20261212/01-loss-load` and `02-chain-length`, 12–13 Dec | XPM `9dfe0d3d0627`. FLASH source `5bb8c14`. |
+| Same-build crossing rates and CPU cost | Follow-up `e1-copy-crossing`, `e1z-zero-crossing`, and `e1c`; deployment `e5-1518`; campaign E5 | Follow-up `b2b8ae29de6a`, deployment 1518 B `7439d55cca99`, E5 forwarding `1620eff28310`, E5 residence profiling `199563ac10fc`. |
+| Adapter table and redirect replay | `sigmetrics27-e2-20261219T121210Z` and `redirect-replay-20261220T143357Z` | XPM `b205c83a5b6d`. Repaired ONVM adapter `09620c727b4d`. |
+| Standard MTU in both directions | `p5-deployment/a2o` and `o2a-1518`, 16 Dec | `4fadcc507ec0`. |
+| Independent chains and TCP coexistence tables | E4 `20261219T193104Z` and E1 `E1-20261219T115341Z` | E4 `1620eff28310`. E1 source revision in manifest `f00c97c9`. |
+| Scan, encrypt, and monitor tables | E6 `20261220T055110Z-matched` | `1620eff28310`. |
+| Native capacity model and induced-work plot | Follow-up `e3-demand` and `e3-spin-*` starting 14 Dec, plus M1 `20261219T224441Z` | Demand profiling `07751a0a2125`. Induced work and M1 `b2b8ae29de6a`. |
+| Ingress figure and IRQ intervention table | [Ingress figure input](inputs/ingress-figure.csv), E3 `20261219T171826Z` | E3 forwarding `1620eff28310` and ingress instrumentation `199563ac10fc`. The [profiling patch](inputs/ingress-manager.patch) identifies the earlier profiling source. |
+| NF failure and recovery table | C1 `20261219T201627Z` and follow-up `e6r2-nfkill` | C1 `b205c83a5b6d`. Earlier timing source revision `43ab24b`. |
+
+E1, E3–E6, C1, and M1 record Linux `6.8.0-149-generic` in their session manifests. Keep the historical and deployment cohorts separate when summarizing the records.
 
 ## Acquire new measurements
 
-Use an isolated testbed with dedicated test links and the CPU, queue, and NUMA placements in the supplied host profiles. Build the pinned manager and benchmark dependencies before running the campaign. The runners use advisory hardware locks, restore NIC settings after a point, and require a fresh directory for an acquisition. Set `XPM_HARNESS` and `XPM_ADAPTER_HARNESS` to the trusted build checkouts. The original adapter harness is [b2712489](https://github.com/rajmodi8905/Afxdp_path_manager/tree/b2712489ae321a6c68e1972a55e2dd13fbf3cd14), and the original XPM harness is [09527f66](https://github.com/rajmodi8905/Afxdp_path_manager/tree/09527f663d5ea9bbfc8446d819c5bae560e1dad3). The current checkout includes the later IPv4/UDP copy-audit fix required for E6.
+Use an isolated testbed with dedicated test links and the CPU, queue, and NUMA placements in the supplied host profiles. Build the pinned manager and benchmark dependencies before running the campaign. The runners use advisory hardware locks, restore NIC settings after a point, and require a fresh directory for an acquisition. Set `XPM_HARNESS` and `XPM_ADAPTER_HARNESS` to the trusted build checkouts. The original adapter harness is [b2712489](https://github.com/rajmodi8905/Afxdp_path_manager/tree/b2712489ae321a6c68e1972a55e2dd13fbf3cd14), and the original XPM harness is [09527f66](https://github.com/rajmodi8905/Afxdp_path_manager/tree/09527f663d5ea9bbfc8446d819c5bae560e1dad3). The current checkout includes the IPv4/UDP copy-audit fix required for E6. The [adapter build guide](../bench/baselines/onvm_af_xdp/README.md) links the complete PMD TX patches and the separate initialization adapter.
 
 The [ingress profiling source patch](inputs/ingress-manager.patch) applies to historical XPM commit `7d48f1c4b668ce6550eca2c4f65bdbb18502f40e`. Build the profiled manager in a separate build directory with `EXTRA_CFLAGS="-fno-strict-aliasing -DAFXDP_PROFILE_INGRESS"`.
 

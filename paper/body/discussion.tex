@@ -9,18 +9,20 @@ uses the served queue for the NF path. Kernel service and compatibility with
 other traffic depend on the deployed steering policy. The coexistence
 experiment shows shared host-resource costs even when TCP takes an unbound
 queue. The intervention moves traffic between queues on the same IRQ CPU.
-Performance under distinct CPU placement remains open.
 The adapter comparison covers the repaired DPDK~20.05 implementation
 and its available XDP policy. The evaluation uses one host and one NIC
-family.
+family with translated IOMMU addressing. During separate exploratory
+IRQ and TCP-steering trials on Linux \texttt{6.8.0-149}, the testbed
+operator observed two host freezes. No cause was established.
 
 \parhead{Native interface and fault scope}
 Compatible ONVM NFs use the single-segment, single-reference contract
 and the rebuilt library. Standalone AF\_XDP applications and NFs
 requiring ONVM lookup tables fall outside that interface. Shared UMEM
 lets an NF write other frames if it violates the trusted-code assumption.
-Recovery covers the tested fail-stop cases. Jumbo frames, multiqueue
-scaling, and broader workloads remain open.
+Each packet can cross between the two interfaces once. Recovery covers
+the tested fail-stop cases. We evaluate single-queue NF paths and frames
+up to the standard Ethernet MTU.
 
 \parhead{CPU cost}
 Busy polling consumes cycles even at light load. The common-load

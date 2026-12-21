@@ -1,8 +1,10 @@
 \section{Introduction}
 \label{sec:intro}
 
-An edge network function (NF) chain may combine an existing OpenNetVM (ONVM)
-scanner or encryptor with a native AF\_XDP monitor. ONVM NFs expect DPDK mbufs
+At a shared edge host, an operator may want an existing OpenNetVM (ONVM)
+scanner and encryptor to feed a native AF\_XDP flow monitor. The NIC must
+remain bound to its Linux driver so the host can still serve selected
+traffic. ONVM network functions (NFs) expect DPDK mbufs
 and communicate through shared-memory rings~\cite{netvm,onvm}. AF\_XDP
 exposes descriptors for a registered packet region, UMEM, and lets an XDP
 program select traffic on a Linux-bound NIC~\cite{afxdpdoc,xdp}. Joining these
@@ -14,8 +16,9 @@ An ONVM adapter can run native functions over the PMD's existing mbufs. An
 alternative is to make the mixed-chain manager responsible for both ports'
 AF\_XDP sockets and buffer lifecycles. \sys takes that approach. It selects
 the XDP policy and manages refill, transmit descriptors, and completions
-directly. It also lets native stages keep their own packet interface and ONVM
-stages run as secondary processes. Direct NIC-facing control makes it
+directly on a stock Linux kernel without allocating SR-IOV virtual functions.
+Native stages keep their own packet interface and compatible ONVM stages
+keep the secondary-process interface. Direct NIC-facing control makes it
 possible to choose a redirect-only program for forwarding or retain a
 classifier where the kernel serves selected traffic.
 
@@ -29,32 +32,13 @@ find frames held privately by a failed NF (\S\ref{sec:design}).
 Compatible ONVM NFs rebuild against its library under a single-segment,
 single-reference contract.
 
-We evaluate four-stage mixed chains against same-build copying and
-dedicated and fused zero-copy ONVM adapters (Table~\ref{tab:headline}).
-A KNI recirculation configuration provides a deployment reference.
-To separate effects of the crossing from those of NIC service, we
-characterize per-core demand and localize losses along the pipeline. We also
-measure standard-MTU forwarding, a scan-and-encrypt workload, and Linux TCP
-coexistence under shared and separate receive queues. Live fail-stop trials
-exercise reclamation and restart with the deferred-drop implementation.
-
-\begin{table}[t]
-\centering\small
-\caption{Headline forwarding results. Values are median delivered rates at
-the 0.1\% loss criterion. The two mixed-chain modes in each row run within
-the same session.}
-\label{tab:headline}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}rr>{\raggedright\arraybackslash}p{0.34\linewidth}@{}}
-\toprule
-Comparison (frame size) & \sys & Reference & Result \\
-\midrule
-Same-build copying (1024\,B) & \res{zc-o2a-1024}\,Mpps & \res{cc-o2a-1024}\,Mpps & \res{o2a-vs-copy-same-build-1024}$\times$ rate \\
-Zero-copy adapter (1518\,B) & \res{e2-xpm-redirect-1518}\,Mpps & \res{e2-adapter-fused-1518}\,Mpps & Redirect-only, fused reference \\
-ONVM-only, one NF (64\,B) & \res{fu-xpm-onvm-1-64}\,Mpps & \res{fu-fixed-onvm-af-xdp-1-64}\,Mpps & Reference uses the repaired AF\_XDP PMD \\
-\bottomrule
-\end{tabular}
-\end{table}
+We measure four-stage mixed chains against same-build copying and two
+zero-copy ONVM adapter layouts. The comparison measures the cost of retaining
+the two execution environments with manager-owned I/O. The relative rates
+depend on frame size, and fusing both native callbacks can save polling
+cycles. We also locate the main ingress loss in a paired IRQ intervention,
+measure the effect of imposing additional NF work, and test whether the
+manager can reclaim frames and restart an ONVM NF after a fail-stop event.
 
 We make three contributions.
 \begin{itemize}

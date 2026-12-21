@@ -50,6 +50,5 @@ both references, concurrent median aggregate goodput is
 criterion in all concurrent repeats at all tested loads
 (Table~\ref{tab:concurrency}). At 90\%/90\%, the paired p99 increases
 are \res{e4-90-90-native-p99-delta}\,$\mu$s and
-\res{e4-90-90-onvm-p99-delta}\,$\mu$s. The split layout preserves
-throughput at the tested loads while latency remains sensitive to
-concurrent traffic.
+\res{e4-90-90-onvm-p99-delta}\,$\mu$s. Within this placement, paired controls show that tail latency increases
+under concurrent load even when both chains meet the loss criterion.

@@ -2,6 +2,16 @@
 
 This baseline builds pristine OpenNetVM `61ce33a4ca6d3d7662bb091bdd8bcfc9a61c792d`
 with its pristine DPDK 20.05 revision `e2a234488854fdeee267a2aa582aa082fce01d6e`.
+
+The measured repaired baseline uses two source changes. The [initialization
+adapter](initialization.c) masks checksum offloads that the AF_XDP PMD does
+not advertise and supplies page-aligned 4 KiB mempool elements for the
+translated IOMMU. The [PMD TX patch](dpdk-20.05-af_xdp-tx-1-submit-reap.patch)
+changes descriptor submission, wakeup, and completion reaping. The
+[diagnostic patch](dpdk-20.05-af_xdp-tx-2-diag-counters.patch) and
+[TX path accounting patch](dpdk-20.05-af_xdp-tx-3-path-counters.patch)
+are separate variants. The build manifest records the PMD patch hashes
+and the initialization adapter hash.
 It uses local cached clones, installs no packages and patches no upstream source
 (the opt-in E2 builds at the end of this file are separate and patched).
 The external benchmark NF increments the sequenced packet's hop counter before

@@ -1,8 +1,9 @@
 \parhead{Native reference}
-Both systems use one queue and eight DUT CPUs. For 64-byte frames
-\sys delivers \res{ll-native-64}\,Mpps with two native forwarding NFs,
-while vanilla FLASH delivers \res{ll-flash-64}\,Mpps with one NF.
-At their respective PDRs these configurations use
-\res{ll-native-64-cores} and \res{ll-flash-64-cores} active
-core-equivalents. FLASH provides a native-path reference with a
-different stage count and CPU cost.
+At 64\,B, single-NF \sys delivers \res{chains-native-1-64}\,Mpps
+and single-NF FLASH delivers \res{ll-flash-64}\,Mpps. Both use
+zero-copy AF\_XDP, one queue, and an eight-core DUT budget. FLASH uses
+its vanilla forwarder in busy-wait mode. At their respective PDRs,
+the two systems use \res{chains-native-1-64-cores} and
+\res{ll-flash-64-cores} active core-equivalents. The measurements
+match NF count and CPU budget, and come from separately acquired
+campaigns.

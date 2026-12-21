@@ -1,23 +1,15 @@
 The O2A chain receives on port~1, runs two ONVM forwarding NFs, transfers
-each frame to two native forwarders, and transmits on port~0. We compare
-the whole deployment against a KNI recirculation path. We then change the
-handoff within \sys to measure the contribution of ownership transfer.
+each frame to two native forwarders, and transmits on port~0. We
+change the handoff within \sys to measure the contribution of
+ownership transfer with the rest of the datapath fixed.
 
-\parhead{KNI} O2A sustains \res{o2a-pdr-64}\,Mpps at 64\,B.
-That is \res{o2a-vs-kni-64}$\times$ the rate of the KNI detour
-(\res{ll-kni-64}\,Mpps). At 1024\,B, it sustains
-\res{o2a-pdr-1024}\,Mpps against \res{ll-kni-1024}\,Mpps.
-This compares complete deployments. The KNI path includes a kernel copy,
-scheduling and forwarding, and a physical recirculation
-(\S\ref{sec:method}). At a comparable offered load near 0.36\,Mpps
-and 64\,B, median RTT is \res{ll-o2a-64-lat10-p50}\,$\mu$s for \sys
-and \res{ll-kni-64-lat90-p50}\,$\mu$s for KNI. At that load, \sys's
-polling costs \res{o2a-vs-kni-common-cyc-pct-64}\% more DUT cycles per
-delivered packet. Active core-equivalents are \res{ll-o2a-64-lat10-cores}
-for \sys and \res{ll-kni-64-lat90-cores} for KNI. At their respective PDRs,
-\sys forwards
-\res{o2a-vs-kni-per-core-64}$\times$ as many packets per active
-core-equivalent.
+\parhead{Historical deployment reference}
+The DPDK~20.05 Kernel NIC Interface~\cite{dpdkkni} lets a DPDK
+application send packets to Linux. The measured KNI route also transmits
+them on a peer port and recirculates them into a native chain.
+It delivers \res{ll-kni-64}\,Mpps at 64\,B in that topology. The
+route illustrates the cost of a deployment that includes kernel
+scheduling and physical recirculation.
 
 \parhead{Same-build copying} The copying crossing allocates a destination
 frame, copies the packet, and returns the source frame immediately. The
@@ -55,8 +47,7 @@ with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
 64 and 128\,B. Both modes occupy the same median bucket at 1518\,B.
 The early return can shorten residence, yet copying leads at 64\,B
 and trails at 128\,B. The sampled home pools retained more than
-21{,}000 free frames in these profiles. The measurements leave the
-cause of the small-frame crossover open.
+21{,}000 free frames in these profiles. These measurements do not identify the cause of the small-frame crossover.
 
 \begin{table}[t]
 \centering\small
@@ -88,7 +79,7 @@ larger packets even where that saving has little effect on total CPU use.
 At the added 256- and 512-byte common-load points
 (\res{e5-256-common-rate} and \res{e5-512-common-rate}\,Mpps), the
 paired cache-miss changes per delivered packet are
-\res{e5-256-miss-change} and \res{e5-512-miss-change}. The corresponding
+\res{e5-256-miss-change}\% and \res{e5-512-miss-change}\%. The corresponding
 p99 changes are \res{e5-256-p99-change} and
 \res{e5-512-p99-change}\,$\mu$s. At 512\,B, the p99 increases
 while cache misses decrease.

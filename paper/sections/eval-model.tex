@@ -12,34 +12,26 @@ native chain's largest measured useful-work share is \res{util-max-90}\%,
 and the inferred bound is \res{xstar-90}\,Mpps. A throughput bound based
 on these polling stages leaves room above the unperturbed loss threshold.
 
-\begin{table}[t]
-\centering\small
-\caption{Measured and predicted delivered rates (Mpps) at the PDR as extra
-work per packet is added to the second native NF. H1 scales the observed
-baseline by the relative throughput predicted from low-load demands.
-H2 and H3 calibrate the rest of the path at $W=0$ and use low-load and
-high-load NF demand, respectively.}
-\label{tab:model}
-\begin{tabular}{@{}rrrrr@{}}
-\toprule
-$W$ (ns) & Measured & H1 & H2 & H3 \\
-\midrule
-0   & \res{t1-rx-0}   & \multicolumn{3}{c}{baseline} \\
-100 & \res{t1-rx-100} & \res{t1-h1-100} & \res{t1-h2-100} & \res{t1-h3-100} \\
-200 & \res{t1-rx-200} & \res{t1-h1-200} & \res{t1-h2-200} & \res{t1-h3-200} \\
-300 & \res{t1-rx-300} & \res{t1-h1-300} & \res{t1-h2-300} & \res{t1-h3-300} \\
-400 & \res{t1-rx-400} & \res{t1-h1-400} & \res{t1-h2-400} & \res{t1-h3-400} \\
-\bottomrule
-\end{tabular}
-\end{table}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/xpm-model-predictions.pdf}
+\caption{Delivered PDR as work is added to the second native NF at 64\,B.
+Markers show medians of the confirmed runs and bars show their ranges.
+H1 scales the measured baseline by the relative change predicted from
+low-load demands. H2 and H3 calibrate the rest of the path at $W=0$ and
+use low-load and high-load NF demand, respectively.}
+\Description{Measured throughput stays near the baseline through 200 ns and
+then falls. The high-load prediction tracks the change most closely.}
+\label{fig:model-predictions}
+\end{figure}
 
 \parhead{Induced saturation}
-Table~\ref{tab:model} tests the predicted knee by adding 100--400\,ns
+Figure~\ref{fig:model-predictions} tests the predicted knee by adding 100--400\,ns
 per packet to one NF. PDR stays near its baseline through 200\,ns,
 then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
 and 400\,ns. H1 predicts no relative change because the low-load estimate
 keeps the TX thread as the bottleneck. Its absolute bound is
-\res{t1-h1-xstar}\,Mpps. Table~\ref{tab:model} applies its flat relative
+\res{t1-h1-xstar}\,Mpps. Figure~\ref{fig:model-predictions} applies its flat relative
 prediction to the observed release-build baseline. H2 changes the estimate for the
 rest of the pipeline but still uses a low-load NF demand of
 \res{t1-dnf-low}\,ns. It predicts an NF bottleneck starting too early.

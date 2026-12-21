@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Model test E3-T1 for the paper: registered predictions against the spin campaigns.
 
-    model_test.py ROOT OUT_DIR
+    model_test.py ROOT OUT_DIR [--plot]
 
 ROOT holds e3-spin-{0,100,200,300,400}/ and e3-demand/ (campaign-status.json,
 acquisition-manifest.json and the PDR confirmation point.json files). The
@@ -26,6 +26,30 @@ SPINS = (0, 100, 200, 300, 400)
 TESTED = (100, 200, 300, 400)
 
 
+def plot_predictions(output, curves, measured, ranges):
+    import matplotlib.pyplot as plt
+
+    with plt.rc_context({'font.size': 9, 'pdf.fonttype': 42}):
+        fig, ax = plt.subplots(figsize=(5.5, 2.65), layout='constrained')
+        for key, label, color, line in (
+            ('h1', 'H1: low-load model', '#7564a0', ':'),
+            ('h2', 'H2: calibrated, low-load NF', '#b45229', '--'),
+            ('h3', 'H3: calibrated, high-load NF', '#24688f', '-'),
+        ):
+            ax.plot(SPINS, [curves[key][w] for w in SPINS], color=color,
+                    linestyle=line, linewidth=1.4, label=label)
+        ax.errorbar(SPINS, [measured[w] for w in SPINS],
+                    yerr=[[measured[w] - ranges[w][0] for w in SPINS],
+                          [ranges[w][1] - measured[w] for w in SPINS]],
+                    fmt='o', color='0.12', ms=4, capsize=3, label='Measured')
+        ax.set(xticks=SPINS, xlabel='Added work per packet (ns)',
+               ylabel='Delivered PDR (Mpps)')
+        ax.grid(axis='y', alpha=.25)
+        ax.legend(loc='lower left', frameon=False)
+        fig.savefig(output, metadata={'CreationDate': None, 'ModDate': None})
+        plt.close(fig)
+
+
 def main():
     root, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
@@ -36,7 +60,7 @@ def main():
     def put(key, value, digits=2):
         macros[key] = f'{value:.{digits}f}' if isinstance(value, float) else str(value)
 
-    measured, offered_target = {}, {}
+    measured, ranges, offered_target = {}, {}, {}
     for w in SPINS:
         stage = root / f'e3-spin-{w}'
         protocol = json.loads((stage / 'acquisition-manifest.json').read_text())['protocol']
@@ -51,7 +75,9 @@ def main():
         case = cases[0]
         rate = case['pdr']['rate_pps']
         records, hashes = m.load(stage, case['pdr']['records'], rate, m.PDR_LOSS_PCT, f'spin {w} PDR')
-        rx = statistics.median(r['rx_mpps'] for r in records)
+        rates = [r['rx_mpps'] for r in records]
+        rx = statistics.median(rates)
+        ranges[w] = (min(rates), max(rates))
         offered_target[w] = rate / 1e6
         measured[w] = rx
         m.provenance(stage, f'spin {w} PDR', hashes, rate_pps=rate)
@@ -69,6 +95,8 @@ def main():
         'h2': {w: H['H2_calibrated_low_load_demand']['pdr_mpps'][str(w)] for w in SPINS},
         'h3': {w: H['H3_calibrated_saturated_demand']['pdr_mpps'][str(w)] for w in SPINS},
     }
+    if '--plot' in sys.argv[3:]:
+        plot_predictions(out / 'xpm-model-predictions.pdf', curves, measured, ranges)
     for h, curve in curves.items():
         errors = {w: 100.0 * (measured[w] / curve[w] - 1) for w in TESTED}
         for w in TESTED:

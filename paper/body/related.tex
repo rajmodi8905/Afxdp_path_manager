@@ -21,12 +21,22 @@ performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs, zero-copy
 when they share a UMEM. Its AF\_XDP-US reference forwards between threads
 via shared rings in one process. \sys also uses in-process NF stages and adds
 compatibility with a subset of separately executing ONVM NFs.
-Castillon du Perron et~al.~\cite{afxdpdelays} analyze AF\_XDP latency, which
-complements our measurements.
+CNDP also uses AF\_XDP as its packet I/O layer, exposing a userspace
+library for cloud network functions~\cite{cndp}. Castillon du Perron
+et~al.~\cite{afxdpdelays} analyze AF\_XDP latency.
+
+\parhead{Mixed execution environments}
+MiddleNet uses SR-IOV to steer flows to DPDK packet functions or Linux
+protocol processing. Its design describes a NIC-switch route between
+these paths~\cite{middlenet}. \sys's crossing connects native AF\_XDP
+stages to ONVM secondary processes within one manager. It transfers
+ownership of a shared frame and accounts for its return after egress
+on either port.
 
 \parhead{DPDK over AF\_XDP} The PMD supplies socket I/O to a DPDK primary.
-DPDK~25.11 supports custom XDP programs and UMEM sharing across distinct
-device/queue tuples~\cite{dpdkafxdp}. Our adapter executes
+DPDK~19.11 documented zero copy between the application mempool and
+UMEM~\cite{dpdk1911}. DPDK~25.11 supports custom XDP programs and UMEM
+sharing across distinct device/queue tuples~\cite{dpdkafxdp}. Our adapter executes
 native callbacks over ONVM's mbufs using a repaired DPDK~20.05 PMD
 (\S\ref{sec:adapter}). \sys integrates control of NIC I/O with a single
 ownership protocol for native NFs and ONVM secondaries.

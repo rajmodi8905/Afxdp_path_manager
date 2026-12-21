@@ -37,27 +37,28 @@ PDR) with short surveys. The search bisects the survey bracket to
 if any confirmation exceeds the limit. We report the median delivered rate
 of five 30\,s confirmations that all meet the loss limit. This estimates
 a confirmed operating point for a specified offered load and traffic pattern.
-Where shown, ranges give the minimum and maximum at the selected offered
-rate. They describe within-session repeatability. Generator-limited
-points are censored. Audits check offered rate, packet identity, NIC
+A noisy short survey can leave higher rates unexplored, so a confirmed
+point is a finite-duration lower bound for that configuration.
+Ranges give the minimum and maximum at the selected offered rate in
+one session. The evaluation does not estimate between-session variance.
+Generator-limited points are censored. Audits check offered rate, packet identity, NIC
 accounting, socket mode, ownership counters, and cleanup. At a common
 offered rate, latency statistics describe the packets delivered.
 Relative-load latency measurements use fractions of each chain's PDR. We
 compare CPU and latency directly for experiments with a common offered
 rate. Comparisons identify run settings where campaigns differ.
 
-\parhead{Baselines} The KNI~\cite{dpdkkni} configuration uses DPDK~20.05's bifurcated
-mlx5 PMD and two logical NF steps in one polling loop, then the default KNI
-kernel thread. A \texttt{tc} rule sends frames out the peer port and the
-generator's XDP program reflects them once to a two-NF native \sys chain.
-The ONVM adapter and ONVM-only reference use OpenNetVM
-\texttt{61ce33a} and a repaired DPDK~20.05 AF\_XDP PMD. The PMD uses
-page-aligned buffers with the translated IOMMU, masks unsupported checksum
-offloads, and submits TX before wakeup while draining available
-completions. The single-NF FLASH reference uses vanilla FLASH
-\texttt{5bb8c14} with hop accounting and the same ring and UMEM settings
-as the two-NF native \sys case. We send learning frames before asymmetric
-runs to prevent unknown-unicast flooding by the BlueField switch.
+\parhead{Baselines} The ONVM adapter and ONVM-only reference use
+OpenNetVM \texttt{61ce33a} and DPDK~20.05 for compatibility with that
+version. The test harness initializes page-aligned buffers for the
+translated IOMMU and masks unsupported checksum offloads at port and
+queue setup. A PMD source patch submits TX descriptors before wakeup and
+reaps available completions. Diagnostic variants count direct TX and
+payload-copy fallbacks. The artifact provides the initialization
+adapter and the TX patch series. The single-NF FLASH reference uses
+vanilla FLASH \texttt{5bb8c14} in its single-forwarder, zero-copy mode.
+We send learning frames before asymmetric runs to prevent unknown-unicast
+flooding by the BlueField switch.
 
 \parhead{Reproducibility} The evidence records per-point sequence counts,
 configuration and binary manifests, audit outcomes, and scripts that

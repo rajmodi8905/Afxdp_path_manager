@@ -57,5 +57,7 @@ work. In the experiment, one core serves that NF. The predicted rate is
 The knee expression assumes $D_{\mathit{NF}}<C^{-1}$ at baseline. The two
 calibrated hypotheses use the observed baseline PDR for $C$ as an effective
 limit that includes the rest of the path's loss behavior. This tests the
-response after adding work to the NF. We record predictions before
+response after adding work to the NF. The calibration absorbs receive-queue
+service into $C$, so it cannot predict the effect of changing IRQ placement
+or the XDP program. We record predictions before
 examining the perturbed measurements.

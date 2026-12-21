@@ -20,7 +20,11 @@ figure_args=("${@:3}")
     --xpm-matched "$followups/e2-xpm" \
     --e5-summary "$followups/e5-real-nfs-r2/e5-summary.json" --copy-common "$followups/e1c"
 "$python" -I "$analysis_dir/copy_attribution.py" "$followups/c1-copy-attribution" "$out"
-"$python" -I "$analysis_dir/model_test.py" "$followups" "$out"
+model_args=()
+if [[ $# == 2 ]]; then
+    model_args+=(--plot)
+fi
+"$python" -I "$analysis_dir/model_test.py" "$followups" "$out" "${model_args[@]}"
 "$python" -I "$analysis_dir/nf_failure.py" "$followups/e6r2-nfkill" "$out"
 "$python" -I "$analysis_dir/recovery_regression.py" \
     "$followups/e2-xpm" "$followups/e2-xpm-fixed" \

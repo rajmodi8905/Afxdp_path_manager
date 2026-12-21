@@ -50,7 +50,9 @@ waiting for its assigned ID and again while waiting for the running
 state. These waits account for at least \res{nf-library-share-min}\% of
 the time from detection to observed transmit progress after restart.
 The breakdown identifies library startup as the dominant contributor to
-the observed outage, while reclamation takes a few milliseconds.
+the observed outage, while reclamation takes a few milliseconds. The
+artifact revision polls both startup states every millisecond. The
+reported outage measurements predate that change.
 
 A local fail-stop fixture exercises the deferred-drop library with
 real DPDK rings and a model of manager recovery. The fixture
