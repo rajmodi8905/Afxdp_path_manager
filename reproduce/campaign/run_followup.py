@@ -129,8 +129,12 @@ class Series:
 
     def pdr(self, variant, size, seed, label, extra=None, chain=None):
         cap = math.floor(1e11 / ((size + 20) * 8))
-        bounds = ndr.search(lambda rate: self.point(variant, size, rate, 5, f"{label}-survey", 1,
-                                                    extra, chain), seed, cap, .1)
+        def survey(rate):
+            return ndr.survey_majority(
+                lambda rep: self.point(variant, size, rate, 5, f"{label}-survey", rep, extra, chain), .1
+            )
+
+        bounds = ndr.search(survey, seed, cap, .1)
         if bounds["passing_pps"] is None:
             raise RuntimeError(f"No PDR survey passes in {label}")
         rate = max(1000, int(bounds["passing_pps"] * .98))
@@ -299,7 +303,9 @@ def paired_copy_pdr(run, variant, size, seed, rng):
     rates = {}
     for mode in modes:
         def survey(rate):
-            return run.point(variant, size, rate, 5, f"{mode}-{size}-survey", 1, handoff(mode))
+            return ndr.survey_majority(
+                lambda rep: run.point(variant, size, rate, 5, f"{mode}-{size}-survey", rep, handoff(mode)), .1
+            )
         bounds = surveys[mode] = ndr.search(survey, seed, limit, .1)
         if bounds["passing_pps"] is None:
             raise RuntimeError(f"No passing {mode} survey at {size} bytes")

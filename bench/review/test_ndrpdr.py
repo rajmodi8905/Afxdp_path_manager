@@ -72,7 +72,7 @@ class RepeatedSurvey(unittest.TestCase):
         class Fake(M.Campaign):
             def point(self, variant, size, rate, duration, phase, rep):
                 if rep == 1:
-                    return {'classification': 'source_censored'}
+                    return {'classification': 'source_censored', 'relative': 'survey/r1'}
                 return {'classification': 'valid', 'result': point(rate, rate, loss=rep - 2)}
 
         with self.assertRaises(M.SourceCensored):

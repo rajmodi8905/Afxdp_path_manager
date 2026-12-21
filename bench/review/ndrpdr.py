@@ -157,6 +157,21 @@ def stop(signum, frame):
     STOP = True
 
 
+def survey_majority(measure, threshold):
+    """Return a result from the majority verdict of three short trials."""
+    results = {True: [], False: []}
+    for rep in range(1, 4):
+        try:
+            point = measure(rep)
+        except SourceCensored:
+            continue
+        results[loss_pass(point, threshold)].append(point)
+    for verdict in (True, False):
+        if len(results[verdict]) >= 2:
+            return results[verdict][0]
+    raise SourceCensored('No majority among short trials')
+
+
 def search(measure, seed, maximum, threshold):
     """Measured passing lower bound and failing/censored upper; never assume pass."""
     rate = min(maximum, max(1000, round(seed * 0.5)))
@@ -447,16 +462,13 @@ class Campaign:
         return record
 
     def survey(self, variant, size, rate, threshold):
-        results = {True: [], False: []}
-        for rep in range(1, 4):
+        def measure(rep):
             record = self.point(variant, size, rate, 5, 'survey', rep)
-            if record['classification'] == 'valid':
-                point = record['result']
-                results[loss_pass(point, threshold)].append(point)
-        for verdict in (True, False):
-            if len(results[verdict]) >= 2:
-                return results[verdict][0]
-        raise SourceCensored(f'No majority among short trials at {rate} pps')
+            if record['classification'] == 'source_censored':
+                raise SourceCensored(record['relative'])
+            return record['result']
+
+        return survey_majority(measure, threshold)
 
     def confirm(self, variant, size, result, threshold, name):
         rate = result['passing_pps']
