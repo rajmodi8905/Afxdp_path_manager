@@ -91,6 +91,16 @@ def main():
         per_session = {name: median(c["xpm"]) / median(c["ref"]) for name, c in sorted(by_session.items())}
         low, high = bootstrap(sessions, args.draws, rng) if len(sessions) > 1 else (None, None)
         test = tost([math.log(v) for v in per_session.values()], args.margin_pct)
+        if test is None or low is None:
+            verdict = "single session"
+        elif test["equivalent"]:
+            verdict = "equivalent"
+        elif low > 1:
+            verdict = "higher"
+        elif high < 1:
+            verdict = "lower"
+        else:
+            verdict = "inconclusive"
         rows.append({
             "frame_bytes": size, "contrast": contrast, "sessions": len(sessions),
             "xpm_median_mpps": median(median(s["xpm"]) for s in sessions),
@@ -98,7 +108,7 @@ def main():
             "median_session_ratio": median(per_session.values()),
             "per_session_ratio": json.dumps({k: round(v, 4) for k, v in per_session.items()}),
             "ratio_ci95_low": low, "ratio_ci95_high": high,
-            "tost_margin_pct": args.margin_pct,
+            "tost_margin_pct": args.margin_pct, "verdict": verdict,
             "tost_equivalent": None if test is None else test["equivalent"],
             "tost_detail": None if test is None else json.dumps({k: (round(v, 5) if isinstance(v, float) else v)
                                                                    for k, v in test.items()}),
@@ -111,15 +121,16 @@ def main():
     lines = ["# E2 across independent sessions", "",
              f"Equivalence margin: +/-{args.margin_pct:g}% on the delivered-rate ratio (XPM redirect / reference).",
              "Interval: 95% hierarchical bootstrap over sessions, then confirmations within sessions.", "",
-             "| Frame (B) | Contrast | Sessions | Median session ratio | 95% CI | TOST equivalent |",
+             "| Frame (B) | Contrast | Sessions | Median session ratio | 95% CI | Verdict |",
              "|---:|---|---:|---:|---|---|"]
     for row in rows:
         ci = "NA" if row["ratio_ci95_low"] is None else f"{row['ratio_ci95_low']:.3f}-{row['ratio_ci95_high']:.3f}"
-        eq = "NA" if row["tost_equivalent"] is None else ("yes" if row["tost_equivalent"] else "not shown")
         lines.append(f"| {row['frame_bytes']} | {row['contrast']} | {row['sessions']} | "
-                     f"{row['median_session_ratio']:.3f} | {ci} | {eq} |")
-    lines += ["", "\"Not shown\" means the test could not establish equivalence; with few sessions this is "
-              "expected even when the systems are equal, and it is not evidence that they differ."]
+                     f"{row['median_session_ratio']:.3f} | {ci} | {row['verdict']} |")
+    lines += ["", "Verdicts: *equivalent* if the TOST shows the ratio within the margin; otherwise *higher* or "
+              "*lower* if the interval excludes 1, else *inconclusive*. With few sessions an inconclusive result "
+              "is expected even for equal systems and is not evidence that they differ. Bootstrap intervals over "
+              "three sessions understate between-session uncertainty."]
     (args.output / "cross-session.md").write_text("\n".join(lines) + "\n")
 
 

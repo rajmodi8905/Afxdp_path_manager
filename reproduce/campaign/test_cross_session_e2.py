@@ -44,6 +44,7 @@ class CrossSession(unittest.TestCase):
         (row,) = run(sessions)
         self.assertEqual(row["sessions"], "3")
         self.assertEqual(row["tost_equivalent"], "True")
+        self.assertEqual(row["verdict"], "equivalent")
         self.assertLess(float(row["ratio_ci95_low"]), 1.0)
         self.assertGreater(float(row["ratio_ci95_high"]), 1.0)
 
@@ -53,6 +54,7 @@ class CrossSession(unittest.TestCase):
                     for i, d in enumerate([0, .05, -.05], 1)}
         (row,) = run(sessions)
         self.assertEqual(row["tost_equivalent"], "False")
+        self.assertEqual(row["verdict"], "higher")
         self.assertGreater(float(row["ratio_ci95_low"]), 1.05)
 
     def test_single_session_reports_no_interval(self):
@@ -60,6 +62,7 @@ class CrossSession(unittest.TestCase):
         (row,) = run({"s1": (base, base)})
         self.assertEqual(row["ratio_ci95_low"], "NA")
         self.assertEqual(row["tost_equivalent"], "NA")
+        self.assertEqual(row["verdict"], "single session")
 
     def test_common_phase_is_ignored(self):
         base = [3.60, 3.61, 3.59, 3.60, 3.62]
