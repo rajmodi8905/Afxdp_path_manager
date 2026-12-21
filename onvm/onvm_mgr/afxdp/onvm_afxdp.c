@@ -304,6 +304,24 @@ afxdp_print_usage(const char *prog) {
                 prog, AFXDP_DEFAULT_QUEUE_ID);
 }
 
+/* Parse a decimal option in [min, max]; exit on anything else. */
+static unsigned long long
+afxdp_parse_number(const char *option, const char *text,
+                   unsigned long long min, unsigned long long max) {
+        char *end;
+        unsigned long long value;
+
+        errno = 0;
+        value = strtoull(text, &end, 10);
+        if (errno || end == text || *end != '\0' || text[0] == '-' ||
+            value < min || value > max) {
+                fprintf(stderr, "invalid value for %s: \"%s\" (expected %llu..%llu)\n",
+                        option, text, min, max);
+                exit(EXIT_FAILURE);
+        }
+        return value;
+}
+
 static void
 afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
         int opt;
@@ -360,7 +378,8 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                         cfg->ifname[IF_NAMESIZE - 1] = '\0';
                         break;
                 case 'Q':
-                        cfg->xsk_if_queue = atoi(optarg);
+                        cfg->xsk_if_queue = (int)afxdp_parse_number(
+                                "-Q", optarg, 0, 1023);
                         break;
                 case 'S':
                         cfg->attach_mode = XDP_MODE_SKB;
@@ -389,10 +408,12 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                         cfg->verbose = true;
                         break;
                 case 't':
-                        cfg->time_to_live = (uint32_t)atoi(optarg);
+                        cfg->time_to_live = (uint32_t)afxdp_parse_number(
+                                "-t", optarg, 0, UINT32_MAX);
                         break;
                 case 'l':
-                        cfg->pkt_limit = (uint64_t)atoll(optarg);
+                        cfg->pkt_limit = (uint64_t)afxdp_parse_number(
+                                "-l", optarg, 0, UINT64_MAX);
                         break;
                 case 'C':
                         strncpy(cfg->nf_chain_spec, optarg,
@@ -423,9 +444,8 @@ afxdp_parse_args(struct afxdp_config *cfg, int argc, char **argv) {
                         onvm_option_seen = true;
                         break;
                 case 'R':
-                        cfg->onvm_readiness_timeout = (uint32_t)atoi(optarg);
-                        if (cfg->onvm_readiness_timeout == 0)
-                                cfg->onvm_readiness_timeout = 10;
+                        cfg->onvm_readiness_timeout = (uint32_t)afxdp_parse_number(
+                                "-R", optarg, 1, 3600);
                         onvm_option_seen = true;
                         break;
                 case 'h':

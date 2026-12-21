@@ -105,7 +105,7 @@ class Comparison(ac.AdapterCampaign):
                 raise RuntimeError(f"Current executable differs from archived redirect input: {name}")
         plans = value["protocol"]["plans"]
         xpm = next(p for p in plans if p["kind"] == "xpm-o2a")
-        value["protocol"].update(experiment="E2-same-session-policy", plans=[
+        value["protocol"].update(experiment="E2-same-session-policy", session=self.args.session, plans=[
             xpm | {"kind": "xpm-redirect", "xdp_prog": "xdp_redirect_prog"},
             xpm | {"kind": "xpm-classifier", "xdp_prog": "xdp_sock_prog"},
             *(p for p in plans if p["kind"] != "xpm-o2a"),
@@ -206,7 +206,7 @@ class Comparison(ac.AdapterCampaign):
             return
         if len(pending) != len(PROFILES):
             raise RuntimeError("Partially committed E2 size needs review before resuming")
-        rng = random.Random(212019 + size)
+        rng = random.Random(212019 + size + 1000 * self.args.session)
         rates = {}
         surveys = {}
         order = list(PROFILES)
@@ -359,6 +359,8 @@ def main():
     parser.add_argument("--record-slow-stop-failure", action="store_true")
     parser.add_argument("--record-runtime-exit", type=Path, metavar="KERNEL_RECORD")
     parser.add_argument("--sizes", nargs="+", type=int, choices=SIZES, default=SIZES)
+    parser.add_argument("--session", type=int, default=0,
+                        help="independent-session index; changes the randomized order")
     run_kind = parser.add_mutually_exclusive_group()
     run_kind.add_argument("--fine-sweep-from", type=Path)
     run_kind.add_argument("--recheck-from", type=Path)

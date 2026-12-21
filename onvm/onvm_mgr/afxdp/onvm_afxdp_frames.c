@@ -226,6 +226,10 @@ afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
                                               xsk->role_name,
                                               (unsigned long)frame, old,
                                               (unsigned long)errors);
+                        /* Keep the recorded owner's state so the audit still
+                         * attributes the frame; it stays out of circulation. */
+                        __atomic_store_n(&xsk->frame_validation[index].state,
+                                         old, __ATOMIC_RELEASE);
                         continue;
                 }
 #endif

@@ -68,15 +68,29 @@ class RepeatedSurvey(unittest.TestCase):
         self.assertGreater(result['passing_pps'], 1_980_000)
         self.assertGreater(result['upper_pps'], 2_000_000)
 
-    def test_disagreement_with_a_censored_trial_leaves_rate_unknown(self):
+    def test_censored_trial_is_remeasured(self):
         class Fake(M.Campaign):
             def point(self, variant, size, rate, duration, phase, rep):
                 if rep == 1:
                     return {'classification': 'source_censored', 'relative': 'survey/r1'}
-                return {'classification': 'valid', 'result': point(rate, rate, loss=rep - 2)}
+                return {'classification': 'valid', 'result': point(rate, rate, loss=0 if rep == 2 else 1)}
 
+        result = Fake.__new__(Fake).survey('native', 64, 3_000_000, 0)
+        self.assertFalse(M.loss_pass(result, 0))
+
+    def test_two_agreeing_trials_end_the_survey(self):
+        calls = []
+        def measure(rep):
+            calls.append(rep)
+            return point(1_000_000, 1_000_000)
+        M.survey_majority(measure, 0)
+        self.assertEqual(calls, [1, 2])
+
+    def test_only_censored_trials_leave_rate_unknown(self):
+        def measure(rep):
+            raise M.SourceCensored('survey')
         with self.assertRaises(M.SourceCensored):
-            Fake.__new__(Fake).survey('native', 64, 3_000_000, 0)
+            M.survey_majority(measure, 0)
 
 
 class ConfirmationSearch(unittest.TestCase):

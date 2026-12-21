@@ -1057,7 +1057,6 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                        "\"o2a_bytes\":%lu,\"o2a_ring_full\":%lu,"
                        "\"o2a_desc_exhausted\":%lu,"
                        "\"o2a_frame_exhausted\":%lu,"
-                       "\"o2a_frame_reserve_blocked\":%lu,"
                        "\"o2a_import_drops\":%lu,"
                        "\"o2a_ring_high_water\":%lu,"
                        "\"malformed_desc\":%lu,\"wrong_owner_slice\":%lu,"
@@ -1108,7 +1107,6 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                        CROSSCHAIN_STAT_LOAD(ipc, o2a_ring_full),
                        CROSSCHAIN_STAT_LOAD(ipc, o2a_desc_exhausted),
                        CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_exhausted),
-                       CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_reserve_blocked),
                        CROSSCHAIN_STAT_LOAD(ipc, o2a_import_drops),
                        CROSSCHAIN_STAT_LOAD(ipc, o2a_ring_high_water),
                        CROSSCHAIN_STAT_LOAD(ipc, malformed_desc),
@@ -1128,7 +1126,7 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                "A2O=%lu/%lu bytes=%lu depth=%u high=%lu "
                "full=%lu desc=%lu mbuf=%lu drops=%lu; "
                "O2A=%lu/%lu bytes=%lu depth=%u high=%lu full=%lu desc=%lu "
-               "frame=%lu reserve=%lu drops=%lu; malformed=%lu "
+               "frame=%lu drops=%lu; malformed=%lu "
                "wrong_slice=%lu hop_reject=%lu shutdown_drained=%lu\n",
                crosschain_mode_name(ipc->mode),
                CROSSCHAIN_STAT_LOAD(ipc, dpdk_to_afxdp_handoffs),
@@ -1168,7 +1166,6 @@ crosschain_print_stats(const struct afxdp_manager_ctx *ctx, bool json) {
                CROSSCHAIN_STAT_LOAD(ipc, o2a_ring_full),
                CROSSCHAIN_STAT_LOAD(ipc, o2a_desc_exhausted),
                CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_exhausted),
-               CROSSCHAIN_STAT_LOAD(ipc, o2a_frame_reserve_blocked),
                CROSSCHAIN_STAT_LOAD(ipc, o2a_import_drops),
                CROSSCHAIN_STAT_LOAD(ipc, malformed_desc),
                CROSSCHAIN_STAT_LOAD(ipc, wrong_owner_slice),

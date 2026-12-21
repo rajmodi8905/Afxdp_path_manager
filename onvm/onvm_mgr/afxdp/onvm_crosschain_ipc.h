@@ -74,7 +74,6 @@ struct crosschain_stats {
         uint64_t o2a_ring_full;
         uint64_t o2a_desc_exhausted;
         uint64_t o2a_frame_exhausted;
-        uint64_t o2a_frame_reserve_blocked;
         uint64_t o2a_import_drops;
         uint64_t malformed_desc;
         uint64_t wrong_owner_slice;

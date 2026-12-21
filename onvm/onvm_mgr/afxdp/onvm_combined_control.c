@@ -55,6 +55,10 @@ struct combined_onvm_control {
         struct onvm_service_chain *default_chain;
         struct onvm_service_chain **default_chain_ptr;
         uint16_t next_instance;
+        /* Set when stop_nf freed an instance's rings and swept every frame it
+         * owned. Only such IDs are reused once the ID space is exhausted, so a
+         * stale owner tag can never name a newly started NF. */
+        bool retired_clean[MAX_NFS];
         /* One past the highest instance id ever started; the datapath scans
          * only [1, scan_limit) instead of all MAX_NFS slots. */
         uint16_t scan_limit;
@@ -95,6 +99,37 @@ service_nf(struct combined_onvm_control *ctl, uint16_t service) {
             __atomic_load_n(&ctl->nfs[id].status, __ATOMIC_ACQUIRE) != NF_RUNNING)
                 return NULL;
         return &ctl->nfs[id];
+}
+
+/* An NF that dies before it publishes itself is not visible to service_nf.
+ * Each service has one supervised child, so at most one STARTING instance
+ * can match. */
+static struct onvm_nf *
+starting_nf(struct combined_onvm_control *ctl, uint16_t service) {
+        uint16_t limit = __atomic_load_n(&ctl->scan_limit, __ATOMIC_ACQUIRE);
+        if (limit > MAX_NFS)
+                limit = MAX_NFS;
+        for (uint16_t id = 1; id < limit; id++) {
+                struct onvm_nf *nf = &ctl->nfs[id];
+                if (nf->service_id == service &&
+                    __atomic_load_n(&nf->status, __ATOMIC_ACQUIRE) == NF_STARTING)
+                        return nf;
+        }
+        return NULL;
+}
+
+/* IDs are handed out in increasing order. After the last ID has been used,
+ * only IDs whose previous NF was fully reclaimed are reused. */
+static uint16_t
+allocate_instance(struct combined_onvm_control *ctl) {
+        if (ctl->next_instance < MAX_NFS)
+                return ctl->next_instance++;
+        for (uint16_t id = 1; id < MAX_NFS; id++) {
+                if (ctl->retired_clean[id] && !ctl->nfs[id].rx_q &&
+                    (ctl->nfs[id].status == 0 || ctl->nfs[id].status == NF_STOPPED))
+                        return id;
+        }
+        return MAX_NFS;
 }
 
 static const struct combined_onvm_child *
@@ -458,6 +493,8 @@ stop_nf(struct combined_onvm_control *ctl, struct onvm_nf *nf,
         if (nf->tag) rte_free(nf->tag);
         memset(nf, 0, sizeof(*nf));
         __atomic_store_n(&nf->status, NF_STOPPED, __ATOMIC_RELEASE);
+        if (instance > 0 && instance < MAX_NFS)
+                ctl->retired_clean[instance] = refused_frames == 0;
         if (gen)
                 resume_nfs(ctl, gen);
         /* frames_reclaimed includes both ring and privately held packets. */
@@ -494,7 +531,7 @@ start_nf(struct combined_onvm_control *ctl, struct onvm_nf_init_cfg *cfg) {
                 return -EINVAL;
         }
         id = cfg->instance_id == (uint16_t)NF_NO_ID
-                ? ctl->next_instance++ : cfg->instance_id;
+                ? allocate_instance(ctl) : cfg->instance_id;
         if (id == 0 || id >= MAX_NFS ||
             (ctl->nfs[id].status != 0 && ctl->nfs[id].status != NF_STOPPED) ||
             ctl->nfs[id].rx_q) {
@@ -503,6 +540,7 @@ start_nf(struct combined_onvm_control *ctl, struct onvm_nf_init_cfg *cfg) {
         }
 
         nf = &ctl->nfs[id];
+        ctl->retired_clean[id] = false;
         memset(nf, 0, sizeof(*nf));
         memset(&ctl->reclaim->slot[id], 0, sizeof(ctl->reclaim->slot[id]));
         nf->instance_id = id;
@@ -969,6 +1007,8 @@ combined_onvm_control_step(struct afxdp_manager_ctx *ctx) {
                         continue;
                 }
                 nf = service_nf(ctl, child->service);
+                if (!nf)
+                        nf = starting_nf(ctl, child->service);
                 report_nf_exit(child, nf, status, supervision_clock_ns());
                 AFXDP_LOG_WARN("supervised ONVM NF service %u exited; restarting",
                                child->service);

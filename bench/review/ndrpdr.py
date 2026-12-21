@@ -157,19 +157,24 @@ def stop(signum, frame):
     STOP = True
 
 
-def survey_majority(measure, threshold):
-    """Return a result from the majority verdict of three short trials."""
+def survey_majority(measure, threshold, attempts=5):
+    """Return the verdict that first reaches two valid short trials.
+
+    This is the majority of three valid trials: it stops once two agree and
+    takes a third only on disagreement. A censored trial is re-measured, up to
+    `attempts` trials in all, so one source error cannot cap the search.
+    """
     results = {True: [], False: []}
-    for rep in range(1, 4):
+    for rep in range(1, attempts + 1):
         try:
             point = measure(rep)
         except SourceCensored:
             continue
-        results[loss_pass(point, threshold)].append(point)
-    for verdict in (True, False):
+        verdict = loss_pass(point, threshold)
+        results[verdict].append(point)
         if len(results[verdict]) >= 2:
             return results[verdict][0]
-    raise SourceCensored('No majority among short trials')
+    raise SourceCensored('No two valid short trials agree')
 
 
 def search(measure, seed, maximum, threshold):

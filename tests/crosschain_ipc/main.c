@@ -683,8 +683,6 @@ test_o2a_ring_full_and_reserve(void) {
          * Slice A cannot block O2A any more. */
         mbuf = make_umem_mbuf(&f, TEST_PAYLOAD, 4);
         assert(crosschain_export_o2a(&f.ctx, 1, &mbuf, 1) == 1);
-        assert(AFXDP_COUNTER_LOAD(&f.ipc->stats,
-                                  o2a_frame_reserve_blocked) == 0);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_failures) == 1);
         assert(AFXDP_COUNTER_LOAD(&f.ipc->stats, handoff_ring_full) == 1);
         assert(crosschain_import_o2a(&f.ctx, 1) == 1);
