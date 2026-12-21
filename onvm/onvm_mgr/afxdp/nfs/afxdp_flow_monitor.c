@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /*
  * flow_monitor — native AF_XDP monitoring NF (experiment E5); see
  * afxdp_flow_monitor.h. One table per native NF slot, owned by that NF's

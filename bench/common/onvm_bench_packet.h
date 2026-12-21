@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 #ifndef AMMA_ONVM_BENCH_PACKET_H
 #define AMMA_ONVM_BENCH_PACKET_H
 

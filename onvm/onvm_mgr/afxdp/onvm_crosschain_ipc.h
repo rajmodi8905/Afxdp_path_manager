@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 #ifndef _ONVM_CROSSCHAIN_IPC_H_
 #define _ONVM_CROSSCHAIN_IPC_H_
 

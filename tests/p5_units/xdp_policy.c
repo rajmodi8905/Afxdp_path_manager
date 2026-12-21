@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /*
  * Decision-logic test of onvm/onvm_mgr/afxdp/af_xdp_kern.c compiled as plain
  * C against a mock bpf_helpers.h. It does not exercise the kernel verifier;

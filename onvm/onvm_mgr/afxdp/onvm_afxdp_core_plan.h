@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 #ifndef ONVM_AFXDP_CORE_PLAN_H
 #define ONVM_AFXDP_CORE_PLAN_H
 
