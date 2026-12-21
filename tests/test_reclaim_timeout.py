@@ -39,7 +39,7 @@ struct onvm_nf {
 };
 struct onvm_nf_reclaim_slot { int armed; };
 struct reclaim_state { struct onvm_nf_reclaim_slot slot[MAX_NFS]; };
-struct combined_onvm_control { struct reclaim_state *reclaim; unsigned running; };
+struct combined_onvm_control { struct reclaim_state *reclaim; unsigned running; bool retired_clean[MAX_NFS]; };
 
 static bool grace_passes, park_passes;
 static unsigned drained, freed, resumed, swept, park_attempts, frees_at_resume;
@@ -102,8 +102,12 @@ int main(void) {
         stop_nf(&ctl, &failed, "exit_detected");
         assert(failed.status == NF_STOPPED && failed.rx_q == &rx);
         assert(!park_attempts && !drained && !freed && !swept);
+        /* Retained rings keep the ID out of the reuse pool. */
+        assert(!ctl.retired_clean[1]);
         stop_nf(&ctl, &failed, "shutdown");
         assert(!failed.rx_q && drained == 2 && freed == 3 && swept == 1);
+        assert(ctl.retired_clean[1]);
+        ctl.retired_clean[1] = false;
 
         grace_passes = true;
         failed = saved;
@@ -112,6 +116,7 @@ int main(void) {
         assert(failed.status == NF_STOPPED && failed.rx_q == &rx);
         assert(park_attempts == 1 && resumed == 1 && frees_at_resume == 3);
         assert(drained == 2 && freed == 3 && swept == 1);
+        assert(!ctl.retired_clean[1]);
         stop_nf(&ctl, &failed, "shutdown");
         assert(!failed.rx_q && drained == 4 && freed == 6 && swept == 2);
 
@@ -122,6 +127,7 @@ int main(void) {
         assert(!failed.rx_q && failed.status == NF_STOPPED);
         assert(park_attempts == 2 && resumed == 2 && frees_at_resume == 9);
         assert(drained == 6 && freed == 9 && swept == 3);
+        assert(ctl.retired_clean[1]);
         return 0;
 }
 """
