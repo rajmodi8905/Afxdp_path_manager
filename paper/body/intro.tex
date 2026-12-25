@@ -22,9 +22,12 @@ keep the secondary-process interface. Direct NIC-facing control makes it
 possible to choose a redirect-only program for forwarding or retain a
 classifier where the kernel serves selected traffic.
 
-\sys registers one UMEM with both sockets. Each frame has a permanent pinned
-mbuf for the ONVM path, while the native path uses a holder for its address
-and length. A successful crossing changes the frame's owner and
+\sys registers one UMEM with both sockets. Shared regions, per-frame
+descriptors and return to a home pool after transmission also appear in
+AF\_XDP frameworks such as CNDP~\cite{cndp}. \sys differs in what the
+frame can be used by: each frame has a permanent pinned DPDK mbuf, so
+unmodified-source ONVM secondary processes can process it, while the native
+path uses a holder for its address and length. A successful crossing changes the frame's owner and
 representation without moving payload. The manager returns frames to their
 original pools, including after transmission on the opposite port. It
 publishes and retires NF rings using a grace period, and uses owner tags to
@@ -42,13 +45,15 @@ manager can reclaim frames and restart an ONVM NF after a fail-stop event.
 
 We make three contributions.
 \begin{itemize}
-\item A mixed-chain architecture that manages both AF\_XDP ports and
-shares frames between native holders and pinned ONVM mbufs
-(\S\ref{sec:design}).
-\item An ownership protocol for cross-port completion and home-pool
-return, with best-effort failure recovery for supervised ONVM NFs
-(\S\ref{sec:ownership}, \S\ref{sec:failure}).
-\item A measurement study of the architectural alternatives and of how
-frame size, polling demand, and IRQ placement affect mixed-chain capacity
-(\S\ref{sec:model}, \S\ref{sec:eval}).
+\item A manager that lets compatible ONVM NFs, rebuilt from unmodified
+source as DPDK secondary processes, and native AF\_XDP functions process the
+same frames on kernel-bound NICs, crossing between the two runtimes in either
+direction without copying payload (\S\ref{sec:design}).
+\item An ownership protocol that spans both runtimes: cross-port completion
+and home-pool return, a frame audit covering native holders and ONVM mbufs,
+grace-period ring retirement, and best-effort recovery for supervised ONVM
+NFs (\S\ref{sec:ownership}, \S\ref{sec:failure}).
+\item A measurement study comparing \sys with zero-copy ONVM adapters and
+same-build copying, and showing how frame size, polling demand, and IRQ
+placement limit mixed-chain capacity (\S\ref{sec:model}, \S\ref{sec:eval}).
 \end{itemize}

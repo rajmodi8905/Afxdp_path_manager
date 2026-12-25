@@ -25,6 +25,13 @@ adapter_results="$workstreams/p4-onvm-native-adapter/bench/results"
     --points "${XPM_REDIRECT_REPLAY_CSV:-$here/inputs/redirect-replay-points.csv}" \
     --out "$output/redirect-replay.tex"
 "$python" -B "$here/analysis/remaining_results.py" --campaign "$campaign" --output "$output" --e6
+if [[ -n ${XPM_REVISION_RUNS:-} ]]; then
+    "$python" -B "$here/campaign/emit_revision_tex.py" --raw "$XPM_REVISION_RUNS" \
+        --inputs "$output/revision-inputs" --out "$output/revision.tex"
+else
+    "$python" -B "$here/campaign/emit_revision_tex.py" \
+        --inputs "$here/inputs" --out "$output/revision.tex"
+fi
 "$python" -B "$here/analysis/plot_ingress.py" "$here/inputs/ingress-figure.csv" \
     "$output/xpm-ingress-loss.pdf" "$output/xpm-ingress-loss.tex"
 "$python" -B "$here/figures/src/make_packet_journey.py" "$output/xpm-packet-journey.pdf"

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /* Unit tests for the E4 XDP pass-rule parser (no BPF, no NIC). */
 #include <assert.h>
 #include <stdio.h>

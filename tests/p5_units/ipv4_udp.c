@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /* Unit tests for capacitygen's IPv4/UDP (E5) frame identity (no DPDK). */
 #include <assert.h>
 #include <stdio.h>

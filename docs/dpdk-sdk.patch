@@ -1,5 +1,5 @@
 From 51e83370924aca9b912c521500a3e6f06e4b7f71 Mon Sep 17 00:00:00 2001
-From: HarshDhru23
+From: XPM authors
 Date: Sun, 27 Sep 2026 13:12:34 +0530
 Subject: [PATCH] Enable VFIO and export DPDK linker flags
 

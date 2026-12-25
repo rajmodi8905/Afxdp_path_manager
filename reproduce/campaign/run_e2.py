@@ -105,7 +105,7 @@ class Comparison(ac.AdapterCampaign):
                 raise RuntimeError(f"Current executable differs from archived redirect input: {name}")
         plans = value["protocol"]["plans"]
         xpm = next(p for p in plans if p["kind"] == "xpm-o2a")
-        value["protocol"].update(experiment="E2-same-session-policy", session=self.args.session, plans=[
+        value["protocol"].update(experiment="E2-same-session-policy", session=getattr(self.args, "session", 0), plans=[
             xpm | {"kind": "xpm-redirect", "xdp_prog": "xdp_redirect_prog"},
             xpm | {"kind": "xpm-classifier", "xdp_prog": "xdp_sock_prog"},
             *(p for p in plans if p["kind"] != "xpm-o2a"),
@@ -206,7 +206,7 @@ class Comparison(ac.AdapterCampaign):
             return
         if len(pending) != len(PROFILES):
             raise RuntimeError("Partially committed E2 size needs review before resuming")
-        rng = random.Random(212019 + size + 1000 * self.args.session)
+        rng = random.Random(212019 + size + 1000 * getattr(self.args, "session", 0))
         rates = {}
         surveys = {}
         order = list(PROFILES)

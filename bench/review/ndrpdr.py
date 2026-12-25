@@ -295,7 +295,8 @@ class Campaign:
         for name, source in artifacts.items():
             shutil.copy2(source, self.inputs / name)
         text = (self.inputs / 'standalone.env').read_text()
-        (self.inputs / 'xdp.env').write_text(text.replace('BENCH_QUEUE_COUNT=1', 'BENCH_QUEUE_COUNT=8'))
+        queues = getattr(self.args, 'xdp_tx_queues', 8)
+        (self.inputs / 'xdp.env').write_text(text.replace('BENCH_QUEUE_COUNT=1', f'BENCH_QUEUE_COUNT={queues}'))
         for name in ('standalone.env', 'paired.env', 'xdp.env'):
             path = self.inputs / name
             path.write_text(path.read_text().replace('BENCH_REPETITIONS=3', 'BENCH_REPETITIONS=5'))
@@ -318,6 +319,7 @@ class Campaign:
             # Control experiment E1: the O2A crossing copies into a fresh
             # destination-slice frame instead of transferring ownership.
             'crossing_handoff': 'copy' if self.args.crossing_copy else 'zero-copy',
+            'xdp_tx_queues': getattr(self.args, 'xdp_tx_queues', 8),
             'qualification_rate_pps': self.args.qualification_rate,
             'survey_seconds': 5, 'survey_repetitions': 3,
             'measurement_seconds': 30, 'warmup_seconds': 5,
@@ -599,6 +601,8 @@ def main():
                              'rate below the stock ONVM aes_encrypt NF\'s own compute ceiling (~15-22 kpps).')
     parser.add_argument('--generator-binary', type=Path,
                         help='capacitygen built from this tree (required by e5_throughput_o2a)')
+    parser.add_argument('--xdp-tx-queues', type=int, default=8, choices=range(1, 9), metavar='1..8',
+                        help='receive queues for the xdp_tx ceiling (default 8; 1 gives the single-queue ceiling)')
     parser.add_argument('--crossing-copy', action='store_true',
                         help='control experiment: the O2A crossing copies each packet into a fresh '
                              'destination-slice frame (recorded in the protocol; zero_copy_ipc_o2a only)')

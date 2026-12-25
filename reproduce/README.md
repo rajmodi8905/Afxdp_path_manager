@@ -8,7 +8,7 @@ This directory contains the campaign entry points, audits, paper table exporters
 bash reproduce/smoke.sh
 ```
 
-The smoke test runs the offline analysis unit tests, checks `--help` for six acquisition drivers, and syntax-checks the campaign shell scripts. It verifies one TCP coexistence value and regenerates the redirect replay table from the bundled inputs. `inputs/benchmark-update-values.csv` records the published values for the follow-up evaluation. The ingress figure and the AES overload summary have compact input tables under `inputs/`.
+The smoke test runs the offline analysis unit tests, checks `--help` for seven acquisition drivers, and syntax-checks the campaign shell scripts. It verifies one TCP coexistence value and regenerates the redirect replay table from the bundled inputs. It also checks the revision table exporter and the cross-session statistical routines. `inputs/benchmark-update-values.csv` records the published values for the follow-up evaluation. The ingress figure and the AES overload summary have compact input tables under `inputs/`.
 
 ## Regenerate tables and figures
 
@@ -41,6 +41,9 @@ Dates below are UTC. The short hexadecimal values are SHA-256 prefixes of the me
 | Native capacity model and induced-work plot | Follow-up `e3-demand` and `e3-spin-*` starting 14 Dec, plus M1 `20261219T224441Z` | Demand profiling `07751a0a2125`. Induced work and M1 `b2b8ae29de6a`. |
 | Ingress figure and IRQ intervention table | [Ingress figure input](inputs/ingress-figure.csv), E3 `20261219T171826Z` | E3 forwarding `1620eff28310` and ingress instrumentation `199563ac10fc`. The [profiling patch](inputs/ingress-manager.patch) identifies the earlier profiling source. |
 | NF failure and recovery table | C1 `20261219T201627Z` and follow-up `e6r2-nfkill` | C1 `b205c83a5b6d`. Earlier timing source revision `43ab24b`. |
+| Revised build recovery and forwarding | `pr3-review-20261224-final-regression/c1` and `regression`, 24 Dec | Measured XPM source `99941851`, manager `6aade1976fa0`, old ONVM-only `43ab24b`, old mixed `09527f66`. |
+
+The revision measurements use Linux `6.8.0-149-generic`. Per-trial source revisions, binary hashes, evidence hashes and run identifiers are recorded in `inputs/revision-forwarding.csv` and `inputs/revision-recovery.csv`.
 
 E1, E3–E6, C1, and M1 record Linux `6.8.0-149-generic` in their session manifests. Keep the historical and deployment cohorts separate when summarizing the records.
 
@@ -64,5 +67,54 @@ The [ingress profiling source patch](inputs/ingress-manager.patch) applies to hi
 | Copy and transfer | `run_followup.py e5 --output DIR` | Uses the paired forwarding profiles and the frozen profiled build for frame residence. |
 | Scan, encrypt and monitor | `run_e6_resume.py --output DIR` | Uses the frozen workload managers under `p5-deployment/e5/inputs` and `p5-deployment/e5-1518/inputs`. Runs endpoint qualifications, five matched common-load pairs, and separate PDR confirmations for both handoffs. |
 | Held-out capacity model | `run_followup.py m1 --output DIR` | Uses the baseline input snapshot under `paper-followups-20261214/e3-spin-0/inputs` and the registered held-out protocol. |
+
+## Revision measurements (24 December)
+
+Recreate the published fixed-rate forwarding and fail-stop results from the
+compact inputs:
+
+```sh
+python3 -B reproduce/campaign/emit_revision_tex.py \
+  --inputs reproduce/inputs --out revision.tex
+```
+
+With the original revision campaign directory (containing `c1/` and
+`regression/`), add `--raw DIR` and use an empty output directory for
+`--inputs`. The exporter verifies point hashes, matching records, receiver
+and restoration audits, and all twenty frame-accounting audits. The
+full regeneration command also accepts `XPM_REVISION_RUNS=DIR` to regenerate
+from raw results.
+
+To acquire the regression again, use the measured XPM revision
+`99941851cdab5c6653f6be50ebe61cbfcaebe633` and the original frozen input
+binaries. Set `XPM_HARNESS`, `XPM_RESULTS` and `XPM_ADAPTER_INPUTS` as above.
+Use the harness's benchmark results root for `XPM_RESULTS`; link the
+archived `p5-deployment` and `zero-copy-manager-20261202` inputs there if
+needed. Use a fresh directory under that root for `XPM_CAMPAIGN`.
+
+```sh
+python3 -B reproduce/campaign/run_c1.py --output "$XPM_CAMPAIGN/c1-pilot" --pilot
+python3 -B reproduce/campaign/run_c1.py --output "$XPM_CAMPAIGN/c1"
+python3 -B reproduce/campaign/run_revision_checks.py \
+  --output "$XPM_CAMPAIGN/regression" \
+  --old-onvm-inputs "$OLD_ONVM_INPUTS" --old-onvm-root "$OLD_ONVM_ROOT" \
+  --old-mixed-inputs "$OLD_MIXED_INPUTS" --old-mixed-root "$OLD_MIXED_ROOT"
+```
+
+`OLD_ONVM_INPUTS` is the `paper-followups-20261214/e2-xpm-fixed/inputs`
+archive and `OLD_MIXED_INPUTS` is `p4-redirect/main/inputs` from the adapter
+workstream. Set the corresponding roots to the executable roots embedded
+in those archived manager binaries, with the original rebuilt NFs. When
+the old ONVM root's Git metadata is missing, supply a verified checkout
+of `43ab24b` with the same NF binaries via `--old-onvm-source`.
+The DPDK comparison with the adapter still requires qualification.
+The NEXT-only test (`--next-only`) exposed a flow-table lookup fault;
+the failed qualification records are retained separately from the
+audited regression and C1 result bundle.
+
+For a future complete interleaved E2 campaign, `run_e2.py --session N`
+sets the randomized session order. Use
+`analyze_fix_sessions.sh OUTPUT SESSION1 SESSION2 SESSION3` for the
+session-level estimates and equivalence tests after the sessions complete.
 
 The `summarize_*.py` and `audit_*.py` scripts consume completed sessions without driving traffic. `audit_p4_selected.py` separately verifies the PDR confirmations for the historical redirect and direct-adapter comparison. Use the artifact's recorded configurations to preserve different CPU placements, policy settings and binaries across cohorts.

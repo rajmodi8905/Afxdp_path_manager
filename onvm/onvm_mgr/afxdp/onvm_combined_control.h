@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 #ifndef _ONVM_COMBINED_CONTROL_H_
 #define _ONVM_COMBINED_CONTROL_H_
 

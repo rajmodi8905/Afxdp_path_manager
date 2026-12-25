@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /* Unit test of the -DAFXDP_PROFILE_INGRESS datapath hooks against fake
  * xsk rings (no kernel, no DPDK). Built by scripts/test_afxdp_units.sh. */
 #include <assert.h>

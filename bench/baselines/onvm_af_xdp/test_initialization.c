@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /* Exercise the real adapter against the pinned SDK ABI without touching NICs. */
 #include <assert.h>
 #include <errno.h>

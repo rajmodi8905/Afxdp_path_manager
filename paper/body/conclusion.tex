@@ -9,6 +9,8 @@ after a supervised NF fails. The measurements show a size-dependent
 throughput trade-off against a fused zero-copy adapter and lower cache
 misses from transferring larger frames instead of copying them. The IRQ
 intervention and the imposed-work experiment identify two distinct
-constraints: receive-queue service and an NF's CPU capacity. The
-measured recovery outage is dominated by startup polling in the
-evaluated library.
+constraints: receive-queue service and an NF's CPU capacity. After shortening the ONVM library startup waits, the revised build
+recovers from the tested NF fail-stop events with a median receive
+gap of \res{rev-c1-gap-med}\,ms and clean frame accounting. The
+fixed-rate forwarding recheck shows similar delivered rates across
+the earlier and revised builds.

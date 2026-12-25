@@ -14,13 +14,21 @@ and its available XDP policy. The evaluation uses one host and one NIC
 family with translated IOMMU addressing. During separate exploratory
 IRQ and TCP-steering trials on Linux \texttt{6.8.0-149}, the testbed
 operator observed two host freezes. No cause was established.
+Most results use earlier builds identified in the artifact. The 24
+December forwarding and recovery tests use revision \texttt{99941851}.
+The repaired ONVM adapter failed to initialize in the new qualification,
+so a new matched adapter comparison is pending.
 
 \parhead{Native interface and fault scope}
 Compatible ONVM NFs use the single-segment, single-reference contract
 and the rebuilt library. Standalone AF\_XDP applications and NFs
 requiring ONVM lookup tables fall outside that interface. Shared UMEM
 lets an NF write other frames if it violates the trusted-code assumption.
-Each packet can cross between the two interfaces once. Recovery covers
+Each packet can cross between the two interfaces once.
+A NEXT-action test of the revised ONVM-only chain encountered a null
+flow-table lookup in \texttt{onvm\_ft\_lookup\_pkt} during warm-up.
+Compatibility therefore covers the explicitly routed NFs used in the
+reported experiments. Recovery covers
 the tested fail-stop cases. We evaluate single-queue NF paths and frames
 up to the standard Ethernet MTU.
 

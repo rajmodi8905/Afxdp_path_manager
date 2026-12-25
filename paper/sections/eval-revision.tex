@@ -1,0 +1,39 @@
+\parhead{Revised-build forwarding check}
+On 24 December, we alternated the earlier and revised XPM builds five
+times per operating point, with 30\,s measurements on Linux
+\texttt{6.8.0-149}. The corresponding generator binary, offered rate,
+frame size, queue count and CPU placement are fixed within each pair.
+The revised build is \texttt{99941851}; its changes include millisecond
+NF startup polling, chain-index correction, and supervised instance
+reclamation.
+
+\begin{table}[t]
+\centering\small
+\caption{Fixed-rate forwarding, earlier and revised XPM builds.
+All entries are medians of five audited 30-second runs. The offered
+rate is the target rate in Mpps; loss is in percent.}
+\label{tab:revision}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Delivered (Mpps)} & \multicolumn{2}{c}{Loss (\%)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Configuration & Offered & Earlier & Revised & Earlier & Revised \\
+\midrule
+ONVM only, 64\,B & \res{rev-onvm-64-offered} & \res{rev-onvm-64-old-rate} & \res{rev-onvm-64-new-rate} & \res{rev-onvm-64-old-loss} & \res{rev-onvm-64-new-loss} \\
+Redirect, 64\,B & \res{rev-redirect-64-offered} & \res{rev-redirect-64-old-rate} & \res{rev-redirect-64-new-rate} & \res{rev-redirect-64-old-loss} & \res{rev-redirect-64-new-loss} \\
+Classifier, 64\,B & \res{rev-classifier-64-offered} & \res{rev-classifier-64-old-rate} & \res{rev-classifier-64-new-rate} & \res{rev-classifier-64-old-loss} & \res{rev-classifier-64-new-loss} \\
+Redirect, 1518\,B & \res{rev-redirect-1518-offered} & \res{rev-redirect-1518-old-rate} & \res{rev-redirect-1518-new-rate} & \res{rev-redirect-1518-old-loss} & \res{rev-redirect-1518-new-loss} \\
+Classifier, 1518\,B & \res{rev-classifier-1518-offered} & \res{rev-classifier-1518-old-rate} & \res{rev-classifier-1518-new-rate} & \res{rev-classifier-1518-old-loss} & \res{rev-classifier-1518-new-loss} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The median delivered rates of the two builds are close at every workload
+(Table~\ref{tab:revision}). Both builds meet the five-run criterion at
+the two redirect operating points and at the 64-byte classifier point.
+The revised 1518-byte classifier series contains a loss-limit exceedance.
+Both ONVM-only builds exceed the loss limit at the archived offered rate
+of \res{rev-onvm-64-offered}\,Mpps. These fixed-rate tests validate the
+observed forwarding behavior of the revised build at the stated loads.
+They do not establish a new capacity bound for either architecture.

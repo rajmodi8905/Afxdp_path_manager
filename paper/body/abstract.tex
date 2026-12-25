@@ -9,12 +9,13 @@ in either direction, then returns the frame to its home pool after
 transmission, including on the opposite port. The design uses a stock
 Linux kernel and requires no SR-IOV virtual functions.
 
-In a controlled, single-session comparison at 1518\,B, the redirect-only
-mixed chain delivers \res{e2-xpm-redirect-1518}\,Mpps at the 0.1\% loss
-criterion, compared with \res{e2-adapter-fused-1518}\,Mpps for a fused
-zero-copy OpenNetVM adapter. At a common offered rate at that size, the
-fused adapter uses fewer DUT cycles per delivered packet. Transferring ownership of
-1518-byte frames incurs \res{copy-1518-cache-decrease}\% fewer cache
-misses per delivered packet than same-build copying. Separately, a
-matched-load IRQ intervention locates a constraint near the NIC receive
-queue, and fail-stop trials exercise frame reclamation and NF restart.
+In a fixed-rate recheck, the revised redirect-only mixed chain delivers
+\res{rev-redirect-64-new-rate}\,Mpps at 64\,B and
+\res{rev-redirect-1518-new-rate}\,Mpps at 1518\,B within the
+0.1\% loss criterion. Transferring ownership of 1518-byte frames incurs
+\res{copy-1518-cache-decrease}\% fewer cache misses per delivered packet
+than same-build copying. With split IRQs, independent native and ONVM
+chains on separate ports deliver \res{e4-90-90-total}\,Mpps in aggregate
+at 90\% of their respective standalone capacities. In 20 hardware
+fail-stop trials of the revised library, every frame is accounted for
+and the median receive gap is \res{rev-c1-gap-med}\,ms.

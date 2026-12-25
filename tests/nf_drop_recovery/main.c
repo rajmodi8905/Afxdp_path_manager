@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /*
  * Deterministic and randomized fail-stop tests of XPM's deferred drop
  * (onvm_pkt_common.c compiled unchanged, with test hooks at XPM_TEST_POINT

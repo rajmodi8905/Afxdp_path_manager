@@ -1,58 +1,47 @@
-We terminate an owned ONVM process with SIGTERM or SIGKILL in 20
-hardware trials of the deferred-drop release, with one termination
-per trial. The trials cover five
-ONVM-only and five mixed forwarding runs at 1.0\,Mpps, and ten mixed
-scan, encrypt, and monitor runs at 0.50\,Mpps, all at 64\,B. In every
-trial the manager restarts the NF, receiver traffic resumes, and the
-shutdown frame audit balances. The median receive gap is
-\res{c1-gap-med}\,s (\res{c1-gap-min}--\res{c1-gap-max}\,s), and median
-reclamation takes \res{c1-reclaim-med}\,ms. In eight matched forwarding
-controls at 1.0\,Mpps, the largest paired change after the fix is
-\res{c1-control-abs-cycle} cycles per delivered packet against roughly
-16{,}200 total.
-Those controls exercise forwarding without active filtering.
-
-In the earlier \res{nf-trials} hardware trials, we terminate one ONVM NF
-at \res{nf-rate-mpps}\,Mpps of 64-byte traffic using SIGTERM or SIGKILL,
-with an ONVM-only or a mixed O2A chain. The manager restarts the NF and
-the shutdown frame audit balances in every trial. One trial records a
-child still alive in the harness's immediate post-shutdown process check.
-These trials use recovery build \texttt{43ab24b}. Forwarding
-through the failed NF stops for a median \res{nf-outage-median}\,s,
-estimated from missing sequence numbers. The range is
-\res{nf-outage-min}--\res{nf-outage-max}\,s. The 10\,ms receive counter
-series independently places sustained resumption about
-\res{nf-kill-resume-s-median}\,s after SIGKILL.
+We terminate an owned ONVM process using SIGTERM or SIGKILL in 20
+hardware trials of the revised deferred-drop build
+\texttt{99941851}. There is one termination per trial. The workloads
+comprise five ONVM-only and five mixed forwarding trials at
+1.0\,Mpps, and ten mixed scan, encrypt, and monitor trials at
+0.50\,Mpps, all at 64\,B. In every trial the manager restarts the
+NF, receiver traffic resumes, and the shutdown frame audit balances.
 
 \begin{table}[t]
 \centering\small
-\caption{Hardware recovery timing with build \texttt{43ab24b}. Each row
-is summarized over the trials independently. Durations in different rows
-can overlap.}
+\caption{Recovery timing for the revised build on 24 December.
+Medians and ranges over 20 hardware fail-stop trials.}
 \label{tab:recovery}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 Interval & Median (ms) & Range (ms) \\
 \midrule
-Signal to manager detection & \res{nf-detect-ms-median} & \res{nf-detect-ms-min}--\res{nf-detect-ms-max} \\
-Reclamation, including quiescing survivors & \res{nf-reclaim-ms-median} & \res{nf-reclaim-ms-min}--\res{nf-reclaim-ms-max} \\
-Replacement spawn to startup announcement & \res{nf-spawn-ms-median} & \res{nf-spawn-ms-min}--\res{nf-spawn-ms-max} \\
-Library wait for an NF ID & \res{nf-idwait-ms-median} & \res{nf-idwait-ms-min}--\res{nf-idwait-ms-max} \\
-Library wait for the running state & \res{nf-runwait-ms-median} & \res{nf-runwait-ms-min}--\res{nf-runwait-ms-max} \\
+Receive gap & \res{rev-c1-gap-med} & \res{rev-c1-gap-min}--\res{rev-c1-gap-max} \\
+Signal to replacement's first packet & \res{rev-c1-kill-to-first-packet-med} & \res{rev-c1-kill-to-first-packet-min}--\res{rev-c1-kill-to-first-packet-max} \\
+Frame reclamation & \res{rev-c1-reclaim-med} & \res{rev-c1-reclaim-min}--\res{rev-c1-reclaim-max} \\
+Replacement spawn to ready & \res{rev-c1-restart-to-ready-med} & \res{rev-c1-restart-to-ready-min}--\res{rev-c1-restart-to-ready-max} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The manager recovers ring-held and private state before spawning the
-replacement. Most of the outage follows startup announcement
-(Table~\ref{tab:recovery}). The ONVM library sleeps between polls while
-waiting for its assigned ID and again while waiting for the running
-state. These waits account for at least \res{nf-library-share-min}\% of
-the time from detection to observed transmit progress after restart.
-The breakdown identifies library startup as the dominant contributor to
-the observed outage, while reclamation takes a few milliseconds. The
-artifact revision polls both startup states every millisecond. The
-reported outage measurements predate that change.
+Repeating the earlier 20-trial workload reduces the median receive gap
+from \res{c1-gap-med}\,s to \res{rev-c1-gap-med}\,ms
+(Table~\ref{tab:recovery}). The earlier deferred-drop build reclaimed
+frames in a median \res{c1-reclaim-med}\,ms, comparable to the revised
+build's \res{rev-c1-reclaim-med}\,ms. Separate timing measurements
+with build \texttt{43ab24b} identify the library's one-second sleeps
+while waiting for an NF ID and the running state as the largest
+contributor to its outage. Those waits accounted for at least
+\res{nf-library-share-min}\% of the time from detection to observed
+transmit progress after restart. The revision polls both startup states
+every millisecond. The replacement now reaches the ready state a median
+\res{rev-c1-restart-to-ready-med}\,ms after spawning.
+
+In eight earlier matched forwarding controls at 1.0\,Mpps, the largest
+paired change following the deferred-drop fix was
+\res{c1-control-abs-cycle} cycles per delivered packet against roughly
+16{,}200 total. The paired forwarding recheck in
+Table~\ref{tab:revision} also shows similar delivered rates for the
+earlier and revised builds at fixed offered loads.
 
 A local fail-stop fixture exercises the deferred-drop library with
 real DPDK rings and a model of manager recovery. The fixture

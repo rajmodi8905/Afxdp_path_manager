@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /* Userspace stand-in for <bpf/bpf_helpers.h>: lets tests/p5_units/xdp_policy.c
  * compile af_xdp_kern.c as ordinary C and drive its decision logic. */
 #ifndef P5_MOCK_BPF_HELPERS_H
