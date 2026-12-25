@@ -34,6 +34,8 @@ SOURCE_ERRORS = {
     'generator_tx_errors', 'tx_allocation_failures', 'recirculation_tx_drops',
     'generator_physical_tx_shortfall',
     'physical generator TX does not cover measured controlled packets',
+    # Collector interval failures reject the trial and permit a bounded retry.
+    'collector window differs from generator interval by more than 1%',
 }
 
 

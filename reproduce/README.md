@@ -112,6 +112,8 @@ the old ONVM root's Git metadata is missing, supply a verified checkout
 of `43ab24b` with the same NF binaries via `--old-onvm-source`.
 The NEXT-only test (`--next-only`) passed five trials on 25 December after the default-chain flow-table lookup was corrected. The compact [qualification records](inputs/next-qualification.csv) contain point and frame-audit hashes. The revised adapter placement also passed low-load qualification for both adapter layouts and both XPM XDP programs. Full same-session throughput confirmations are a separate campaign.
 
+A rejected collector interval is censored and retried under the same measurement policy. For an existing frozen acquisition stopped solely by this timing audit, run `XPM_HARNESS=FROZEN_CHECKOUT python3 campaign/resume_e2.py --recover-collector-window --session N --output SESSION_DIR` with the original acquisition environment. The wrapper verifies host restoration and preserves the rejected record before resuming the trial.
+
 For an interleaved E2 campaign, `run_e2.py --session N`
 sets the randomized session order. Use
 `analyze_fix_sessions.sh OUTPUT SESSION1 SESSION2 SESSION3` for the
