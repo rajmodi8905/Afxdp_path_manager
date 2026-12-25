@@ -50,6 +50,7 @@
 
 /***************************Standard C library********************************/
 
+#include <errno.h>
 #include <getopt.h>
 #include <signal.h>
 
@@ -1240,35 +1241,58 @@ onvm_nflib_usage(const char *progname) {
 }
 
 static int
+onvm_nflib_parse_u16(const char *text, uint16_t minimum, uint16_t maximum,
+                    uint16_t *value) {
+        char *end;
+        unsigned long parsed;
+
+        if (!text || !isdigit((unsigned char)text[0]))
+                return -1;
+        errno = 0;
+        parsed = strtoul(text, &end, 10);
+        if (errno == ERANGE || *end != '\0' || parsed < minimum || parsed > maximum)
+                return -1;
+        *value = (uint16_t)parsed;
+        return 0;
+}
+
+static int
 onvm_nflib_parse_args(int argc, char *argv[], struct onvm_nf_init_cfg *nf_init_cfg) {
         const char *progname = argv[0];
-        int c, initial_instance_id;
-        int service_id = -1;
+        int c;
+        uint16_t service_id = 0;
 
         opterr = 0;
         while ((c = getopt (argc, argv, "n:r:t:l:ms")) != -1)
                 switch (c) {
                         case 'n':
-                                initial_instance_id = (uint16_t)strtoul(optarg, NULL, 10);
-                                nf_init_cfg->instance_id = initial_instance_id;
+                                /* Preserve the explicit automatic-ID sentinel. */
+                                if (strcmp(optarg, "-1") == 0 || strcmp(optarg, "65535") == 0)
+                                        nf_init_cfg->instance_id = (uint16_t)NF_NO_ID;
+                                else if (onvm_nflib_parse_u16(optarg, 1, MAX_NFS - 1,
+                                                             &nf_init_cfg->instance_id) < 0) {
+                                        fprintf(stderr, "Invalid instance ID: %s\n", optarg);
+                                        return -1;
+                                }
                                 break;
                         case 'r':
-                                service_id = (uint16_t)strtoul(optarg, NULL, 10);
-                                // Service id 0 is reserved
-                                if (service_id == 0)
-                                        service_id = -1;
+                                if (onvm_nflib_parse_u16(optarg, 1, MAX_SERVICES - 1,
+                                                         &service_id) < 0) {
+                                        fprintf(stderr, "Invalid service ID: %s\n", optarg);
+                                        return -1;
+                                }
                                 break;
                         case 't':
-                                nf_init_cfg->time_to_live = (uint16_t) strtoul(optarg, NULL, 10);
-                                if (nf_init_cfg->time_to_live == 0) {
-                                        fprintf(stderr, "Time to live argument can't be 0\n");
+                                if (onvm_nflib_parse_u16(optarg, 1, UINT16_MAX,
+                                                         &nf_init_cfg->time_to_live) < 0) {
+                                        fprintf(stderr, "Invalid time to live: %s\n", optarg);
                                         return -1;
                                 }
                                 break;
                         case 'l':
-                                nf_init_cfg->pkt_limit = (uint16_t) strtoul(optarg, NULL, 10);
-                                if (nf_init_cfg->pkt_limit == 0) {
-                                        fprintf(stderr, "Packet time to live argument can't be 0\n");
+                                if (onvm_nflib_parse_u16(optarg, 1, UINT16_MAX,
+                                                         &nf_init_cfg->pkt_limit) < 0) {
+                                        fprintf(stderr, "Invalid packet limit: %s\n", optarg);
                                         return -1;
                                 }
                                 break;
@@ -1292,7 +1316,7 @@ onvm_nflib_parse_args(int argc, char *argv[], struct onvm_nf_init_cfg *nf_init_c
                                 return -1;
                 }
 
-        if (service_id == (uint16_t)-1) {
+        if (service_id == 0) {
                 /* Service ID is required */
                 fprintf(stderr, "You must provide a nonzero service ID with -r\n");
                 return -1;

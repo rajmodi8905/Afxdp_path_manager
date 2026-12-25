@@ -60,7 +60,6 @@ CROSSCHAIN = {
     "o2a_ring_full": 0,
     "o2a_desc_exhausted": 0,
     "o2a_frame_exhausted": 0,
-    "o2a_frame_reserve_blocked": 0,
     "o2a_import_drops": 0,
     "malformed_desc": 0,
     "wrong_owner_slice": 0,
@@ -122,6 +121,11 @@ class CrosschainAuditTests(unittest.TestCase):
             "zero copy with descriptor conversion: the packet's own UMEM "
             "frame crosses as an mbuf; no payload copy",
         )
+
+    def test_rejects_nonzero_historical_reserve_counter(self):
+        result = self.analyze(log=manager_log({**CROSSCHAIN, "o2a_frame_reserve_blocked": 1}))
+        self.assertFalse(result["passed"])
+        self.assertIn("historical cross-chain frame reserve blocked", result["errors"])
 
     def test_rejects_any_payload_copy(self):
         cross = {**CROSSCHAIN, "handoff_mechanism": "single-copy",

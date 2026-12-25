@@ -163,10 +163,14 @@ def analyze(
     batches = int(cross.get("handoff_batch_count", 0))
     if not 1 <= batches <= aggregate_packets:
         errors.append("handoff batch count is outside the valid completed-packet range")
+    # Older copy-mode manifests included this retired diagnostic. Keep auditing
+    # a real historical value without requiring it from the current manager.
+    if int(cross.get("o2a_frame_reserve_blocked", 0)) != 0:
+        errors.append("historical cross-chain frame reserve blocked")
     for key in (
         "a2o_ring_full", "a2o_desc_exhausted", "a2o_mbuf_exhausted",
         "a2o_import_drops", "o2a_ring_full", "o2a_desc_exhausted",
-        "o2a_frame_exhausted", "o2a_frame_reserve_blocked",
+        "o2a_frame_exhausted",
         "o2a_import_drops", "malformed_desc", "wrong_owner_slice",
         "hop_guard_rejects",
     ):

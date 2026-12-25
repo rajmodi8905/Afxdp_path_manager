@@ -46,6 +46,8 @@ Dates below are UTC. The short hexadecimal values are SHA-256 prefixes of the me
 
 The revision measurements use Linux `6.8.0-149-generic`. Per-trial source revisions, binary hashes, evidence hashes and run identifiers are recorded in `inputs/revision-forwarding.csv` and `inputs/revision-recovery.csv`.
 
+The pinned historical commits are also available under the tags `sigmetrics2027-historical-results`, `sigmetrics2027-xdp-program-selection`, `sigmetrics2027-redirect-campaign`, and `sigmetrics2027-deferred-drop`. The later command-line validation and validation-build ownership checks are release changes; the 25 December hardware campaign remains pinned to `b5671b3`.
+
 E1, E3–E6, C1, and M1 record Linux `6.8.0-149-generic` in their session manifests. Keep the historical and deployment cohorts separate when summarizing the records.
 
 ## Acquire new measurements

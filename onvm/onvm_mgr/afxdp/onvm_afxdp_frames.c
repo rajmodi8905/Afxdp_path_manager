@@ -209,13 +209,19 @@ afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
 #ifdef AFXDP_VALIDATION
                 uint32_t index = (uint32_t)((frame - xsk->slice_byte_start) /
                                             AFXDP_FRAME_SIZE);
-                uint8_t old = __atomic_exchange_n(
-                                                  &xsk->frame_validation[index].state,
-                                                  AFXDP_FRAME_ALLOCATED,
-                                                  __ATOMIC_ACQ_REL);
+                uint8_t old = AFXDP_FRAME_FREE;
+                bool allocated = __atomic_compare_exchange_n(
+                        &xsk->frame_validation[index].state, &old,
+                        AFXDP_FRAME_ALLOCATED, false,
+                        __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
                 /* DPDK_OWNED: an NF freed the frame's mbuf straight into
                  * the pool, bypassing the manager's free path. */
-                if (old != AFXDP_FRAME_FREE && old != AFXDP_FRAME_DPDK_OWNED) {
+                if (!allocated && old == AFXDP_FRAME_DPDK_OWNED)
+                        allocated = __atomic_compare_exchange_n(
+                                &xsk->frame_validation[index].state, &old,
+                                AFXDP_FRAME_ALLOCATED, false,
+                                __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+                if (!allocated) {
                         AFXDP_COUNTER_INC(&xsk->stats,
                                           illegal_frame_transitions);
                         uint64_t errors = AFXDP_COUNTER_LOAD(
@@ -227,10 +233,8 @@ afxdp_alloc_umem_frames(struct afxdp_socket_info *xsk,
                                               xsk->role_name,
                                               (unsigned long)frame, old,
                                               (unsigned long)errors);
-                        /* Keep the recorded owner's state so the audit still
-                         * attributes the frame; it stays out of circulation. */
-                        __atomic_store_n(&xsk->frame_validation[index].state,
-                                         old, __ATOMIC_RELEASE);
+                        /* A duplicate allocator entry is unsafe to return.
+                         * Preserve the live owner's state and fail the audit. */
                         continue;
                 }
 #endif
