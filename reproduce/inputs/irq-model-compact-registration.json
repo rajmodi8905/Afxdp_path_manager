@@ -1,0 +1,38 @@
+{
+  "registered_utc": "2026-12-25T13:54:43.210996+00:00",
+  "original_registration_sha256": "44026c42937acc0b5fa5ecad2b1318ff6fdec6aa9659a662d0c6c2675800eb5f",
+  "model": "Interpolate archived IRQ service demands across frame sizes, retaining the archived PDR utilization factor.",
+  "scope": "Five new single-queue, shared-IRQ settings; no repeated daily session",
+  "predictions": [
+    {
+      "profile": "xpm-redirect",
+      "frame_bytes": 192,
+      "demand_ns": 230.65993279299508,
+      "predicted_pdr_mpps": 3.8150102582753456
+    },
+    {
+      "profile": "xpm-classifier",
+      "frame_bytes": 192,
+      "demand_ns": 322.1519738803984,
+      "predicted_pdr_mpps": 2.7315369177439037
+    },
+    {
+      "profile": "xpm-redirect",
+      "frame_bytes": 384,
+      "demand_ns": 234.81753385986886,
+      "predicted_pdr_mpps": 3.747462956933677
+    },
+    {
+      "profile": "xpm-classifier",
+      "frame_bytes": 384,
+      "demand_ns": 320.71230731984093,
+      "predicted_pdr_mpps": 2.7437986933903313
+    },
+    {
+      "profile": "xpm-redirect",
+      "frame_bytes": 768,
+      "demand_ns": 243.13273599361648,
+      "predicted_pdr_mpps": 3.6192987595116843
+    }
+  ]
+}
