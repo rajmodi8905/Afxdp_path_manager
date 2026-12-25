@@ -113,7 +113,10 @@ class Comparison(ac.AdapterCampaign):
           order="randomized systems within frame size, interleaved confirmations and common-load repeats",
           latency="five repeats at one common offered rate, 50% of the smallest confirmed PDR per size",
           classifier_adapter_blocker="DPDK 20.05 AF_XDP vdev launcher exposes the libbpf default program only",
-          profile_seeds_mpps=SEEDS, matching_scope="same queue, path, four logical stages, generator, and CPU budget")
+          profile_seeds_mpps=SEEDS, matching_scope="same queue, path, four logical stages, generator, and CPU budget",
+          confirmation="Five valid 30-second trials per offered rate; replace censored trials up to twice per repeat. "
+                       "Repeat one marginal group at the same rate. Record every result, valid and passing trial counts; "
+                       "all five must pass to confirm.")
         ndr.save(self.manifest_path, value)
         return value
 
@@ -223,33 +226,41 @@ class Comparison(ac.AdapterCampaign):
             rates[kind] = max(1000, int(rate * .98))
         finished = {}
         trials = {kind: [] for kind in PROFILES}
-        for attempt in range(13):
+        repeated_rates = {kind: set() for kind in PROFILES}
+        for attempt in range(26):
             active = [kind for kind in order if kind not in finished]
             if not active:
                 break
             groups = {kind: [] for kind in active}
-            failed = set()
+            observed = {kind: [] for kind in active}
             for rep in range(1, 6):
                 rng.shuffle(active)
                 for kind in active:
-                    if kind in failed:
-                        continue
                     plan = self.active_plan = plans[kind]
-                    record = self.point(plan["variant"], size, rates[kind], 30, f"e2-pdr-{attempt}", rep)
-                    groups[kind].append(record)
-                    if record["classification"] != "valid" or not ndr.loss_pass(record["result"], .1):
-                        failed.add(kind)
+                    def measure(retry):
+                        phase = f'e2-pdr-{attempt}' if retry == 0 else f'e2-pdr-{attempt}-source-retry{retry}'
+                        return self.point(plan["variant"], size, rates[kind], 30, phase, rep)
+                    record, attempts = ndr.confirmation_trial(measure)
+                    observed[kind].extend(attempts)
+                    if record is not None:
+                        groups[kind].append(record)
             for kind, group in groups.items():
                 traces = [r["relative"] for r in group]
-                trials[kind].append(dict(rate_pps=rates[kind], records=traces, passed=successful(group)))
+                passing = sum(ndr.loss_pass(r["result"], .1) for r in group)
+                trials[kind].append(dict(rate_pps=rates[kind],
+                    records=[r["relative"] for r in observed[kind]], valid_trials=len(group),
+                    passing_trials=passing, passed=successful(group)))
                 if successful(group):
                     finished[kind] = {"plan": plans[kind], "frame_size": size,
                         "pdr": dict(rate_pps=rates[kind], records=traces, survey=surveys[kind],
                                     attempts=trials[kind],
                                     actual_offered_pps_median=statistics.median(
                                         r["result"]["offered_mpps"] * 1e6 for r in group))}
+                elif (ndr.marginal_confirmation(group, .1) and
+                      rates[kind] not in repeated_rates[kind]):
+                    repeated_rates[kind].add(rates[kind])
                 else:
-                    source_bad = group[-1]["classification"] != "valid"
+                    source_bad = len(group) < 5
                     rates[kind] = max(1000, int(rates[kind] * (.8 if source_bad else .95)))
         if len(finished) != len(PROFILES):
             raise RuntimeError(f"Could not confirm every policy/configuration for {size} B")

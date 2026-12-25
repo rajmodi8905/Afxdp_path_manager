@@ -177,6 +177,22 @@ def survey_majority(measure, threshold, attempts=5):
     raise SourceCensored('No two valid short trials agree')
 
 
+def confirmation_trial(measure, retries=2):
+    """Retry a source-censored observation at its original rate and repeat."""
+    observed = []
+    for retry in range(retries + 1):
+        record = measure(retry)
+        observed.append(record)
+        if record['classification'] == 'valid':
+            return record, observed
+    return None, observed
+
+
+def marginal_confirmation(group, threshold):
+    """One fresh group at a rate with mixed but predominantly passing trials."""
+    return len(group) == 5 and 3 <= sum(loss_pass(x['result'], threshold) for x in group) < 5
+
+
 def search(measure, seed, maximum, threshold):
     """Measured passing lower bound and failing/censored upper; never assume pass."""
     rate = min(maximum, max(1000, round(seed * 0.5)))
@@ -321,15 +337,16 @@ class Campaign:
             'crossing_handoff': 'copy' if self.args.crossing_copy else 'zero-copy',
             'xdp_tx_queues': getattr(self.args, 'xdp_tx_queues', 8),
             'qualification_rate_pps': self.args.qualification_rate,
-            'survey_seconds': 5, 'survey_repetitions': 3,
+            'survey_seconds': 5, 'survey_repetitions': 3, 'survey_max_attempts': 5,
             'measurement_seconds': 30, 'warmup_seconds': 5,
             'repetitions': 5, 'ndr_loss_pct': 0, 'pdr_loss_pct': 0.1,
             'search': 'Seed from historical stress throughput only as a starting guess. '
                       'Use a majority of three short trials at each rate. Expand to wire limit, bisect to 1% '
                       'of passing pps (minimum 1000pps resolution). Source errors censor, never pass.',
-            'confirmation': 'Fresh five-run groups at 98% of passing survey pps; if a run '
-                            'exceeds threshold, retain group and reduce rate 5%; at most 12 candidates. '
-                            'Source failures back off 20%. No survey run counts as confirmation.',
+            'confirmation': 'Five valid 30 s trials per candidate at 98% of passing survey pps. '
+                            'Replace censored trials at the same rate up to twice. Repeat one marginal '
+                            'group (three or four passes) at the same rate before backoff or refinement. '
+                            'Retain every trial and pass fraction; only five passing trials confirm.',
             'latency': 'Fresh five-run groups at 10/50/90% of median actual offered confirmed PDR pps; '
                        'per-run CDF/samples and p50/p95/p99/p99.9 retained. Delivered packets only; '
                        'loss/reordering explicit. Undefined if PDR not demonstrated.',
@@ -487,24 +504,33 @@ class Campaign:
 
         def group_at(candidate, phase):
             group = []
-            source_error = False
+            observed = []
             for rep in range(1, 6):
-                record = self.point(variant, size, candidate, 30, phase, rep)
-                group.append(record)
-                if record['classification'] == 'source_censored':
-                    source_error = True
-                    break
-                if not loss_pass(record['result'], threshold):
-                    break
-            passed = len(group) == 5 and all(loss_pass(r['result'], threshold) for r in group)
+                def measure(retry):
+                    label = phase if retry == 0 else f'{phase}-source-retry{retry}'
+                    return self.point(variant, size, candidate, 30, label, rep)
+                record, trials = confirmation_trial(measure)
+                observed.extend(trials)
+                if record is not None:
+                    group.append(record)
+            source_error = len(group) < 5
+            passing = sum(loss_pass(r['result'], threshold) for r in group)
+            passed = passing == 5
             attempts.append({'rate_pps': candidate, 'phase': phase,
                              'classification': 'pass' if passed else ('source_censored' if source_error else 'loss'),
-                             'records': [r['relative'] for r in group]})
+                             'valid_trials': len(group), 'passing_trials': passing,
+                             'records': [r['relative'] for r in observed]})
+            return group, passed, source_error
+
+        def confirm_candidate(candidate, phase):
+            group, passed, source_error = group_at(candidate, phase)
+            if not passed and marginal_confirmation(group, threshold):
+                return group_at(candidate, phase + '-repeat-group')
             return group, passed, source_error
 
         selected = None
         for candidate in range(64):
-            group, passed, source_error = group_at(rate, name)
+            group, passed, source_error = confirm_candidate(rate, name)
             if passed:
                 selected = group
                 break
@@ -524,7 +550,7 @@ class Campaign:
         upper_kind = 'loss' if upper is not None else None
         while upper is not None and upper - rate > max(1000, math.ceil(rate * 0.01)):
             candidate = (rate + upper) // 2
-            group, passed, source_error = group_at(candidate, name + '-refine')
+            group, passed, source_error = confirm_candidate(candidate, name + '-refine')
             if passed:
                 rate, selected = candidate, group
             else:

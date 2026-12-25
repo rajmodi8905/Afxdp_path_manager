@@ -73,6 +73,10 @@ class AdapterAuditTests(unittest.TestCase):
             self.assertLessEqual(placement['busy_polling_threads'], 8)
         self.assertEqual({26, 27}, {dedicated['roles']['native-1'], dedicated['roles']['native-2']})
         self.assertEqual({xpm['native-1'], xpm['native-2']}, {26, 27})
+        for placement in (dedicated, fused):
+            self.assertEqual(24, placement['manager_master_core'])
+            self.assertEqual('24,25,28', placement['manager_lcores'])
+            self.assertEqual(23, placement['roles']['irq'])
         self.assertEqual([30, 31, 26, 27], dedicated['nf_cores'])
         self.assertEqual([30, 31], fused['nf_cores'])
         self.assertEqual(6, dedicated['busy_polling_threads'])

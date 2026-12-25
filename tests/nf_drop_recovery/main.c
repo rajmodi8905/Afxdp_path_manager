@@ -63,8 +63,10 @@ static void test_free(struct rte_mbuf *m);
 struct onvm_nf *nfs;
 struct port_info *ports;
 struct onvm_service_chain *default_chain;
-uint16_t onvm_sc_service_to_nf_map(uint16_t s, struct rte_mbuf *p) { (void)s; (void)p; return 0; }
-int onvm_flow_dir_get_pkt(struct rte_mbuf *p, struct onvm_flow_entry **e) { (void)p; (void)e; return -1; }
+static uint16_t next_service;
+static unsigned lookup_calls;
+uint16_t onvm_sc_service_to_nf_map(uint16_t s, struct rte_mbuf *p) { (void)p; return s == next_service ? s : 0; }
+int onvm_flow_dir_get_pkt(struct rte_mbuf *p, struct onvm_flow_entry **e) { (void)p; (void)e; lookup_calls++; return -1; }
 
 static void
 test_point(int n) {
@@ -282,6 +284,45 @@ run_drop_accounting(void) {
         return check("deferred: policy vs TX enqueue drop counters", 0, 2, 0);
 }
 
+static void
+run_next_default_chain(void) {
+        struct onvm_service_chain chain = { .chain_length = 3 };
+        struct onvm_nf destinations[4] = {0};
+        struct packet_buf buffers[4] = {0};
+        struct queue_mgr tx_mgr = { .nf_rx_bufs = buffers };
+        struct rte_mbuf *packet[] = { &sh->frame[0] };
+        struct onvm_pkt_meta *meta = onvm_get_pkt_meta(packet[0]);
+
+        reset(64, 0, 1);
+        default_chain = &chain;
+        nfs = destinations;
+        chain.sc[2].action = ONVM_NF_ACTION_TONF;
+        chain.sc[2].destination = 2;
+        chain.sc[3].action = ONVM_NF_ACTION_TONF;
+        chain.sc[3].destination = 3;
+        destinations[2].status = NF_RUNNING;
+        destinations[3].status = NF_RUNNING;
+        onvm_pkt_set_deferred_drop(1);
+        lookup_calls = 0;
+        meta->chain_index = 1;
+        meta->action = ONVM_NF_ACTION_NEXT;
+        next_service = 2;
+        onvm_pkt_process_tx_batch(&tx_mgr, packet, 1, &sh->nf);
+        CHECK(meta->chain_index == 2 && meta->destination == 2);
+        CHECK(buffers[2].count == 1 && buffers[2].buffer[0] == packet[0]);
+        buffers[2].count = 0;
+        meta->action = ONVM_NF_ACTION_NEXT;
+        next_service = 3;
+        onvm_pkt_process_tx_batch(&tx_mgr, packet, 1, &destinations[2]);
+        CHECK(meta->chain_index == 3 && meta->destination == 3);
+        CHECK(buffers[3].count == 1 && buffers[3].buffer[0] == packet[0]);
+        CHECK(lookup_calls == 0);
+        next_service = 0;
+        default_chain = NULL;
+        nfs = NULL;
+        printf("NEXT: two default-chain advances without SDN lookup PASS\n");
+}
+
 /* Randomized: the manager consumes concurrently; SIGKILL at a random time. */
 static int
 run_random(unsigned iters, unsigned seed) {
@@ -371,6 +412,7 @@ main(int argc, char **argv) {
         ok &= run_backpressure(0);
         ok &= run_backpressure(1);
         ok &= run_drop_accounting();
+        run_next_default_chain();
         ok &= run_restart();
         ok &= run_random(iters, 12345);
         printf(ok ? "ALL PASS\n" : "SOME FAILED\n");

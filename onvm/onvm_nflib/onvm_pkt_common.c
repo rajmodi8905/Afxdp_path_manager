@@ -47,6 +47,7 @@
 ******************************************************************************/
 
 #include "onvm_pkt_common.h"
+#include <errno.h>
 
 /**********************Internal Functions Prototypes**************************/
 
@@ -178,8 +179,7 @@ onvm_pkt_process_tx_batch(struct queue_mgr *tx_mgr, struct rte_mbuf *pkts[], uin
                         nf->stats.act_drop++;
                         nf->stats.tx += !onvm_pkt_drop(pkts[i], nf);
                 } else if (meta->action == ONVM_NF_ACTION_NEXT) {
-                        /* TODO: Here we drop the packet : there will be a flow table
-                        in the future to know what to do with the packet next */
+                        /* Resolve the default or flow-specific service chain. */
                         nf->stats.act_next++;
                         onvm_pkt_process_next_action(tx_mgr, pkts[i], nf);
                 } else if (meta->action == ONVM_NF_ACTION_TONF) {
@@ -361,7 +361,8 @@ onvm_pkt_process_next_action(struct queue_mgr *tx_mgr, struct rte_mbuf *pkt, str
         struct onvm_pkt_meta *meta = onvm_get_pkt_meta(pkt);
         int ret;
 
-        ret = onvm_flow_dir_get_pkt(pkt, &flow_entry);
+        /* XPM publishes a default chain but no SDN flow table. */
+        ret = xpm_deferred_drop ? -ENOENT : onvm_flow_dir_get_pkt(pkt, &flow_entry);
         if (ret >= 0) {
                 sc = flow_entry->sc;
                 meta->action = onvm_sc_next_action(sc, pkt);
@@ -371,6 +372,9 @@ onvm_pkt_process_next_action(struct queue_mgr *tx_mgr, struct rte_mbuf *pkt, str
                 meta->destination = onvm_sc_next_destination(default_chain, pkt);
         }
 
+        /* Publish the new chain position before handing ownership onward. */
+        if (meta->chain_index < UINT8_MAX)
+                meta->chain_index++;
         switch (meta->action) {
                 case ONVM_NF_ACTION_DROP:
                         // if the packet is drop, then <return value> is 0
@@ -388,7 +392,6 @@ onvm_pkt_process_next_action(struct queue_mgr *tx_mgr, struct rte_mbuf *pkt, str
                 default:
                         break;
         }
-        (meta->chain_index)++;
 }
 
 /*******************************Helper function*******************************/

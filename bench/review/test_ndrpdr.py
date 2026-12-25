@@ -94,6 +94,26 @@ class RepeatedSurvey(unittest.TestCase):
 
 
 class ConfirmationSearch(unittest.TestCase):
+    def test_source_censoring_retries_original_repeat(self):
+        calls = []
+        def measure(retry):
+            calls.append(retry)
+            return {'classification': 'source_censored' if retry == 0 else 'valid'}
+        valid, trials = M.confirmation_trial(measure)
+        self.assertEqual(calls, [0, 1])
+        self.assertEqual(len(trials), 2)
+        self.assertEqual(valid['classification'], 'valid')
+
+    def test_single_unlucky_confirmation_repeats_at_same_rate(self):
+        class Fake(M.Campaign):
+            def point(self, variant, size, rate, duration, phase, rep):
+                data = point(rate, rate, loss=int(phase == 'ndr' and rep == 1))
+                data['offered_mpps'] = rate / 1e6
+                return {'relative': f'{phase}/{rate}/{rep}', 'classification': 'valid', 'result': data}
+        result = Fake.__new__(Fake).confirm('native', 64, {'passing_pps': 1_000_000}, 0, 'ndr')
+        self.assertEqual(result['rate_pps'], 980_000)
+        self.assertEqual([a['passing_trials'] for a in result['attempts']], [4, 5])
+
     def test_deep_descent_and_long_group_refinement(self):
         class Fake(M.Campaign):
             def point(self, variant, size, rate, duration, phase, rep):
