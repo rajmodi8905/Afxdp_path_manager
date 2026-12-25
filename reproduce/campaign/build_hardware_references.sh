@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: BSD-3-Clause
 set -Eeuo pipefail
-[[ $# == 3 ]] || { echo "Usage: $0 generator|xdpsock|modern DPDK_SDK BUILD_ROOT"; exit 64; }
+[[ $# == 3 ]] || { echo "Usage: $0 generator|xdpsock|modern|socket-audit DPDK_SDK BUILD_ROOT"; exit 64; }
 mode=$1 sdk=$(realpath "$2") build=$(realpath -m "$3")
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$build"
 case "$mode" in
+    socket-audit)
+        gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o "$build/socket-audit.so" "$repo/bench/baselines/hardware_reference/socket_audit.c" -ldl
+        sha256sum "$build/socket-audit.so"
+        ;;
     generator)
         make -j2 -C "$repo/bench/generator/capacitygen" RTE_SDK="$sdk" RTE_TARGET=x86_64-generator-linuxapp-gcc
         sha256sum "$repo/bench/generator/capacitygen/build/bench_capacitygen" "$sdk/x86_64-generator-linuxapp-gcc/app/testpmd"

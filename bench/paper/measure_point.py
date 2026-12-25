@@ -31,7 +31,8 @@ from collect import cpu_snapshot, softirq_snapshot, task_snapshot, cpu_deltas, s
 VARIANTS = {
     "xdp_tx": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 1, 1, 0),
     "dpdk_l2fwd": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 2, 2, 0),
-    "testpmd_io": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 17, 17, 0),
+    "testpmd_io": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 17, 17, 0),
+    "testpmd_macswap": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 20, 20, 0),
     "xdpsock_l2fwd": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 18, 18, 0),
     "modern_afxdp_io": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 19, 19, 0),
     "combined_manager_native_only": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 3, 3, 1),

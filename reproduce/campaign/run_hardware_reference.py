@@ -25,7 +25,7 @@ from paths import hardware_lock
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--variant', choices=('testpmd_io', 'xdpsock_l2fwd', 'modern_afxdp_io'), required=True)
+    parser.add_argument('--variant', choices=('testpmd_io', 'testpmd_macswap', 'xdpsock_l2fwd', 'modern_afxdp_io'), required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--inputs', type=Path, required=True)
     parser.add_argument('--profile', type=Path, required=True)
@@ -33,9 +33,11 @@ def main():
     parser.add_argument('--session', type=int, required=True)
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
-    binary_env = {'testpmd_io': 'BENCH_TESTPMD_BINARY', 'xdpsock_l2fwd': 'BENCH_XDPSOCK_BINARY',
+    binary_env = {'testpmd_io': 'BENCH_TESTPMD_BINARY', 'testpmd_macswap': 'BENCH_TESTPMD_BINARY', 'xdpsock_l2fwd': 'BENCH_XDPSOCK_BINARY',
                   'modern_afxdp_io': 'BENCH_MODERN_TESTPMD_BINARY'}[args.variant]
-    overrides = {binary_env: str(args.binary.resolve()), 'BENCH_DUT_IRQ_CPU': '23'}
+    overrides = {binary_env: str(args.binary.resolve()), 'BENCH_DUT_IRQ_CPU': '23', 'BENCH_REQUIRE_ZERO_COPY_AUDIT': '0'}
+    if args.variant == 'modern_afxdp_io':
+        overrides['BENCH_XDP_SOCKET_AUDIT_LIB'] = os.environ['BENCH_XDP_SOCKET_AUDIT_LIB']
     sizes = [64, 128, 1024, 1518]
     random.Random(20261225 + args.session).shuffle(sizes)
     with hardware_lock():
@@ -43,6 +45,8 @@ def main():
                         {'experiment': args.variant, 'session': args.session, 'frame_sizes': sizes,
                          'one_queue': True, 'pdr_loss_pct': .1, 'repetitions': 5, 'duration_seconds': 30})
         series.freeze(args.binary.resolve())
+        if args.variant == 'modern_afxdp_io':
+            series.freeze(Path(overrides['BENCH_XDP_SOCKET_AUDIT_LIB']))
         for size in (64, 1518):
             for rep in range(1, 4):
                 try:

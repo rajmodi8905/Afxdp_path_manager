@@ -54,7 +54,11 @@ prefix="bench_hwref_${BASHPID}"
 case "$variant" in
     testpmd_io)
         binary=${BENCH_TESTPMD_BINARY:?}
-        cmd=("$binary" -l 24,25 -n 4 -w "$DUT_DPDK_PCI" --master-lcore 24 --socket-mem=0,0,0,1024 --file-prefix "$prefix" --huge-dir "$state/hugetlbfs" -- --port-topology=loop --forward-mode=io --rxq=1 --txq=1 --nb-cores=1 --total-num-mbufs=32768 --auto-start --stats-period=2)
+        cmd=("$binary" -l 24,25 -n 4 -w "$DUT_DPDK_PCI" -w "$DUT_AF_XDP_PCI" --master-lcore 24 --socket-mem=0,0,0,1024 --file-prefix "$prefix" --huge-dir "$state/hugetlbfs" -- --port-topology=paired --forward-mode=io --rxq=1 --txq=1 --nb-cores=1 --total-num-mbufs=32768 --auto-start --stats-period=2)
+        ;;
+    testpmd_macswap)
+        binary=${BENCH_TESTPMD_BINARY:?}
+        cmd=("$binary" -l 24,25 -n 4 -w "$DUT_DPDK_PCI" --master-lcore 24 --socket-mem=0,0,0,1024 --file-prefix "$prefix" --huge-dir "$state/hugetlbfs" -- --port-topology=loop --forward-mode=macswap --rxq=1 --txq=1 --nb-cores=1 --total-num-mbufs=32768 --auto-start --stats-period=2)
         ;;
     xdpsock_l2fwd)
         "$common/xdp.sh" mark-owned "$state" "$DUT_AF_XDP"
@@ -87,7 +91,11 @@ p = Path(sys.argv[1]); data = json.loads(p.read_text()); data["reference_command
 p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
 PYMETA
 "$common/counters.sh" --output "$output/raw/nic-before.json" --interfaces "$DUT_DPDK" "$DUT_AF_XDP" "$GEN_DPDK" "$GEN_AF_XDP"
-stdbuf -oL -eL "${cmd[@]}" >"$output/raw/app.log" 2>&1 &
+if [[ $variant == modern_afxdp_io ]]; then
+    LD_PRELOAD="${BENCH_XDP_SOCKET_AUDIT_LIB:?}${LD_PRELOAD:+:$LD_PRELOAD}" stdbuf -oL -eL "${cmd[@]}" >"$output/raw/app.log" 2>&1 &
+else
+    stdbuf -oL -eL "${cmd[@]}" >"$output/raw/app.log" 2>&1 &
+fi
 pid=$!
 bench_register_pid "$state" "$pid" hardware-reference
 ready=0
@@ -95,11 +103,20 @@ for _ in {1..120}; do
     kill -0 "$pid" 2>/dev/null || { cat "$output/raw/app.log" >&2; exit 1; }
     if [[ $variant == xdpsock_l2fwd ]]; then
         if grep -q 'rxdrop\|l2fwd\|Rx packets' "$output/raw/app.log" && ip -details link show dev "$DUT_AF_XDP" | grep -Eq 'prog/xdp|xdp id|xdpdrv'; then ready=1; break; fi
-    elif grep -qi 'io packet forwarding' "$output/raw/app.log"; then
+    elif grep -qiE 'io packet forwarding|macswap packet forwarding' "$output/raw/app.log"; then
         ready=1; break
     fi
     sleep .25
 done
 ((ready == 1)) || { echo 'Reference readiness timeout'; cat "$output/raw/app.log" >&2; exit 1; }
-if [[ $variant != testpmd_io ]]; then ss -a -f xdp -m -e >"$output/raw/xdp-sockets.txt" 2>&1 || true; fi
+case "$variant" in
+    xdpsock_l2fwd)
+        ss -a -f xdp -m -e >"$output/raw/xdp-sockets.txt"
+        python3 "$repo/bench/baselines/hardware_reference/audit.py" xdpsock "$output/raw/xdp-sockets.txt" "$DUT_AF_XDP" >"$output/raw/reference-socket-audit.json"
+        ;;
+    modern_afxdp_io)
+        ss -a -f xdp -m -e >"$output/raw/xdp-sockets.txt" 2>&1 || true
+        python3 "$repo/bench/baselines/hardware_reference/audit.py" modern "$output/raw/app.log" "$DUT_DPDK" "$DUT_AF_XDP" >"$output/raw/reference-socket-audit.json"
+        ;;
+esac
 bench_measure_paper_point --stop-pid "$pid"

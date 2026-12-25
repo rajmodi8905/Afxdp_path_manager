@@ -23,6 +23,7 @@ RUNNERS = {
     "kni_physical_recirculation":"baselines/kni_nic/run.sh",
 }
 EXTRA_RUNNERS = {"testpmd_io": "baselines/hardware_reference/run.sh",
+                 "testpmd_macswap": "baselines/hardware_reference/run.sh",
                  "xdpsock_l2fwd": "baselines/hardware_reference/run.sh",
                  "modern_afxdp_io": "baselines/hardware_reference/run.sh",
                  "zero_copy_ipc_o2a": "manager/combined/run.sh",
@@ -38,7 +39,7 @@ ADAPTER_MODES = {"onvm_native_adapter": "dedicated", "onvm_native_adapter_fused"
 # Generator port(s) whose MAC the flow MACs derive from (its receive port);
 # every other variant keeps the historical GEN_AF_XDP base.
 FLOW_MAC_BASES = {"modern_afxdp_io": ("GEN_AF_XDP",),
-                  "testpmd_io": ("GEN_DPDK",),"zero_copy_ipc_a2o": ("GEN_DPDK",),
+                  "testpmd_io": ("GEN_AF_XDP",), "testpmd_macswap": ("GEN_DPDK",),"zero_copy_ipc_a2o": ("GEN_DPDK",),
                   "independent_concurrent": ("GEN_AF_XDP", "GEN_DPDK")}
 # Launcher selection variables of the combined runner, per P5 variant.
 COMBINED_SELECTORS = {
