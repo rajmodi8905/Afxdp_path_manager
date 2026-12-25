@@ -22,7 +22,10 @@ RUNNERS = {
     "upstream_open_netvm":"baselines/open_netvm/run.sh",
     "kni_physical_recirculation":"baselines/kni_nic/run.sh",
 }
-EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh",
+EXTRA_RUNNERS = {"testpmd_io": "baselines/hardware_reference/run.sh",
+                 "xdpsock_l2fwd": "baselines/hardware_reference/run.sh",
+                 "modern_afxdp_io": "baselines/hardware_reference/run.sh",
+                 "zero_copy_ipc_o2a": "manager/combined/run.sh",
                  "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh",
                  # Experiment P4: stock ONVM + in-process XPM native-function adapter.
                  "onvm_native_adapter": "baselines/onvm_native_adapter/run.sh",
@@ -34,7 +37,8 @@ EXTRA_RUNNERS = {"zero_copy_ipc_o2a": "manager/combined/run.sh",
 ADAPTER_MODES = {"onvm_native_adapter": "dedicated", "onvm_native_adapter_fused": "fused"}
 # Generator port(s) whose MAC the flow MACs derive from (its receive port);
 # every other variant keeps the historical GEN_AF_XDP base.
-FLOW_MAC_BASES = {"zero_copy_ipc_a2o": ("GEN_DPDK",),
+FLOW_MAC_BASES = {"modern_afxdp_io": ("GEN_AF_XDP",),
+                  "testpmd_io": ("GEN_DPDK",),"zero_copy_ipc_a2o": ("GEN_DPDK",),
                   "independent_concurrent": ("GEN_AF_XDP", "GEN_DPDK")}
 # Launcher selection variables of the combined runner, per P5 variant.
 COMBINED_SELECTORS = {
@@ -197,7 +201,7 @@ def main():
         environment['BENCH_ONVM_PORT_MODE'] = 'af_xdp' if args.variant == 'upstream_onvm_af_xdp' else 'mlx5'
     environment.update(COMBINED_SELECTORS.get(args.variant,{}))
     if args.variant in ADAPTER_MODES:environment['BENCH_ONVM_ADAPTER_MODE']=ADAPTER_MODES[args.variant]
-    environment.update(BENCH_POINT_MODE="1",BENCH_RUNTIME_EXTRA="150" if environment.get('BENCH_CAPACITY_MODE')=='1' else "45",
+    environment.update(BENCH_PAPER_VARIANT=args.variant,BENCH_POINT_MODE="1",BENCH_RUNTIME_EXTRA="150" if environment.get('BENCH_CAPACITY_MODE')=='1' else "45",
         BENCH_REQUESTED_LOAD_PERCENT=str(load),BENCH_PAPER_REPETITION=str(args.repetition))
     if environment.get('BENCH_CAPACITY_MODE')=='1':
         environment['BENCH_CAPACITY_QUEUES']=config['BENCH_QUEUE_COUNT']

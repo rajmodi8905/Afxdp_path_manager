@@ -31,6 +31,9 @@ from collect import cpu_snapshot, softirq_snapshot, task_snapshot, cpu_deltas, s
 VARIANTS = {
     "xdp_tx": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 1, 1, 0),
     "dpdk_l2fwd": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 2, 2, 0),
+    "testpmd_io": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 17, 17, 0),
+    "xdpsock_l2fwd": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 18, 18, 0),
+    "modern_afxdp_io": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 19, 19, 0),
     "combined_manager_native_only": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 3, 3, 1),
     "flash_vanilla": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 5, 5, 1),
     "combined_manager_onvm_only": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 7, 7, 2),
@@ -433,6 +436,8 @@ def main():
     if capacity:
         argv += ['--queues',config['BENCH_GEN_QUEUES'],'--flows',config['BENCH_GEN_FLOWS']]
         argv += generator_mode_arguments(os.environ, variant, raw, args.frame_size)
+        if variant in ("testpmd_io", "modern_afxdp_io"):
+            argv += ["--preserve-mac"]
     rx_series = rx_series_arguments(os.environ, raw)
     argv += rx_series
     nic_series = nic_series_command(os.environ, raw, config)

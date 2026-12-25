@@ -42,6 +42,7 @@ Dates below are UTC. The short hexadecimal values are SHA-256 prefixes of the me
 | Ingress figure and IRQ intervention table | [Ingress figure input](inputs/ingress-figure.csv), E3 `20261219T171826Z` | E3 forwarding `1620eff28310` and ingress instrumentation `199563ac10fc`. The [profiling patch](inputs/ingress-manager.patch) identifies the earlier profiling source. |
 | NF failure and recovery table | C1 `20261219T201627Z` and follow-up `e6r2-nfkill` | C1 `b205c83a5b6d`. Earlier timing source revision `43ab24b`. |
 | Revised build recovery and forwarding | `pr3-review-20261224-final-regression/c1` and `regression`, 24 Dec | Measured XPM source `99941851`, manager `6aade1976fa0`, old ONVM-only `43ab24b`, old mixed `09527f66`. |
+| NEXT hardware qualification | `revision-priority/next-check/next`, 25 Dec | Measured XPM source `b5671b3`. Point and ownership audit digests are in [the compact records](inputs/next-qualification.csv). |
 
 The revision measurements use Linux `6.8.0-149-generic`. Per-trial source revisions, binary hashes, evidence hashes and run identifiers are recorded in `inputs/revision-forwarding.csv` and `inputs/revision-recovery.csv`.
 
@@ -107,14 +108,13 @@ workstream. Set the corresponding roots to the executable roots embedded
 in those archived manager binaries, with the original rebuilt NFs. When
 the old ONVM root's Git metadata is missing, supply a verified checkout
 of `43ab24b` with the same NF binaries via `--old-onvm-source`.
-The DPDK comparison with the adapter still requires qualification.
-The NEXT-only test (`--next-only`) exposed a flow-table lookup fault;
-the failed qualification records are retained separately from the
-audited regression and C1 result bundle.
+The NEXT-only test (`--next-only`) passed five trials on 25 December after the default-chain flow-table lookup was corrected. The compact [qualification records](inputs/next-qualification.csv) contain point and frame-audit hashes. The revised adapter placement also passed low-load qualification for both adapter layouts and both XPM XDP programs. Full same-session throughput confirmations are a separate campaign.
 
-For a future complete interleaved E2 campaign, `run_e2.py --session N`
+For an interleaved E2 campaign, `run_e2.py --session N`
 sets the randomized session order. Use
 `analyze_fix_sessions.sh OUTPUT SESSION1 SESSION2 SESSION3` for the
-session-level estimates and equivalence tests after the sessions complete.
+session-level estimates and equivalence tests after the sessions complete. `campaign/run_additional.py` runs interleaved one-NF stock-ONVM and XPM comparisons or paired copy/transfer confirmations. `campaign/build_hardware_references.sh` and `campaign/run_hardware_reference.py` acquire independent single-queue `testpmd` I/O, Linux v5.15 `xdpsock` L2 forwarding, and DPDK v24.11 AF_XDP I/O references (one queue per port, shared UMEM, busy-poll budget 32). Each reference requires its own low-load qualification before capacity measurements.
+
+The [registered IRQ-model predictions](inputs/irq-model-registration.json) use archived survey-stage CPU tick counters and are fixed before sessions 2 and 3. `campaign/irq_model.py fit` regenerates the predictions from the archived E3 and E2 campaigns; `evaluate` consumes the two later complete E2 sessions and generates a prediction-versus-measurement plot.
 
 The `summarize_*.py` and `audit_*.py` scripts consume completed sessions without driving traffic. `audit_p4_selected.py` separately verifies the PDR confirmations for the historical redirect and direct-adapter comparison. Use the artifact's recorded configurations to preserve different CPU placements, policy settings and binaries across cohorts.

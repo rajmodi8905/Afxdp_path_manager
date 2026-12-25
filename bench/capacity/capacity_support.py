@@ -65,13 +65,13 @@ def verify_no_pause(state_dir):
 
 PAIRED_VARIANTS=('kni_physical_recirculation','zero_copy_ipc_o2a','zero_copy_ipc_a2o',
                  'independent_concurrent','e5_throughput_o2a',
-                 'onvm_native_adapter','onvm_native_adapter_fused')
+                 'onvm_native_adapter','onvm_native_adapter_fused','modern_afxdp_io')
 PAIRED=PAIRED_VARIANTS
 
 
 def steered_roles(variant):
     return ['DUT_AF_XDP','DUT_DPDK'] if variant in PAIRED_VARIANTS else [
-        'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only') else 'DUT_DPDK']
+        'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only','xdpsock_l2fwd') else 'DUT_DPDK']
 
 
 def prepare(output,config,variant):

@@ -42,7 +42,7 @@ struct config {
     struct rte_ether_addr source,destination,final_source;
     unsigned frame_size,duration,warmup,path,final_path,hops,queues,flows;
     double rate;
-    bool recirculate;
+    bool recirculate, preserve_mac;
     /* P5 (opt-in): promiscuous 0=all ports (historical), 1=rx port only, 2=none;
      * IPv4/UDP traffic mode with per-flow payload policy (E5). */
     unsigned promiscuous;
@@ -134,13 +134,13 @@ static void read_payload(const char *path,uint8_t *buffer) {
 }
 static int parse_args(int argc,char **argv) {
     enum {TX=1000,RX,OUT,SRC,DST,FINAL,RATE,FRAME,DURATION,WARMUP,PATH,FPATH,HOPS,RECIRC,QUEUES,FLOWS,SERIES,SERIES_MS,
-          PROMISC,IPV4,PAYLOAD,BPAYLOAD,EPAYLOAD,BLOCKED,TXCORES,RXCORES};
+          PROMISC,IPV4,PAYLOAD,BPAYLOAD,EPAYLOAD,BLOCKED,TXCORES,RXCORES,PRESERVE_MAC};
     const struct option options[]={
         {"tx-device",1,0,TX},{"rx-device",1,0,RX},{"output",1,0,OUT},
         {"source",1,0,SRC},{"destination",1,0,DST},{"final-source",1,0,FINAL},
         {"rate-pps",1,0,RATE},{"frame-size",1,0,FRAME},{"duration",1,0,DURATION},
         {"warmup",1,0,WARMUP},{"path",1,0,PATH},{"final-path",1,0,FPATH},
-        {"hops",1,0,HOPS},{"recirculate",0,0,RECIRC},
+        {"hops",1,0,HOPS},{"recirculate",0,0,RECIRC},{"preserve-mac",0,0,PRESERVE_MAC},
         {"queues",1,0,QUEUES},{"flows",1,0,FLOWS},
         {"rx-series",1,0,SERIES},{"rx-series-interval-ms",1,0,SERIES_MS},
         {"promiscuous",1,0,PROMISC},{"ipv4-udp",0,0,IPV4},{"payload",1,0,PAYLOAD},
@@ -156,6 +156,7 @@ static int parse_args(int argc,char **argv) {
     case FPATH:cfg.final_path=integer(optarg);break;case HOPS:cfg.hops=integer(optarg);break;
     case QUEUES:cfg.queues=integer(optarg);break;case FLOWS:cfg.flows=integer(optarg);break;
     case RECIRC:cfg.recirculate=true;break;
+    case PRESERVE_MAC:cfg.preserve_mac=true;break;
     case SERIES:series.path=optarg;break;case SERIES_MS:series.interval_ms=integer(optarg);break;
     case PROMISC:
         if(!strcmp(optarg,"all")){cfg.promiscuous=0;}
@@ -171,6 +172,7 @@ static int parse_args(int argc,char **argv) {
     default:return -1;
     }
     if(!cfg.final_path)cfg.final_path=cfg.path;
+    if(cfg.preserve_mac&&(cfg.ipv4_udp||cfg.recirculate||cfg.hops))return -1;
     if(!src||!dst||!final||!cfg.tx_device||!cfg.rx_device||!cfg.directory||
        !cfg.queues||cfg.queues>MAX_QUEUES||cfg.flows<cfg.queues||cfg.flows>MAX_FLOWS||
        cfg.frame_size<64||cfg.frame_size>1518||!cfg.duration||cfg.duration>300||cfg.warmup>60||
@@ -239,8 +241,14 @@ static int port_initialize(uint16_t port,unsigned slot) {
 static void receive_steering(unsigned f) {
     struct rte_flow_attr attr={.ingress=1};
     struct rte_flow_item_eth spec={0},mask={0};
-    spec.dst=flows[f].source;spec.type=htons(cfg.ipv4_udp?E5_ETHERTYPE_IPV4:BENCH_ETHERTYPE);
-    memset(&mask.dst,255,sizeof(mask.dst));mask.type=UINT16_MAX;
+    if(cfg.preserve_mac){
+        spec.src=flows[f].source;
+        memset(&mask.src,255,sizeof(mask.src));
+    }else{
+        spec.dst=flows[f].source;
+        memset(&mask.dst,255,sizeof(mask.dst));
+    }
+    spec.type=htons(cfg.ipv4_udp?E5_ETHERTYPE_IPV4:BENCH_ETHERTYPE);mask.type=UINT16_MAX;
     struct rte_flow_item pattern[]={
         {.type=RTE_FLOW_ITEM_TYPE_ETH,.spec=&spec,.mask=&mask},
         {.type=RTE_FLOW_ITEM_TYPE_END}};
@@ -363,13 +371,16 @@ static void receive_packet(struct worker *w,struct rte_mbuf *packet,uint64_t obs
     struct bench_hdr *header=(struct bench_hdr*)(eth+1);struct identity id;
     memcpy(&id,header+1,sizeof(id));
     if(bench_ntoh64(id.run)!=run_id){w->ambient++;goto release;}
-    unsigned f=eth->d_addr.addr_bytes[5];
-    if(f>=cfg.flows||memcmp(&eth->d_addr,&flows[f].source,sizeof(eth->d_addr))){w->wrong_mac++;goto release;}
+    const struct rte_ether_addr *flow_mac=cfg.preserve_mac?&eth->s_addr:&eth->d_addr;
+    const struct rte_ether_addr *peer_mac=cfg.preserve_mac?&eth->d_addr:&eth->s_addr;
+    const struct rte_ether_addr *expected_peer=cfg.preserve_mac?&cfg.destination:&cfg.final_source;
+    unsigned f=flow_mac->addr_bytes[5];
+    if(f>=cfg.flows||memcmp(flow_mac,&flows[f].source,sizeof(*flow_mac))){w->wrong_mac++;goto release;}
     if(f%cfg.queues!=w->queue){w->malformed++;goto release;}
     struct flow *flow=&flows[f];uint64_t sequence=bench_ntoh64(id.sequence);unsigned phase=id.phase;
     if(ntohl(header->magic)!=BENCH_MAGIC||phase>1||sequence>=sequence_limit||
        bench_hdr_sequence(header)!=(uint32_t)sequence||rte_pktmbuf_pkt_len(packet)!=cfg.frame_size-4){w->malformed++;goto release;}
-    if(memcmp(&eth->s_addr,&cfg.final_source,sizeof(eth->s_addr))){w->wrong_mac++;goto release;}
+    if(memcmp(peer_mac,expected_peer,sizeof(*peer_mac))){w->wrong_mac++;goto release;}
     if(cfg.recirculate&&bench_hdr_path(header)==10&&bench_hdr_hops(header)==2){
         header->path_id=htons(11);struct rte_ether_addr tmp=eth->s_addr;eth->s_addr=eth->d_addr;eth->d_addr=tmp;
         flow->reflections[phase]++;

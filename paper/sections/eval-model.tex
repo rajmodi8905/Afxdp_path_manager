@@ -53,3 +53,16 @@ PDR and keep the 64-byte NF demands fixed. At 250 and 400\,ns, H3 predicts
 prediction also fits the 250\,ns point, but overestimates the rate
 at 400\,ns. This validation covers imposed NF saturation. We use packet-loss
 and per-core counters to examine the unperturbed mixed-chain PDR.
+
+\parhead{Queue interrupt service}
+We estimate the ingress and egress IRQ demands for the archived
+64-byte split-layout survey at 215 and 150\,ns per packet, respectively,
+using the highest loss-qualified short trials. We estimate $u_*=0.880$
+from the separate 128- and 1024-byte shared-layout confirmation trials.
+Equation~\ref{eq:irq-prediction} predicts 2.41\,Mpps for the shared
+layout and 4.09\,Mpps for the split layout, against confirmed rates of
+2.32 and 4.26\,Mpps. These are retrospective predictions using the
+archived surveys. The artifact registers eight prospective predictions
+for two XDP programs at four frame sizes using earlier single-queue
+surveys. Their assessment requires independent sessions under the
+shared IRQ layout.

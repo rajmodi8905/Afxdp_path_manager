@@ -57,7 +57,18 @@ work. In the experiment, one core serves that NF. The predicted rate is
 The knee expression assumes $D_{\mathit{NF}}<C^{-1}$ at baseline. The two
 calibrated hypotheses use the observed baseline PDR for $C$ as an effective
 limit that includes the rest of the path's loss behavior. This tests the
-response after adding work to the NF. The calibration absorbs receive-queue
-service into $C$, so it cannot predict the effect of changing IRQ placement
-or the XDP program. We record predictions before
-examining the perturbed measurements.
+response after adding work to the NF. That NF experiment absorbs queue service into $C$. We model queue
+placement separately using the fraction of core time recorded in hardware
+and software interrupt accounting. For ingress and egress interrupt
+stages, let $D_{\mathrm{in}}$ and $D_{\mathrm{out}}$ denote these
+fractions divided by the delivered packet rate. With a common utilization
+threshold $u_*$, the predicted IRQ-limited PDRs are
+\begin{equation}
+\widehat X_{\mathrm{shared}}=\frac{u_*}{D_{\mathrm{in}}+D_{\mathrm{out}}},\quad
+\widehat X_{\mathrm{split}}=\frac{u_*}{\max(D_{\mathrm{in}},D_{\mathrm{out}})}.
+\label{eq:irq-prediction}
+\end{equation}
+These demands depend on batching and the XDP program. The utilization
+threshold is empirical and the predictions assume that IRQ service is
+the limiting resource. We register predictions before examining the
+corresponding new measurements.

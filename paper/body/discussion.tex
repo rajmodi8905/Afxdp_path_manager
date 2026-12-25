@@ -25,10 +25,11 @@ and the rebuilt library. Standalone AF\_XDP applications and NFs
 requiring ONVM lookup tables fall outside that interface. Shared UMEM
 lets an NF write other frames if it violates the trusted-code assumption.
 Each packet can cross between the two interfaces once.
-A NEXT-action test of the revised ONVM-only chain encountered a null
-flow-table lookup in \texttt{onvm\_ft\_lookup\_pkt} during warm-up.
-Compatibility therefore covers the explicitly routed NFs used in the
-reported experiments. Recovery covers
+The ONVM-only NEXT-action check used two NFs returning NEXT followed
+by a forwarding NF returning OUT. At 100 kpps with 64-byte frames,
+five 5-second trials delivered all 2,499,955 measured packets in order
+with clean ownership audits after correcting the flow-table lookup.
+Recovery covers
 the tested fail-stop cases. We evaluate single-queue NF paths and frames
 up to the standard Ethernet MTU.
 
