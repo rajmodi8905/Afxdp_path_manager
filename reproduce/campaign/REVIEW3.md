@@ -34,6 +34,28 @@ The full queue started on 26 December at 22:16 and should take about 20 hours.
 A failed stage is recorded and the next one starts, unless the host is not
 clean. No point starts after 11:00 on 28 December. Root access ends at 13:47.
 
+## The OpenNetVM manager crash
+
+The first attempt at `adapter-session-2` stopped after five minutes. The
+dedicated adapter's OpenNetVM manager crashed at 4.29 Mpps offered. The same
+crash stopped one trial of the 19 December session. The cause is in DPDK 20.05,
+which the adapters and the OpenNetVM baseline use: `af_xdp_rx_zc` returns -1
+when the packet pool is empty, the burst count is unsigned, and OpenNetVM then
+processes 65535 packets. Our driver patches do not touch that code, and XPM
+does not use it.
+
+`crash_retry.py` now repeats such a trial at the same rate and records it as
+`runtime_failure`, as for a rejected shutdown. The stopped attempt is kept as
+`e2-session-2.stopped-by-crash`. The full session runs again in the unit
+`xpm-r3-queue2`, which starts when `xpm-r3-queue` ends. Do not stop the second
+unit while the first runs, because its stop step restores the USB setting.
+Report the number of crashes with the adapter results.
+
+These files in `~/xpm-r3/harness` are newer than its checked-out commit:
+`crash_retry.py`, `run_adapter_session.py`, `run_additional.py`,
+`run_review3_queue.sh`, and `launch_review3_queue.sh`. They match commit
+`5d020df5`.
+
 ## The rate drop at 192-256 B
 
 mlx5 copies a transmit frame into the send descriptor when 128 or more
