@@ -109,14 +109,20 @@ inline_copy() {
         --predictions "$harness/reproduce/inputs/egress-inline-predictions.json" "${extra[@]}"
 }
 modern() {
-    in_harness "$campaign/run_hardware_reference.py" --variant modern_afxdp_macswap --busy-budget 0 --session 1 \
-        --output "$results/modern-macswap-budget0" --inputs "$binaries" --profile "$paired" \
+    local budget=$1; shift
+    in_harness "$campaign/run_hardware_reference.py" --variant modern_afxdp_macswap --busy-budget "$budget" --session 1 \
+        --output "$results/modern-macswap-budget$budget" --inputs "$binaries" --profile "$paired" \
         --binary "$prior/reference-build/dpdk-24.11/build/app/dpdk-testpmd" --qualification-sizes 64 1518 "$@"
 }
 xdpsock_128() {
     in_harness "$campaign/run_hardware_reference.py" --variant xdpsock_l2fwd --session 1 --output "$results/xdpsock-128" \
         --inputs "$binaries" --profile "$paired" --binary "$prior/reference-build/xdpsock/xdpsock" \
         --sizes 128 --qualification-sizes 128 --seed-pps 3300000
+}
+mlx5_1024() {
+    in_harness "$campaign/run_hardware_reference.py" --variant testpmd_macswap --session 1 --output "$results/mlx5-macswap-1024" \
+        --inputs "$binaries" --profile "$paired" --binary "$sdk/x86_64-generator-linuxapp-gcc/app/testpmd" \
+        --sizes 1024 --qualification-sizes 1024 --seed-pps 7500000
 }
 onvm() {
     BENCH_ONVM_AFXDP_PMD=fixed in_source "$campaign/run_additional.py" matched --baseline-kind onvm-af-xdp --length "$1" \
@@ -133,11 +139,15 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-adapter adapter 2
     run_stage qualify-inline inline_copy
     run_stage qualify-flash flash
-    run_stage qualify-modern modern --sizes 64 --fixed-rate-pps 100000
+    run_stage qualify-modern modern 0 --sizes 64 --fixed-rate-pps 100000
 else
     run_stage adapter-session-2 adapter 2
     run_stage egress-inline inline_copy
-    run_stage modern-budget0 modern --seed-pps 1500000
+    # The 26 December runs of these four references shared a generator CPU with
+    # the suspend loop, so they are measured again.
+    run_stage modern-budget32 modern 32 --seed-pps 1500000
+    run_stage modern-budget0 modern 0 --seed-pps 1500000
+    run_stage mlx5-1024 mlx5_1024
     run_stage xdpsock-128 xdpsock_128
     run_stage onvm-pmd-1nf onvm 1
     run_stage flash-native flash
