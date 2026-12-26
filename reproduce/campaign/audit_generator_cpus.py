@@ -15,11 +15,15 @@ LIMIT = .05
 
 
 def stolen(raw):
-    """Largest kernel share on a CPU that hosts one pinned generator thread."""
+    """Largest kernel share on a CPU that hosts a pinned generator worker.
+
+    The CPU of the main thread is left out. It runs control work and no traffic.
+    """
     stat = json.loads((raw / 'paper-cpu-stat-snapshots.json').read_text())
     threads = json.loads((raw / 'paper-thread-affinity.json').read_text())['generator']
+    control = {cpu for thread in threads if thread['pid'] == thread['tid'] for cpu in thread['measured']}
     shares = {}
-    for cpu in {thread['measured'][0] for thread in threads if len(thread['measured']) == 1}:
+    for cpu in {thread['measured'][0] for thread in threads if len(thread['measured']) == 1} - control:
         spent = [a - b for a, b in zip(stat['after'][str(cpu)], stat['before'][str(cpu)])]
         shares[cpu] = (spent[2] + spent[5] + spent[6]) / max(1, sum(spent))
     cpu = max(shares, key=shares.get)
