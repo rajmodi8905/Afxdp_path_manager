@@ -16,3 +16,13 @@ same number of cores. The cycle ratio partly reflects the difference in delivery
 rate, while the cache-miss gap is larger. This comparison measures the
 two datapaths as deployed. Permanent pinned mbufs are one plausible
 contributor to the cache result.
+
+A separate single-NF comparison uses stock ONVM with its direct mlx5
+PMD and the revised \sys ONVM path on the same NIC-local CPU budget.
+At 64 and 1024\,B respectively, \sys delivers
+\res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps, while
+stock ONVM delivers \res{compact-stock-onvm-1-64} and
+\res{compact-stock-onvm-1-1024}\,Mpps. This direct NIC I/O reference
+has greater confirmed capacity on the testbed than either AF\_XDP
+path in the earlier PMD-matched experiment. The reference characterizes
+the cost of the kernel receive-queue path and the different I/O mechanisms.

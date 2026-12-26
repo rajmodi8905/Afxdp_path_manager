@@ -9,12 +9,15 @@ in either direction, then returns the frame to its home pool after
 transmission, including on the opposite port. The design uses a stock
 Linux kernel and requires no SR-IOV virtual functions.
 
-In a fixed-rate recheck, the revised redirect-only mixed chain delivers
-\res{rev-redirect-64-new-rate}\,Mpps at 64\,B and
-\res{rev-redirect-1518-new-rate}\,Mpps at 1518\,B within the
-0.1\% loss criterion. Transferring ownership of 1518-byte frames incurs
+In the matched four-stage comparison, redirect-only \sys delivers
+\res{compact-xpm-redirect-64}\,Mpps at 64\,B and
+\res{compact-xpm-redirect-1518}\,Mpps at 1518\,B within the
+0.1\% loss criterion, with higher confirmed rates than both ONVM adapter
+layouts at the four tested sizes in one session. Transferring ownership of
+1518-byte frames delivers \res{compact-transfer-1518}\,Mpps against
+\res{compact-copy-1518}\,Mpps with same-build copying and incurs
 \res{copy-1518-cache-decrease}\% fewer cache misses per delivered packet
-than same-build copying. With split IRQs, independent native and ONVM
+in the common-load profiling comparison. With split IRQs, independent native and ONVM
 chains on separate ports deliver \res{e4-90-90-total}\,Mpps in aggregate
 at 90\% of their respective standalone capacities. In 20 hardware
 fail-stop trials of the revised library, every frame is accounted for

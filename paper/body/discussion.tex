@@ -16,8 +16,10 @@ IRQ and TCP-steering trials on Linux \texttt{6.8.0-149}, the testbed
 operator observed two host freezes. No cause was established.
 Most results use earlier builds identified in the artifact. The 24
 December forwarding and recovery tests use revision \texttt{99941851}.
-The repaired ONVM adapter failed to initialize in the new qualification,
-so a new matched adapter comparison is pending.
+The revised 25 December adapter, one-NF, copy/transfer, and IRQ-model acquisitions
+use revision \texttt{b5671b3}. The measured build precedes later
+release-side argument validation and reference-harness changes. The
+matched adapter study uses DPDK~20.05 and one session of observations.
 
 \parhead{Native interface and fault scope}
 Compatible ONVM NFs use the single-segment, single-reference contract

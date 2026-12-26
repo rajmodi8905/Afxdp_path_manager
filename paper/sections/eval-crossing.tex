@@ -15,28 +15,25 @@ scheduling and physical recirculation.
 frame, copies the packet, and returns the source frame immediately. The
 throughput comparison uses identical manager, NF, and generator binaries,
 CPU and IRQ placement, and offered traffic profiles within each size.
-Transfer delivers higher confirmed rates at 128, 512, 1024, and
-1518\,B, while copy leads at 64\,B and the two rates are close at
-256\,B (Table~\ref{tab:copy-pdr}). The 64-byte ordering agrees with
-the earlier confirmation series. The result measures the entire handoff,
+In the revised single-session experiment, transfer delivers higher
+confirmed rates at 128, 512, and 1518\,B. The confirmed lower bounds at
+64 and 256\,B are close (Table~\ref{tab:copy}). The result measures the entire handoff,
 including allocation and source-frame return.
 
 \begin{table}[t]
 \centering\small
 \caption{Same-build copying and ownership transfer at the confirmed PDR
-(median delivered Mpps over five 30-second runs per mode). The 1024-byte
-pair comes from the earlier same-build campaign.}
-\label{tab:copy-pdr}
+(median delivered Mpps over five 30-second runs per mode in the revised acquisition).}
+\label{tab:copy}
 \begin{tabular}{@{}rrr@{}}
 \toprule
 Frame (B) & Copy & Transfer \\
 \midrule
-64   & \res{e5-copy-64-pdr}   & \res{e5-transfer-64-pdr} \\
-128  & \res{e5-copy-128-pdr}  & \res{e5-transfer-128-pdr} \\
-256  & \res{e5-copy-256-pdr}  & \res{e5-transfer-256-pdr} \\
-512  & \res{e5-copy-512-pdr}  & \res{e5-transfer-512-pdr} \\
-1024 & \res{cc-o2a-1024}    & \res{zc-o2a-1024} \\
-1518 & \res{e5-copy-1518-pdr} & \res{e5-transfer-1518-pdr} \\
+64   & \res{compact-copy-64}   & \res{compact-transfer-64} \\
+128  & \res{compact-copy-128}  & \res{compact-transfer-128} \\
+256  & \res{compact-copy-256}  & \res{compact-transfer-256} \\
+512  & \res{compact-copy-512}  & \res{compact-transfer-512} \\
+1518 & \res{compact-copy-1518} & \res{compact-transfer-1518} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -45,9 +42,9 @@ In a separate profiling build at common load, the median sampled
 source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
 with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
 64 and 128\,B. Both modes occupy the same median bucket at 1518\,B.
-The early return can shorten residence, yet copying leads at 64\,B
-and trails at 128\,B. The sampled home pools retained more than
-21{,}000 free frames in these profiles. These measurements do not identify the cause of the small-frame crossover.
+The early return can shorten residence, and its effect depends on the
+handoff workload. The sampled home pools retained more than
+21{,}000 free frames in these profiles. These measurements do not identify the cause of the small-frame capacity variation.
 
 \begin{table}[t]
 \centering\small
