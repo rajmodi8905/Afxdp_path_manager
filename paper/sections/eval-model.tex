@@ -1,0 +1,93 @@
+\parhead{Service demand depends on load}
+For 64-byte forwarding with two native NFs, TX demand falls from
+\res{dem-tx-10}\,ns per packet at 10\% of PDR to \res{dem-tx-50}\,ns
+at 50\% and \res{dem-tx-90}\,ns at 90\%. Larger batches amortize ring
+checks and wakeups. Using low-load demands in Equation~\ref{eq:bottleneck}
+gives \res{dem-xstar-native}\,Mpps, below the measured
+\res{dem-pdr-native}\,Mpps on that profiling build. The same procedure
+underestimates confirmed rates across the profiled chains by factors from
+\res{dem-ratio-min} to \res{dem-ratio-max}. The violation comes from treating
+measurements at one load as constants at another. At 90\% of PDR the
+native chain's largest measured useful-work share is \res{util-max-90}\%,
+and the inferred bound is \res{xstar-90}\,Mpps. A throughput bound based
+on these polling stages leaves room above the unperturbed loss threshold.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/xpm-model-predictions.pdf}
+\caption{Delivered PDR as work is added to the second native NF at 64\,B.
+Markers show medians of the confirmed runs and bars show their ranges.
+H1 scales the measured baseline by the relative change predicted from
+low-load demands. H2 and H3 calibrate the rest of the path at $W=0$ and
+use low-load and high-load NF demand, respectively.}
+\Description{Measured throughput stays near the baseline through 200 ns and
+then falls. The high-load prediction tracks the change most closely.}
+\label{fig:model-predictions}
+\end{figure}
+
+\parhead{Induced saturation}
+Figure~\ref{fig:model-predictions} tests the predicted knee by adding 100--400\,ns
+per packet to one NF. PDR stays near its baseline through 200\,ns,
+then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
+and 400\,ns. H1 predicts no relative change because the low-load estimate
+keeps the TX thread as the bottleneck. Its absolute bound is
+\res{t1-h1-xstar}\,Mpps. Figure~\ref{fig:model-predictions} applies its flat relative
+prediction to the observed release-build baseline. H2 changes the estimate for the
+rest of the pipeline but still uses a low-load NF demand of
+\res{t1-dnf-low}\,ns. It predicts an NF bottleneck starting too early.
+We divide the absolute difference between measured and predicted rates
+by the predicted rate. The maximum errors for H1 and H2 are \res{t1-h1-errmax}\% and
+\res{t1-h2-errmax}\%, respectively. H3 uses the calibrated baseline and a
+90\%-load NF demand of \res{t1-dnf-sat}\,ns. It places the knee at
+\res{t1-h3-knee}\,ns, between the last unchanged point and the first
+decrease, and predicts the measured rates within \res{t1-h3-errmax}\%.
+
+Past the knee, the delivered rate times the estimated NF demand,
+$X(D_{\mathit{NF}}+W)$, is near one core. Most of that demand comes from
+the imposed work, so the experiment is most informative about where the
+knee lies. In a held-out 1024-byte test, we calibrate only the unperturbed
+PDR and keep the 64-byte NF demands fixed. At 250 and 400\,ns, H3 predicts
+\res{m1-250-h3} and \res{m1-400-h3}\,Mpps, against measured rates of
+\res{m1-250-rate} and \res{m1-400-rate}\,Mpps. The absolute errors are
+\res{m1-250-h3-error}\% and \res{m1-400-h3-error}\%. A constant baseline
+prediction also fits the 250\,ns point, but overestimates the rate
+at 400\,ns. This validation covers imposed NF saturation. We use packet-loss
+and per-core counters to examine the unperturbed mixed-chain PDR.
+
+\parhead{Queue interrupt service}
+We estimate the ingress and egress IRQ demands for the archived
+64-byte split-layout survey at 215 and 150\,ns per packet, respectively,
+using the highest loss-qualified short trials. We estimate $u_*=0.880$
+from the separate 128- and 1024-byte shared-layout confirmation trials.
+Equation~\ref{eq:irq-prediction} predicts 2.41\,Mpps for the shared
+layout and 4.09\,Mpps for the split layout, against confirmed rates of
+2.32 and 4.26\,Mpps. These are retrospective predictions using the
+archived surveys. We register predictions at five new single-queue, shared-IRQ frame-size
+and XDP-program settings, interpolating the archived demand estimates
+without fitting to the new runs. Figure~\ref{fig:irq-heldout} compares
+these forecasts with the confirmed rates. At 384 and 768\,B, the
+redirect predictions differ from the measured rates by
+\res{compact-model-xpm-redirect-384-error}\% and
+\res{compact-model-xpm-redirect-768-error}\%. At 384\,B the classifier
+error is \res{compact-model-xpm-classifier-384-error}\%. The model
+substantially overpredicts both 192-byte rates, with errors of
+\res{compact-model-xpm-redirect-192-error}\% for redirect and
+\res{compact-model-xpm-classifier-192-error}\% for the classifier. The valid failing short-survey rates above the passing
+bounds are \res{compact-model-xpm-redirect-192-survey-upper}\,Mpps for
+redirect and \res{compact-model-xpm-classifier-192-survey-upper}\,Mpps
+for classification. The discrepancy is also visible in the survey limits.
+Interpolating service demand across frame lengths therefore misses some
+size-dependent changes in the attainable loss-qualified throughput.
+The explicit IRQ stage explains the archived placement intervention,
+while accurate prediction across frame sizes requires accounting for
+additional variation in queue demand and batching.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.76\linewidth]{figures/xpm-irq-heldout.pdf}
+\caption{Predicted versus measured confirmed PDR for five new shared-IRQ
+settings. The diagonal indicates agreement.}
+\Description{Three predictions lie close to the diagonal. The two points
+for 192-byte frames lie above it, indicating substantial overprediction.}
+\label{fig:irq-heldout}
+\end{figure}

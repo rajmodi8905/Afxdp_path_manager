@@ -1,0 +1,13 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\sys lets native AF\_XDP functions and compatible ONVM secondaries share
+frames on Linux-bound NICs, with audited cross-port home-pool return and
+reclamation after NF failure. The revised single-session study confirms
+higher redirect-only mixed-chain rates at all four tested sizes. Adapter
+fusion saves polling cycles, and frame transfer improves 1518-byte capacity
+and cache behavior. The IRQ and induced-work experiments identify kernel
+queue service and NF CPU capacity as constraints. The held-out IRQ model
+tracks three settings closely and overestimates two 192-byte rates. Revised
+NF startup polling reduces the median receive gap to
+\res{rev-c1-gap-med}\,ms with clean frame accounting.

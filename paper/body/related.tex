@@ -1,0 +1,57 @@
+\section{Related Work}
+\label{sec:related}
+
+\parhead{NFV platforms} NetVM~\cite{netvm} and ONVM~\cite{onvm} pioneered
+zero-copy NF chains in DPDK shared memory; E2~\cite{e2}, NetBricks~\cite{netbricks},
+ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
+virtualization and hardware offload for NF chains. L$^2$5GC builds a 5G core
+on ONVM~\cite{l25gc}, and SPRIGHT chains serverless functions through
+eBPF-based shared-memory processing~\cite{spright}. \sys studies the shared
+frame lifecycle between an ONVM secondary and an in-process NF.
+
+\parhead{Resource management} NFVnice~\cite{nfvnice} schedules ONVM NFs
+and applies backpressure, ResQ~\cite{resq} isolates cache and I/O resources,
+and Shenango~\cite{shenango} reallocates cores at microsecond scale.
+
+\parhead{AF\_XDP systems} XDP~\cite{xdp} and AF\_XDP~\cite{afxdpdoc} provide
+programmable in-kernel processing and a fast path to user space whose zero-copy
+mode was designed to approach DPDK's packet rates~\cite{afxdplpc}. OVS's AF\_XDP
+data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
+performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs without
+copying through shared UMEM and in-process rings. \sys adds compatible
+ONVM secondary processes.
+Parola et~al.\ compare user-space and in-kernel packet processing for
+edge data centers~\cite{parola-ccr23}, and Castillon du Perron
+et~al.~\cite{afxdpdelays} analyze AF\_XDP latency. VPP provides an
+AF\_XDP device driver~\cite{vpp-afxdp}.
+CNDP~\cite{cndp} shares UMEM across ports, stores a fixed buffer header
+per frame, and returns buffers to their home pools after TX. CNDP applications
+use its own interfaces and exchange packets with DPDK through memif. \sys
+adds permanent DPDK mbufs for unmodified-source ONVM secondary processes
+and a frame audit and recovery protocol spanning both runtimes.
+
+\parhead{Mixed execution environments}
+MiddleNet routes flows between DPDK and Linux through an SR-IOV NIC
+switch~\cite{middlenet}. \sys transfers shared frames directly between
+native AF\_XDP stages and ONVM secondaries, and accounts for frame return
+on either port.
+
+\parhead{DPDK over AF\_XDP} The PMD supplies socket I/O to a DPDK primary.
+DPDK~19.11 documented zero copy between the application mempool and
+UMEM~\cite{dpdk1911}. DPDK~25.11 supports custom XDP programs and UMEM
+sharing across distinct device/queue tuples~\cite{dpdkafxdp}. Our adapter executes
+native callbacks over ONVM's mbufs using a repaired DPDK~20.05 PMD
+(\S\ref{sec:adapter}). \sys integrates control of NIC I/O with a single
+ownership protocol for native NFs and ONVM secondaries.
+
+\parhead{NF fault tolerance} FTMB~\cite{ftmb} and CHC~\cite{chc} recover
+NF state. \sys restores frame accounting and restarts stateless ONVM NFs.
+
+\parhead{Performance models of packet processing} Gallenm\"uller
+et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet
+CPU cycles and validate the model against forwarding measurements, and
+Cai et~al.\ break down where the host network stack spends its
+cycles~\cite{cai-sigcomm21}. We apply the
+operational laws~\cite{denning1978operational} to pipelines whose stages share
+cores, and show where such a model breaks for busy-polling stages: their
+per-packet demand depends on load, so it must be measured near saturation.

@@ -1,0 +1,24 @@
+A network function chain on a shared Linux host may need both an existing
+OpenNetVM function and a native AF\_XDP function. These functions use
+different packet representations and execution environments. \sys runs
+both under one manager on kernel-bound NICs. Compatible OpenNetVM
+functions rebuild from unmodified source and run as secondary processes.
+Each AF\_XDP frame has a permanent pinned DPDK mbuf and a home pool.
+The manager changes ownership and representation without copying payload
+in either direction, then returns the frame to its home pool after
+transmission, including on the opposite port. The design uses a stock
+Linux kernel and requires no SR-IOV virtual functions.
+
+In the matched four-stage comparison, redirect-only \sys delivers
+\res{compact-xpm-redirect-64}\,Mpps at 64\,B and
+\res{compact-xpm-redirect-1518}\,Mpps at 1518\,B within the
+0.1\% loss criterion, with higher confirmed rates than both ONVM adapter
+layouts at the four tested sizes in one session. Transferring ownership of
+1518-byte frames delivers \res{compact-transfer-1518}\,Mpps against
+\res{compact-copy-1518}\,Mpps with same-build copying and incurs
+\res{copy-1518-cache-decrease}\% fewer cache misses per delivered packet
+in the common-load profiling comparison. With split IRQs, independent native and ONVM
+chains on separate ports deliver \res{e4-90-90-total}\,Mpps in aggregate
+at 90\% of their respective standalone capacities. In 20 hardware
+fail-stop trials of the revised library, every frame is accounted for
+and the median receive gap is \res{rev-c1-gap-med}\,ms.

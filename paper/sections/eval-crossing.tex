@@ -1,0 +1,82 @@
+The O2A chain receives on port~1, runs two ONVM forwarding NFs, transfers
+each frame to two native forwarders, and transmits on port~0. We
+change the handoff within \sys to measure the contribution of
+ownership transfer with the rest of the datapath fixed.
+
+\parhead{Historical deployment reference}
+The DPDK~20.05 Kernel NIC Interface~\cite{dpdkkni} lets a DPDK
+application send packets to Linux. The measured KNI route also transmits
+them on a peer port and recirculates them into a native chain.
+It delivers \res{ll-kni-64}\,Mpps at 64\,B in that topology. The
+route illustrates the cost of a deployment that includes kernel
+scheduling and physical recirculation.
+
+\parhead{Same-build copying} The copying crossing allocates a destination
+frame, copies the packet, and returns the source frame immediately. The
+throughput comparison uses identical manager, NF, and generator binaries,
+CPU and IRQ placement, and offered traffic profiles within each size.
+In the revised single-session experiment, transfer delivers higher
+confirmed rates at 128, 512, and 1518\,B. The confirmed lower bounds at
+64 and 256\,B are close (Table~\ref{tab:copy}). The result measures the entire handoff,
+including allocation and source-frame return.
+
+\begin{table}[t]
+\centering\small
+\caption{Same-build copying and ownership transfer at the confirmed PDR
+(median delivered Mpps over five 30-second runs per mode in the revised acquisition).}
+\label{tab:copy}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Frame (B) & Copy & Transfer \\
+\midrule
+64   & \res{compact-copy-64}   & \res{compact-transfer-64} \\
+128  & \res{compact-copy-128}  & \res{compact-transfer-128} \\
+256  & \res{compact-copy-256}  & \res{compact-transfer-256} \\
+512  & \res{compact-copy-512}  & \res{compact-transfer-512} \\
+1518 & \res{compact-copy-1518} & \res{compact-transfer-1518} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In a separate profiling build at common load, the median sampled
+source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
+with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
+64 and 128\,B. Both modes occupy the same median bucket at 1518\,B.
+The early return can shorten residence, and its effect depends on the
+handoff workload. The sampled home pools retained more than
+21{,}000 free frames in these profiles. These measurements do not identify the cause of the small-frame capacity variation.
+
+\begin{table}[t]
+\centering\small
+\caption{Ownership transfer and copying at 1.20\,Mpps offered and zero loss.
+Percentage changes are relative to copy. There are five alternating runs
+per mode at 64 and 1024\,B and three runs per mode in the 1518-byte series.}
+\label{tab:copy-cost}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{p99 RTT ($\mu$s)} & \multicolumn{2}{c}{Change per packet (\%)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Frame (B) & Copy & Transfer & Cache misses & DUT cycles \\
+\midrule
+64 & \res{cl-copy-64-p99} & \res{cl-zero-64-p99} & \res{cl-change-llc-64} & \res{cl-change-cyc-64} \\
+1024 & \res{cl-copy-1024-p99} & \res{cl-zero-1024-p99} & \res{cl-change-llc-1024} & \res{cl-change-cyc-1024} \\
+1518 & \res{copy-1518-common-p99} & \res{transfer-1518-common-p99} & $-$\res{copy-1518-cache-decrease} & $-$\res{copy-1518-cycles-decrease} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At a common offered rate of 1.20\,Mpps, both modes deliver every packet
+(Table~\ref{tab:copy-cost}). At 1024\,B, misses per delivered packet fall
+from \res{cl-copy-1024-llc} to \res{cl-zero-1024-llc}, and the median and
+p99 RTT both fall. At 1518\,B the cache reduction is similar. At 64\,B the
+cache event rate is essentially unchanged. The total CPU cycle count per
+packet changes by less than 1\% at all three sizes, consistent with polling
+on the same set of cores in both modes. Transfer saves cache work on
+larger packets even where that saving has little effect on total CPU use.
+At the added 256- and 512-byte common-load points
+(\res{e5-256-common-rate} and \res{e5-512-common-rate}\,Mpps), the
+paired cache-miss changes per delivered packet are
+\res{e5-256-miss-change}\% and \res{e5-512-miss-change}\%. The corresponding
+p99 changes are \res{e5-256-p99-change} and
+\res{e5-512-p99-change}\,$\mu$s. At 512\,B, the p99 increases
+while cache misses decrease.

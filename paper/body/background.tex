@@ -1,0 +1,28 @@
+\section{Background and Motivation}
+\label{sec:background}
+
+\parhead{DPDK-based NF platforms} ONVM~\cite{onvm} runs a manager as a DPDK
+primary process that handles packet I/O through a poll-mode driver. NFs are DPDK
+secondary processes that map the same hugepage memory; the manager moves mbuf
+pointers between per-NF receive and transmit rings according to service-chain
+rules. The NFs exchange packets within shared memory.
+
+\parhead{AF\_XDP} An AF\_XDP socket~\cite{afxdpdoc} is bound to one NIC
+queue. User space registers a UMEM, an array of equally sized frames, and four
+single-producer/single-consumer rings: \emph{fill} (frames handed to the kernel
+for reception), \emph{RX}, \emph{TX}, and \emph{completion} (frames the NIC has
+finished sending). An XDP program redirects packets to a socket through an
+\texttt{XSKMAP}. With zero-copy driver support the NIC writes into UMEM frames
+taken from the fill ring and reads transmit frames in place. Several sockets
+can share one UMEM, with one fill and completion pair per distinct device and
+queue tuple. In our zero-copy mlx5 setup, running XDP, refilling the NIC,
+and servicing TX and completions use the queue's NAPI poller, whose
+softirq work is steered by the queue's IRQ affinity.
+
+\parhead{Connecting the two worlds} DPDK's AF\_XDP PMD~\cite{dpdkafxdp} lets a
+DPDK application such as the ONVM manager use an AF\_XDP socket as a port, but
+using mbufs from the application's mempool. KNI or TAP devices pass packets
+between a DPDK process and the kernel by copying them; FLASH~\cite{flash} chains
+AF\_XDP NFs, zero-copy when they share a UMEM, but hosts no DPDK NFs. We want
+NICs under their kernel drivers, compatible ONVM NFs and in-process NFs in
+one chain, and no payload copies after the NIC's DMA, on a stock kernel.

@@ -1,0 +1,66 @@
+\section{Linux TCP coexistence}
+\label{sec:tcp-coexistence}
+
+We use two receive queues on the O2A ingress port. In bound cases \sys
+uses an AF\_XDP socket on Q0 and a classifier that passes the TCP flow to
+Linux. An n-tuple rule sends TCP to either Q0 or the Linux-owned Q1. Both
+queue IRQs and the TCP receiver use the same fixed CPU in every condition.
+The TCP sender uses one connection and a separate fixed CPU. Conditions C
+and D have active \sys polling threads but zero offered benchmark packets.
+Conditions E, F and G offer the 64-byte O2A workload at
+\res{e1-xpm-G-offered}\,Mpps, matched by observed packet counts. Each
+condition has three runs in interleaved blocks, with a five-second warm-up
+and a 30-second measured interval. TCP rates use changes in the receiver's
+cumulative socket bytes over that interval. Per-queue counters and isolated
+TCP and \sys runs verify steering and zero-copy socket placement.
+
+\begin{table}[t]
+\centering\small
+\caption{TCP coexistence at 64\,B for the sequenced O2A workload. TCP goodput
+is in Mbps and \sys delivered rate in Mpps. Values are medians over three
+runs. A dash marks an absent measured workload.}
+\label{tab:tcp-coexistence}
+\begin{tabular}{@{}llcrrr@{}}
+\toprule
+Run & \sys load & TCP queue & TCP Mbps & \sys Mpps & \sys loss (\%) \\
+\midrule
+A & Off & Q0 & \res{e1-tcp-A-median} & -- & -- \\
+B & Off & Q1 & \res{e1-tcp-B-median} & -- & -- \\
+C & Bound, idle & Q0 & \res{e1-tcp-C-median} & -- & -- \\
+D & Bound, idle & Q1 & \res{e1-tcp-D-median} & -- & -- \\
+E & Loaded & Q0 & \res{e1-tcp-E-median} & \res{e1-xpm-E-delivered} & \res{e1-xpm-E-loss} \\
+F & Loaded & Q1 & \res{e1-tcp-F-median} & \res{e1-xpm-F-delivered} & \res{e1-xpm-F-loss} \\
+G & Loaded & -- & -- & \res{e1-xpm-G-delivered} & \res{e1-xpm-G-loss} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+TCP goodput is similar on the two queues with \sys off
+(Table~\ref{tab:tcp-coexistence}). Idle binding retains
+\res{e1-q0-idle-retention}\% of baseline TCP goodput on Q0 and
+\res{e1-q1-idle-retention}\% on Q1, using median paired ratios.
+Normalizing each queue by its own unbound baseline, retention on the
+XSK-backed queue is \res{e1-relative-idle-retention}\% of that on Q1.
+The Q1 control shows that idle operation has a cost even away from
+the XSK-backed receive queue under this placement.
+
+Under load, TCP retains only \res{e1-q0-load-retention}\% of its Q0 idle
+rate and \res{e1-q1-load-retention}\% of its Q1 idle rate. Receiver
+goodput in split co-load (F) ranges from \res{e1-tcp-F-minimum} to
+\res{e1-tcp-F-maximum}\,Mbps, compared with
+\res{e1-tcp-E-minimum}--\res{e1-tcp-E-maximum}\,Mbps on the shared queue.
+At the same offered rate, the XPM-only control already loses
+\res{e1-xpm-G-loss}\%. The paired median changes in XPM loss are
+\res{e1-xpm-E-added-loss} and \res{e1-xpm-F-added-loss} percentage points
+on Q0 and Q1, respectively. Both ranges span zero across the three repeats.
+In the loaded conditions, the shared IRQ CPU spends
+\res{e1-irq-core-E}--\res{e1-irq-core-G}\% of the window in hard and soft
+interrupt work. Moving TCP to Q1 still leaves its receiver sharing that CPU.
+
+The installed mlx5 module can construct an skb and copy packet data
+after an XSK RX packet passes to Linux. The idle comparison includes this
+path difference along with the effects of polling and host placement.
+The co-load conditions characterize overload. Even with TCP steered to
+the Linux-owned queue, its goodput remains a small fraction of the idle
+rate. These measurements combine the effects of XSK binding, polling,
+and contention on the shared IRQ CPU.

@@ -39,6 +39,7 @@
  ********************************************************************/
 
 #include "onvm_flow_dir.h"
+#include <errno.h>
 #include <rte_malloc.h>
 #include <rte_mbuf.h>
 #include <rte_memory.h>
@@ -90,6 +91,8 @@ onvm_flow_dir_nf_init(void) {
 
 int
 onvm_flow_dir_get_pkt(struct rte_mbuf *pkt, struct onvm_flow_entry **flow_entry) {
+        if (sdn_ft == NULL)
+                return -ENOENT;
         int ret;
         ret = onvm_ft_lookup_pkt(sdn_ft, pkt, (char **)flow_entry);
 

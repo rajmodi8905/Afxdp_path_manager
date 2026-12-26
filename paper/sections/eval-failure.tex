@@ -1,0 +1,56 @@
+We terminate an owned ONVM process using SIGTERM or SIGKILL in 20
+hardware trials of the revised deferred-drop build
+\texttt{99941851}. There is one termination per trial. The workloads
+comprise five ONVM-only and five mixed forwarding trials at
+1.0\,Mpps, and ten mixed scan, encrypt, and monitor trials at
+0.50\,Mpps, all at 64\,B. In every trial the manager restarts the
+NF, receiver traffic resumes, and the shutdown frame audit balances.
+
+\begin{table}[t]
+\centering\small
+\caption{Recovery timing for the revised build on 24 December.
+Medians and ranges over 20 hardware fail-stop trials.}
+\label{tab:recovery}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Interval & Median (ms) & Range (ms) \\
+\midrule
+Receive gap & \res{rev-c1-gap-med} & \res{rev-c1-gap-min}--\res{rev-c1-gap-max} \\
+Signal to replacement's first packet & \res{rev-c1-kill-to-first-packet-med} & \res{rev-c1-kill-to-first-packet-min}--\res{rev-c1-kill-to-first-packet-max} \\
+Frame reclamation & \res{rev-c1-reclaim-med} & \res{rev-c1-reclaim-min}--\res{rev-c1-reclaim-max} \\
+Replacement spawn to ready & \res{rev-c1-restart-to-ready-med} & \res{rev-c1-restart-to-ready-min}--\res{rev-c1-restart-to-ready-max} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Repeating the earlier 20-trial workload reduces the median receive gap
+from \res{c1-gap-med}\,s to \res{rev-c1-gap-med}\,ms
+(Table~\ref{tab:recovery}). The earlier deferred-drop build reclaimed
+frames in a median \res{c1-reclaim-med}\,ms, comparable to the revised
+build's \res{rev-c1-reclaim-med}\,ms. Separate timing measurements
+with build \texttt{43ab24b} identify the library's one-second sleeps
+while waiting for an NF ID and the running state as the largest
+contributor to its outage. Those waits accounted for at least
+\res{nf-library-share-min}\% of the time from detection to observed
+transmit progress after restart. The revision polls both startup states
+every millisecond. The replacement now reaches the ready state a median
+\res{rev-c1-restart-to-ready-med}\,ms after spawning.
+
+In eight earlier matched forwarding controls at 1.0\,Mpps, the largest
+paired change following the deferred-drop fix was
+\res{c1-control-abs-cycle} cycles per delivered packet against roughly
+16{,}200 total. Five alternating fixed-rate trials per build show similar delivered rates
+for the earlier and revised builds (Appendix~\ref{sec:revision-check},
+Table~\ref{tab:revision}). Both builds meet the loss limit at the two
+redirect operating points and the 64-byte classifier point; both ONVM-only
+builds exceed it at the archived load of \res{rev-onvm-64-offered}\,Mpps.
+
+A local fail-stop fixture exercises the deferred-drop library with
+real DPDK rings and a model of manager recovery. The fixture
+reproduces the leak in the older drop path, and the deferred-drop
+path passes publication, backpressure, and shutdown cases. It
+records zero failures in 5{,}000 randomized attempts, of which 4{,}741
+kill an NF mid-run. The local fixture tests the new library's publication
+boundaries. Recovery from arbitrary writes, a failed
+manager, or interruption inside a shared allocator remains outside
+the fault model.

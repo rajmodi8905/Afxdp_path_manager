@@ -1,0 +1,9 @@
+\parhead{Native reference}
+At 64\,B, single-NF \sys delivers \res{chains-native-1-64}\,Mpps
+and single-NF FLASH delivers \res{ll-flash-64}\,Mpps. Both use
+zero-copy AF\_XDP, one queue, and an eight-core DUT budget. FLASH uses
+its vanilla forwarder in busy-wait mode. At their respective PDRs,
+the two systems use \res{chains-native-1-64-cores} and
+\res{ll-flash-64-cores} active core-equivalents. The measurements
+match NF count and CPU budget, and come from separately acquired
+campaigns.

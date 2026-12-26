@@ -50,6 +50,7 @@
 
 /***************************Standard C library********************************/
 
+#include <errno.h>
 #include <getopt.h>
 #include <signal.h>
 
@@ -84,6 +85,8 @@ static struct rte_ring *mgr_msg_queue;
 
 // Shared data from server. We update statistics here
 struct onvm_nf *nfs;
+/* XPM frame recovery (see onvm_common.h); NULL under a manager without it. */
+static struct onvm_nf_reclaim *nf_reclaim;
 
 // Shared data from manager, has information used for nf_side tx
 uint16_t **services;
@@ -110,6 +113,10 @@ struct onvm_configuration *onvm_config;
 /* Flag to check if shared core mutex sleep/wakeup is enabled */
 uint8_t ONVM_NF_SHARE_CORES;
 
+/* In O2A modes the configured source service must return packets to the
+ * manager so its post-service boundary runs before ordinary TONF routing. */
+static uint16_t onvm_nflib_o2a_source_service;
+
 /***********************Internal Functions Prototypes*************************/
 
 /*
@@ -131,6 +138,9 @@ onvm_nflib_nf_tx_mgr_init(struct onvm_nf *nf);
 static void
 onvm_nflib_usage(const char *progname);
 
+static void
+onvm_nflib_configure_crosschain_routing(void);
+
 /*
  * Function that parses the global arguments common to all NFs.
  *
@@ -147,7 +157,8 @@ onvm_nflib_parse_args(int argc, char *argv[], struct onvm_nf_init_cfg *nf_init_c
  */
 static inline uint16_t
 onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx,
-                           nf_pkt_handler_fn handler) __attribute__((always_inline));
+                           nf_pkt_handler_fn handler,
+                           struct onvm_nf_reclaim_slot *slot) __attribute__((always_inline));
 
 /*
  * Check if there is a message available for this NF and process it
@@ -344,6 +355,8 @@ onvm_nflib_init(int argc, char *argv[], const char *nf_tag, struct onvm_nf_local
         int ret, retval_eal, retval_parse, retval_final;
         int use_config = 0;
 
+        onvm_nflib_configure_crosschain_routing();
+
         /* Check to see if a config file should be used */
         if (strcmp(argv[1], "-F") == 0) {
                 use_config = 1;
@@ -449,7 +462,7 @@ onvm_nflib_start_nf(struct onvm_nf_local_ctx *nf_local_ctx, struct onvm_nf_init_
         /* Wait for a NF id to be assigned by the manager */
         RTE_LOG(INFO, APP, "Waiting for manager to assign an ID...\n");
         for (; nf_init_cfg->status == (uint16_t)NF_WAITING_FOR_ID;) {
-                sleep(1);
+                usleep(1000);
                 if (!rte_atomic16_read(&nf_local_ctx->keep_running)) {
                         /* Wait because we sent a message to the onvm_mgr */
                         for (i = 0; i < NF_TERM_INIT_ITER_TIMES && nf_init_cfg->status != NF_STARTING; i++) {
@@ -568,9 +581,48 @@ onvm_nflib_run(struct onvm_nf_local_ctx *nf_local_ctx) {
         return 0;
 }
 
+/*
+ * XPM frame recovery: start recording this NF's dequeues in its slot. Called
+ * before NF_READY, so the rx ring is still empty and untouched.
+ */
+static struct onvm_nf_reclaim_slot *
+onvm_nflib_reclaim_arm(struct onvm_nf *nf) {
+        struct onvm_nf_reclaim_slot *slot;
+
+        if (nf_reclaim == NULL || nf->rx_q == NULL || nf->instance_id == 0 ||
+            nf->instance_id >= MAX_NFS)
+                return NULL;
+        slot = &nf_reclaim->slot[nf->instance_id];
+        slot->rx_snap = nf->rx_q->cons.tail;
+        slot->park_ack = 0;
+        __atomic_store_n(&slot->armed, 1, __ATOMIC_RELEASE);
+        return slot;
+}
+
+/*
+ * Park at the top of the loop while the manager recovers a dead NF's frames.
+ * Here this NF holds no packet it has not tagged, and its staging buffers
+ * were flushed at the end of the previous iteration.
+ */
+static void
+onvm_nflib_reclaim_park(struct onvm_nf_reclaim_slot *slot,
+                        struct onvm_nf_local_ctx *nf_local_ctx) {
+        uint32_t gen = __atomic_load_n(&nf_reclaim->pause_gen, __ATOMIC_ACQUIRE);
+
+        if (!(gen & 1u))
+                return;
+        __atomic_store_n(&slot->park_ack, gen, __ATOMIC_RELEASE);
+        while (__atomic_load_n(&nf_reclaim->pause_gen, __ATOMIC_ACQUIRE) == gen &&
+               rte_atomic16_read(&nf_local_ctx->keep_running) &&
+               rte_atomic16_read(&main_nf_local_ctx->keep_running))
+                rte_pause();
+}
+
 void *
 onvm_nflib_thread_main_loop(void *arg) {
-        struct rte_mbuf *pkts[PACKET_READ_SIZE];
+        struct rte_mbuf *local_pkts[PACKET_READ_SIZE];
+        struct rte_mbuf **pkts = local_pkts;
+        struct onvm_nf_reclaim_slot *slot;
         struct onvm_nf_local_ctx *nf_local_ctx;
         struct onvm_nf *nf;
         uint16_t nb_pkts_added;
@@ -580,6 +632,10 @@ onvm_nflib_thread_main_loop(void *arg) {
         nf_local_ctx = (struct onvm_nf_local_ctx *)arg;
         nf = nf_local_ctx->nf;
         onvm_threading_core_affinitize(nf->thread_info.core);
+
+        slot = onvm_nflib_reclaim_arm(nf);
+        if (slot != NULL)
+                pkts = slot->pkts;
 
         printf("Sending NF_READY message to manager...\n");
         ret = onvm_nflib_nf_ready(nf);
@@ -600,8 +656,15 @@ onvm_nflib_thread_main_loop(void *arg) {
                         }
                 }
 
+                if (unlikely(slot != NULL &&
+                             (__atomic_load_n(&nf_reclaim->pause_gen, __ATOMIC_ACQUIRE) & 1u))) {
+                        onvm_nflib_reclaim_park(slot, nf_local_ctx);
+                        continue; /* recheck keep_running before dequeuing */
+                }
+
                 nb_pkts_added =
-                        onvm_nflib_dequeue_packets((void **)pkts, nf_local_ctx, nf->function_table->pkt_handler);
+                        onvm_nflib_dequeue_packets((void **)pkts, nf_local_ctx, nf->function_table->pkt_handler,
+                                                   slot);
 
                 if (likely(nb_pkts_added > 0)) {
                         onvm_pkt_process_tx_batch(nf->nf_tx_mgr, pkts, nb_pkts_added, nf);
@@ -610,6 +673,7 @@ onvm_nflib_thread_main_loop(void *arg) {
                 /* Flush the packet buffers */
                 onvm_pkt_enqueue_tx_thread(nf->nf_tx_mgr->to_tx_buf, nf);
                 onvm_pkt_flush_all_nfs(nf->nf_tx_mgr, nf);
+                onvm_pkt_flush_drops(nf);
 
                 onvm_nflib_dequeue_messages(nf_local_ctx);
                 if (nf->function_table->user_actions != ONVM_NO_CALLBACK) {
@@ -644,9 +708,8 @@ onvm_nflib_return_pkt_bulk(struct onvm_nf *nf, struct rte_mbuf **pkts, uint16_t 
                 return -1;
         if (unlikely(rte_ring_enqueue_bulk(nf->tx_q, (void **)pkts, count, NULL) == 0)) {
                 nf->stats.tx_drop += count;
-                for (i = 0; i < count; i++) {
-                        rte_pktmbuf_free(pkts[i]);
-                }
+                for (i = 0; i < count; i++)
+                        onvm_pkt_drop_from_nf(pkts[i], nf);
                 return -ENOBUFS;
         } else {
                 nf->stats.tx_returned += count;
@@ -675,7 +738,7 @@ onvm_nflib_nf_ready(struct onvm_nf *nf) {
 
         /* Don't start running before the onvm_mgr handshake is finished */
         while (nf->status != NF_RUNNING) {
-                sleep(1);
+                usleep(1000);
         }
 
         return 0;
@@ -945,6 +1008,13 @@ onvm_nflib_lookup_shared_structs(void) {
         onvm_config = mz_onvm_config->addr;
         onvm_nflib_parse_config(onvm_config);
 
+        {
+                const struct rte_memzone *mz_reclaim = rte_memzone_lookup(MZ_NF_RECLAIM);
+                nf_reclaim = mz_reclaim != NULL ? mz_reclaim->addr : NULL;
+                /* Frame recovery active: NFs must not free frames themselves. */
+                onvm_pkt_set_deferred_drop(nf_reclaim != NULL);
+        }
+
         mz_scp = rte_memzone_lookup(MZ_SCP_INFO);
         if (mz_scp == NULL)
                 rte_exit(EXIT_FAILURE, "Cannot get service chain info structre\n");
@@ -964,8 +1034,32 @@ onvm_nflib_parse_config(struct onvm_configuration *config) {
         ONVM_NF_SHARE_CORES = config->flags.ONVM_NF_SHARE_CORES;
 }
 
+static void
+onvm_nflib_configure_crosschain_routing(void) {
+        const char *mode = getenv("AFXDP_CROSSCHAIN_MODE");
+        const char *source;
+        char *end = NULL;
+        unsigned long parsed;
+
+        onvm_nflib_o2a_source_service = 0;
+        if (!mode || (strcmp(mode, "o2a") != 0 &&
+                      strcmp(mode, "bidir") != 0))
+                return;
+
+        source = getenv("AFXDP_O2A_AFTER_SERVICE");
+        if (!source || *source == '\0') {
+                onvm_nflib_o2a_source_service = 1;
+                return;
+        }
+        parsed = strtoul(source, &end, 10);
+        if (*source != '\0' && end && *end == '\0' &&
+            parsed > 0 && parsed <= UINT16_MAX)
+                onvm_nflib_o2a_source_service = (uint16_t)parsed;
+}
+
 static inline uint16_t
-onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, nf_pkt_handler_fn  handler) {
+onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, nf_pkt_handler_fn  handler,
+                           struct onvm_nf_reclaim_slot *slot) {
         struct onvm_nf *nf;
         struct onvm_pkt_meta *meta;
         uint16_t i, nb_pkts;
@@ -981,6 +1075,15 @@ onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, 
                 return 0;
         }
 
+        /* XPM frame recovery: claim the burst, then publish it as claimed.
+         * pkts is the slot's own array, so until rx_snap moves the manager
+         * can still find every packet of this burst there. */
+        if (slot != NULL) {
+                for (i = 0; i < nb_pkts; i++)
+                        onvm_get_pkt_meta((struct rte_mbuf *)pkts[i])->owner = (uint8_t)nf->instance_id;
+                __atomic_store_n(&slot->rx_snap, slot->rx_snap + nb_pkts, __ATOMIC_RELEASE);
+        }
+
         tx_buf.count = 0;
 
         /* Give each packet to the user proccessing function */
@@ -994,9 +1097,9 @@ onvm_nflib_dequeue_packets(void **pkts, struct onvm_nf_local_ctx *nf_local_ctx, 
                         nf->stats.tx_buffer++;
                 }
         }
-        if (ONVM_NF_HANDLE_TX) {
+        if (ONVM_NF_HANDLE_TX &&
+            nf->service_id != onvm_nflib_o2a_source_service)
                 return nb_pkts;
-        }
 
         onvm_pkt_enqueue_tx_thread(&tx_buf, nf);
         return 0;
@@ -1072,6 +1175,7 @@ onvm_nflib_handle_signal(int sig) {
                 return;
 
         /* Stops both starting and running NFs */
+        onvm_pkt_stop_deferred_drop_wait();
         rte_atomic16_set(&main_nf_local_ctx->keep_running, 0);
 
         /* If NF didn't start yet no cleanup is necessary */
@@ -1137,35 +1241,58 @@ onvm_nflib_usage(const char *progname) {
 }
 
 static int
+onvm_nflib_parse_u16(const char *text, uint16_t minimum, uint16_t maximum,
+                    uint16_t *value) {
+        char *end;
+        unsigned long parsed;
+
+        if (!text || !isdigit((unsigned char)text[0]))
+                return -1;
+        errno = 0;
+        parsed = strtoul(text, &end, 10);
+        if (errno == ERANGE || *end != '\0' || parsed < minimum || parsed > maximum)
+                return -1;
+        *value = (uint16_t)parsed;
+        return 0;
+}
+
+static int
 onvm_nflib_parse_args(int argc, char *argv[], struct onvm_nf_init_cfg *nf_init_cfg) {
         const char *progname = argv[0];
-        int c, initial_instance_id;
-        int service_id = -1;
+        int c;
+        uint16_t service_id = 0;
 
         opterr = 0;
         while ((c = getopt (argc, argv, "n:r:t:l:ms")) != -1)
                 switch (c) {
                         case 'n':
-                                initial_instance_id = (uint16_t)strtoul(optarg, NULL, 10);
-                                nf_init_cfg->instance_id = initial_instance_id;
+                                /* Preserve the explicit automatic-ID sentinel. */
+                                if (strcmp(optarg, "-1") == 0 || strcmp(optarg, "65535") == 0)
+                                        nf_init_cfg->instance_id = (uint16_t)NF_NO_ID;
+                                else if (onvm_nflib_parse_u16(optarg, 1, MAX_NFS - 1,
+                                                             &nf_init_cfg->instance_id) < 0) {
+                                        fprintf(stderr, "Invalid instance ID: %s\n", optarg);
+                                        return -1;
+                                }
                                 break;
                         case 'r':
-                                service_id = (uint16_t)strtoul(optarg, NULL, 10);
-                                // Service id 0 is reserved
-                                if (service_id == 0)
-                                        service_id = -1;
+                                if (onvm_nflib_parse_u16(optarg, 1, MAX_SERVICES - 1,
+                                                         &service_id) < 0) {
+                                        fprintf(stderr, "Invalid service ID: %s\n", optarg);
+                                        return -1;
+                                }
                                 break;
                         case 't':
-                                nf_init_cfg->time_to_live = (uint16_t) strtoul(optarg, NULL, 10);
-                                if (nf_init_cfg->time_to_live == 0) {
-                                        fprintf(stderr, "Time to live argument can't be 0\n");
+                                if (onvm_nflib_parse_u16(optarg, 1, UINT16_MAX,
+                                                         &nf_init_cfg->time_to_live) < 0) {
+                                        fprintf(stderr, "Invalid time to live: %s\n", optarg);
                                         return -1;
                                 }
                                 break;
                         case 'l':
-                                nf_init_cfg->pkt_limit = (uint16_t) strtoul(optarg, NULL, 10);
-                                if (nf_init_cfg->pkt_limit == 0) {
-                                        fprintf(stderr, "Packet time to live argument can't be 0\n");
+                                if (onvm_nflib_parse_u16(optarg, 1, UINT16_MAX,
+                                                         &nf_init_cfg->pkt_limit) < 0) {
+                                        fprintf(stderr, "Invalid packet limit: %s\n", optarg);
                                         return -1;
                                 }
                                 break;
@@ -1189,7 +1316,7 @@ onvm_nflib_parse_args(int argc, char *argv[], struct onvm_nf_init_cfg *nf_init_c
                                 return -1;
                 }
 
-        if (service_id == (uint16_t)-1) {
+        if (service_id == 0) {
                 /* Service ID is required */
                 fprintf(stderr, "You must provide a nonzero service ID with -r\n");
                 return -1;

@@ -1,0 +1,42 @@
+% ACM SIGMETRICS 2027, winter cycle (POMACS). Required class options per the CFP:
+% [acmsmall, screen, review]. Hide author and publication metadata for review.
+\documentclass[acmsmall,screen,review,anonymous,nonacm]{acmart}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xspace}
+\newif\ifsigm \sigmtrue
+\newif\ificdcs \icdcsfalse
+\input{common/macros}
+\input{common/ai}
+\input{generated/coexistence}
+\input{figures/xpm-ingress-loss}
+\setlength{\smallfig}{0.72\textwidth}
+
+\acmJournal{POMACS}
+\title{\sys: Zero-Copy Interoperability for Heterogeneous Network Function Chains}
+\author{Anonymous Author(s)}
+\affiliation{\institution{Submission under double-anonymous review}\country{}}
+
+\begin{abstract}
+\input{body/abstract}
+\end{abstract}
+
+\ccsdesc[500]{Networks~Programmable networks}
+\ccsdesc[500]{Networks~Network performance modeling}
+\ccsdesc[300]{Software and its engineering~Operating systems}
+\keywords{network function virtualization, AF\_XDP, zero copy, OpenNetVM,
+DPDK, operational analysis, performance modeling}
+
+\begin{document}
+\maketitle
+\input{body/content}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\clearpage
+\appendix
+\input{sections/eval-revision}
+\input{sections/eval-tcp}
+\input{sections/eval-concurrency-details}
+\end{document}

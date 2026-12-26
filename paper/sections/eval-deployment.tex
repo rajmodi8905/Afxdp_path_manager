@@ -1,0 +1,31 @@
+\parhead{Both directions at standard MTU}
+At 1518\,B on wire (1500-byte untagged Ethernet MTU), O2A sustains
+\res{o2a-wire-1518}\,Mpps and A2O sustains \res{a2o-wire-1518}\,Mpps at
+the PDR, with the same manager and generator binaries. A2O places the
+two native forwarders before the two ONVM forwarders and reverses the
+port roles. Its PDR is \res{a2o-wire-64}\,Mpps at 64\,B and
+\res{a2o-wire-1024}\,Mpps at 1024\,B. With preamble and interframe gap,
+the 1518-byte rates correspond to \res{o2a-wire-1518-gbps}\,Gb/s for O2A
+and \res{a2o-wire-1518-gbps}\,Gb/s for A2O. Reversing the ports and stage
+order changes which manager and interrupt workers serve ingress and egress.
+The difference is directional throughput for these layouts.
+
+\parhead{Scan, encrypt, and monitor}
+Two upstream ONVM NFs scan and encrypt IPv4/UDP payloads before O2A
+transfers the frames to native flow monitors. The receiver verifies the
+expected ciphertext, accounts for the quarter of flows selected for
+filtering, and computes unintended loss over the remaining packets.
+\input{sections/eval-real-comparison}
+
+\parhead{Independent chains with split IRQs}
+Two native and two ONVM NFs run as separate chains on their own ports,
+with separate generator processes and one IRQ core per port. Fresh
+standalone confirmations give \res{e4-native-pdr}\,Mpps for the native
+chain and \res{e4-onvm-pdr}\,Mpps for the ONVM chain. At 90\% of
+both references, concurrent median aggregate goodput is
+\res{e4-90-90-total}\,Mpps. Both chains stay within the 0.1\% loss
+criterion in all concurrent repeats at all tested loads
+(Appendix~\ref{sec:concurrency-details}, Table~\ref{tab:concurrency}). At 90\%/90\%, the paired p99 increases
+are \res{e4-90-90-native-p99-delta}\,$\mu$s and
+\res{e4-90-90-onvm-p99-delta}\,$\mu$s. Within this placement, paired controls show that tail latency increases
+under concurrent load even when both chains meet the loss criterion.

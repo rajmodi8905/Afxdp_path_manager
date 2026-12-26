@@ -1,0 +1,1427 @@
+diff --git a/onvm/onvm_mgr/Makefile b/onvm/onvm_mgr/Makefile
+index cae96451..7be00b0e 100644
+--- a/onvm/onvm_mgr/Makefile
++++ b/onvm/onvm_mgr/Makefile
+@@ -65,7 +65,7 @@ endif
+ # ---- COMBINED MODE (AF_XDP + ONVM compatibility) ---------------------------
+ ifeq ($(MODE),COMBINED)
+ APP = onvm_mgr_combined
+-SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c afxdp/onvm_crosschain_ipc.c
++SRCS-y := main.c afxdp/onvm_afxdp.c afxdp/onvm_afxdp_frames.c afxdp/onvm_afxdp_chain.c afxdp/onvm_afxdp_nf_registry.c afxdp/nfs/afxdp_simple_forward.c afxdp/onvm_combined_dpdk.c afxdp/onvm_combined_control.c afxdp/onvm_crosschain_ipc.c afxdp/onvm_afxdp_ingress_prof.c
+ 
+ CFLAGS += -O2 -Wall -Wextra -Werror -DUSE_COMBINED -DUSE_AFXDP -I$(ONVM_MGR_DIR)/afxdp
+ CFLAGS += -I$(ONVM_MGR_DIR)/../onvm_nflib -I$(ONVM_MGR_DIR)/../lib
+diff --git a/onvm/onvm_mgr/afxdp/onvm_afxdp.c b/onvm/onvm_mgr/afxdp/onvm_afxdp.c
+index 935cd9b8..bba62fcc 100644
+--- a/onvm/onvm_mgr/afxdp/onvm_afxdp.c
++++ b/onvm/onvm_mgr/afxdp/onvm_afxdp.c
+@@ -182,6 +182,12 @@ static const char afxdp_build_mode_marker[] __attribute__((used)) =
+ static const char afxdp_profile_marker[] __attribute__((used)) =
+         "AFXDP_PROFILE_DEMAND=1";
+ #endif
++#ifdef AFXDP_PROFILE_INGRESS
++/* Lets the harness record that a measured binary carries the ingress
++ * profile (and therefore also the demand counters it turns on). */
++static const char afxdp_ingress_profile_marker[] __attribute__((used)) =
++        "AFXDP_PROFILE_INGRESS=1";
++#endif
+ 
+ void
+ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
+@@ -210,6 +216,10 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
+         printf("fill_ring_size=%u\n", AFXDP_FILL_RING_SIZE);
+         printf("completion_ring_size=%u\n", AFXDP_COMP_RING_SIZE);
+         printf("rx_batch_size=%u\n", AFXDP_RX_BATCH_SIZE);
++#if AFXDP_FILL_REFILL_BATCH != AFXDP_RX_BATCH_SIZE || AFXDP_FILL_REFILL_MIN > 1
++        printf("fill_refill_batch=%u\n", (unsigned)AFXDP_FILL_REFILL_BATCH);
++        printf("fill_refill_min=%u\n", (unsigned)AFXDP_FILL_REFILL_MIN);
++#endif
+         printf("tx_batch_size=%u\n", AFXDP_TX_BATCH_SIZE);
+         printf("nf_ring_size=%u\n", AFXDP_NF_RING_SIZE);
+         printf("nf_ring_burst=%u\n", AFXDP_NF_RING_BURST);
+@@ -231,6 +241,11 @@ afxdp_print_build_info(const struct afxdp_manager_ctx *ctx) {
+                ctx->cfg.combined_mode ? ctx->cfg.onvm_chain_length : 0);
+ #ifdef AFXDP_PROFILE_DEMAND
+         printf("profile_demand=1\n");
++#endif
++#ifdef AFXDP_PROFILE_INGRESS
++        printf("profile_ingress=1\n");
++        printf("profile_ingress_residence_shift=%u\n",
++               (unsigned)AFXDP_INGRESS_RESIDENCE_SHIFT);
+ #endif
+         printf("AFXDP_BUILD_INFO_END\n");
+ }
+@@ -1737,6 +1752,7 @@ afxdp_complete_tx(struct afxdp_socket_info *xsk) {
+                 struct xsk_ring_cons *cq = AFXDP_XSK_CQ(xsk);
+                 completed = xsk_ring_cons__peek(cq,
+                                                 AFXDP_RX_BATCH_SIZE, &idx_cq);
++                AFXDP_INGRESS_CQ_BATCH(xsk, completed, AFXDP_RX_BATCH_SIZE);
+                 if (completed > 0) {
+                         uint64_t frames[AFXDP_RX_BATCH_SIZE];
+                         uint32_t reclaim_count = 0;
+@@ -1782,6 +1798,7 @@ afxdp_drain_cq(struct afxdp_socket_info *xsk) {
+                 struct xsk_ring_cons *cq = AFXDP_XSK_CQ(xsk);
+                 completed = xsk_ring_cons__peek(cq,
+                                                 AFXDP_RX_BATCH_SIZE, &idx_cq);
++                AFXDP_INGRESS_CQ_BATCH(xsk, completed, AFXDP_RX_BATCH_SIZE);
+                 if (completed > 0) {
+                         uint64_t frames[AFXDP_RX_BATCH_SIZE];
+                         uint32_t reclaim_count = 0;
+@@ -1904,6 +1921,8 @@ afxdp_submit_egress(struct afxdp_manager_ctx *ctx,
+                         ret = xsk_ring_prod__reserve(&xsk->tx, to_submit, &tx_idx);
+                         uint64_t submitted_bytes = 0;
+ 
++                        AFXDP_INGRESS_TX_BATCH(xsk, (uint32_t)ret, remaining);
++
+                         for (uint32_t i = 0; i < (uint32_t)ret; i++) {
+                                 struct afxdp_pkt_holder *h = holders[total_sent + i];
+                                 (void)afxdp_reflect_eth_frame(
+@@ -2149,8 +2168,12 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
+ 
+         if (max_count == 0 || xsk->fill_refill_debt == 0)
+                 return;
+-        if (max_count > AFXDP_RX_BATCH_SIZE)
+-                max_count = AFXDP_RX_BATCH_SIZE;
++#if AFXDP_FILL_REFILL_MIN > 1
++        if (xsk->fill_refill_debt < AFXDP_FILL_REFILL_MIN)
++                return;
++#endif
++        if (max_count > AFXDP_FILL_REFILL_BATCH)
++                max_count = AFXDP_FILL_REFILL_BATCH;
+         if (max_count > xsk->fill_refill_debt)
+                 max_count = xsk->fill_refill_debt;
+ 
+@@ -2160,17 +2183,22 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
+         free_frames = afxdp_frames_available(xsk);
+         if (available > free_frames)
+                 available = free_frames;
+-        if (available == 0)
++        if (available == 0) {
++                AFXDP_INGRESS_REFILL(xsk, fq, max_count, 0, free_frames);
+                 return;
++        }
+ 
+         allocated = afxdp_alloc_umem_frames(xsk, frames, available);
+-        if (allocated == 0)
++        if (allocated == 0) {
++                AFXDP_INGRESS_REFILL(xsk, fq, max_count, 0, free_frames);
+                 return;
++        }
+ 
+         reserved = xsk_ring_prod__reserve(fq, allocated, &idx_fq);
+         if (reserved != (int)allocated) {
+                 (void)afxdp_free_umem_frames(xsk, frames, allocated);
+                 AFXDP_COUNTER_INC(&xsk->stats, fill_exhausted);
++                AFXDP_INGRESS_REFILL(xsk, fq, max_count, 0, free_frames);
+                 return;
+         }
+ 
+@@ -2184,6 +2212,7 @@ afxdp_refill_fill_ring(struct afxdp_socket_info *xsk, uint32_t max_count) {
+         xsk->fill_refill_debt -= allocated;
+         AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted, allocated);
+         AFXDP_DEMAND_AUX(allocated);
++        AFXDP_INGRESS_REFILL(xsk, fq, max_count, allocated, free_frames);
+ }
+ 
+ /****************************************************************************
+@@ -2239,6 +2268,7 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
+                 return;
+ 
+         rcvd = xsk_ring_cons__peek(&xsk->rx, receive_budget, &idx_rx);
++        AFXDP_INGRESS_RX_BURST(xsk, idx_rx, rcvd, receive_budget);
+         if (rcvd == 0)
+                 return;
+         AFXDP_DEMAND_MOVED(rcvd);
+@@ -2307,6 +2337,7 @@ afxdp_handle_receive(struct afxdp_manager_ctx *ctx) {
+         (void)afxdp_free_umem_frames(xsk, drop_frames, drop_count);
+         xsk_ring_cons__release(&xsk->rx, rcvd);
+         AFXDP_COUNTER_ADD(&xsk->stats, rx_packets, rcvd);
++        AFXDP_INGRESS_DEBT_ADD(xsk, rcvd);
+         xsk->fill_refill_debt += rcvd;
+         afxdp_refill_fill_ring(xsk, AFXDP_RX_BATCH_SIZE);
+ 
+@@ -2505,6 +2536,15 @@ afxdp_demand_finish(struct afxdp_demand_slot *slot) {
+         __atomic_store_n(&slot->finished, 1, __ATOMIC_RELEASE);
+ }
+ 
++unsigned
++afxdp_demand_slots_view(const struct afxdp_demand_slot **slots) {
++        unsigned count = __atomic_load_n(&afxdp_demand_slot_count,
++                                         __ATOMIC_ACQUIRE);
++
++        *slots = afxdp_demand_slots;
++        return count < AFXDP_DEMAND_MAX_SLOTS ? count : AFXDP_DEMAND_MAX_SLOTS;
++}
++
+ /* Called from afxdp_cleanup after every worker has been joined. */
+ void
+ afxdp_demand_emit(bool busy_poll) {
+@@ -4396,6 +4436,10 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
+                                "rte_ring packet transport is disabled because "
+                                "there is no NF-to-NF boundary");
+ 
++        /* Profiling build only: attach the ingress counters to the sockets
++         * before any worker touches a ring. */
++        AFXDP_INGRESS_START(ctx);
++
+         /* ---- RX threads ---- */
+         for (i = 0; !ctx->cfg.bench_onvm_only &&
+                     i < AFXDP_NUM_RX_THREADS; i++) {
+@@ -4512,6 +4556,10 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
+                 mgr_started++;
+         }
+ 
++        /* Profiling build only: the ingress sampler, on the manager core
++         * (not started if a worker failed to launch). */
++        AFXDP_INGRESS_LAUNCH(ctx);
++
+         /* ---- Wakeup threads ---- */
+         for (i = 0; !ctx->global_exit && i < AFXDP_NUM_WAKEUP_THREADS; i++) {
+                 err = pthread_create(&wakeup_threads[i], NULL,
+@@ -4601,6 +4649,9 @@ afxdp_run(struct afxdp_manager_ctx *ctx) {
+         for (i = 0; i < (int)wakeup_started; i++)
+                 pthread_join(wakeup_threads[i], NULL);
+ 
++        /* Profiling build only: join the sampler, write the run summary. */
++        AFXDP_INGRESS_STOP(ctx);
++
+         AFXDP_LOG_INFO("All worker threads exited");
+         return run_error;
+ }
+diff --git a/onvm/onvm_mgr/afxdp/onvm_afxdp_config.h b/onvm/onvm_mgr/afxdp/onvm_afxdp_config.h
+index 95657731..3b7c3422 100644
+--- a/onvm/onvm_mgr/afxdp/onvm_afxdp_config.h
++++ b/onvm/onvm_mgr/afxdp/onvm_afxdp_config.h
+@@ -131,6 +131,24 @@ _Static_assert(AFXDP_FILL_RING_SIZE <= AFXDP_RX_RING_SIZE,
+ #define AFXDP_RX_BATCH_SIZE      256
+ #endif
+ 
++/* Fill-ring refill granularity (P2 interventions; both default to the
++ * historical behaviour). AFXDP_FILL_REFILL_BATCH caps the frames one refill
++ * attempt posts; AFXDP_FILL_REFILL_MIN > 1 defers a refill until at least
++ * that many RX descriptors are owed. Do not lower AFXDP_RX_BATCH_SIZE for
++ * this: the frame allocator and free path clamp their bursts to it. */
++#ifndef AFXDP_FILL_REFILL_BATCH
++#define AFXDP_FILL_REFILL_BATCH  AFXDP_RX_BATCH_SIZE
++#endif
++#ifndef AFXDP_FILL_REFILL_MIN
++#define AFXDP_FILL_REFILL_MIN    1
++#endif
++_Static_assert(AFXDP_FILL_REFILL_BATCH >= 1 &&
++               AFXDP_FILL_REFILL_BATCH <= AFXDP_RX_BATCH_SIZE,
++               "refill batch must be within 1..AFXDP_RX_BATCH_SIZE");
++_Static_assert(AFXDP_FILL_REFILL_MIN >= 1 &&
++               AFXDP_FILL_REFILL_MIN <= AFXDP_FILL_REFILL_BATCH,
++               "refill minimum must be within 1..AFXDP_FILL_REFILL_BATCH");
++
+ /* Maximum number of packets to process in a single TX batch. */
+ #ifndef AFXDP_TX_BATCH_SIZE
+ #define AFXDP_TX_BATCH_SIZE      256
+diff --git a/onvm/onvm_mgr/afxdp/onvm_afxdp_demand.h b/onvm/onvm_mgr/afxdp/onvm_afxdp_demand.h
+index 8c8ae3e9..3b8988c6 100644
+--- a/onvm/onvm_mgr/afxdp/onvm_afxdp_demand.h
++++ b/onvm/onvm_mgr/afxdp/onvm_afxdp_demand.h
+@@ -31,6 +31,12 @@
+ #ifndef _ONVM_AFXDP_DEMAND_H_
+ #define _ONVM_AFXDP_DEMAND_H_
+ 
++/* The ingress profile (-DAFXDP_PROFILE_INGRESS) samples these per-thread
++ * busy/idle counters as a time series, so it turns them on. */
++#if defined(AFXDP_PROFILE_INGRESS) && !defined(AFXDP_PROFILE_DEMAND)
++#define AFXDP_PROFILE_DEMAND 1
++#endif
++
+ #ifdef AFXDP_PROFILE_DEMAND
+ 
+ #include <stdbool.h>
+@@ -115,6 +121,9 @@ struct afxdp_demand_slot *afxdp_demand_register(const char *name,
+                                                 int cpu_planned, int kind);
+ void afxdp_demand_finish(struct afxdp_demand_slot *slot);
+ void afxdp_demand_emit(bool busy_poll);
++/* Read-only view of the registry for the ingress sampler (live, racy reads
++ * of single-writer 64-bit counters). Returns the registered slot count. */
++unsigned afxdp_demand_slots_view(const struct afxdp_demand_slot **slots);
+ 
+ #define AFXDP_DEMAND_MOVED(n) (afxdp_demand_tls.moves += (uint64_t)(n))
+ #define AFXDP_DEMAND_AUX(n) (afxdp_demand_tls.aux += (uint64_t)(n))
+diff --git a/onvm/onvm_mgr/afxdp/onvm_afxdp_frames.c b/onvm/onvm_mgr/afxdp/onvm_afxdp_frames.c
+index 956b7139..dcfc5fba 100644
+--- a/onvm/onvm_mgr/afxdp/onvm_afxdp_frames.c
++++ b/onvm/onvm_mgr/afxdp/onvm_afxdp_frames.c
+@@ -303,6 +303,7 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
+         uint32_t peer_count = 0;
+         uint32_t peer_returned = 0;
+         uint32_t enqueued;
++        AFXDP_INGRESS_NOW_DECL(ingress_now);
+ 
+         if (count == 0)
+                 return 0;
+@@ -392,6 +393,8 @@ afxdp_free_umem_frames(struct afxdp_socket_info *xsk,
+ #ifdef AFXDP_VALIDATION
+                 frame_bases[valid] = frame_base;
+ #endif
++                AFXDP_INGRESS_RETURN(xsk, xsk->slice_start + index,
++                                     &ingress_now);
+                 if (xsk->frame_pool) {
+                         struct rte_mbuf *m = xsk->frame_mbuf[index];
+ #ifdef AFXDP_VALIDATION
+diff --git a/onvm/onvm_mgr/afxdp/onvm_afxdp_ingress_prof.c b/onvm/onvm_mgr/afxdp/onvm_afxdp_ingress_prof.c
+new file mode 100644
+index 00000000..bcc8d145
+--- /dev/null
++++ b/onvm/onvm_mgr/afxdp/onvm_afxdp_ingress_prof.c
+@@ -0,0 +1,620 @@
++/*********************************************************************
++ *                     openNetVM
++ *              https://sdnfv.github.io
++ *
++ *   BSD LICENSE
++ *
++ * onvm_afxdp_ingress_prof.c — ingress buffer sampler (opt-in build).
++ *
++ * Built only with -DAFXDP_PROFILE_INGRESS; see onvm_afxdp_ingress_prof.h for
++ * what is counted on the datapath. This file adds one sampler thread, pinned
++ * to the manager core (a sleeping housekeeping core that the core plan
++ * already reserves), that wakes on an absolute CLOCK_MONOTONIC period
++ * (default 1 ms) and reads, without writing any datapath cache line:
++ *   - per socket: home-pool free frames, the producer/consumer indices of
++ *     FILL, RX, TX and completion rings (the shared, kernel-visible ones),
++ *     refill debt, outstanding TX, cumulative socket counters, the datapath
++ *     counters of the header, and the kernel XDP_STATISTICS (getsockopt);
++ *   - cross-chain IPC ring occupancy (combined mode);
++ *   - every N ticks, the per-thread AFXDP_PROFILE_DEMAND slots (iterations,
++ *     busy iterations and cycles) for busy-fraction time series.
++ *
++ * Why a sampler rather than per-loop aggregation: ring indices, pool counts
++ * and debt are state, readable at any time from another core, so sampling
++ * them costs the datapath nothing; only events that cannot be recovered
++ * from state (batch sizes, residence, refill outcomes) are counted inline.
++ *
++ * Output, in AFXDP_PROFILE_INGRESS_DIR (else AFXDP_CHILD_LOG_DIR, else .):
++ *   ingress-series.csv   one row per socket per tick (streamed, 1 MiB buffer)
++ *   ingress-threads.csv  one row per instrumented thread per N ticks
++ *   ingress-profile.json run summary: configuration, clocks, histograms
++ * Every row carries CLOCK_MONOTONIC ns and TSC; the summary also records a
++ * CLOCK_REALTIME/CLOCK_MONOTONIC pair, so the series can be aligned with the
++ * harness's NIC series (CLOCK_MONOTONIC) and generator series (REALTIME).
++ *
++ * Environment (instrumented build only):
++ *   AFXDP_PROFILE_INGRESS_DIR           output directory
++ *   AFXDP_PROFILE_INGRESS_PERIOD_US     sampling period, 100..1000000 (1000);
++ *                                       0 = no sampler thread (inline counters
++ *                                       and the summary only)
++ *   AFXDP_PROFILE_INGRESS_CPU           sampler CPU (default: manager core)
++ *   AFXDP_PROFILE_INGRESS_THREAD_EVERY  thread rows every N ticks (10)
++ ********************************************************************/
++
++#include "onvm_afxdp.h"
++
++#ifdef AFXDP_PROFILE_INGRESS
++
++#include <limits.h>
++#include <sys/socket.h>
++#include <linux/if_xdp.h>
++#include <rte_ring.h>
++
++#ifdef USE_COMBINED
++#include "onvm_crosschain_ipc.h"
++#endif
++
++#ifndef SOL_XDP
++#define SOL_XDP 283
++#endif
++
++#define INGRESS_SOCKETS 2
++
++struct ingress_state {
++        struct afxdp_manager_ctx *ctx;
++        struct afxdp_socket_info *sock[INGRESS_SOCKETS];
++        struct afxdp_ingress_sock prof[INGRESS_SOCKETS];
++        uint32_t *stamps;
++        FILE *series;
++        FILE *threads;
++        char *series_buffer;
++        char dir[PATH_MAX];
++        uint64_t period_ns;
++        unsigned thread_every;
++        pthread_t thread;
++        bool attached;
++        bool launched;
++        /* sampler thread only */
++        uint64_t ticks;
++        uint64_t overruns;
++        uint64_t max_late_ns;
++        uint64_t xdp_stat_failures;
++        uint64_t start_mono_ns;
++        uint64_t start_real_ns;
++        uint64_t start_tsc;
++        uint64_t end_mono_ns;
++        uint64_t end_tsc;
++        int sampler_cpu;
++        int sampler_core;   /* planned CPU (AFXDP_PROFILE_INGRESS_CPU) */
++};
++
++static struct ingress_state ingress;
++
++static uint64_t
++ingress_clock_ns(clockid_t clock) {
++        struct timespec t;
++
++        clock_gettime(clock, &t);
++        return (uint64_t)t.tv_sec * 1000000000ULL + (uint64_t)t.tv_nsec;
++}
++
++static uint64_t
++ingress_env_u64(const char *name, uint64_t fallback, uint64_t min,
++                uint64_t max) {
++        const char *text = getenv(name);
++        char *end = NULL;
++        unsigned long long value;
++
++        if (!text || !*text)
++                return fallback;
++        errno = 0;
++        value = strtoull(text, &end, 10);
++        if (errno || !end || *end || value < min || value > max) {
++                AFXDP_LOG_WARN("ingress profile: ignoring %s=%s (want %lu..%lu)",
++                               name, text, (unsigned long)min,
++                               (unsigned long)max);
++                return fallback;
++        }
++        return value;
++}
++
++static FILE *
++ingress_open(const char *name) {
++        char path[PATH_MAX + 64];
++        FILE *file;
++
++        snprintf(path, sizeof(path), "%s/%s", ingress.dir, name);
++        file = fopen(path, "w");
++        if (!file)
++                AFXDP_LOG_WARN("ingress profile: cannot write %s: %s", path,
++                               strerror(errno));
++        return file;
++}
++
++static const char *const series_columns =
++        "tick,mono_ns,tsc,socket,slice_frames,free_frames,"
++        "fill_prod,fill_cons,rx_prod,rx_cons,tx_prod,tx_cons,cq_prod,cq_cons,"
++        "refill_debt,outstanding_tx,"
++        "rx_packets,fill_submitted,tx_completions,allocator_exhausted,"
++        "fill_exhausted,rx_dropped,tx_dropped,"
++        "rx_polls,rx_batches,rx_entries,rx_limited,"
++        "tx_polls,tx_batches,tx_entries,tx_limited,"
++        "fill_polls,fill_batches,fill_entries,fill_limited,"
++        "cq_polls,cq_batches,cq_entries,cq_limited,"
++        "refill_calls,refill_requested,refill_posted,refill_short_ring,"
++        "refill_short_pool,refill_short_other,refill_debt_open,"
++        "res_stamped,res_returned,res_overwritten,"
++        "xdp_ok,xdp_rx_dropped,xdp_rx_invalid_descs,xdp_tx_invalid_descs,"
++        "xdp_rx_ring_full,xdp_rx_fill_ring_empty_descs,"
++        "xdp_tx_ring_empty_descs,xing_a2o,xing_o2a\n";
++
++static const char *const thread_columns =
++        "tick,mono_ns,tsc,thread,role,kind,cpu_planned,iterations,"
++        "busy_iterations,busy_cycles,aux_iterations,aux_cycles,moves,"
++        "last_tsc\n";
++
++void
++afxdp_ingress_prof_start(struct afxdp_manager_ctx *ctx) {
++        const char *dir = getenv("AFXDP_PROFILE_INGRESS_DIR");
++        const char *names[INGRESS_SOCKETS] = { "port0", "port1" };
++
++        memset(&ingress, 0, sizeof(ingress));
++        ingress.ctx = ctx;
++        ingress.sampler_cpu = -1;
++        if (!dir || !*dir)
++                dir = getenv("AFXDP_CHILD_LOG_DIR");
++        if (!dir || !*dir)
++                dir = ".";
++        snprintf(ingress.dir, sizeof(ingress.dir), "%s", dir);
++        /* 0: no sampler thread; the inline counters and the summary stay. */
++        ingress.period_ns = 1000ULL * ingress_env_u64(
++                "AFXDP_PROFILE_INGRESS_PERIOD_US", 1000, 0, 1000000);
++        if (ingress.period_ns && ingress.period_ns < 100000ULL) {
++                AFXDP_LOG_WARN("ingress profile: period below 100 us, using "
++                               "1000 us");
++                ingress.period_ns = 1000000ULL;
++        }
++        ingress.sampler_core = (int)ingress_env_u64(
++                "AFXDP_PROFILE_INGRESS_CPU", (uint64_t)ctx->manager_core, 0,
++                CPU_SETSIZE - 1);
++        ingress.thread_every = (unsigned)ingress_env_u64(
++                "AFXDP_PROFILE_INGRESS_THREAD_EVERY", 10, 1, 1000000);
++        /* Overwritten by the sampler; kept for a sampler-less run. */
++        ingress.start_real_ns = ingress_clock_ns(CLOCK_REALTIME);
++        ingress.start_mono_ns = ingress_clock_ns(CLOCK_MONOTONIC);
++        ingress.start_tsc = afxdp_ingress_tsc();
++        ingress.stamps = calloc(AFXDP_NUM_FRAMES, sizeof(uint32_t));
++        if (!ingress.stamps) {
++                AFXDP_LOG_WARN("ingress profile: no memory for residence "
++                               "stamps; profile disabled");
++                return;
++        }
++        ingress.sock[0] = ctx->xsk_socket;
++        ingress.sock[1] = ctx->xsk_socket_dpdk;
++        for (int i = 0; i < INGRESS_SOCKETS; i++) {
++                struct afxdp_ingress_sock *p = &ingress.prof[i];
++
++                p->stamp = ingress.stamps;
++                p->frame_limit = AFXDP_NUM_FRAMES;
++                p->name = names[i];
++                /* Publish before any worker thread exists (they are created
++                 * after this call, which orders the store before them). */
++                if (ingress.sock[i])
++                        ingress.sock[i]->iprof = p;
++        }
++        ingress.attached = true;
++        ingress.series = ingress_open("ingress-series.csv");
++        ingress.threads = ingress_open("ingress-threads.csv");
++        if (ingress.series) {
++                ingress.series_buffer = malloc(1 << 20);
++                if (ingress.series_buffer)
++                        setvbuf(ingress.series, ingress.series_buffer, _IOFBF,
++                                1 << 20);
++                fputs(series_columns, ingress.series);
++        }
++        if (ingress.threads)
++                fputs(thread_columns, ingress.threads);
++        printf("{\"ingress_profile\":true,\"phase\":\"attached\","
++               "\"dir\":\"%s\",\"period_ns\":%lu,\"thread_every\":%u,"
++               "\"residence_shift\":%u,\"port0\":%s,\"port1\":%s}\n",
++               ingress.dir, (unsigned long)ingress.period_ns,
++               ingress.thread_every, (unsigned)AFXDP_INGRESS_RESIDENCE_SHIFT,
++               ingress.sock[0] ? "true" : "false",
++               ingress.sock[1] ? "true" : "false");
++        fflush(stdout);
++}
++
++static uint32_t
++ingress_load_u32(const uint32_t *p) {
++        return __atomic_load_n(p, __ATOMIC_ACQUIRE);
++}
++
++static void
++ingress_sample_socket(int which, uint64_t tick, uint64_t mono, uint64_t tsc,
++                      unsigned xing_a2o, unsigned xing_o2a) {
++        struct afxdp_socket_info *x = ingress.sock[which];
++        const struct afxdp_ingress_sock *p = &ingress.prof[which];
++        struct xsk_ring_prod *fq;
++        struct xsk_ring_cons *cq;
++        struct xdp_statistics st = { 0 };
++        socklen_t len = sizeof(st);
++        int xdp_ok;
++        const struct afxdp_ingress_ring_counters *r = p->ring;
++
++        if (!x || !ingress.series)
++                return;
++        fq = AFXDP_XSK_FQ(x);
++        cq = AFXDP_XSK_CQ(x);
++        xdp_ok = getsockopt(xsk_socket__fd(x->xsk), SOL_XDP, XDP_STATISTICS,
++                            &st, &len) == 0;
++        if (!xdp_ok)
++                ingress.xdp_stat_failures++;
++        fprintf(ingress.series,
++                "%lu,%lu,%lu,%s,%u,%u,"
++                "%u,%u,%u,%u,%u,%u,%u,%u,"
++                "%u,%u,"
++                "%lu,%lu,%lu,%lu,%lu,%lu,%lu,"
++                "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,"
++                "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,"
++                "%lu,%lu,%lu,%lu,%lu,%lu,%d,"
++                "%lu,%lu,%lu,"
++                "%d,%llu,%llu,%llu,%llu,%llu,%llu,%u,%u\n",
++                (unsigned long)tick, (unsigned long)mono, (unsigned long)tsc,
++                p->name, x->slice_frame_count, afxdp_frames_available(x),
++                ingress_load_u32(fq->producer), ingress_load_u32(fq->consumer),
++                ingress_load_u32(x->rx.producer),
++                ingress_load_u32(x->rx.consumer),
++                ingress_load_u32(x->tx.producer),
++                ingress_load_u32(x->tx.consumer),
++                ingress_load_u32(cq->producer), ingress_load_u32(cq->consumer),
++                __atomic_load_n(&x->fill_refill_debt, __ATOMIC_RELAXED),
++                __atomic_load_n(&x->outstanding_tx, __ATOMIC_RELAXED),
++                (unsigned long)AFXDP_COUNTER_LOAD(&x->stats, rx_packets),
++                (unsigned long)AFXDP_COUNTER_LOAD(&x->stats, fill_submitted),
++                (unsigned long)AFXDP_COUNTER_LOAD(&x->stats, tx_completions),
++                (unsigned long)AFXDP_COUNTER_LOAD(&x->stats,
++                                                  allocator_exhausted),
++                (unsigned long)AFXDP_COUNTER_LOAD(&x->stats, fill_exhausted),
++                (unsigned long)AFXDP_COUNTER_LOAD(&x->stats, rx_dropped),
++                (unsigned long)AFXDP_COUNTER_LOAD(&x->stats, tx_dropped),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[0].polls),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[0].batches),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[0].entries),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[0].limited),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[1].polls),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[1].batches),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[1].entries),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[1].limited),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[2].polls),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[2].batches),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[2].entries),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[2].limited),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[3].polls),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[3].batches),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[3].entries),
++                (unsigned long)AFXDP_INGRESS_LOAD(r[3].limited),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->refill.calls),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->refill.requested),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->refill.posted),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->refill.short_ring),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->refill.short_pool),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->refill.short_other),
++                AFXDP_INGRESS_LOAD(p->refill.debt_open_tsc) ? 1 : 0,
++                (unsigned long)AFXDP_INGRESS_LOAD(p->res.stamped),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->res.returned),
++                (unsigned long)AFXDP_INGRESS_LOAD(p->res.overwritten),
++                xdp_ok,
++                (unsigned long long)st.rx_dropped,
++                (unsigned long long)st.rx_invalid_descs,
++                (unsigned long long)st.tx_invalid_descs,
++                (unsigned long long)st.rx_ring_full,
++                (unsigned long long)st.rx_fill_ring_empty_descs,
++                (unsigned long long)st.tx_ring_empty_descs,
++                xing_a2o, xing_o2a);
++}
++
++static void
++ingress_sample_threads(uint64_t tick, uint64_t mono, uint64_t tsc) {
++        const struct afxdp_demand_slot *slots;
++        unsigned count;
++
++        if (!ingress.threads)
++                return;
++        count = afxdp_demand_slots_view(&slots);
++        for (unsigned i = 0; i < count; i++) {
++                const struct afxdp_demand_slot *s = &slots[i];
++                uint64_t moves = __atomic_load_n(&s->last_moves,
++                                                 __ATOMIC_RELAXED) -
++                                 __atomic_load_n(&s->base_moves,
++                                                 __ATOMIC_RELAXED);
++
++                if (!s->name[0])
++                        continue;  /* registering right now */
++                fprintf(ingress.threads,
++                        "%lu,%lu,%lu,%s,%s,%s,%d,%lu,%lu,%lu,%lu,%lu,%lu,"
++                        "%lu\n",
++                        (unsigned long)tick, (unsigned long)mono,
++                        (unsigned long)tsc, s->name,
++                        s->role ? s->role : "unknown",
++                        s->kind == AFXDP_DEMAND_POLLING ? "polling"
++                                                        : "background",
++                        s->cpu_planned,
++                        (unsigned long)__atomic_load_n(&s->iterations,
++                                                       __ATOMIC_RELAXED),
++                        (unsigned long)__atomic_load_n(&s->busy_iterations,
++                                                       __ATOMIC_RELAXED),
++                        (unsigned long)__atomic_load_n(&s->busy_cycles,
++                                                       __ATOMIC_RELAXED),
++                        (unsigned long)__atomic_load_n(&s->aux_iterations,
++                                                       __ATOMIC_RELAXED),
++                        (unsigned long)__atomic_load_n(&s->aux_cycles,
++                                                       __ATOMIC_RELAXED),
++                        (unsigned long)moves,
++                        (unsigned long)__atomic_load_n(&s->last_tsc,
++                                                       __ATOMIC_RELAXED));
++        }
++}
++
++static void *
++ingress_sampler_main(void *arg) {
++        struct afxdp_manager_ctx *ctx = arg;
++        struct timespec next;
++        uint64_t next_ns;
++        uint64_t last_flush;
++
++        afxdp_set_thread_affinity(ingress.sampler_core);
++        ingress.sampler_cpu = sched_getcpu();
++        ingress.start_real_ns = ingress_clock_ns(CLOCK_REALTIME);
++        ingress.start_mono_ns = ingress_clock_ns(CLOCK_MONOTONIC);
++        ingress.start_tsc = afxdp_ingress_tsc();
++        next_ns = ingress.start_mono_ns;
++        last_flush = next_ns;
++        while (!ctx->global_exit) {
++                uint64_t mono = ingress_clock_ns(CLOCK_MONOTONIC);
++                uint64_t tsc = afxdp_ingress_tsc();
++                unsigned a2o = 0, o2a = 0;
++
++                if (mono > next_ns && mono - next_ns > ingress.max_late_ns)
++                        ingress.max_late_ns = mono - next_ns;
++#ifdef USE_COMBINED
++                if (ctx->crosschain) {
++                        if (ctx->crosschain->afxdp_to_onvm)
++                                a2o = rte_ring_count(
++                                        ctx->crosschain->afxdp_to_onvm);
++                        if (ctx->crosschain->onvm_to_afxdp)
++                                o2a = rte_ring_count(
++                                        ctx->crosschain->onvm_to_afxdp);
++                }
++#endif
++                for (int i = 0; i < INGRESS_SOCKETS; i++)
++                        ingress_sample_socket(i, ingress.ticks, mono, tsc,
++                                              a2o, o2a);
++                if (ingress.ticks % ingress.thread_every == 0)
++                        ingress_sample_threads(ingress.ticks, mono, tsc);
++                ingress.ticks++;
++                if (mono - last_flush >= 1000000000ULL) {
++                        /* Bound what a crash can lose to about a second. */
++                        if (ingress.series)
++                                fflush(ingress.series);
++                        if (ingress.threads)
++                                fflush(ingress.threads);
++                        last_flush = mono;
++                }
++                next_ns += ingress.period_ns;
++                mono = ingress_clock_ns(CLOCK_MONOTONIC);
++                if (mono >= next_ns) {
++                        /* Missed at least one period: skip, do not burst. */
++                        ingress.overruns += (mono - next_ns) /
++                                            ingress.period_ns + 1;
++                        next_ns += ((mono - next_ns) / ingress.period_ns + 1) *
++                                   ingress.period_ns;
++                }
++                next.tv_sec = (time_t)(next_ns / 1000000000ULL);
++                next.tv_nsec = (long)(next_ns % 1000000000ULL);
++                while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next,
++                                       NULL) == EINTR)
++                        ;
++        }
++        ingress.end_mono_ns = ingress_clock_ns(CLOCK_MONOTONIC);
++        ingress.end_tsc = afxdp_ingress_tsc();
++        return NULL;
++}
++
++void
++afxdp_ingress_prof_launch(struct afxdp_manager_ctx *ctx) {
++        int err;
++
++        if (!ingress.attached || ctx->global_exit || !ingress.period_ns ||
++            (!ingress.series && !ingress.threads))
++                return;
++        err = pthread_create(&ingress.thread, NULL, ingress_sampler_main, ctx);
++        if (err) {
++                AFXDP_LOG_WARN("ingress profile: sampler thread failed: %s",
++                               strerror(err));
++                return;
++        }
++        ingress.launched = true;
++}
++
++static void
++ingress_print_hist(FILE *out, const char *name, const uint64_t *hist,
++                   unsigned bins, bool log2) {
++        bool first = true;
++
++        fprintf(out, "\"%s\":{\"scale\":\"%s\",\"bins\":[", name,
++                log2 ? "log2" : "exact");
++        for (unsigned b = 0; b < bins; b++) {
++                uint64_t v = __atomic_load_n(&hist[b], __ATOMIC_RELAXED);
++
++                if (!v)
++                        continue;
++                if (log2)
++                        /* bin b holds values in [2^(b-1), 2^b), bin 0: 0 */
++                        fprintf(out, "%s[%u,%lu,%lu,%lu]", first ? "" : ",", b,
++                                b ? (unsigned long)(1ULL << (b - 1)) : 0UL,
++                                b ? (unsigned long)((b < 64 ? (1ULL << b)
++                                                            : 0ULL) - 1)
++                                  : 0UL,
++                                (unsigned long)v);
++                else
++                        fprintf(out, "%s[%u,%lu]", first ? "" : ",", b,
++                                (unsigned long)v);
++                first = false;
++        }
++        fprintf(out, "]}");
++}
++
++static void
++ingress_write_summary(void) {
++        static const char *const ring_names[AFXDP_INGRESS_RINGS] = {
++                "rx", "tx", "fill", "cq"
++        };
++        FILE *out = ingress_open("ingress-profile.json");
++        uint64_t mono = ingress.end_mono_ns - ingress.start_mono_ns;
++        double tsc_hz = mono && ingress.end_tsc > ingress.start_tsc
++                ? (double)(ingress.end_tsc - ingress.start_tsc) * 1e9 /
++                  (double)mono
++                : 0.0;
++        bool first_sock = true;
++
++        if (!out)
++                return;
++        fprintf(out,
++                "{\"schema\":\"afxdp-ingress-profile/1\","
++                "\"files\":{\"series\":\"ingress-series.csv\","
++                "\"threads\":\"ingress-threads.csv\"},"
++                "\"config\":{\"period_ns\":%lu,\"thread_every\":%u,"
++                "\"residence_shift\":%u,\"stamp_shift\":%u,"
++                "\"num_frames\":%u,\"frame_size\":%u,\"rx_ring\":%u,"
++                "\"tx_ring\":%u,\"fill_ring\":%u,\"comp_ring\":%u,"
++                "\"rx_batch\":%u,\"tx_batch\":%u,\"refill_batch\":%u,"
++                "\"refill_min\":%u,\"manager_core\":%d,"
++                "\"sampler_core\":%d,\"sampler_cpu\":%d,\"poll_mode\":%s},"
++                "\"clocks\":{\"start_realtime_ns\":%lu,"
++                "\"start_monotonic_ns\":%lu,\"start_tsc\":%lu,"
++                "\"end_monotonic_ns\":%lu,\"end_tsc\":%lu,"
++                "\"tsc_hz_measured\":%.0f,\"tsc_hz_rte\":%lu},"
++                "\"sampler\":{\"ticks\":%lu,\"overruns\":%lu,"
++                "\"max_late_ns\":%lu,\"xdp_stat_failures\":%lu},"
++                "\"sockets\":{",
++                (unsigned long)ingress.period_ns, ingress.thread_every,
++                (unsigned)AFXDP_INGRESS_RESIDENCE_SHIFT,
++                (unsigned)AFXDP_INGRESS_STAMP_SHIFT, AFXDP_NUM_FRAMES,
++                AFXDP_FRAME_SIZE, AFXDP_RX_RING_SIZE, AFXDP_TX_RING_SIZE,
++                AFXDP_FILL_RING_SIZE, AFXDP_COMP_RING_SIZE,
++                AFXDP_RX_BATCH_SIZE, AFXDP_TX_BATCH_SIZE,
++                (unsigned)AFXDP_FILL_REFILL_BATCH,
++                (unsigned)AFXDP_FILL_REFILL_MIN,
++                ingress.ctx->manager_core, ingress.period_ns
++                ? ingress.sampler_core : -1, ingress.sampler_cpu,
++                ingress.ctx->cfg.xsk_poll_mode ? "true" : "false",
++                (unsigned long)ingress.start_real_ns,
++                (unsigned long)ingress.start_mono_ns,
++                (unsigned long)ingress.start_tsc,
++                (unsigned long)ingress.end_mono_ns,
++                (unsigned long)ingress.end_tsc, tsc_hz,
++                (unsigned long)rte_get_tsc_hz(),
++                (unsigned long)ingress.ticks, (unsigned long)ingress.overruns,
++                (unsigned long)ingress.max_late_ns,
++                (unsigned long)ingress.xdp_stat_failures);
++        for (int i = 0; i < INGRESS_SOCKETS; i++) {
++                const struct afxdp_ingress_sock *p = &ingress.prof[i];
++                const struct afxdp_socket_info *x = ingress.sock[i];
++
++                if (!x)
++                        continue;
++                fprintf(out, "%s\"%s\":{\"slice_start\":%u,"
++                        "\"slice_frames\":%u,\"zero_copy\":%s,\"rings\":{",
++                        first_sock ? "" : ",", p->name, x->slice_start,
++                        x->slice_frame_count,
++                        x->zero_copy_active ? "true" : "false");
++                first_sock = false;
++                for (int r = 0; r < AFXDP_INGRESS_RINGS; r++) {
++                        const struct afxdp_ingress_ring_counters *c =
++                                &p->ring[r];
++
++                        fprintf(out, "%s\"%s\":{\"polls\":%lu,\"batches\":%lu,"
++                                "\"entries\":%lu,\"limited\":%lu,",
++                                r ? "," : "", ring_names[r],
++                                (unsigned long)c->polls,
++                                (unsigned long)c->batches,
++                                (unsigned long)c->entries,
++                                (unsigned long)c->limited);
++                        ingress_print_hist(out, "batch_hist", c->hist,
++                                           AFXDP_INGRESS_BATCH_BINS, false);
++                        fputc('}', out);
++                }
++                fprintf(out, "},\"refill\":{\"calls\":%lu,\"requested\":%lu,"
++                        "\"posted\":%lu,\"short_ring\":%lu,"
++                        "\"short_pool\":%lu,\"short_other\":%lu,"
++                        "\"debt_episodes\":%lu,",
++                        (unsigned long)p->refill.calls,
++                        (unsigned long)p->refill.requested,
++                        (unsigned long)p->refill.posted,
++                        (unsigned long)p->refill.short_ring,
++                        (unsigned long)p->refill.short_pool,
++                        (unsigned long)p->refill.short_other,
++                        (unsigned long)p->refill.debt_episodes);
++                ingress_print_hist(out, "debt_open_cycles_hist",
++                                   p->refill.debt_open_hist,
++                                   AFXDP_INGRESS_LOG2_BINS, true);
++                fputc(',', out);
++                ingress_print_hist(out, "debt_level_hist",
++                                   p->refill.debt_level_hist,
++                                   AFXDP_INGRESS_LOG2_BINS, true);
++                fprintf(out, "},\"residence\":{\"stamped\":%lu,"
++                        "\"returned\":%lu,\"overwritten\":%lu,",
++                        (unsigned long)p->res.stamped,
++                        (unsigned long)__atomic_load_n(&p->res.returned,
++                                                       __ATOMIC_RELAXED),
++                        (unsigned long)p->res.overwritten);
++                ingress_print_hist(out, "cycles_hist", p->res.hist,
++                                   AFXDP_INGRESS_LOG2_BINS, true);
++                fprintf(out, "}}");
++        }
++        fprintf(out, "}}\n");
++        fclose(out);
++}
++
++void
++afxdp_ingress_prof_stop(struct afxdp_manager_ctx *ctx) {
++        if (!ingress.attached)
++                return;
++        if (ingress.launched) {
++                ctx->global_exit = true;
++                pthread_join(ingress.thread, NULL);
++                ingress.launched = false;
++        } else {
++                ingress.end_mono_ns = ingress_clock_ns(CLOCK_MONOTONIC);
++                ingress.end_tsc = afxdp_ingress_tsc();
++        }
++        if (ingress.series)
++                fclose(ingress.series);
++        if (ingress.threads)
++                fclose(ingress.threads);
++        ingress.series = ingress.threads = NULL;
++        free(ingress.series_buffer);
++        ingress.series_buffer = NULL;
++        /* Workers are joined: the counters are final. Detach so the
++         * shutdown audit's own TX drains are not counted after the
++         * summary, then write it. */
++        for (int i = 0; i < INGRESS_SOCKETS; i++)
++                if (ingress.sock[i])
++                        ingress.sock[i]->iprof = NULL;
++        ingress_write_summary();
++        printf("{\"ingress_profile\":true,\"phase\":\"stopped\","
++               "\"ticks\":%lu,\"overruns\":%lu,\"max_late_ns\":%lu}\n",
++               (unsigned long)ingress.ticks, (unsigned long)ingress.overruns,
++               (unsigned long)ingress.max_late_ns);
++        fflush(stdout);
++        free(ingress.stamps);
++        ingress.stamps = NULL;
++        ingress.attached = false;
++}
++
++#else /* !AFXDP_PROFILE_INGRESS */
++
++/* Release build: this translation unit is intentionally empty. */
++typedef int afxdp_ingress_prof_unused;
++
++#endif /* AFXDP_PROFILE_INGRESS */
+diff --git a/onvm/onvm_mgr/afxdp/onvm_afxdp_ingress_prof.h b/onvm/onvm_mgr/afxdp/onvm_afxdp_ingress_prof.h
+new file mode 100644
+index 00000000..ce8157c4
+--- /dev/null
++++ b/onvm/onvm_mgr/afxdp/onvm_afxdp_ingress_prof.h
+@@ -0,0 +1,340 @@
++/*********************************************************************
++ *                     openNetVM
++ *              https://sdnfv.github.io
++ *
++ *   BSD LICENSE
++ *
++ * onvm_afxdp_ingress_prof.h — ingress buffer instrumentation (opt-in).
++ *
++ * Question: when the mlx5 receive queue runs out of buffers (rx_out_of_buffer)
++ * what was the state of the buffer supply chain behind it? Candidates are
++ * total UMEM exhaustion, delayed frame return, Fill-ring starvation, kernel
++ * servicing delay and arrival burstiness. This build records the state that
++ * separates them, per AF_XDP socket (= per UMEM slice and home pool):
++ *
++ *   sampled every period by one sampler thread on the manager core
++ *   (no hot-path cost; see onvm_afxdp_ingress_prof.c):
++ *     - home-pool free frames (rte_mempool_avail_count / frame ring count)
++ *     - FILL, RX, TX and completion ring producer/consumer indices
++ *     - refill debt, outstanding TX, kernel XDP_STATISTICS
++ *     - every cumulative counter below, and per-thread busy/idle iterations
++ *       (the AFXDP_PROFILE_DEMAND slots, which this build turns on)
++ *   counted on the datapath (this header; one branch per hook when the
++ *   socket is not instrumented, a few plain stores per *batch* otherwise):
++ *     - RX, TX, FILL and CQ batch-size histograms (exact sizes 0..256)
++ *     - refill attempts, requested/posted frames, shortfall reasons, and the
++ *       time a refill debt stays open (log2 TSC-cycle histogram)
++ *     - frame residence: RX descriptor consumption -> frame back in its home
++ *       pool through the manager's free path, for 1 in 2^SHIFT frames chosen
++ *       by frame number, as a log2 TSC-cycle histogram
++ *
++ * Compile-time opt-in: build the manager with -DAFXDP_PROFILE_INGRESS
++ * (through EXTRA_CFLAGS, repeating -fno-strict-aliasing). Without it every
++ * macro below is an empty statement whose arguments are never evaluated, the
++ * socket structure has no extra field, and the release build is unchanged.
++ *
++ * Writers. Every ring hook runs on the one thread that owns that ring of
++ * that socket (RX/FILL: the port's RX thread; TX/CQ: the port's TX thread,
++ * or the RX thread of a one-NF native chain). Those counters use relaxed
++ * load+store (no lock prefix); the sampler reads them with relaxed loads.
++ * Residence returns can happen on any thread, so those counters use relaxed
++ * atomic adds; they are touched for sampled frames only.
++ ********************************************************************/
++
++#ifndef _ONVM_AFXDP_INGRESS_PROF_H_
++#define _ONVM_AFXDP_INGRESS_PROF_H_
++
++#ifdef AFXDP_PROFILE_INGRESS
++
++#include <stdbool.h>
++#include <stdint.h>
++
++#if !defined(__x86_64__) && !defined(__i386__)
++#error "AFXDP_PROFILE_INGRESS reads the x86 time-stamp counter"
++#endif
++
++/* 1 in 2^SHIFT frames (by global frame number) carries a residence stamp. */
++#ifndef AFXDP_INGRESS_RESIDENCE_SHIFT
++#define AFXDP_INGRESS_RESIDENCE_SHIFT 4
++#endif
++/* Stamps hold TSC >> 4 in 32 bits: wraps after 2^36 cycles (~23 s at 3 GHz),
++ * far above any residence; durations use modular differences. */
++#define AFXDP_INGRESS_STAMP_SHIFT 4
++
++#define AFXDP_INGRESS_BATCH_MAX 256
++#define AFXDP_INGRESS_BATCH_BINS (AFXDP_INGRESS_BATCH_MAX + 2) /* 0..256, >256 */
++#define AFXDP_INGRESS_LOG2_BINS 64
++
++enum afxdp_ingress_ring {
++        AFXDP_INGRESS_RX = 0,
++        AFXDP_INGRESS_TX = 1,
++        AFXDP_INGRESS_FILL = 2,
++        AFXDP_INGRESS_CQ = 3,
++        AFXDP_INGRESS_RINGS = 4,
++};
++
++/* One ring of one socket. "limited": RX/CQ returned the whole budget (more
++ * entries were probably waiting); TX/FILL posted fewer than wanted. */
++struct afxdp_ingress_ring_counters {
++        uint64_t polls;
++        uint64_t batches;
++        uint64_t entries;
++        uint64_t limited;
++        uint64_t hist[AFXDP_INGRESS_BATCH_BINS];
++} __attribute__((aligned(64)));
++
++struct afxdp_ingress_refill_counters {
++        uint64_t calls;          /* refill attempts with a debt to repay   */
++        uint64_t requested;      /* min(debt, batch) summed over attempts  */
++        uint64_t posted;         /* frames put on the Fill ring            */
++        uint64_t short_ring;     /* attempts limited by Fill-ring room     */
++        uint64_t short_pool;     /* attempts limited by free home frames   */
++        uint64_t short_other;    /* reserve failure / invalid frames       */
++        uint64_t debt_open_tsc;  /* TSC when debt went 0 -> >0, 0: closed  */
++        uint64_t debt_episodes;  /* closed episodes                        */
++        uint64_t debt_open_hist[AFXDP_INGRESS_LOG2_BINS]; /* log2 cycles   */
++        uint64_t debt_level_hist[AFXDP_INGRESS_LOG2_BINS]; /* log2 debt
++                                                  right after each RX burst */
++} __attribute__((aligned(64)));
++
++struct afxdp_ingress_residence {
++        /* RX thread only */
++        uint64_t stamped;
++        uint64_t overwritten;    /* stamped again before a return was seen:
++                                  * the frame went home by a path the manager
++                                  * does not see (an ONVM NF's mbuf free)  */
++        /* any thread, atomic */
++        uint64_t returned __attribute__((aligned(64)));
++        uint64_t hist[AFXDP_INGRESS_LOG2_BINS];   /* log2 cycles RX -> home */
++} __attribute__((aligned(64)));
++
++struct afxdp_ingress_sock {
++        struct afxdp_ingress_ring_counters ring[AFXDP_INGRESS_RINGS];
++        struct afxdp_ingress_refill_counters refill;
++        struct afxdp_ingress_residence res;
++        uint32_t *stamp;          /* global frame number -> stamp (shared) */
++        uint32_t frame_limit;     /* AFXDP_NUM_FRAMES                      */
++        const char *name;
++};
++
++/* --- pure helpers (unit-tested in tests/ingress_prof) ------------------ */
++
++static inline unsigned
++afxdp_ingress_log2_bin(uint64_t value) {
++        /* 0 -> 0, 1 -> 1, 2..3 -> 2, 4..7 -> 3, ..., capped at 63 */
++        unsigned bin = value ? 64u - (unsigned)__builtin_clzll(value) : 0u;
++        return bin < AFXDP_INGRESS_LOG2_BINS ? bin : AFXDP_INGRESS_LOG2_BINS - 1;
++}
++
++static inline unsigned
++afxdp_ingress_batch_bin(uint64_t size) {
++        return size <= AFXDP_INGRESS_BATCH_MAX ? (unsigned)size
++                                               : AFXDP_INGRESS_BATCH_MAX + 1;
++}
++
++static inline uint32_t
++afxdp_ingress_stamp_of(uint64_t tsc) {
++        return (uint32_t)(tsc >> AFXDP_INGRESS_STAMP_SHIFT) | 1u; /* never 0 */
++}
++
++/* Cycles from a stamp to now (modular; exact to 2^STAMP_SHIFT cycles). */
++static inline uint64_t
++afxdp_ingress_stamp_age(uint32_t stamp, uint64_t now_tsc) {
++        uint32_t now = afxdp_ingress_stamp_of(now_tsc);
++        return (uint64_t)(uint32_t)(now - stamp) << AFXDP_INGRESS_STAMP_SHIFT;
++}
++
++static inline bool
++afxdp_ingress_frame_sampled(uint32_t frame_number) {
++        return (frame_number &
++                ((1u << AFXDP_INGRESS_RESIDENCE_SHIFT) - 1u)) == 0;
++}
++
++/* --- single-writer counter helpers -------------------------------------- */
++
++#define AFXDP_INGRESS_LOAD(field) __atomic_load_n(&(field), __ATOMIC_RELAXED)
++#define AFXDP_INGRESS_BUMP(field, value)                                     \
++        __atomic_store_n(&(field),                                           \
++                         __atomic_load_n(&(field), __ATOMIC_RELAXED) +       \
++                                 (uint64_t)(value),                          \
++                         __ATOMIC_RELAXED)
++#define AFXDP_INGRESS_ATOMIC_ADD(field, value)                               \
++        __atomic_fetch_add(&(field), (uint64_t)(value), __ATOMIC_RELAXED)
++
++static inline uint64_t
++afxdp_ingress_tsc(void) {
++        return __builtin_ia32_rdtsc();
++}
++
++static inline void
++afxdp_ingress_batch(struct afxdp_ingress_sock *p, unsigned ring,
++                    uint64_t got, uint64_t want, bool limited_if_short) {
++        struct afxdp_ingress_ring_counters *r = &p->ring[ring];
++
++        AFXDP_INGRESS_BUMP(r->polls, 1);
++        if (limited_if_short ? got < want : (got > 0 && got >= want))
++                AFXDP_INGRESS_BUMP(r->limited, 1);
++        if (got == 0)
++                return;
++        AFXDP_INGRESS_BUMP(r->batches, 1);
++        AFXDP_INGRESS_BUMP(r->entries, got);
++        AFXDP_INGRESS_BUMP(r->hist[afxdp_ingress_batch_bin(got)], 1);
++}
++
++/* Global frame number of a descriptor address (aligned or unaligned UMEM). */
++static inline uint64_t
++afxdp_ingress_frame_number(uint64_t addr) {
++        return xsk_umem__add_offset_to_addr(addr) / AFXDP_FRAME_SIZE;
++}
++
++/* RX thread: record the burst and stamp the sampled frames. */
++static inline void
++afxdp_ingress_rx(struct afxdp_socket_info *xsk, uint32_t idx_rx,
++                 uint32_t rcvd, uint32_t budget) {
++        struct afxdp_ingress_sock *p = xsk->iprof;
++        uint32_t stamp;
++
++        if (!p)
++                return;
++        afxdp_ingress_batch(p, AFXDP_INGRESS_RX, rcvd, budget, false);
++        if (rcvd == 0)
++                return;
++        stamp = afxdp_ingress_stamp_of(afxdp_ingress_tsc());
++        for (uint32_t i = 0; i < rcvd; i++) {
++                uint64_t frame = afxdp_ingress_frame_number(
++                        xsk_ring_cons__rx_desc(&xsk->rx, idx_rx + i)->addr);
++
++                if (frame >= p->frame_limit ||
++                    !afxdp_ingress_frame_sampled((uint32_t)frame))
++                        continue;
++                if (__atomic_load_n(&p->stamp[frame], __ATOMIC_RELAXED))
++                        AFXDP_INGRESS_BUMP(p->res.overwritten, 1);
++                __atomic_store_n(&p->stamp[frame], stamp, __ATOMIC_RELAXED);
++                AFXDP_INGRESS_BUMP(p->res.stamped, 1);
++        }
++}
++
++/* Any thread, inside the home socket's free path: close a residence stamp.
++ * *now caches one TSC read per free call (0 = not read yet). */
++static inline void
++afxdp_ingress_return(struct afxdp_socket_info *xsk, uint64_t frame,
++                     uint64_t *now) {
++        struct afxdp_ingress_sock *p = xsk->iprof;
++        uint32_t stamp;
++
++        if (!p || frame >= p->frame_limit ||
++            !afxdp_ingress_frame_sampled((uint32_t)frame) ||
++            !__atomic_load_n(&p->stamp[frame], __ATOMIC_RELAXED))
++                return;
++        stamp = __atomic_exchange_n(&p->stamp[frame], 0, __ATOMIC_RELAXED);
++        if (!stamp)
++                return;
++        if (!*now)
++                *now = afxdp_ingress_tsc();
++        AFXDP_INGRESS_ATOMIC_ADD(p->res.returned, 1);
++        AFXDP_INGRESS_ATOMIC_ADD(
++                p->res.hist[afxdp_ingress_log2_bin(
++                        afxdp_ingress_stamp_age(stamp, *now))], 1);
++}
++
++/* RX thread, just before fill_refill_debt += rcvd. */
++static inline void
++afxdp_ingress_debt_add(struct afxdp_socket_info *xsk, uint32_t rcvd) {
++        struct afxdp_ingress_sock *p = xsk->iprof;
++        uint32_t debt;
++
++        if (!p || rcvd == 0)
++                return;
++        debt = xsk->fill_refill_debt;
++        if (debt == 0 && !p->refill.debt_open_tsc)
++                AFXDP_INGRESS_BUMP(p->refill.debt_open_tsc,
++                                   afxdp_ingress_tsc());
++        AFXDP_INGRESS_BUMP(
++                p->refill.debt_level_hist[afxdp_ingress_log2_bin(
++                        (uint64_t)debt + rcvd)], 1);
++}
++
++/* RX thread, at every exit of a refill attempt that had a debt to repay,
++ * after fill_refill_debt was reduced by what was posted. pool_free: the
++ * free-frame count the caller saw, or UINT32_MAX if it did not read one. */
++static inline void
++afxdp_ingress_refill(struct afxdp_socket_info *xsk, struct xsk_ring_prod *fq,
++                     uint32_t requested, uint32_t posted, uint32_t pool_free) {
++        struct afxdp_ingress_sock *p = xsk->iprof;
++        uint64_t open;
++
++        if (!p)
++                return;
++        AFXDP_INGRESS_BUMP(p->refill.calls, 1);
++        AFXDP_INGRESS_BUMP(p->refill.requested, requested);
++        AFXDP_INGRESS_BUMP(p->refill.posted, posted);
++        afxdp_ingress_batch(p, AFXDP_INGRESS_FILL, posted, requested, true);
++        if (posted < requested) {
++                /* Ring room first (re-read: the caller's value may have been
++                 * clamped further), then the pool. A caller that did not
++                 * read the pool (UINT32_MAX) got fewer frames from the
++                 * allocator than asked: the pool ran short. */
++                if (xsk_prod_nb_free(fq, requested) < requested)
++                        AFXDP_INGRESS_BUMP(p->refill.short_ring, 1);
++                else if (pool_free == UINT32_MAX || pool_free < requested)
++                        AFXDP_INGRESS_BUMP(p->refill.short_pool, 1);
++                else
++                        AFXDP_INGRESS_BUMP(p->refill.short_other, 1);
++        }
++        open = p->refill.debt_open_tsc;
++        if (open && xsk->fill_refill_debt == 0) {
++                AFXDP_INGRESS_BUMP(
++                        p->refill.debt_open_hist[afxdp_ingress_log2_bin(
++                                afxdp_ingress_tsc() - open)], 1);
++                AFXDP_INGRESS_BUMP(p->refill.debt_episodes, 1);
++                __atomic_store_n(&p->refill.debt_open_tsc, 0,
++                                 __ATOMIC_RELAXED);
++        }
++}
++
++static inline void
++afxdp_ingress_ring_batch(struct afxdp_socket_info *xsk, unsigned ring,
++                         uint32_t got, uint32_t want) {
++        if (xsk->iprof)
++                afxdp_ingress_batch(xsk->iprof, ring, got, want,
++                                    ring == AFXDP_INGRESS_TX);
++}
++
++struct afxdp_manager_ctx;
++void afxdp_ingress_prof_start(struct afxdp_manager_ctx *ctx);
++void afxdp_ingress_prof_launch(struct afxdp_manager_ctx *ctx);
++void afxdp_ingress_prof_stop(struct afxdp_manager_ctx *ctx);
++
++#define AFXDP_INGRESS_RX_BURST(xsk, idx, rcvd, budget) \
++        afxdp_ingress_rx((xsk), (idx), (rcvd), (budget))
++#define AFXDP_INGRESS_RETURN(xsk, frame, now) \
++        afxdp_ingress_return((xsk), (frame), (now))
++#define AFXDP_INGRESS_NOW_DECL(now) uint64_t now = 0
++#define AFXDP_INGRESS_DEBT_ADD(xsk, rcvd) afxdp_ingress_debt_add((xsk), (rcvd))
++#define AFXDP_INGRESS_REFILL(xsk, fq, requested, posted, pool_free) \
++        afxdp_ingress_refill((xsk), (fq), (requested), (posted), (pool_free))
++#define AFXDP_INGRESS_TX_BATCH(xsk, got, want) \
++        afxdp_ingress_ring_batch((xsk), AFXDP_INGRESS_TX, (got), (want))
++#define AFXDP_INGRESS_CQ_BATCH(xsk, got, want) \
++        afxdp_ingress_ring_batch((xsk), AFXDP_INGRESS_CQ, (got), (want))
++#define AFXDP_INGRESS_START(ctx) afxdp_ingress_prof_start(ctx)
++#define AFXDP_INGRESS_LAUNCH(ctx) afxdp_ingress_prof_launch(ctx)
++#define AFXDP_INGRESS_STOP(ctx) afxdp_ingress_prof_stop(ctx)
++
++#else /* !AFXDP_PROFILE_INGRESS: release build, no instrumentation */
++
++#define AFXDP_INGRESS_RX_BURST(xsk, idx, rcvd, budget) do { } while (0)
++#define AFXDP_INGRESS_RETURN(xsk, frame, now) do { } while (0)
++#define AFXDP_INGRESS_NOW_DECL(now) do { } while (0)
++#define AFXDP_INGRESS_DEBT_ADD(xsk, rcvd) do { } while (0)
++#define AFXDP_INGRESS_REFILL(xsk, fq, requested, posted, pool_free) \
++        do { } while (0)
++#define AFXDP_INGRESS_TX_BATCH(xsk, got, want) do { } while (0)
++#define AFXDP_INGRESS_CQ_BATCH(xsk, got, want) do { } while (0)
++#define AFXDP_INGRESS_START(ctx) do { } while (0)
++#define AFXDP_INGRESS_LAUNCH(ctx) do { } while (0)
++#define AFXDP_INGRESS_STOP(ctx) do { } while (0)
++
++#endif /* AFXDP_PROFILE_INGRESS */
++
++#endif /* _ONVM_AFXDP_INGRESS_PROF_H_ */
+diff --git a/onvm/onvm_mgr/afxdp/onvm_afxdp_types.h b/onvm/onvm_mgr/afxdp/onvm_afxdp_types.h
+index 7a9f0faa..37e7c7c2 100644
+--- a/onvm/onvm_mgr/afxdp/onvm_afxdp_types.h
++++ b/onvm/onvm_mgr/afxdp/onvm_afxdp_types.h
+@@ -214,6 +214,9 @@ afxdp_stats_snapshot(const struct afxdp_stats_record *source,
+  *   umem_frame_addr[] is a simple stack-based free list of UMEM offsets.
+  *   umem_frame_free tracks how many free frames remain.
+  */
++#ifdef AFXDP_PROFILE_INGRESS
++struct afxdp_ingress_sock;
++#endif
+ struct afxdp_socket_info {
+         /* Descriptor rings */
+         struct xsk_ring_cons rx;              /* RX ring (consumer) */
+@@ -280,6 +283,12 @@ struct afxdp_socket_info {
+         uint32_t fill_refill_debt;
+         bool zero_copy_active;
+ 
++#ifdef AFXDP_PROFILE_INGRESS
++        /* Ingress instrumentation of this socket, NULL until the profiler
++         * attaches (onvm_afxdp_ingress_prof.h). Absent in release builds. */
++        struct afxdp_ingress_sock *iprof;
++#endif
++
+         /* Live statistics (updated inline during packet processing) */
+         struct afxdp_stats_record stats;
+ 
+@@ -306,6 +315,10 @@ afxdp_frame_belongs_to_slice(const struct afxdp_socket_info *xsk,
+                frame < xsk->slice_byte_end;
+ }
+ 
++/* Ingress instrumentation hooks (no-op unless -DAFXDP_PROFILE_INGRESS);
++ * they need the complete socket structure above. */
++#include "onvm_afxdp_ingress_prof.h"
++
+ enum afxdp_frame_state {
+         AFXDP_FRAME_FREE = 0,
+         AFXDP_FRAME_ALLOCATED,
+diff --git a/onvm/onvm_mgr/afxdp/onvm_combined_dpdk.c b/onvm/onvm_mgr/afxdp/onvm_combined_dpdk.c
+index f9a0f1ee..896bca47 100644
+--- a/onvm/onvm_mgr/afxdp/onvm_combined_dpdk.c
++++ b/onvm/onvm_mgr/afxdp/onvm_combined_dpdk.c
+@@ -118,18 +118,30 @@ combined_dpdk_refill(struct afxdp_socket_info *xsk) {
+ 
+         if (want == 0)
+                 return;
+-        if (want > AFXDP_RX_BATCH_SIZE)
+-                want = AFXDP_RX_BATCH_SIZE;
++#if AFXDP_FILL_REFILL_MIN > 1
++        if (want < AFXDP_FILL_REFILL_MIN)
++                return;
++#endif
++        if (want > AFXDP_FILL_REFILL_BATCH)
++                want = AFXDP_FILL_REFILL_BATCH;
++#ifdef AFXDP_PROFILE_INGRESS
++        uint32_t requested = want;
++#endif
+         if (xsk_prod_nb_free(fq, want) < want)
+                 want = xsk_prod_nb_free(fq, want);
+-        if (want == 0)
++        if (want == 0) {
++                AFXDP_INGRESS_REFILL(xsk, fq, requested, 0, UINT32_MAX);
+                 return;
++        }
+         allocated = afxdp_alloc_umem_frames(xsk, frames, want);
+-        if (allocated == 0)
++        if (allocated == 0) {
++                AFXDP_INGRESS_REFILL(xsk, fq, requested, 0, UINT32_MAX);
+                 return;
++        }
+         if (xsk_ring_prod__reserve(fq, allocated, &idx_fq) != allocated) {
+                 (void)afxdp_free_umem_frames(xsk, frames, allocated);
+                 AFXDP_COUNTER_INC(&xsk->stats, fill_exhausted);
++                AFXDP_INGRESS_REFILL(xsk, fq, requested, 0, UINT32_MAX);
+                 return;
+         }
+         for (uint32_t i = 0; i < allocated; i++) {
+@@ -142,6 +154,7 @@ combined_dpdk_refill(struct afxdp_socket_info *xsk) {
+         xsk->fill_refill_debt -= allocated;
+         AFXDP_COUNTER_ADD(&xsk->stats, fill_submitted, allocated);
+         AFXDP_DEMAND_AUX(allocated);
++        AFXDP_INGRESS_REFILL(xsk, fq, requested, allocated, UINT32_MAX);
+ }
+ 
+ uint16_t
+@@ -158,6 +171,7 @@ combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
+ 
+         combined_dpdk_refill(xsk);
+         rcvd = xsk_ring_cons__peek(&xsk->rx, max_pkts, &idx_rx);
++        AFXDP_INGRESS_RX_BURST(xsk, idx_rx, rcvd, max_pkts);
+         if (rcvd == 0)
+                 return 0;
+ 
+@@ -199,6 +213,7 @@ combined_dpdk_rx(struct afxdp_manager_ctx *ctx,
+         AFXDP_COUNTER_ADD(&xsk->stats, rx_packets, rcvd_out);
+         AFXDP_COUNTER_ADD(&xsk->stats, rx_bytes, rx_bytes);
+         AFXDP_COUNTER_ADD(&xsk->stats, zc_rx_packets, rcvd_out);
++        AFXDP_INGRESS_DEBT_ADD(xsk, rcvd);
+         xsk->fill_refill_debt += rcvd;
+         combined_dpdk_refill(xsk);
+         return rcvd_out;
+@@ -251,6 +266,7 @@ combined_dpdk_tx(struct afxdp_manager_ctx *ctx,
+         if (reserved > 0 &&
+             xsk_ring_prod__reserve(&xsk->tx, reserved, &idx_tx) != reserved)
+                 reserved = 0;
++        AFXDP_INGRESS_TX_BATCH(xsk, reserved, prepared);
+         for (uint16_t i = 0; i < reserved; i++) {
+                 struct xdp_desc *tx_desc =
+                         xsk_ring_prod__tx_desc(&xsk->tx, idx_tx + i);
+diff --git a/onvm/onvm_nflib/onvm_nflib.c b/onvm/onvm_nflib/onvm_nflib.c
+index 8d205917..ef1ed77f 100644
+--- a/onvm/onvm_nflib/onvm_nflib.c
++++ b/onvm/onvm_nflib/onvm_nflib.c
+@@ -1174,6 +1174,7 @@ onvm_nflib_handle_signal(int sig) {
+                 return;
+ 
+         /* Stops both starting and running NFs */
++        onvm_pkt_stop_deferred_drop_wait();
+         rte_atomic16_set(&main_nf_local_ctx->keep_running, 0);
+ 
+         /* If NF didn't start yet no cleanup is necessary */
+diff --git a/onvm/onvm_nflib/onvm_pkt_common.c b/onvm/onvm_nflib/onvm_pkt_common.c
+index d30347a4..fbd2ad53 100644
+--- a/onvm/onvm_nflib/onvm_pkt_common.c
++++ b/onvm/onvm_nflib/onvm_pkt_common.c
+@@ -111,14 +111,21 @@ struct xpm_drop_buf {
+ };
+ static struct xpm_drop_buf xpm_drop_bufs[MAX_NFS];
+ static int xpm_deferred_drop;
++static rte_atomic16_t xpm_drop_shutdown = RTE_ATOMIC16_INIT(0);
+ 
+ void
+ onvm_pkt_set_deferred_drop(int enabled) {
+         xpm_deferred_drop = enabled;
+ }
+ 
++void
++onvm_pkt_stop_deferred_drop_wait(void) {
++        rte_atomic16_set(&xpm_drop_shutdown, 1);
++}
++
+ /* Publish this NF's pending drops on its tx_q. With must_make_room, wait
+- * until the buffer has space (the manager drains tx_q continuously). */
++ * for space while the process is running. The manager may already have
++ * stopped draining tx_q when it signals its NFs during shutdown. */
+ static void
+ xpm_flush_drops(struct onvm_nf *nf, int must_make_room) {
+         struct xpm_drop_buf *b = &xpm_drop_bufs[nf->instance_id];
+@@ -133,7 +140,8 @@ xpm_flush_drops(struct onvm_nf *nf, int must_make_room) {
+                         memmove(b->pkts, b->pkts + n, (b->count - n) * sizeof(b->pkts[0]));
+                         b->count -= n;
+                 }
+-                if (!must_make_room || b->count < XPM_DROP_BUF_SIZE)
++                if (!must_make_room || b->count < XPM_DROP_BUF_SIZE ||
++                    rte_atomic16_read(&xpm_drop_shutdown))
+                         break;
+                 rte_pause();
+         }
+@@ -396,8 +404,13 @@ onvm_pkt_drop(struct rte_mbuf *pkt, struct onvm_nf *nf) {
+                 /* Keep the owner tag: until the tx_q publishes it, this NF
+                  * still holds the frame and the recovery sweep can find it. */
+                 onvm_get_pkt_meta(pkt)->action = ONVM_NF_ACTION_DROP;
+-                if (b->count == XPM_DROP_BUF_SIZE)
++                if (b->count == XPM_DROP_BUF_SIZE) {
+                         xpm_flush_drops(nf, 1);
++                        /* Shutdown interrupted a wait on a full ring. The
++                         * manager's owner sweep will find this tagged frame. */
++                        if (b->count == XPM_DROP_BUF_SIZE)
++                                return 1;
++                }
+                 b->pkts[b->count++] = pkt;
+                 XPM_TEST_POINT(1);
+                 return 1;
+diff --git a/onvm/onvm_nflib/onvm_pkt_common.h b/onvm/onvm_nflib/onvm_pkt_common.h
+index db9decdd..715bf5e3 100644
+--- a/onvm/onvm_nflib/onvm_pkt_common.h
++++ b/onvm/onvm_nflib/onvm_pkt_common.h
+@@ -134,6 +134,10 @@ onvm_pkt_enqueue_tx_thread(struct packet_buf *pkt_buf, struct onvm_nf *nf);
+ void
+ onvm_pkt_set_deferred_drop(int enabled);
+ 
++/* Signal-driven process shutdown interrupts a full-buffer wait. */
++void
++onvm_pkt_stop_deferred_drop_wait(void);
++
+ /* Drop a packet held by nf (deferred when frame recovery is active). */
+ int
+ onvm_pkt_drop_from_nf(struct rte_mbuf *pkt, struct onvm_nf *nf);

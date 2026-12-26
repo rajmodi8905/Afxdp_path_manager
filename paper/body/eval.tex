@@ -1,0 +1,50 @@
+\section{Evaluation}
+\label{sec:eval}
+
+We compare alternatives for a mixed chain, then evaluate deployment
+configurations and single-kind references. Per-core and per-stage
+measurements explain where the mixed chain loses packets and test the
+capacity model. We close with failure recovery.
+
+\subsection{Mixed-chain forwarding and buffer transfer}
+\label{sec:crossing}
+\input{sections/eval-crossing}
+
+\subsection{Zero-copy ONVM adapter}
+\label{sec:adapter}
+\input{sections/eval-adapter}
+
+\subsection{Deployment workloads}
+\label{sec:deployment}
+\input{sections/eval-deployment}
+
+\parhead{Linux TCP coexistence}
+With shared IRQ CPU placement, idle socket binding retains
+\res{e1-q0-idle-retention}\% and \res{e1-q1-idle-retention}\% of baseline
+TCP goodput on the XSK-backed and Linux-owned queues, respectively.
+With the 64-byte forwarding workload at \res{e1-xpm-G-offered}\,Mpps,
+\sys alone loses \res{e1-xpm-G-loss}\% of packets. Under this overload,
+split-queue TCP delivers \res{e1-tcp-F-median}\,Mbps compared with
+\res{e1-tcp-E-median}\,Mbps on the shared queue. The experiment shows
+contention for host and interrupt processing resources on both queues.
+Appendix~\ref{sec:tcp-coexistence} gives the paired measurements.
+
+\subsection{Native and ONVM chains in isolation}
+\label{sec:flash}
+\input{sections/eval-flash}
+\label{sec:matched}
+\input{sections/eval-matched}
+\input{sections/eval-hardware-reference}
+
+\subsection{Chain length and placement}
+\label{sec:size}
+\input{sections/eval-chains}
+
+\subsection{Capacity and ingress loss}
+\label{sec:validation}
+\input{sections/eval-model}
+\input{sections/eval-where}
+
+\subsection{NF failure and restart}
+\label{sec:failure}
+\input{sections/eval-failure}

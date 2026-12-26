@@ -1,0 +1,74 @@
+\section{A Bottleneck Model of AF\_XDP NF Chains}
+\label{sec:model}
+
+A single-queue forwarding path visits a sequence of kernel, manager, and
+NF stages. The kernel handles XDP redirect, receive-buffer refill,
+transmit submissions, and completion processing for the queue. RX, NF,
+and TX workers handle the user-space stages. In a mixed chain the stages
+span both ports and their queue interrupts can occupy the same core.
+The resource of interest is the CPU core.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/xpm-model-stages.pdf}
+\caption{Kernel, manager and NF stages on one AF\_XDP queue. Stages
+sharing a core share its available service time.}
+\Description{The kernel passes frames from the NIC queue to the RX thread.
+Each NF processes the frame before the TX thread submits it back to the kernel.}
+\label{fig:stages}
+\end{figure}
+
+Let $D_i$ denote core time spent at stage $i$ per packet on a fixed,
+lossless path. Core $c$ incurs $D_c=\sum_{i\in c}D_i$. At throughput $X$,
+the utilization law~\cite{denning1978operational} gives $U_c=XD_c$, hence
+\begin{equation}
+X \le X^* = \frac{1}{\max_c D_c}.
+\label{eq:bottleneck}
+\end{equation}
+At lossy operating points, service demand must be weighted by the
+visit rate of each stage. The bound describes saturation capacity.
+At a fixed loss threshold the available buffering and burst distribution
+also affect the measured PDR.
+
+For kernel work we estimate demand from interrupt and kernel-thread CPU
+time per packet. A polling thread also spins between packets, so the
+profiling build instead counts time in iterations that move packets and
+divides by the number moved. The measure includes the fixed work of each
+productive poll. For batches of sizes $b_1,\ldots,b_m$, a fixed cost $a$
+per productive poll and incremental cost $d$ per packet give an
+effective demand $d+am/\sum_j b_j$. Small batches raise the estimated
+demand. We compare estimates near 10\%, 50\%, and 90\% of PDR.
+
+Adding a dedicated NF leaves the bound unchanged while the NF's demand
+stays below the current bottleneck. Likewise, a copy adds work that can
+grow with frame length. Its effect on capacity depends on where the
+crossing thread sits in the ordering of core demands. These predictions
+depend on the other demands remaining fixed. Changes in batch size or
+IRQ placement can affect several demands at once.
+
+We test the NF prediction by adding $W$ nanoseconds of work per packet to
+one native NF. Let $C$ be the capacity available from the rest of the path
+and $D_{\mathit{NF}}$ the measured demand of the perturbed NF before adding
+work. In the experiment, one core serves that NF. The predicted rate is
+\begin{equation}
+  \widehat X(W)=\min\!\left(C,\frac{1}{D_{\mathit{NF}}+W}\right),
+  \qquad W_{\mathrm{knee}}=C^{-1}-D_{\mathit{NF}}.
+\end{equation}
+The knee expression assumes $D_{\mathit{NF}}<C^{-1}$ at baseline. The two
+calibrated hypotheses use the observed baseline PDR for $C$ as an effective
+limit that includes the rest of the path's loss behavior. This tests the
+response after adding work to the NF. That NF experiment absorbs queue service into $C$. We model queue
+placement separately using the fraction of core time recorded in hardware
+and software interrupt accounting. For ingress and egress interrupt
+stages, let $D_{\mathrm{in}}$ and $D_{\mathrm{out}}$ denote these
+fractions divided by the delivered packet rate. With a common utilization
+threshold $u_*$, the predicted IRQ-limited PDRs are
+\begin{equation}
+\widehat X_{\mathrm{shared}}=\frac{u_*}{D_{\mathrm{in}}+D_{\mathrm{out}}},\quad
+\widehat X_{\mathrm{split}}=\frac{u_*}{\max(D_{\mathrm{in}},D_{\mathrm{out}})}.
+\label{eq:irq-prediction}
+\end{equation}
+These demands depend on batching and the XDP program. The utilization
+threshold is empirical and the predictions assume that IRQ service is
+the limiting resource. We register predictions before examining the
+corresponding new measurements.

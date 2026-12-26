@@ -1,0 +1,79 @@
+\section{Methodology}
+\label{sec:method}
+
+\parhead{Testbed} One host runs Ubuntu~22.04 on two AMD EPYC~7302 processors
+(32 cores, SMT off, four NUMA nodes). Separate BlueField-2 cards
+(ConnectX-6 Dx, two 100\,GbE ports each, firmware 24.41.1000) serve as the
+device under test (DUT) and traffic generator. Each generator port connects
+directly to one DUT port. The IOMMU uses translated DMA. Campaign records
+identify the kernel (Linux \texttt{6.8.0-138} or \texttt{6.8.0-149}) and
+the manager, NF, generator, and XDP builds.
+
+Standalone comparisons use DUT CPUs 24--31 on NUMA node~3. The mixed-chain
+profile uses CPUs 23--31. CPU~23 handles the queue interrupts and is
+on NUMA node~2. CPUs 24--31 run the manager datapath and four NF stages,
+with process placement specific to each system. The generator uses CPUs
+1--22 and CPU~0 serves housekeeping. The independent-chain split-IRQ
+profile reserves CPU~22 for the second IRQ and moves a generator worker.
+For the mixed-chain IRQ intervention, we reserve CPU~22 and use the
+same generator placement in both layouts.
+Measurements disable Ethernet PAUSE, pin queue interrupts, and audit
+restoration at the end of each point.
+
+\parhead{Metrics} The DPDK generator normally uses 56 flows and 7--11 queues.
+Sequence numbers track loss, duplicates, and reordering. We record end-to-end
+round-trip time (RTT) for delivered packets.
+Reported Ethernet frame sizes include the 4-byte FCS. Hardware counters
+cover their collection intervals, which can include boundary traffic.
+Active core-equivalents sum C0 residency across the DUT budget, including
+polling. Useful work estimates the time in profiled packet-moving
+iterations. Per-packet CPU costs use DUT cycles or perf
+\texttt{cache-misses} divided by delivered packets unless indicated otherwise.
+
+\parhead{Throughput and validation} An RFC~2544-style search~\cite{rfc2544}
+brackets the highest rate at no more than 0.1\% loss (partial drop rate,
+PDR) with short surveys. Earlier campaigns bisect the survey bracket to
+1\%, start confirmation at 98\% of the survey rate, and back off 5\%
+if any confirmation exceeds the limit. We report the median delivered rate
+of five 30\,s confirmations that all meet the loss limit. This estimates
+a confirmed operating point for a specified offered load and traffic pattern.
+A noisy short survey can leave higher rates unexplored, so a confirmed
+point is a finite-duration lower bound for that configuration.
+Ranges give the minimum and maximum at the selected offered rate in
+one session. The evaluation does not estimate between-session variance.
+The revised survey uses repeated short trials and a majority decision
+at each candidate offered rate. The bounded search targets 5\%
+resolution with at most five new offered-rate candidates and at most
+three distinct five-trial confirmation rates. Failed groups reduce the
+offered rate by 10\% for loss or 20\% for censored observations; selected
+source-limited conditions use a single fixed-rate confirmation group.
+The artifact reports bootstrap intervals over the confirmation trials
+within the measured session.
+Generator-limited points are censored. Audits check offered rate, packet identity, NIC
+accounting, socket mode, ownership counters, and cleanup. At a common
+offered rate, latency statistics describe the packets delivered.
+Relative-load latency measurements use fractions of each chain's PDR. We
+compare CPU and latency directly for experiments with a common offered
+rate. Comparisons identify run settings where campaigns differ.
+
+\parhead{Baselines} The ONVM adapter and ONVM-only reference use
+OpenNetVM \texttt{61ce33a} and DPDK~20.05 for compatibility with that
+version. The test harness initializes page-aligned buffers for the
+translated IOMMU and masks unsupported checksum offloads at port and
+queue setup. A PMD source patch submits TX descriptors before wakeup and
+reaps available completions. Diagnostic variants count direct TX and
+payload-copy fallbacks. The artifact provides the initialization
+adapter and the TX patch series. The single-NF FLASH reference uses
+vanilla FLASH \texttt{5bb8c14} in its single-forwarder, zero-copy mode.
+We send learning frames before asymmetric runs to prevent unknown-unicast
+flooding by the BlueField switch.
+
+\parhead{Reproducibility} The evidence records per-point sequence counts,
+configuration and binary manifests, audit outcomes, and scripts that
+recompute the figures and tables. Each campaign records its configuration
+and provenance. The planned artifact package includes
+the implementation, campaign and analysis scripts, and sanitized run
+records. A testbed guide specifies port topology, CPU placement, build
+versions, and experimental limitations.
+
+\parhead{Use of generative AI} \aidisclosure

@@ -1,0 +1,443 @@
+{
+  "model": "U_c = X sum(D_i on c); shared sums IRQ demands, split takes max; PDR factor estimated separately",
+  "pdr_factor": 0.879970009778378,
+  "pdr_factor_evidence": [
+    {
+      "all_ticks": 3380,
+      "cpu": 23,
+      "demand_ns": 296.06416409958416,
+      "irq_ticks": 2945,
+      "mpps": 2.9429491333333333,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/012-shared-128-confirm0-b128-2943444-r1/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "6b6946786beb78d135c9ecb237a9f5c4222c499393acd738476a0ba14b418891",
+      "utilization": 0.871301775147929
+    },
+    {
+      "all_ticks": 3473,
+      "cpu": 23,
+      "demand_ns": 285.7515007597382,
+      "irq_ticks": 2921,
+      "mpps": 2.9433252333333333,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/013-shared-128-confirm0-b128-2943444-r2/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "1b74fcde01644a2d67ee3c97d068b5a1805dc0a097fa02b5792a8c13334e90e2",
+      "utilization": 0.8410596026490066
+    },
+    {
+      "all_ticks": 3380,
+      "cpu": 23,
+      "demand_ns": 296.619942793418,
+      "irq_ticks": 2950,
+      "mpps": 2.942422066666667,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/014-shared-128-confirm0-b128-2943444-r3/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "603a75e33bd0a892f785bb98873e595ad634f7efd97d354765a3c62623bd98fe",
+      "utilization": 0.8727810650887574
+    },
+    {
+      "all_ticks": 3414,
+      "cpu": 23,
+      "demand_ns": 293.1561759765743,
+      "irq_ticks": 2945,
+      "mpps": 2.942542433333333,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/015-shared-128-confirm0-b128-2943444-r4/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "cc280b947b84be811c8abbbf222e4bfaf1632e93426f5d9d51cee62a28aab1d8",
+      "utilization": 0.8626244874048038
+    },
+    {
+      "all_ticks": 3377,
+      "cpu": 23,
+      "demand_ns": 297.009346779556,
+      "irq_ticks": 2952,
+      "mpps": 2.9431688333333335,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/016-shared-128-confirm0-b128-2943444-r5/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "39cc048fac1a55af074e83322af8ff74b5db30ff7b25d0311ceb98522b4bbdbf",
+      "utilization": 0.8741486526502813
+    },
+    {
+      "all_ticks": 3336,
+      "cpu": 23,
+      "demand_ns": 300.9466276723387,
+      "irq_ticks": 2955,
+      "mpps": 2.9433503666666665,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/155-shared-1024-confirm0-b1024-2943444-r1/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "eb79a6b38cdf9d4f438a37b2f0eb2546ca2491d31f0d68ef265508d3efe099e0",
+      "utilization": 0.8857913669064749
+    },
+    {
+      "all_ticks": 3301,
+      "cpu": 23,
+      "demand_ns": 304.9952294983332,
+      "irq_ticks": 2963,
+      "mpps": 2.9430191,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/156-shared-1024-confirm0-b1024-2943444-r2/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "f1298b16e0880db0d0da5db53c73fe9b6457345295fb6396e121e6b0b27f06f7",
+      "utilization": 0.897606785822478
+    },
+    {
+      "all_ticks": 3286,
+      "cpu": 23,
+      "demand_ns": 305.0392983374401,
+      "irq_ticks": 2950,
+      "mpps": 2.943056933333333,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/157-shared-1024-confirm0-b1024-2943444-r3/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "c0f39d75a4b6cea0bf2ed87177ba32a5759908a669f49b7052a3c4be381c22d8",
+      "utilization": 0.8977480219111381
+    },
+    {
+      "all_ticks": 3309,
+      "cpu": 23,
+      "demand_ns": 303.7512826143204,
+      "irq_ticks": 2958,
+      "mpps": 2.9429527,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/158-shared-1024-confirm0-b1024-2943444-r4/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "faf0e088d2e3dcd5a6f6404bda94fe4163b862907e6a2e672b3366a9c00d3476",
+      "utilization": 0.8939256572982774
+    },
+    {
+      "all_ticks": 3304,
+      "cpu": 23,
+      "demand_ns": 303.54196131235926,
+      "irq_ticks": 2951,
+      "mpps": 2.9424591,
+      "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/159-shared-1024-confirm0-b1024-2943444-r5/raw/paper-cpu-stat-snapshots.json",
+      "sha256": "fba24e74b03bb6ae8d91b34774edb8090f9f62cb935b6de0b48e0a683243d2bd",
+      "utilization": 0.8931598062953995
+    }
+  ],
+  "predictions": [
+    {
+      "calibration": [
+        {
+          "all_ticks": 503,
+          "cpu": 23,
+          "demand_ns": 267.34746990222374,
+          "irq_ticks": 496,
+          "mpps": 3.6883966,
+          "path": "p4-redirect/main/points/xpm-o2a/4/64/00012-survey-3691406-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "a93f87a8c633a95f0de89d44b9376fe2915d5f30b89b8d3c11b52ee71d23356d",
+          "utilization": 0.9860834990059643
+        },
+        {
+          "all_ticks": 509,
+          "cpu": 23,
+          "demand_ns": 262.71469215059307,
+          "irq_ticks": 491,
+          "mpps": 3.6718028,
+          "path": "p4-redirect/main/points/xpm-o2a/4/64/00010-survey-3671875-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "c60c991909b510c6b4c9b278ccc461dd1e5b70516d5a3f6c77845a4bd2459505",
+          "utilization": 0.9646365422396856
+        },
+        {
+          "all_ticks": 536,
+          "cpu": 23,
+          "demand_ns": 251.7857045020412,
+          "irq_ticks": 485,
+          "mpps": 3.5937336,
+          "path": "p4-redirect/main/points/xpm-o2a/4/64/00009-survey-3593750-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "00e4d1f25a87767f08483461dfe24c31fa87013f6caef760b25f0835097a56e9",
+          "utilization": 0.9048507462686567
+        }
+      ],
+      "capacity_mpps": 3.8064106419551935,
+      "demand_ns": 262.71469215059307,
+      "frame_bytes": 64,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 3.349527209821834,
+      "profile": "xpm-redirect"
+    },
+    {
+      "calibration": [
+        {
+          "all_ticks": 649,
+          "cpu": 23,
+          "demand_ns": 227.22396245942838,
+          "irq_ticks": 481,
+          "mpps": 3.2617168,
+          "path": "p4-redirect/main/points/xpm-o2a/4/128/00042-survey-3261718-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "c19f32a7e12d57bfeeca05315dfd2827f61872f4ef9ddcf9bd947a2abc0a7d19",
+          "utilization": 0.7411402157164869
+        },
+        {
+          "all_ticks": 639,
+          "cpu": 23,
+          "demand_ns": 229.2740657707038,
+          "irq_ticks": 475,
+          "mpps": 3.2421852,
+          "path": "p4-redirect/main/points/xpm-o2a/4/128/00041-survey-3242187-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "9b16c936a714ec55edb811984b9353d9862be496c909a4fd430b6f77ba7ddf6f",
+          "utilization": 0.7433489827856025
+        },
+        {
+          "all_ticks": 625,
+          "cpu": 23,
+          "demand_ns": 237.29942266299412,
+          "irq_ticks": 475,
+          "mpps": 3.2027048,
+          "path": "p4-redirect/main/points/xpm-o2a/4/128/00040-survey-3203125-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "f1856f72b6bb0563379e72d4c2a4ca25eb8dadafd9aae3a516265b0290763814",
+          "utilization": 0.76
+        }
+      ],
+      "capacity_mpps": 4.361592300631579,
+      "demand_ns": 229.2740657707038,
+      "frame_bytes": 128,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 3.838070419436069,
+      "profile": "xpm-redirect"
+    },
+    {
+      "calibration": [
+        {
+          "all_ticks": 531,
+          "cpu": 23,
+          "demand_ns": 252.33580317635946,
+          "irq_ticks": 489,
+          "mpps": 3.6495176000000003,
+          "path": "p4-redirect/main/points/xpm-o2a/4/1024/00072-survey-3652343-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "70b26edaa3e6613aab1c537261cc680e8d577b6d46caf70e62266ab7ec4d22c2",
+          "utilization": 0.9209039548022598
+        },
+        {
+          "all_ticks": 536,
+          "cpu": 23,
+          "demand_ns": 248.67620408278154,
+          "irq_ticks": 484,
+          "mpps": 3.631168,
+          "path": "p4-redirect/main/points/xpm-o2a/4/1024/00071-survey-3632812-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "0efe821a8586693234a92622e8a3b949183a624d1e7f564fe53aa585a1d7b13b",
+          "utilization": 0.9029850746268657
+        },
+        {
+          "all_ticks": 546,
+          "cpu": 23,
+          "demand_ns": 244.71917120277965,
+          "irq_ticks": 480,
+          "mpps": 3.5923662000000003,
+          "path": "p4-redirect/main/points/xpm-o2a/4/1024/00069-survey-3593750-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "a90a44f5ee1783bb1690ab84adc5abe670075443fc129dae94e86fa31083b8d2",
+          "utilization": 0.8791208791208791
+        }
+      ],
+      "capacity_mpps": 4.021293487603306,
+      "demand_ns": 248.67620408278154,
+      "frame_bytes": 1024,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 3.5386176696080085,
+      "profile": "xpm-redirect"
+    },
+    {
+      "calibration": [
+        {
+          "all_ticks": 508,
+          "cpu": 23,
+          "demand_ns": 259.3910171695245,
+          "irq_ticks": 494,
+          "mpps": 3.7489384,
+          "path": "p4-redirect/main/points/xpm-o2a/4/1518/00096-survey-3750000-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "1fab8c0bc54e85c074b318aac32dfb8b9c9f95e89aa633659986745f55c01f18",
+          "utilization": 0.9724409448818898
+        }
+      ],
+      "capacity_mpps": 3.8551836178137653,
+      "demand_ns": 259.3910171695245,
+      "frame_bytes": 1518,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 3.3924459658650217,
+      "profile": "xpm-redirect"
+    },
+    {
+      "calibration": [
+        {
+          "all_ticks": 565,
+          "cpu": 23,
+          "demand_ns": 291.2399172407679,
+          "irq_ticks": 492,
+          "mpps": 2.9899626,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/64/00019-survey-2990292-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "459a47eee2b6b74bcc2929cccd3e09f44f29683fb9022ac0aa19b67c79b4f536",
+          "utilization": 0.8707964601769912
+        },
+        {
+          "all_ticks": 558,
+          "cpu": 23,
+          "demand_ns": 297.11069410558486,
+          "irq_ticks": 493,
+          "mpps": 2.9736814,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/64/00018-survey-2973710-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "e22db393a86461520cec83d1e8f12c26467d58c52d14838bf6b3811b3a1f4e97",
+          "utilization": 0.8835125448028673
+        },
+        {
+          "all_ticks": 588,
+          "cpu": 23,
+          "demand_ns": 283.3941973383073,
+          "irq_ticks": 490,
+          "mpps": 2.9405447999999996,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/64/00017-survey-2940546-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "6026143de2040778a52e7a59d4907e6d939c2eadcff958f33c2b2ea856b065a7",
+          "utilization": 0.8333333333333334
+        }
+      ],
+      "capacity_mpps": 3.4335952621951216,
+      "demand_ns": 291.2399172407679,
+      "frame_bytes": 64,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 3.0214608564488334,
+      "profile": "xpm-classifier"
+    },
+    {
+      "calibration": [
+        {
+          "all_ticks": 509,
+          "cpu": 23,
+          "demand_ns": 322.6318627339175,
+          "irq_ticks": 497,
+          "mpps": 3.026435,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/128/00100-survey-3028125-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "6e9a9276ab66806e7cb369e93bd68f24d47282458db5b37507013726a5898ed2",
+          "utilization": 0.9764243614931237
+        }
+      ],
+      "capacity_mpps": 3.099507877263582,
+      "demand_ns": 322.6318627339175,
+      "frame_bytes": 128,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 2.7274739770637937,
+      "profile": "xpm-classifier"
+    },
+    {
+      "calibration": [
+        {
+          "all_ticks": 522,
+          "cpu": 23,
+          "demand_ns": 317.8099970630999,
+          "irq_ticks": 496,
+          "mpps": 2.9898102,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/1024/00204-survey-2991406-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "8a859379e35d2b94a428e8ff92914163a1618f7c4666fb1a2b7394ebcd11bbb7",
+          "utilization": 0.9501915708812261
+        },
+        {
+          "all_ticks": 530,
+          "cpu": 23,
+          "demand_ns": 314.01684050619923,
+          "irq_ticks": 495,
+          "mpps": 2.9742426,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/1024/00199-survey-2975000-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "e47b88f541ad15288393f421250c04131b40668253e7c8cd9cb86cdbe4e9dfc6",
+          "utilization": 0.9339622641509434
+        }
+      ],
+      "capacity_mpps": 3.1654242603783644,
+      "demand_ns": 315.9134187846496,
+      "frame_bytes": 1024,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 2.785478417357864,
+      "profile": "xpm-classifier"
+    },
+    {
+      "calibration": [
+        {
+          "all_ticks": 545,
+          "cpu": 23,
+          "demand_ns": 309.2380895540046,
+          "irq_ticks": 493,
+          "mpps": 2.9252126,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/1518/00287-survey-2925781-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "5f4658304a31053d9c36c581151c7feee0126b7dd45336c4b89ab3ce07b0fcf7",
+          "utilization": 0.9045871559633027
+        },
+        {
+          "all_ticks": 555,
+          "cpu": 23,
+          "demand_ns": 304.73795384525914,
+          "irq_ticks": 492,
+          "mpps": 2.9090124,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/1518/00285-survey-2909375-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "5ba831571000aed02ae325f04a8252b7cc269c174fcc9f25d6db326950b58fbf",
+          "utilization": 0.8864864864864865
+        },
+        {
+          "all_ticks": 601,
+          "cpu": 23,
+          "demand_ns": 285.5315205988876,
+          "irq_ticks": 488,
+          "mpps": 2.8437492,
+          "path": "sigmetrics27-e2-20261219T121210Z/points/xpm-classifier/4/1518/00284-survey-2843750-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "e08101ac066ef562668f1c9098f97d7836f84e2e99943516a8103b3697b7a7a8",
+          "utilization": 0.8119800332778702
+        }
+      ],
+      "capacity_mpps": 3.281507890243902,
+      "demand_ns": 304.73795384525914,
+      "frame_bytes": 1518,
+      "held_out_session": [
+        2,
+        3
+      ],
+      "predicted_pdr_mpps": 2.887628530265751,
+      "profile": "xpm-classifier"
+    }
+  ],
+  "registered_utc": "2026-12-25T05:50:25.968025+00:00",
+  "retrospective_64b": {
+    "archived_shared_pdr_mpps": 2.3202,
+    "archived_split_pdr_mpps": 4.2603,
+    "demands_ns": {
+      "22": 150.37941345363558,
+      "23": 215.1583420191619
+    },
+    "evidence": {
+      "22": [
+        {
+          "all_ticks": 387,
+          "cpu": 22,
+          "demand_ns": 150.37941345363558,
+          "irq_ticks": 253,
+          "mpps": 4.3473156,
+          "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/112-split-64-survey-b64-4350525-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "ac197e4441a9796fec61055d2b4c4758b59f3a9c8665036323cb2b2c51ff2368",
+          "utilization": 0.6537467700258398
+        }
+      ],
+      "23": [
+        {
+          "all_ticks": 526,
+          "cpu": 23,
+          "demand_ns": 215.1583420191619,
+          "irq_ticks": 492,
+          "mpps": 4.3473156,
+          "path": "sigmetrics2027-remaining-20261219/e3/20261219T171826Z/112-split-64-survey-b64-4350525-r1/raw/paper-cpu-stat-snapshots.json",
+          "sha256": "ac197e4441a9796fec61055d2b4c4758b59f3a9c8665036323cb2b2c51ff2368",
+          "utilization": 0.935361216730038
+        }
+      ]
+    },
+    "frame_bytes": 64,
+    "predicted_shared_pdr_mpps": 2.407330013394098,
+    "predicted_split_pdr_mpps": 4.089871680178723,
+    "scope": "retrospective; no unsafe split-layout rerun",
+    "shared_capacity_mpps": 2.7356955198966246,
+    "split_capacity_mpps": 4.647739848780488
+  }
+}

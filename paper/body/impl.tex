@@ -1,0 +1,20 @@
+\subsection{Implementation}
+\label{sec:impl}
+
+\sys uses libxdp~1.6.3 and DPDK~20.05, the release targeted by the
+evaluated ONVM version. In the four-stage mixed forwarding layout, the
+manager runs one RX and one TX worker per port. Two in-process native NF
+threads exchange holders with the port-0 workers through DPDK rings.
+Two ONVM secondary processes exchange mbufs through the ONVM library
+rings. In a one-NF native chain, the port-0 RX worker calls the NF
+inline. The control loop starts and supervises ONVM processes and
+publishes live services to the datapath.
+
+Compatible ONVM NFs rebuild against the modified library. The
+library preserves packet-handler signatures and uses a spare byte in
+mbuf metadata for the owner tag. It marks each dequeued burst before
+calling the NF and batches deferred drops back to the manager. The
+manager uses the tag and published burst state during fail-stop recovery.
+The XDP classifier can pass selected traffic to Linux. For a dedicated
+forwarding port the redirect-only program selects an XSK from the queue
+index without reading the packet header.

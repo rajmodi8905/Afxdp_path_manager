@@ -1,0 +1,331 @@
+{
+  "background_threads": {
+    "manager": {
+      "cpu": 27,
+      "utilization": 0.0005771700091456252
+    }
+  },
+  "bottleneck": {
+    "background_utilization": 0.0,
+    "cpu": 26,
+    "d_ns": 400.84627964140543,
+    "next_cpu": 29,
+    "x_next_mpps": 2.536890150994074,
+    "x_star_mpps": 2.4947219190723033,
+    "x_star_upper_mpps": 2.4947219190723033
+  },
+  "cores": [
+    {
+      "background_utilization": 0.0,
+      "cpu": 26,
+      "d_lower_ns": 400.84627964140543,
+      "d_ns": 400.84627964140543,
+      "stages": [
+        "kernel@26"
+      ],
+      "x_mpps": 2.4947219190723033,
+      "x_upper_mpps": 2.4947219190723033
+    },
+    {
+      "background_utilization": 0.0005771700091456252,
+      "cpu": 27,
+      "d_lower_ns": 0.0,
+      "d_ns": 0.0,
+      "stages": [
+        "manager (background)"
+      ],
+      "x_mpps": null,
+      "x_upper_mpps": null
+    },
+    {
+      "background_utilization": 0.0,
+      "cpu": 28,
+      "d_lower_ns": 199.72758209790635,
+      "d_ns": 200.21928878431106,
+      "stages": [
+        "port1-rx"
+      ],
+      "x_mpps": 4.994523784755142,
+      "x_upper_mpps": 5.006819736644089
+    },
+    {
+      "background_utilization": 0.0,
+      "cpu": 29,
+      "d_lower_ns": 392.44716013541563,
+      "d_ns": 394.1834058554536,
+      "stages": [
+        "port1-tx"
+      ],
+      "x_mpps": 2.536890150994074,
+      "x_upper_mpps": 2.5481137375409864
+    }
+  ],
+  "options": {
+    "clk_tck": 100,
+    "include_aux": true,
+    "normalizer": "pipeline"
+  },
+  "points": [
+    {
+      "directory": "fu/e3d/points/combined_manager_onvm_only/64/00109-latency-0.1-392671-r1",
+      "frame_size": 64,
+      "received_packets": 11780126,
+      "reference_packets": 13816829,
+      "rx_mpps": 0.3926708666666666,
+      "spin_ns": 0,
+      "variant": "combined_manager_onvm_only"
+    },
+    {
+      "directory": "fu/e3d/points/combined_manager_onvm_only/64/00110-latency-0.1-392671-r2",
+      "frame_size": 64,
+      "received_packets": 11780126,
+      "reference_packets": 13819753,
+      "rx_mpps": 0.3926708666666666,
+      "spin_ns": 0,
+      "variant": "combined_manager_onvm_only"
+    },
+    {
+      "directory": "fu/e3d/points/combined_manager_onvm_only/64/00111-latency-0.1-392671-r3",
+      "frame_size": 64,
+      "received_packets": 11780126,
+      "reference_packets": 13816827,
+      "rx_mpps": 0.3926708666666666,
+      "spin_ns": 0,
+      "variant": "combined_manager_onvm_only"
+    },
+    {
+      "directory": "fu/e3d/points/combined_manager_onvm_only/64/00112-latency-0.1-392671-r4",
+      "frame_size": 64,
+      "received_packets": 11780126,
+      "reference_packets": 13796302,
+      "rx_mpps": 0.3926708666666666,
+      "spin_ns": 0,
+      "variant": "combined_manager_onvm_only"
+    },
+    {
+      "directory": "fu/e3d/points/combined_manager_onvm_only/64/00113-latency-0.1-392671-r5",
+      "frame_size": 64,
+      "received_packets": 11780126,
+      "reference_packets": 13825308,
+      "rx_mpps": 0.3926708666666666,
+      "spin_ns": 0,
+      "variant": "combined_manager_onvm_only"
+    }
+  ],
+  "schema": "xpm-bottleneck-model/1",
+  "stages": [
+    {
+      "cpu": 28,
+      "d_busy_only_ns": 200.21928878431106,
+      "d_lower_ns": 199.72758209790635,
+      "d_ns": 200.21928878431106,
+      "d_raw_ns": 202.99871048198884,
+      "kind": "polling",
+      "name": "port1-rx",
+      "points": [
+        {
+          "cpu": 28,
+          "d_busy_only_ns": 199.72060583685206,
+          "d_lower_ns": 199.72060583685206,
+          "d_ns": 199.72060583685206,
+          "d_raw_ns": 203.33757451111848,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00109-latency-0.1-392671-r1",
+          "empty_iteration_ns": 17.348111749817598,
+          "packets": 13816829,
+          "packets_per_busy_iteration": 5.713853443655588,
+          "reference_packets": 13816829,
+          "spin_ns": 0,
+          "utilization": 0.9999728009890785,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 28,
+          "d_busy_only_ns": 200.71914503012275,
+          "d_lower_ns": 200.01690670567206,
+          "d_ns": 200.71914503012275,
+          "d_raw_ns": 203.0599235994085,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00110-latency-0.1-392671-r2",
+          "empty_iteration_ns": 17.33347917973355,
+          "packets": 13819753,
+          "packets_per_busy_iteration": 5.6961495072248,
+          "reference_packets": 13819753,
+          "spin_ns": 0,
+          "utilization": 0.9999730975095024,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 28,
+          "d_busy_only_ns": 201.44996607890823,
+          "d_lower_ns": 200.5713524485048,
+          "d_ns": 201.44996607890823,
+          "d_raw_ns": 203.61371081669623,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00111-latency-0.1-392671-r3",
+          "empty_iteration_ns": 17.34156243566526,
+          "packets": 13816827,
+          "packets_per_busy_iteration": 5.700039356630478,
+          "reference_packets": 13816827,
+          "spin_ns": 0,
+          "utilization": 0.9999727552109591,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 28,
+          "d_busy_only_ns": 198.13504643298947,
+          "d_lower_ns": 198.13504643298947,
+          "d_ns": 198.13504643298947,
+          "d_raw_ns": 201.75446957166793,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00112-latency-0.1-392671-r4",
+          "empty_iteration_ns": 17.299060161433818,
+          "packets": 13796302,
+          "packets_per_busy_iteration": 5.709978668754816,
+          "reference_packets": 13796302,
+          "spin_ns": 0,
+          "utilization": 0.9999641608913343,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 28,
+          "d_busy_only_ns": 201.06795767511463,
+          "d_lower_ns": 200.1912874422586,
+          "d_ns": 201.06795767511463,
+          "d_raw_ns": 203.2258731334187,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00113-latency-0.1-392671-r5",
+          "empty_iteration_ns": 17.34398723767183,
+          "packets": 13825308,
+          "packets_per_busy_iteration": 5.71543828477007,
+          "reference_packets": 13825308,
+          "spin_ns": 0,
+          "utilization": 0.9999620978811539,
+          "visits_per_packet": 1.0
+        }
+      ],
+      "role": "compat-rx",
+      "visits_per_packet": 1.0
+    },
+    {
+      "cpu": 29,
+      "d_busy_only_ns": 338.4883049481308,
+      "d_lower_ns": 392.44716013541563,
+      "d_ns": 394.1834058554536,
+      "d_raw_ns": 399.4792381115876,
+      "kind": "polling",
+      "name": "port1-tx",
+      "points": [
+        {
+          "cpu": 29,
+          "d_busy_only_ns": 338.49470914304555,
+          "d_lower_ns": 392.61363135656774,
+          "d_ns": 392.78386841034484,
+          "d_raw_ns": 399.59763885641945,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00109-latency-0.1-392671-r1",
+          "empty_iteration_ns": 21.1831744675262,
+          "packets": 13816829,
+          "packets_per_busy_iteration": 5.714073204068593,
+          "reference_packets": 13816829,
+          "spin_ns": 0,
+          "utilization": 0.9999786189968507,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 29,
+          "d_busy_only_ns": 338.49884136518455,
+          "d_lower_ns": 391.59815294346134,
+          "d_ns": 394.0753735245494,
+          "d_raw_ns": 398.5986793312325,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00110-latency-0.1-392671-r2",
+          "empty_iteration_ns": 21.151458752424062,
+          "packets": 13819753,
+          "packets_per_busy_iteration": 5.696318554378762,
+          "reference_packets": 13819753,
+          "spin_ns": 0,
+          "utilization": 0.9999730614526012,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 29,
+          "d_busy_only_ns": 340.74695433586413,
+          "d_lower_ns": 393.73591528655226,
+          "d_ns": 396.78817813657326,
+          "d_raw_ns": 400.86941992359226,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00111-latency-0.1-392671-r3",
+          "empty_iteration_ns": 21.557306783164055,
+          "packets": 13816827,
+          "packets_per_busy_iteration": 5.700490882896085,
+          "reference_packets": 13816827,
+          "spin_ns": 0,
+          "utilization": 0.9999784697420125,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 29,
+          "d_busy_only_ns": 336.687929373606,
+          "d_lower_ns": 393.30646859949735,
+          "d_ns": 393.3687013493583,
+          "d_raw_ns": 400.3563993212793,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00112-latency-0.1-392671-r4",
+          "empty_iteration_ns": 20.850888615321605,
+          "packets": 13796302,
+          "packets_per_busy_iteration": 5.710118102822093,
+          "reference_packets": 13796302,
+          "spin_ns": 0,
+          "utilization": 0.9999783396709154,
+          "visits_per_packet": 1.0
+        },
+        {
+          "cpu": 29,
+          "d_busy_only_ns": 338.0107069769603,
+          "d_lower_ns": 390.9839868912258,
+          "d_ns": 393.89989471136204,
+          "d_raw_ns": 397.97646504172684,
+          "directory": "fu/e3d/points/combined_manager_onvm_only/64/00113-latency-0.1-392671-r5",
+          "empty_iteration_ns": 21.155346569988946,
+          "packets": 13825308,
+          "packets_per_busy_iteration": 5.715787998394241,
+          "reference_packets": 13825308,
+          "spin_ns": 0,
+          "utilization": 0.9999651046675045,
+          "visits_per_packet": 1.0
+        }
+      ],
+      "role": "compat-tx",
+      "visits_per_packet": 1.0
+    },
+    {
+      "background_utilization": 0.0,
+      "cpu": 26,
+      "d_lower_ns": 400.84627964140543,
+      "d_ns": 400.84627964140543,
+      "irq_and_softirq_only": false,
+      "kind": "kernel",
+      "method": "single-rate",
+      "name": "kernel@26",
+      "samples": [
+        {
+          "pps": 392670.86666666664,
+          "utilization": 0.1429401666613432
+        },
+        {
+          "pps": 392670.86666666664,
+          "utilization": 0.15060360575418116
+        },
+        {
+          "pps": 392670.86666666664,
+          "utilization": 0.1506035055945877
+        },
+        {
+          "pps": 392670.86666666664,
+          "utilization": 0.1629315139431205
+        },
+        {
+          "pps": 392670.86666666664,
+          "utilization": 0.17992448818126575
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "CPU 26: one offered rate; kernel demand includes its background load (measure two low rates for the fit)",
+    "ONVM NF processes have no counters; add their demand with --stage NAME@CPU=NS or the prediction assumes they are not the bottleneck",
+    "DUT CPUs without a modelled stage: [24, 25, 30, 31]"
+  ]
+}

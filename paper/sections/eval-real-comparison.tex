@@ -1,0 +1,71 @@
+\begin{table}[t]
+\centering\small
+\caption{Matched scan, AES-CTR, and monitor workload. Each mode uses five
+30-second confirmations at no more than 0.1\% unintended loss. Offered
+rates include packets selected for filtering. Payload rate counts the
+verified encrypted payload received at the generator.}
+\label{tab:real-workload}
+\begin{tabular}{@{}rlrrr@{}}
+\toprule
+Frame (B) & Handoff & Offered (kpps) & Delivered (kpps) & Payload (MB/s) \\
+\midrule
+64 & Copy & \res{e6-copy-64-offered} & \res{e6-copy-64-pdr} & \res{e6-copy-64-payload} \\
+64 & Transfer & \res{e6-transfer-64-offered} & \res{e6-transfer-64-pdr} & \res{e6-transfer-64-payload} \\
+1518 & Copy & \res{e6-copy-1518-offered} & \res{e6-copy-1518-pdr} & \res{e6-copy-1518-payload} \\
+1518 & Transfer & \res{e6-transfer-1518-offered} & \res{e6-transfer-1518-pdr} & \res{e6-transfer-1518-payload} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Matched scan, encryption, and monitoring at common offered
+loads. Percentage changes are medians of five paired transfer-to-copy
+comparisons. Cycles and misses are per delivered packet.}
+\label{tab:real-workload-cost}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Frame (B) & Offered (kpps) & p99 RTT (\%) & DUT cycles (\%) & Cache misses (\%) \\
+\midrule
+64 & \res{e6-64-common-offered} & \res{e6-64-p99-delta} & \res{e6-64-cycles-delta} & \res{e6-64-misses-delta} \\
+1518 & \res{e6-1518-common-offered} & \res{e6-1518-p99-delta} & \res{e6-1518-cycles-delta} & \res{e6-1518-misses-delta} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:real-workload} compares copying and ownership transfer
+in the same session, with the same executable, packet mix, and CPU
+placement within each size. The frame sizes carry 18 and 1472 bytes
+of UDP payload, respectively. Delivered encrypted bytes per second
+therefore exhibit a different size dependence from packets per second.
+At the common offered loads, maximum unintended loss rounds to
+\res{e6-64-max-loss}\% at 64\,B and
+\res{e6-1518-max-loss}\% at 1518\,B. Table~\ref{tab:real-workload-cost}
+reports the corresponding common-load differences.
+At 64\,B, the two confirmed packet rates are within 1\% of each other.
+At 1518\,B, both handoffs confirm the same 21.53\,kpps offered
+point with zero unintended loss. Both exceed the loss limit at the
+next tested confirmation rate of 22.66\,kpps.
+Transfer reduces the median cache-miss count per packet, while the p99
+change ranges from \res{e6-64-p99-min}\% to \res{e6-64-p99-max}\%
+across pairs. At 1518\,B, the cache-miss change ranges from
+\res{e6-1518-misses-min}\% to \res{e6-1518-misses-max}\%.
+All paired cycle differences at both sizes are below 0.3\% in
+magnitude at these loads.
+
+In all \res{e6-64-overload-count} overloaded 64-byte surveys and all
+\res{e6-1518-overload-count} overloaded 1518-byte surveys, the scanner's
+transmit drops match the encryptor's receive drops, and the encryptor
+reports zero transmit drops. At 1518\,B, the maximum sampled encryptor
+input depth ranges from \res{e6-1518-max-ring-min} to
+\res{e6-1518-max-ring-max} entries in a ring that can hold 16{,}383.
+Delivered throughput in those 1518-byte surveys ranges from
+\res{e6-1518-overload-delivery-min} to
+\res{e6-1518-overload-delivery-max}\,kpps. An earlier transfer session
+confirmed \res{workload-delivered-1518}\,kpps delivered and showed the
+same queue filling under overload. The stage evidence localizes loss
+ahead of the encryptor in both handoff modes. That upstream bottleneck
+is consistent with the equal confirmed capacity here and the large-frame
+throughput difference in forwarding (Table~\ref{tab:copy-pdr}). The
+measurements cover service at the encryptor, including packet handling
+and polling as well as the AES computation.

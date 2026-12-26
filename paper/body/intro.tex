@@ -1,0 +1,59 @@
+\section{Introduction}
+\label{sec:intro}
+
+At a shared edge host, an operator may want an existing OpenNetVM (ONVM)
+scanner and encryptor to feed a native AF\_XDP flow monitor. The NIC must
+remain bound to its Linux driver so the host can still serve selected
+traffic. ONVM network functions (NFs) expect DPDK mbufs
+and communicate through shared-memory rings~\cite{netvm,onvm}. AF\_XDP
+exposes descriptors for a registered packet region, UMEM, and lets an XDP
+program select traffic on a Linux-bound NIC~\cite{afxdpdoc,xdp}. Joining these
+execution environments requires an agreement about who may use each frame,
+which pool gets it back, and what happens when an NF exits. The agreement
+must cover both ports when the receive and transmit sockets differ.
+
+An ONVM adapter can run native functions over the PMD's existing mbufs. An
+alternative is to make the mixed-chain manager responsible for both ports'
+AF\_XDP sockets and buffer lifecycles. \sys takes that approach. It selects
+the XDP policy and manages refill, transmit descriptors, and completions
+directly on a stock Linux kernel without allocating SR-IOV virtual functions.
+Native stages keep their own packet interface and compatible ONVM stages
+keep the secondary-process interface. Direct NIC-facing control makes it
+possible to choose a redirect-only program for forwarding or retain a
+classifier where the kernel serves selected traffic.
+
+\sys registers one UMEM with both sockets. Shared regions, per-frame
+descriptors and return to a home pool after transmission also appear in
+AF\_XDP frameworks such as CNDP~\cite{cndp}. \sys differs in what the
+frame can be used by: each frame has a permanent pinned DPDK mbuf, so
+unmodified-source ONVM secondary processes can process it, while the native
+path uses a holder for its address and length. A successful crossing changes the frame's owner and
+representation without moving payload. The manager returns frames to their
+original pools, including after transmission on the opposite port. It
+publishes and retires NF rings using a grace period, and uses owner tags to
+find frames held privately by a failed NF (\S\ref{sec:design}).
+Compatible ONVM NFs rebuild against its library under a single-segment,
+single-reference contract.
+
+We measure four-stage mixed chains against same-build copying and two
+zero-copy ONVM adapter layouts. The comparison measures the cost of retaining
+the two execution environments with manager-owned I/O. The relative rates
+depend on frame size, and fusing both native callbacks can save polling
+cycles. We also locate the main ingress loss in a paired IRQ intervention,
+measure the effect of imposing additional NF work, and test whether the
+manager can reclaim frames and restart an ONVM NF after a fail-stop event.
+
+We make three contributions.
+\begin{itemize}
+\item A manager that lets compatible ONVM NFs, rebuilt from unmodified
+source as DPDK secondary processes, and native AF\_XDP functions process the
+same frames on kernel-bound NICs, crossing between the two runtimes in either
+direction without copying payload (\S\ref{sec:design}).
+\item An ownership protocol that spans both runtimes: cross-port completion
+and home-pool return, a frame audit covering native holders and ONVM mbufs,
+grace-period ring retirement, and best-effort recovery for supervised ONVM
+NFs (\S\ref{sec:ownership}, \S\ref{sec:failure}).
+\item A measurement study comparing \sys with zero-copy ONVM adapters and
+same-build copying, and showing how frame size, polling demand, and IRQ
+placement limit mixed-chain capacity (\S\ref{sec:model}, \S\ref{sec:eval}).
+\end{itemize}

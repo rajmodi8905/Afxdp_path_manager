@@ -1,0 +1,29 @@
+\section{Independent-chain load combinations}
+\label{sec:concurrency-details}
+
+The independent-chain experiment in \S\ref{sec:deployment} uses
+separate ports and split IRQ placement. Table~\ref{tab:concurrency}
+reports all six concurrent load combinations and their paired controls.
+
+\begin{table}[t]
+\centering\small
+\caption{Independent native and ONVM chains with split IRQs at 64\,B.
+Each load is a fraction of that chain's standalone PDR. Each condition
+has three concurrent runs and corresponding solo controls. RTT changes
+are paired medians of concurrent minus solo p99.}
+\label{tab:concurrency}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Max. concurrent loss (\%)} & \multicolumn{2}{c}{p99 RTT change ($\mu$s)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Native / ONVM & Total (Mpps) & Native & ONVM & Native & ONVM \\
+\midrule
+25\% / 25\% & \res{e4-25-25-total} & \res{e4-25-25-native-loss} & \res{e4-25-25-onvm-loss} & \res{e4-25-25-native-p99-delta} & \res{e4-25-25-onvm-p99-delta} \\
+50\% / 50\% & \res{e4-50-50-total} & \res{e4-50-50-native-loss} & \res{e4-50-50-onvm-loss} & \res{e4-50-50-native-p99-delta} & \res{e4-50-50-onvm-p99-delta} \\
+75\% / 75\% & \res{e4-75-75-total} & \res{e4-75-75-native-loss} & \res{e4-75-75-onvm-loss} & \res{e4-75-75-native-p99-delta} & \res{e4-75-75-onvm-p99-delta} \\
+90\% / 90\% & \res{e4-90-90-total} & \res{e4-90-90-native-loss} & \res{e4-90-90-onvm-loss} & \res{e4-90-90-native-p99-delta} & \res{e4-90-90-onvm-p99-delta} \\
+90\% / 25\% & \res{e4-90-25-total} & \res{e4-90-25-native-loss} & \res{e4-90-25-onvm-loss} & \res{e4-90-25-native-p99-delta} & \res{e4-90-25-onvm-p99-delta} \\
+25\% / 90\% & \res{e4-25-90-total} & \res{e4-25-90-native-loss} & \res{e4-25-90-onvm-loss} & \res{e4-25-90-native-p99-delta} & \res{e4-25-90-onvm-p99-delta} \\
+\bottomrule
+\end{tabular}
+\end{table}
