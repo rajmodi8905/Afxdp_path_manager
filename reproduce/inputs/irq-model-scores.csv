@@ -1,0 +1,14 @@
+set,profile,frame_bytes,predicted_mpps,measured_mpps,error_pct,constant_mpps,constant_error_pct
+original,xpm-redirect,64,3.3495,3.9352,-14.88,3.5168,-10.63
+original,xpm-redirect,128,3.8381,3.0779,24.7,3.5168,14.26
+original,xpm-redirect,1024,3.5386,3.754,-5.74,3.5168,-6.32
+original,xpm-redirect,1518,3.3924,4.0008,-15.21,3.5168,-12.1
+original,xpm-classifier,64,3.0215,3.011,0.35,2.7495,-8.69
+original,xpm-classifier,128,2.7275,2.9998,-9.08,2.7495,-8.34
+original,xpm-classifier,1024,2.7855,2.9636,-6.01,2.7495,-7.22
+original,xpm-classifier,1518,2.8876,2.6239,10.05,2.7495,4.79
+compact,xpm-redirect,192,3.815,2.0049,90.29,3.5168,75.41
+compact,xpm-classifier,192,2.7315,1.9742,38.36,2.7495,39.27
+compact,xpm-redirect,384,3.7475,3.9017,-3.95,3.5168,-9.87
+compact,xpm-classifier,384,2.7438,2.9406,-6.69,2.7495,-6.5
+compact,xpm-redirect,768,3.6193,3.8774,-6.66,3.5168,-9.3

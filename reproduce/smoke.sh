@@ -23,7 +23,18 @@ cmp "$scratch/redirect-replay.tex" "$here/../paper/generated/redirect-replay.tex
 cmp "$scratch/revision.tex" "$here/../paper/generated/revision.tex"
 "$python" -B "$here/campaign/emit_compact_review_tex.py" --points "$here/inputs/compact-review-points.csv" --out "$scratch/compact-review.tex"
 cmp "$scratch/compact-review.tex" "$here/../paper/generated/compact-review.tex"
-"$python" -B "$here/campaign/emit_hardware_reference_tex.py" --points "$here/inputs/hardware-reference-points.csv" --out "$scratch/hardware-reference.tex"
+"$python" -B "$here/campaign/emit_hardware_reference_tex.py" --points "$here/inputs/hardware-reference-points.csv" --accounting "$here/inputs/reference-collector-accounting.csv" --out "$scratch/hardware-reference.tex"
 cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-reference.tex"
+"$python" -B "$here/campaign/confirmation_trials.py" --out "$here/inputs/confirmation-trials.csv" --tex "$scratch/confirmation-trials.tex"
+"$python" -B "$here/campaign/adapter_sessions.py" --points "$here/inputs/adapter-session-trials.csv" \
+    --latest "$here/inputs/confirmation-trials.csv" --replay "$here/inputs/redirect-replay-points.csv" --out "$scratch/adapter-sessions.tex"
+"$python" -B "$here/campaign/score_irq_predictions.py" --original "$here/inputs/irq-model-registration.json" \
+    --compact "$here/inputs/irq-model-compact-registration.json" --trials "$here/inputs/confirmation-trials.csv" \
+    --archive "$here/inputs/adapter-session-trials.csv" --classifier-archive "$here/inputs/benchmark-update-values.csv" \
+    --csv "$scratch/irq-model-scores.csv" --out "$scratch/irq-model-scores.tex"
+for table in confirmation-trials adapter-sessions irq-model-scores; do
+    cmp "$scratch/$table.tex" "$here/../paper/generated/$table.tex"
+done
+cmp "$scratch/irq-model-scores.csv" "$here/inputs/irq-model-scores.csv"
 "$python" -B "$here/campaign/test_cross_session_e2.py"
 echo "Reproducibility smoke checks passed."

@@ -4,11 +4,12 @@ The measurements use directly cabled BlueField-2 ports on one host, with Linux 6
 
 | Workload | Measured result |
 | --- | --- |
-| 1518 B mixed forwarding | 2.902 Mpps with ownership transfer and 2.089 Mpps with copying in the same-build handoff comparison. |
+| Four-stage mixed forwarding, redirect-only XDP | 3.935 Mpps at 64 B, 3.078 Mpps at 128 B and 4.001 Mpps at 1518 B on 25 December. |
+| 1518 B handoff, classifier XDP | 2.811 Mpps with ownership transfer and 1.836 Mpps with copying in the same-build comparison on 25 December. |
 | Independent native and ONVM chains, 64 B | 5.451 Mpps aggregate median with split IRQs at 90% of each fresh standalone reference. Both chains met the loss target in all three concurrent repeats. |
 | Scan, encrypt and monitor, 64 B | 664.00 kpps with copying and 660.53 kpps with transfer. The receiver checked ciphertext and accounted for intentional filtering separately. |
 | Scan, encrypt and monitor, 1518 B | Both handoffs delivered 16.15 kpps with zero unintended loss in all five confirmations per mode. Under overload, scanner TX drops matched encryptor RX drops. |
-| Supervised ONVM NF exits | All 20 hardware trials with the deferred-drop build resumed traffic and balanced shutdown frame accounting. Median receiver gap was 2.073 seconds. |
+| Supervised ONVM NF exits | All 20 hardware trials of the revised build on 24 December resumed traffic and balanced shutdown frame accounting. Median receiver gap was 92.6 ms. |
 
 The forwarding and deployment comparisons measure their tested builds and layouts. The interleaved redirect-only comparison with the repaired DPDK 20.05 adapter shows an ordering that varies by size and session. The 64 B TCP coexistence case benefits from separate receive queues while both queues share one interrupt CPU and substantial interference remains. The supported evaluation scope is a single host, NIC family, and one XSK per port.
 
