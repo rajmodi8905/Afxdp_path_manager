@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Compare redirect-only XPM with the ONVM adapters in every acquisition.
 
-Three acquisitions measured the same four systems. This script publishes the
-confirmation trials of the two earlier ones next to confirmation-trials.csv and
-writes the manuscript values for all three, together with the fixed-rate replay.
+Every acquisition measured the same four systems. This script publishes the
+confirmation trials of all but the 25 December one, which is in
+confirmation-trials.csv, and writes the manuscript values for each session,
+together with the fixed-rate replay. --append adds one raw session to the
+published trials without needing the older raw campaigns.
 """
 import argparse
 import csv
@@ -58,6 +60,18 @@ def capture(args):
         writer.writerows(rows)
 
 
+def append(path, label, directory):
+    rows = load(path)
+    if any(row['session'] == label for row in rows):
+        raise SystemExit(f'{label} is already in {path}')
+    names = {name: name for name in (*ADAPTERS, 'xpm-redirect', 'xpm-classifier')}
+    rows += export(directory, label, names)
+    with path.open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def load(path):
     with path.open() as stream:
         return list(csv.DictReader(stream))
@@ -75,6 +89,7 @@ def main():
     parser.add_argument('--first-redirect', type=Path, help='Raw 18 December redirect-only campaign')
     parser.add_argument('--first-adapters', type=Path, help='Raw 17 December adapter campaign')
     parser.add_argument('--second', type=Path, help='Raw 19 December interleaved campaign')
+    parser.add_argument('--append', nargs=2, metavar=('SESSION', 'DIR'), help='Raw session to add to --points')
     parser.add_argument('--points', type=Path, required=True)
     parser.add_argument('--latest', type=Path, help='confirmation-trials.csv')
     parser.add_argument('--replay', type=Path, help='redirect-replay-points.csv')
@@ -82,20 +97,30 @@ def main():
     args = parser.parse_args()
     if args.second:
         capture(args)
+    if args.append:
+        append(args.points, args.append[0], Path(args.append[1]))
     if not args.out:
         return
     history = load(args.points)
     latest = [r for r in load(args.latest) if r['family'] == 'adapter']
     sessions = {'a': [r for r in history if r['session'] == '17-18 Dec'],
                 'b': [r for r in history if r['session'] == '19 Dec'], 'c': latest}
-    values = {}
+    later = [label for label in dict.fromkeys(r['session'] for r in history) if label not in ('17-18 Dec', '19 Dec')]
+    for key, label in zip('defg', later):
+        sessions[key] = [r for r in history if r['session'] == label]
+    values, leads = {}, {size: [] for size in SIZES}
     for key, rows in sessions.items():
         for size in SIZES:
             xpm = confirmed(rows, 'xpm-redirect', size)
             best = max(confirmed(rows, name, size) for name in ADAPTERS)
             values[f'sess-{key}-xpm-{size}'] = f'{xpm:.2f}'
             values[f'sess-{key}-adapter-{size}'] = f'{best:.2f}'
+            leads[size].append(100 * (xpm / best - 1))
             values[f'sess-{key}-lead-{size}'] = f'{100 * (xpm / best - 1):+.1f}'.replace('+', '$+$')
+    values['sess-count'] = str(len(sessions))
+    for size, lead in leads.items():
+        values[f'sess-wins-{size}'] = str(sum(value > 0 for value in lead))
+        values[f'sess-median-{size}'] = f'{median(lead):+.1f}'.replace('+', '$+$')
     # The lowest survey rate that failed bounds the 19 December search at 64 B.
     failing = min((r for r in sessions['b'] if r['phase'] == 'survey' and r['passed'] == '0'),
                   key=lambda r: int(r['target_pps']))
