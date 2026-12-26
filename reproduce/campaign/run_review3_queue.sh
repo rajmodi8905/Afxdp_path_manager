@@ -25,7 +25,16 @@ export BENCH_XDP_SOCKET_AUDIT_LIB="$prior/reference-build/socket-audit.so"
 status="$work/status.tsv"
 stage=setup
 note() { printf '%s\t%s\t%s\t%s\n' "$(date -Is)" "$mode" "$stage" "$1" >>"$status"; }
-trap 'rc=$?; note "exit=$rc"; exit "$rc"' EXIT
+# On this host the empty hub usb3 can loop in runtime suspend and take a whole
+# generator CPU. Keep it awake for the queue and restore its policy afterwards.
+usb_power=/sys/bus/usb/devices/usb3/power/control
+finish() {
+    local rc=$?
+    if [[ $mode == run ]]; then printf 'auto\n' >"$usb_power"; note "usb3=$(cat "$usb_power")"; fi
+    note "exit=$rc"
+    exit "$rc"
+}
+trap finish EXIT
 
 repos=("$harness" "$source_root" "$sdk")
 for base in "$source_root/bench/.build/onvm_af_xdp" "$source_root/bench/.build/onvm_af_xdp/pmd/fixed"; do
@@ -50,6 +59,23 @@ preflight() {
     for interface in enp129s0f0np0 enp129s0f1np1; do
         ethtool --show-priv-flags "$interface" | grep -Eq '^xdp_tx_mpwqe *: on' || { echo "Driver flag off on $interface"; return 1; }
     done
+    [[ $(cat "$usb_power") == on ]] || { echo 'usb3 may loop in runtime suspend'; return 1; }
+    python3 -I - <<'PYBUSY' || return 1
+import time
+def busy():
+    rows = {}
+    for line in open('/proc/stat'):
+        name, *values = line.split()
+        if name[:3] == 'cpu' and name[3:].isdigit() and 1 <= int(name[3:]) <= 31:
+            values = list(map(int, values[:8]))
+            rows[name] = (sum(values), sum(values) - values[3] - values[4])
+    return rows
+first = busy(); time.sleep(3); last = busy()
+load = {cpu: (last[cpu][1] - first[cpu][1]) / max(1, last[cpu][0] - first[cpu][0]) for cpu in last}
+high = {cpu: round(value, 2) for cpu, value in load.items() if value > .3}
+if high:
+    raise SystemExit(f'Benchmark CPUs are busy before the stage: {high}')
+PYBUSY
     BENCH_CONFIG="$paired" "$harness/bench/common/xdp.sh" assert-clean "$results/preflight" || return 1
     [[ -d /run/dpdk ]] || install -d -m 0755 /run/dpdk
 }
@@ -102,6 +128,7 @@ flash() {
 }
 
 note started
+if [[ $mode == run ]]; then printf 'on\n' >"$usb_power"; sleep 5; fi
 if [[ $mode == qualify ]]; then
     run_stage qualify-adapter adapter 2
     run_stage qualify-inline inline_copy
