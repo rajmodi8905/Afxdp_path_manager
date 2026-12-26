@@ -39,9 +39,11 @@ every millisecond. The replacement now reaches the ready state a median
 In eight earlier matched forwarding controls at 1.0\,Mpps, the largest
 paired change following the deferred-drop fix was
 \res{c1-control-abs-cycle} cycles per delivered packet against roughly
-16{,}200 total. The paired forwarding recheck in
-Table~\ref{tab:revision} also shows similar delivered rates for the
-earlier and revised builds at fixed offered loads.
+16{,}200 total. Five alternating fixed-rate trials per build show similar delivered rates
+for the earlier and revised builds (Appendix~\ref{sec:revision-check},
+Table~\ref{tab:revision}). Both builds meet the loss limit at the two
+redirect operating points and the 64-byte classifier point; both ONVM-only
+builds exceed it at the archived load of \res{rev-onvm-64-offered}\,Mpps.
 
 A local fail-stop fixture exercises the deferred-drop library with
 real DPDK rings and a model of manager recovery. The fixture

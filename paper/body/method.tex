@@ -32,15 +32,23 @@ iterations. Per-packet CPU costs use DUT cycles or perf
 
 \parhead{Throughput and validation} An RFC~2544-style search~\cite{rfc2544}
 brackets the highest rate at no more than 0.1\% loss (partial drop rate,
-PDR) with short surveys. The search bisects the survey bracket to
-1\%, starts confirmation at 98\% of the survey rate, and backs off 5\%
+PDR) with short surveys. Earlier campaigns bisect the survey bracket to
+1\%, start confirmation at 98\% of the survey rate, and back off 5\%
 if any confirmation exceeds the limit. We report the median delivered rate
 of five 30\,s confirmations that all meet the loss limit. This estimates
 a confirmed operating point for a specified offered load and traffic pattern.
 A noisy short survey can leave higher rates unexplored, so a confirmed
 point is a finite-duration lower bound for that configuration.
 Ranges give the minimum and maximum at the selected offered rate in
-one session. The evaluation does not estimate between-session variance. The final revised acquisition bounds the remaining rate searches to five new short offered-load candidates and at most three distinct five-trial confirmation rates.
+one session. The evaluation does not estimate between-session variance.
+The revised survey uses repeated short trials and a majority decision
+at each candidate offered rate. The bounded search targets 5\%
+resolution with at most five new offered-rate candidates and at most
+three distinct five-trial confirmation rates. Failed groups reduce the
+offered rate by 10\% for loss or 20\% for censored observations; selected
+source-limited conditions use a single fixed-rate confirmation group.
+The artifact reports bootstrap intervals over the confirmation trials
+within the measured session.
 Generator-limited points are censored. Audits check offered rate, packet identity, NIC
 accounting, socket mode, ownership counters, and cleanup. At a common
 offered rate, latency statistics describe the packets delivered.

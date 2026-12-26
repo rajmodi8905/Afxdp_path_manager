@@ -1,0 +1,56 @@
+\parhead{Forwarding references without NF stages}
+We measure a direct mlx5 DPDK forwarding path, the Linux 5.15
+\texttt{xdpsock} AF\_XDP sample~\cite{xdpsock515}, and the AF\_XDP PMD
+in DPDK~24.11~\cite{dpdk2411afxdp} with \texttt{shared\_umem=1} and \texttt{busy\_budget=32}. The
+reference forwarders use one data-plane worker and one queue on each
+served port, within the mixed-chain CPU budget. We verify zero-copy
+socket mode on \texttt{xdpsock} and both modern PMD sockets, including
+the shared-UMEM socket flag. These experiments characterize forwarding
+capacity without NF processing.
+
+\begin{table}[t]
+\centering\small
+\caption{Confirmed forwarding references (median delivered Mpps over five
+30-second confirmations at the stated loss criterion). The mlx5 and
+\texttt{xdpsock} paths use MAC-swap hairpins. Both modern AF\_XDP PMD
+layouts forward between two physical ports. A dash denotes an unconfirmed
+condition.}
+\label{tab:hardware-reference}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Frame (B) & mlx5 MAC-swap & \texttt{xdpsock} & Modern PMD I/O & Modern PMD MAC-swap \\
+\midrule
+64 & \res{hw-testpmd_macswap-64} & \res{hw-xdpsock_l2fwd-64} & \res{hw-modern_afxdp_io-64} & \res{hw-modern_afxdp_macswap-64} \\
+128 & \res{hw-testpmd_macswap-128} & \res{hw-xdpsock_l2fwd-128} & \res{hw-modern_afxdp_io-128} & \res{hw-modern_afxdp_macswap-128} \\
+1024 & \res{hw-testpmd_macswap-1024} & \res{hw-xdpsock_l2fwd-1024} & \res{hw-modern_afxdp_io-1024} & \res{hw-modern_afxdp_macswap-1024} \\
+1518 & \res{hw-testpmd_macswap-1518} & \res{hw-xdpsock_l2fwd-1518} & \res{hw-modern_afxdp_io-1518} & \res{hw-modern_afxdp_macswap-1518} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The unchanged-MAC mlx5 I/O configurations returned no controlled packets
+at low-load qualification. We therefore use the MAC-swap hairpin as the
+mlx5 forwarding reference (Table~\ref{tab:hardware-reference}). At 64 and
+128\,B it confirms \res{hw-testpmd_macswap-64}\,Mpps, establishing that
+the NIC and forwarding path sustain substantially more than the measured
+mixed-chain rates. The 1024-byte mlx5 and 128-byte \texttt{xdpsock} searches
+encounter collector-censored high-load trials. The confirmed rates in
+the table are finite lower bounds for their measured offered loads. At 64, 1024, and
+1518\,B, the AF\_XDP sample confirms approximately 3.76\,Mpps without
+NF stages, close to the redirect-only mixed-chain rates in
+Table~\ref{tab:adapter}. Together with the mlx5 headroom, this motivates
+our receive-queue and shared IRQ investigation in \S\ref{sec:validation}.
+The modern shared-UMEM
+PMD's unchanged-MAC configuration confirms 0.098\,Mpps at all four sizes;
+its higher-rate surveys at 3\,Mpps deliver approximately 0.21--0.22\,Mpps.
+The MAC-swap configuration confirms \res{hw-modern_afxdp_macswap-64}\,Mpps
+at 64\,B. At 1518\,B and 3\,Mpps offered, the change to MAC-swap raises the
+median short-survey delivered rate from
+\res{hw-modern_afxdp_io-1518-survey-3m} to
+\res{hw-modern_afxdp_macswap-1518-survey-3m}\,Mpps, with substantial
+loss in both cases. At 1518\,B the bounded MAC-swap search cannot
+confirm five trials at a common offered rate. Changing the forwarding mode
+also changes the return Ethernet addresses and collector steering. We report the two modes
+separately, since the observed rate depends on the complete forwarding
+and collection path. The modern reference has no ONVM or native
+NF processing, while the matched ONVM adapter uses DPDK~20.05.

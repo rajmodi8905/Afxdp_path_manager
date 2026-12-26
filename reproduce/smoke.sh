@@ -23,5 +23,7 @@ cmp "$scratch/redirect-replay.tex" "$here/../paper/generated/redirect-replay.tex
 cmp "$scratch/revision.tex" "$here/../paper/generated/revision.tex"
 "$python" -B "$here/campaign/emit_compact_review_tex.py" --points "$here/inputs/compact-review-points.csv" --out "$scratch/compact-review.tex"
 cmp "$scratch/compact-review.tex" "$here/../paper/generated/compact-review.tex"
+"$python" -B "$here/campaign/emit_hardware_reference_tex.py" --points "$here/inputs/hardware-reference-points.csv" --out "$scratch/hardware-reference.tex"
+cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-reference.tex"
 "$python" -B "$here/campaign/test_cross_session_e2.py"
 echo "Reproducibility smoke checks passed."

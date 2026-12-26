@@ -53,6 +53,8 @@ capacity limit of each path.}
 
 Figure~\ref{fig:adapter-loss} shows the offered-load observations used to
 select the confirmed rates. The values are finite-duration lower bounds
-from the measured session. The acquisition uses the revised manager and
+from the measured session. The widest 95\% bootstrap interval across
+the 16 confirmation groups is \res{compact-adapter-max-ci-width}\,Mpps, reflecting repeat-level
+variation at the selected offered loads. The acquisition uses the revised manager and
 repaired adapter binaries identified in the artifact, including the
 adapter master-core placement correction.

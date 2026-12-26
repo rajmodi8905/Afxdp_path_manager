@@ -5,7 +5,10 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import random
 from statistics import median
+
+from summarize_priority import estimate
 
 
 def read(path):
@@ -26,6 +29,7 @@ def point(root, directory, row, family, variant, size, phase, repeat, prediction
         raise ValueError(f'Nonpassing confirmation: {directory}')
     metadata = read(directory / 'metadata.json')
     return {'family': family, 'variant': variant, 'frame_bytes': size, 'phase': phase, 'repeat': repeat,
+            'target_pps': row['rate'] if 'rate' in row else row['identity'][4],
             'offered_mpps': record['offered_mpps'], 'delivered_mpps': record['rx_mpps'],
             'loss_pct': record['loss_pct'], 'cycles_per_packet': record['cycles_per_packet'],
             'cache_misses_per_packet': record['cache_misses_per_packet'], 'p99_us': record['latency_p99_us'],
@@ -77,6 +81,11 @@ def capture(root, out):
     for data in results:
         series_points(root, model, 'model', data['profile'], data['frame_bytes'], data['attempts'][-1]['records'], rows,
                       data['predicted_pdr_mpps'])
+    for row in read(model / 'runs.json'):
+        if row['status'] == 'valid' and row['label'].endswith('-survey'):
+            profile = row['label'].removesuffix('-survey')
+            prediction = next(r['predicted_pdr_mpps'] for r in results if r['profile'] == profile and r['frame_bytes'] == row['size'])
+            rows.append(point(root, model / Path(row['path']).name, row, 'model', profile, row['size'], 'survey', row['repeat'], prediction))
     with out.open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n'); writer.writeheader(); writer.writerows(rows)
 
@@ -92,12 +101,18 @@ def emit(inputs, out):
         return records
     def med(records, field):
         return median(float(row[field]) for row in records)
-    for variant in ('adapter-dedicated', 'adapter-fused', 'xpm-redirect', 'xpm-classifier'):
+    rng = random.Random(20261225)
+    interval_widths = []
+    for variant in ('adapter-dedicated', 'adapter-fused', 'xpm-classifier', 'xpm-redirect'):
         for size in (64, 128, 1024, 1518):
             records = select('adapter', variant, size)
-            values[f'compact-{variant}-{size}'] = f'{med(records, "delivered_mpps"):.3f}'
+            delivered = [float(row["delivered_mpps"]) for row in records]
+            value, low, high = estimate([delivered], rng)
+            interval_widths.append(high - low)
+            values[f'compact-{variant}-{size}'] = f'{value:.3f}'
         common = select('adapter', variant, 1518, 'common')
         values[f'compact-{variant}-1518-cycles'] = f'{med(common, "cycles_per_packet") / 1000:.1f}'
+    values['compact-adapter-max-ci-width'] = f'{max(interval_widths):.4f}'
     values['compact-common-1518'] = f'{med(select("adapter", "xpm-redirect", 1518, "common"), "offered_mpps"):.3f}'
     for variant in ('onvm', 'stock-onvm'):
         for size in (64, 1024):
@@ -111,6 +126,14 @@ def emit(inputs, out):
         values[f'compact-model-{profile}-{size}-measured'] = f'{measured:.3f}'
         values[f'compact-model-{profile}-{size}-predicted'] = f'{prediction:.3f}'
         values[f'compact-model-{profile}-{size}-error'] = f'{100 * abs(prediction / measured - 1):.1f}'
+        if size == 192:
+            surveys = {}
+            for row in rows:
+                if row['family'] == 'model' and row['variant'] == profile and int(row['frame_bytes']) == size and row['phase'] == 'survey':
+                    surveys.setdefault(int(row['target_pps']), []).append(float(row['loss_pct']) <= .1)
+            passing = max(rate for rate, verdicts in surveys.items() if verdicts.count(True) >= 2)
+            upper = min(rate for rate, verdicts in surveys.items() if rate > passing and verdicts.count(False) >= 2)
+            values[f'compact-model-{profile}-{size}-survey-upper'] = f'{upper / 1e6:.3f}'
     out.write_text('% Generated from compact-review-points.csv.\n' + ''.join(f'\\expandafter\\def\\csname res@{key}\\endcsname{{{value}}}\n' for key, value in sorted(values.items())))
 
 

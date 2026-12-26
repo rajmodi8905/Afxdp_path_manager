@@ -9,17 +9,16 @@ uses the served queue for the NF path. Kernel service and compatibility with
 other traffic depend on the deployed steering policy. The coexistence
 experiment shows shared host-resource costs even when TCP takes an unbound
 queue. The intervention moves traffic between queues on the same IRQ CPU.
-The adapter comparison covers the repaired DPDK~20.05 implementation
-and its available XDP policy. The evaluation uses one host and one NIC
-family with translated IOMMU addressing. During separate exploratory
-IRQ and TCP-steering trials on Linux \texttt{6.8.0-149}, the testbed
-operator observed two host freezes. No cause was established.
-Most results use earlier builds identified in the artifact. The 24
-December forwarding and recovery tests use revision \texttt{99941851}.
-The revised 25 December adapter, one-NF, copy/transfer, and IRQ-model acquisitions
-use revision \texttt{b5671b3}. The measured build precedes later
-release-side argument validation and reference-harness changes. The
-matched adapter study uses DPDK~20.05 and one session of observations.
+The evaluation uses one host, one NIC family, and translated IOMMU
+addressing. Exploratory IRQ and TCP-steering trials on Linux
+\texttt{6.8.0-149} coincided with two unexplained host freezes. The artifact
+identifies all measured builds, including revision \texttt{99941851}
+(24 December recovery and forwarding) and \texttt{b5671b3}
+(25 December adapter, one-NF, copy/transfer, and model tests). Later
+release changes validate arguments and update the reference harness.
+The matched four-stage comparison uses the repaired DPDK~20.05 PMD
+and one session. A comparison of those NF stages with DPDK~24.11 would
+require porting the ONVM runtime to that SDK.
 
 \parhead{Native interface and fault scope}
 Compatible ONVM NFs use the single-segment, single-reference contract

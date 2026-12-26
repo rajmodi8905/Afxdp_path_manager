@@ -72,7 +72,10 @@ redirect predictions differ from the measured rates by
 error is \res{compact-model-xpm-classifier-384-error}\%. The model
 substantially overpredicts both 192-byte rates, with errors of
 \res{compact-model-xpm-redirect-192-error}\% for redirect and
-\res{compact-model-xpm-classifier-192-error}\% for the classifier.
+\res{compact-model-xpm-classifier-192-error}\% for the classifier. The valid failing short-survey rates above the passing
+bounds are \res{compact-model-xpm-redirect-192-survey-upper}\,Mpps for
+redirect and \res{compact-model-xpm-classifier-192-survey-upper}\,Mpps
+for classification. The discrepancy is also visible in the survey limits.
 Interpolating service demand across frame lengths therefore misses some
 size-dependent changes in the attainable loss-qualified throughput.
 The explicit IRQ stage explains the archived placement intervention,

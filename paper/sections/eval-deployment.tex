@@ -17,29 +17,6 @@ expected ciphertext, accounts for the quarter of flows selected for
 filtering, and computes unintended loss over the remaining packets.
 \input{sections/eval-real-comparison}
 
-\begin{table}[t]
-\centering\small
-\caption{Independent native and ONVM chains with split IRQs at 64\,B.
-Each load is a fraction of that chain's standalone PDR. Each condition
-has three concurrent runs and corresponding solo controls. RTT changes
-are paired medians of concurrent minus solo p99.}
-\label{tab:concurrency}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
- & & \multicolumn{2}{c}{Max. concurrent loss (\%)} & \multicolumn{2}{c}{p99 RTT change ($\mu$s)} \\
-\cmidrule(lr){3-4}\cmidrule(l){5-6}
-Native / ONVM & Total (Mpps) & Native & ONVM & Native & ONVM \\
-\midrule
-25\% / 25\% & \res{e4-25-25-total} & \res{e4-25-25-native-loss} & \res{e4-25-25-onvm-loss} & \res{e4-25-25-native-p99-delta} & \res{e4-25-25-onvm-p99-delta} \\
-50\% / 50\% & \res{e4-50-50-total} & \res{e4-50-50-native-loss} & \res{e4-50-50-onvm-loss} & \res{e4-50-50-native-p99-delta} & \res{e4-50-50-onvm-p99-delta} \\
-75\% / 75\% & \res{e4-75-75-total} & \res{e4-75-75-native-loss} & \res{e4-75-75-onvm-loss} & \res{e4-75-75-native-p99-delta} & \res{e4-75-75-onvm-p99-delta} \\
-90\% / 90\% & \res{e4-90-90-total} & \res{e4-90-90-native-loss} & \res{e4-90-90-onvm-loss} & \res{e4-90-90-native-p99-delta} & \res{e4-90-90-onvm-p99-delta} \\
-90\% / 25\% & \res{e4-90-25-total} & \res{e4-90-25-native-loss} & \res{e4-90-25-onvm-loss} & \res{e4-90-25-native-p99-delta} & \res{e4-90-25-onvm-p99-delta} \\
-25\% / 90\% & \res{e4-25-90-total} & \res{e4-25-90-native-loss} & \res{e4-25-90-onvm-loss} & \res{e4-25-90-native-p99-delta} & \res{e4-25-90-onvm-p99-delta} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \parhead{Independent chains with split IRQs}
 Two native and two ONVM NFs run as separate chains on their own ports,
 with separate generator processes and one IRQ core per port. Fresh
@@ -48,7 +25,7 @@ chain and \res{e4-onvm-pdr}\,Mpps for the ONVM chain. At 90\% of
 both references, concurrent median aggregate goodput is
 \res{e4-90-90-total}\,Mpps. Both chains stay within the 0.1\% loss
 criterion in all concurrent repeats at all tested loads
-(Table~\ref{tab:concurrency}). At 90\%/90\%, the paired p99 increases
+(Appendix~\ref{sec:concurrency-details}, Table~\ref{tab:concurrency}). At 90\%/90\%, the paired p99 increases
 are \res{e4-90-90-native-p99-delta}\,$\mu$s and
 \res{e4-90-90-onvm-p99-delta}\,$\mu$s. Within this placement, paired controls show that tail latency increases
 under concurrent load even when both chains meet the loss criterion.

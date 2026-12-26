@@ -1,20 +1,13 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-One \sys manager can run native AF\_XDP stages and compatible ONVM
-secondary processes on Linux-bound NICs. The two representations share
-the same frame across a crossing in either direction. The ownership
-protocol preserves the home pool across ports and supports reclamation
-after a supervised NF fails. In the revised single-session mixed-chain comparison, redirect-only
-\sys reaches higher confirmed rates across the measured sizes, while
-fusing native stages in an ONVM adapter reduces polling cycles.
-Ownership transfer reduces cache misses on larger frames and increases
-the confirmed rate at 1518\,B. The IRQ
-intervention and the imposed-work experiment identify two distinct
-constraints: receive-queue service and an NF's CPU capacity. The held-out
-IRQ predictions track three configurations closely and overestimate the
-two 192-byte capacities. After shortening the ONVM library startup waits, the revised build
-recovers from the tested NF fail-stop events with a median receive
-gap of \res{rev-c1-gap-med}\,ms and clean frame accounting. The
-fixed-rate forwarding recheck shows similar delivered rates across
-the earlier and revised builds.
+\sys lets native AF\_XDP functions and compatible ONVM secondaries share
+frames on Linux-bound NICs, with audited cross-port home-pool return and
+reclamation after NF failure. The revised single-session study confirms
+higher redirect-only mixed-chain rates at all four tested sizes. Adapter
+fusion saves polling cycles, and frame transfer improves 1518-byte capacity
+and cache behavior. The IRQ and induced-work experiments identify kernel
+queue service and NF CPU capacity as constraints. The held-out IRQ model
+tracks three settings closely and overestimates two 192-byte rates. Revised
+NF startup polling reduces the median receive gap to
+\res{rev-c1-gap-med}\,ms with clean frame accounting.

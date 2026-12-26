@@ -18,14 +18,23 @@ capacity model. We close with failure recovery.
 \label{sec:deployment}
 \input{sections/eval-deployment}
 
-\input{sections/eval-tcp}
+\parhead{Linux TCP coexistence}
+With shared IRQ CPU placement, idle socket binding retains
+\res{e1-q0-idle-retention}\% and \res{e1-q1-idle-retention}\% of baseline
+TCP goodput on the XSK-backed and Linux-owned queues, respectively.
+With the 64-byte forwarding workload at \res{e1-xpm-G-offered}\,Mpps,
+\sys alone loses \res{e1-xpm-G-loss}\% of packets. Under this overload,
+split-queue TCP delivers \res{e1-tcp-F-median}\,Mbps compared with
+\res{e1-tcp-E-median}\,Mbps on the shared queue. The experiment shows
+contention for host and interrupt processing resources on both queues.
+Appendix~\ref{sec:tcp-coexistence} gives the paired measurements.
 
 \subsection{Native and ONVM chains in isolation}
 \label{sec:flash}
 \input{sections/eval-flash}
 \label{sec:matched}
 \input{sections/eval-matched}
-\input{sections/eval-revision}
+\input{sections/eval-hardware-reference}
 
 \subsection{Chain length and placement}
 \label{sec:size}
