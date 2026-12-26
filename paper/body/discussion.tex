@@ -8,8 +8,7 @@ retain their normal kernel path. The redirect-only forwarding configuration
 uses the served queue for the NF path. Kernel service and compatibility with
 other traffic depend on the deployed steering policy. The coexistence
 experiment shows shared host-resource costs even when TCP takes an unbound
-queue. The intervention moves traffic between queues on the same IRQ CPU.
-The evaluation uses one host, one NIC family, and translated IOMMU
+queue. The evaluation uses one host, one NIC family, and translated IOMMU
 addressing. Exploratory IRQ and TCP-steering trials on Linux
 \texttt{6.8.0-149} coincided with two unexplained host freezes. The artifact
 identifies all measured builds, including revision \texttt{99941851}

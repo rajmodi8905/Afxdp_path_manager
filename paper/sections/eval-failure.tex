@@ -50,7 +50,6 @@ real DPDK rings and a model of manager recovery. The fixture
 reproduces the leak in the older drop path, and the deferred-drop
 path passes publication, backpressure, and shutdown cases. It
 records zero failures in 5{,}000 randomized attempts, of which 4{,}741
-kill an NF mid-run. The local fixture tests the new library's publication
-boundaries. Recovery from arbitrary writes, a failed
+kill an NF mid-run. Recovery from arbitrary writes, a failed
 manager, or interruption inside a shared allocator remains outside
 the fault model.

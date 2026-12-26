@@ -65,6 +65,17 @@ FCS). The registered outcomes are in
 The test switches the driver flag `xdp_tx_mpwqe` on the two DUT benchmark ports
 between trials and restores it on exit.
 
+Result (27 December): all six registered outcomes held. With the default flag,
+192- and 256-byte frames are almost all copied at 3.0 Mpps offered, and XPM
+delivers 2.13 and 1.56 Mpps. At 257 bytes, or with the flag off, nothing is
+copied and XPM delivers 3.00 Mpps. Confirmed rates with the flag on and off:
+2.89 and 3.67 Mpps at 128 bytes, 2.04 and 3.67 at 192, 1.41 and 3.31 at 256.
+One of 180 trials was rejected by the generator checks, and none ran on a
+stalled generator CPU. The data are in
+`reproduce/inputs/egress-inline-trials.csv`, and the paper reports them in the
+section on where packets are lost. The adapters were not measured with the flag
+off, so no adapter comparison should use the flag-off rates.
+
 ## The modern PMD without busy polling
 
 With `busy_budget=0`, the DPDK 24.11 AF_XDP PMD calls `poll()` with a 1 s

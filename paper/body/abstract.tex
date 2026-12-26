@@ -12,7 +12,8 @@ Linux kernel and requires no SR-IOV virtual functions.
 In a chain of four functions, redirect-only \sys confirms
 \res{compact-xpm-redirect-64}\,Mpps at 64\,B and
 \res{compact-xpm-redirect-1518}\,Mpps at 1518\,B within a 0.1\% loss limit
-on one queue, with a dip to \res{compact-xpm-redirect-128}\,Mpps at 128\,B.
+on one queue. The rate drops to \res{compact-xpm-redirect-128}\,Mpps at 128\,B,
+which we trace to a copy path in the NIC driver.
 An AF\_XDP forwarder without network functions confirms
 \res{hw-xdpsock_l2fwd-64}\,Mpps at 64 and 1518\,B. In the latest of three
 acquisitions, \sys confirms higher rates than two zero-copy OpenNetVM

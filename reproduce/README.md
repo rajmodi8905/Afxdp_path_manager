@@ -126,7 +126,7 @@ The forwarding-reference table uses `campaign/emit_hardware_reference_tex.py --p
 
 Do not use the `modern_afxdp_io` results as forwarding capacity. That mode returns frames with unchanged MAC addresses, and above 100 kpps the collector counted only 17-27% of the frames that arrived at the generator. The paper omits it. The MAC-swap modes do not have this problem. The modern MAC-swap reference ran only with busy polling (`busy_budget=32`), so it does not bound the capacity of that PMD.
 
-Four scripts regenerate the manuscript values for the confirmation rule, the adapter sessions, the model scores and the loss figure from the bundled inputs:
+Five scripts regenerate the manuscript values for the confirmation rule, the adapter sessions, the model scores, the driver copy path and the loss figure from the bundled inputs:
 
 ```sh
 cd reproduce
@@ -138,6 +138,8 @@ python3 campaign/score_irq_predictions.py --original inputs/irq-model-registrati
   --compact inputs/irq-model-compact-registration.json --trials inputs/confirmation-trials.csv \
   --archive inputs/adapter-session-trials.csv --classifier-archive inputs/benchmark-update-values.csv \
   --csv inputs/irq-model-scores.csv --out ../paper/generated/irq-model-scores.tex
+python3 campaign/score_egress_inline.py --trials inputs/egress-inline-trials.csv \
+  --tex ../paper/generated/egress-inline.tex
 python3 campaign/plot_adapter_loss.py --trials inputs/confirmation-trials.csv \
   --out ../paper/figures/xpm-adapter-loss-curves.pdf
 ```

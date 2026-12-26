@@ -31,8 +31,7 @@ per packet to one NF. PDR stays near its baseline through 200\,ns,
 then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
 and 400\,ns. H1 predicts no relative change because the low-load estimate
 keeps the TX thread as the bottleneck. Its absolute bound is
-\res{t1-h1-xstar}\,Mpps. Figure~\ref{fig:model-predictions} applies its flat relative
-prediction to the observed release-build baseline. H2 changes the estimate for the
+\res{t1-h1-xstar}\,Mpps. H2 changes the estimate for the
 rest of the pipeline but still uses a low-load NF demand of
 \res{t1-dnf-low}\,ns. It predicts an NF bottleneck starting too early.
 We divide the absolute difference between measured and predicted rates
@@ -73,12 +72,11 @@ archived demands without fitting to the new runs. Three are within
 \res{irq-compact-mean-error}\%, while predicting the mean archived PDR of
 each program at every size gives \res{irq-compact-constant-error}\%.
 Appendix~\ref{sec:irq-predictions} lists these and eight earlier
-predictions. The errors follow a dip that the model has no
-term for. Redirect-only \sys confirms
-\res{compact-xpm-redirect-64}\,Mpps at 64\,B,
-\res{compact-xpm-redirect-128} at 128\,B,
-\res{irq-compact-xpm-redirect-192-measured} at 192\,B, and
-\res{irq-compact-xpm-redirect-384-measured} at 384\,B. Both adapters also
-slow down at 128\,B, so the dip is not specific to \sys. We have not
-identified its cause. The IRQ stage explains the effect of placement at a
+predictions. The model has no term for the driver copy path in
+Table~\ref{tab:inline}, which lowers the 128- and 192-byte rates. With that
+path disabled, redirect-only \sys confirms \res{inline-pdr-off-128}\,Mpps at
+both sizes, within 5\% of the registered \res{irq-original-xpm-redirect-128-predicted}
+and \res{irq-compact-xpm-redirect-192-predicted}\,Mpps. We made this comparison
+after the fact, because the predictions were registered for the default driver.
+The IRQ stage explains the effect of placement at a
 fixed frame size, and we use it only for that.
