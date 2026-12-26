@@ -50,7 +50,7 @@ preflight() {
     for interface in enp129s0f0np0 enp129s0f1np1; do
         ethtool --show-priv-flags "$interface" | grep -Eq '^xdp_tx_mpwqe *: on' || { echo "Driver flag off on $interface"; return 1; }
     done
-    BENCH_CONFIG="$paired" "$harness/bench/common/xdp.sh" assert-clean "$work/preflight"
+    BENCH_CONFIG="$paired" "$harness/bench/common/xdp.sh" assert-clean "$results/preflight" || return 1
     [[ -d /run/dpdk ]] || install -d -m 0755 /run/dpdk
 }
 
