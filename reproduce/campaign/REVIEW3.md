@@ -27,7 +27,9 @@ beside the results, in folders ending in `-qualify`.
 7. `adapter-session-3`: as stage 1.
 8. `onvm-pmd-4nf`: as stage 5 with four NFs.
 
-The queue runs as the systemd unit `xpm-r3-queue` and needs no login session.
+Start it with `launch_review3_queue.sh ~/xpm-r3 [STAGE...]`; naming stages
+resumes part of the queue. It runs as the systemd unit `xpm-r3-queue` and needs
+no login session. Do not update `~/xpm-r3/harness` while it runs.
 A failed stage is recorded and the next one starts, unless the host is not
 clean. No point starts after 11:00 on 28 December. Root access ends at 13:47.
 
@@ -39,6 +41,17 @@ FCS). The registered outcomes are in
 `reproduce/inputs/egress-inline-predictions.json`, committed before the runs.
 The test switches the driver flag `xdp_tx_mpwqe` on the two DUT benchmark ports
 between trials and restores it on exit.
+
+## The modern PMD without busy polling
+
+With `busy_budget=0`, the DPDK 24.11 AF_XDP PMD calls `poll()` with a 1 s
+timeout when a port has no frames and its fill ring needs a wakeup
+(`af_xdp_rx_zc` in `rte_eth_af_xdp.c`). In the two-port layout one worker
+serves a busy port and an idle one, so it sleeps on the idle port. In the
+qualification run, four of five 30 s trials at 100 kpps lost over 99.9% of
+their packets with 0.05 active cores (`modern-macswap-budget0`). The stages
+therefore use `modern_afxdp_loop`: one port that returns its frames, as in the
+`xdpsock` and mlx5 references. Short 5 s trials do not reveal the stall.
 
 ## The USB suspend loop
 
