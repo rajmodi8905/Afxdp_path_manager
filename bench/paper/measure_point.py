@@ -37,6 +37,7 @@ VARIANTS = {
     "xdpsock_l2fwd": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 18, 18, 0),
     "modern_afxdp_io": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 19, 19, 0),
     "modern_afxdp_macswap": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 21, 21, 0),
+    "modern_afxdp_loop": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 22, 22, 0),
     "combined_manager_native_only": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 3, 3, 1),
     "flash_vanilla": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 5, 5, 1),
     "combined_manager_onvm_only": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 7, 7, 2),

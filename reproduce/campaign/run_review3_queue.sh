@@ -126,8 +126,8 @@ inline_copy() {
 }
 modern() {
     local budget=$1; shift
-    in_harness "$campaign/run_hardware_reference.py" --variant modern_afxdp_macswap --busy-budget "$budget" --session 1 \
-        --output "$results/modern-macswap-budget$budget" --inputs "$binaries" --profile "$paired" \
+    in_harness "$campaign/run_hardware_reference.py" --variant modern_afxdp_loop --busy-budget "$budget" --session 1 \
+        --output "$results/modern-loop-budget$budget" --inputs "$binaries" --profile "$paired" \
         --binary "$prior/reference-build/dpdk-24.11/build/app/dpdk-testpmd" --qualification-sizes 64 1518 "$@"
 }
 xdpsock_128() {
@@ -155,7 +155,8 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-adapter adapter 2
     run_stage qualify-inline inline_copy
     run_stage qualify-flash flash
-    run_stage qualify-modern modern 0 --sizes 64 --fixed-rate-pps 100000
+    run_stage qualify-modern0 modern 0 --sizes 64 --fixed-rate-pps 500000
+    run_stage qualify-modern32 modern 32 --qualify-only
 else
     run_stage adapter-session-2 adapter 2
     run_stage egress-inline inline_copy

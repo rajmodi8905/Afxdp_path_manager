@@ -71,7 +71,7 @@ PAIRED=PAIRED_VARIANTS
 
 def steered_roles(variant):
     return ['DUT_AF_XDP','DUT_DPDK'] if variant in PAIRED_VARIANTS else [
-        'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only','xdpsock_l2fwd') else 'DUT_DPDK']
+        'DUT_AF_XDP' if variant in ('xdp_tx','flash_vanilla','combined_manager_native_only','xdpsock_l2fwd','modern_afxdp_loop') else 'DUT_DPDK']
 
 
 def prepare(output,config,variant):

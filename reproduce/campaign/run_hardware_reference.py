@@ -50,7 +50,7 @@ from paths import hardware_lock
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--variant', choices=('testpmd_io', 'testpmd_macswap', 'xdpsock_l2fwd', 'modern_afxdp_io', 'modern_afxdp_macswap'), required=True)
+    parser.add_argument('--variant', choices=('testpmd_io', 'testpmd_macswap', 'xdpsock_l2fwd', 'modern_afxdp_io', 'modern_afxdp_macswap', 'modern_afxdp_loop'), required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--inputs', type=Path, required=True)
     parser.add_argument('--profile', type=Path, required=True)
@@ -61,12 +61,14 @@ def main():
     parser.add_argument('--seed-pps', type=int, default=8_000_000)
     parser.add_argument('--fixed-rate-pps', type=int, help='Confirm exactly one selected rate in five trials')
     parser.add_argument('--busy-budget', type=int, default=32, help='Modern PMD busy-poll budget; 0 disables busy polling')
+    parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
     binary_env = {'testpmd_io': 'BENCH_TESTPMD_BINARY', 'testpmd_macswap': 'BENCH_TESTPMD_BINARY', 'xdpsock_l2fwd': 'BENCH_XDPSOCK_BINARY',
-                  'modern_afxdp_io': 'BENCH_MODERN_TESTPMD_BINARY', 'modern_afxdp_macswap': 'BENCH_MODERN_TESTPMD_BINARY'}[args.variant]
+                  'modern_afxdp_io': 'BENCH_MODERN_TESTPMD_BINARY', 'modern_afxdp_macswap': 'BENCH_MODERN_TESTPMD_BINARY',
+                  'modern_afxdp_loop': 'BENCH_MODERN_TESTPMD_BINARY'}[args.variant]
     overrides = {binary_env: str(args.binary.resolve()), 'BENCH_DUT_IRQ_CPU': '23', 'BENCH_REQUIRE_ZERO_COPY_AUDIT': '0'}
-    if args.variant in ('modern_afxdp_io', 'modern_afxdp_macswap'):
+    if args.variant.startswith('modern'):
         overrides['BENCH_XDP_SOCKET_AUDIT_LIB'] = os.environ['BENCH_XDP_SOCKET_AUDIT_LIB']
         overrides['BENCH_MODERN_BUSY_BUDGET'] = str(args.busy_budget)
     sizes = list(args.sizes)
@@ -77,7 +79,7 @@ def main():
                          'one_queue': True, 'pdr_loss_pct': .1, 'repetitions': 5, 'duration_seconds': 30,
                          'busy_budget': args.busy_budget if args.variant.startswith('modern') else None})
         series.freeze(args.binary.resolve())
-        if args.variant in ('modern_afxdp_io', 'modern_afxdp_macswap'):
+        if args.variant.startswith('modern'):
             series.freeze(Path(overrides['BENCH_XDP_SOCKET_AUDIT_LIB']))
         for size in args.qualification_sizes:
             for rep in range(1, 4):
@@ -90,6 +92,8 @@ def main():
                 raise RuntimeError(f'{args.variant} failed zero-loss qualification at {size} B')
             else:
                 raise RuntimeError(f'{args.variant} qualification remained censored at {size} B')
+        if args.qualify_only:
+            return
         for size in sizes:
             def survey(rate):
                 return ndr.survey_majority(lambda rep: series.point(args.variant, size, rate, 5, 'survey', rep, overrides), .1)
