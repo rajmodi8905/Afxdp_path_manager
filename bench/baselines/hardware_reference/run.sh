@@ -103,7 +103,7 @@ for _ in {1..120}; do
     kill -0 "$pid" 2>/dev/null || { cat "$output/raw/app.log" >&2; exit 1; }
     if [[ $variant == xdpsock_l2fwd ]]; then
         if grep -q 'rxdrop\|l2fwd\|Rx packets' "$output/raw/app.log" && ip -details link show dev "$DUT_AF_XDP" | grep -Eq 'prog/xdp|xdp id|xdpdrv'; then ready=1; break; fi
-    elif grep -qiE 'io packet forwarding|macswap packet forwarding' "$output/raw/app.log"; then
+    elif grep -qiE '(io|macswap) packet forwarding - ports=' "$output/raw/app.log"; then
         ready=1; break
     fi
     sleep .25

@@ -2,6 +2,8 @@
 """Single-queue forwarding references with the sequenced capacity generator."""
 import argparse
 import math
+import json
+import re
 import importlib.util
 import sys
 import os
@@ -19,7 +21,30 @@ spec.loader.exec_module(compact_search)
 class BoundedSeries(Series):
     def point(self, *args, **kwargs):
         compact_search.check_deadline()
-        return super().point(*args, **kwargs)
+        try:
+            return super().point(*args, **kwargs)
+        except FileNotFoundError as error:
+            # Series has verified complete host restoration before it tries
+            # to read the measurement summary. A shutdown rejection has no
+            # valid measurement and must never enter a passing group.
+            row = self.rows[-1]
+            path = Path(row['path'])
+            log_path = path / 'point.log'
+            cleanup = path / 'cleanup-followup.json'
+            if (Path(error.filename).name != 'measurement-summary.json' or not cleanup.is_file()
+                    or not log_path.is_file()):
+                raise
+            log = log_path.read_text(errors='replace')
+            if not re.search(r'DUT PID \d+ (?:did not stop gracefully|exited with status (?:2|15))', log):
+                raise
+            if any(item['status'] not in ('removed', 'absent') for item in json.loads(cleanup.read_text())):
+                raise
+            evidence = path / 'shutdown-rejection.json'
+            ndr.save(evidence, {'reason': 'reference shutdown was rejected', 'log_sha256': ndr.digest(log_path),
+                                'cleanup_sha256': ndr.digest(cleanup), 'restoration_verified': True})
+            row.update(status='source_censored', evidence_file=evidence.name, evidence_sha256=ndr.digest(evidence))
+            self.flush()
+            raise ndr.SourceCensored(str(path)) from error
 from paths import hardware_lock
 
 
@@ -31,6 +56,9 @@ def main():
     parser.add_argument('--profile', type=Path, required=True)
     parser.add_argument('--binary', type=Path, required=True)
     parser.add_argument('--session', type=int, required=True)
+    parser.add_argument('--sizes', type=int, nargs='+', default=[64, 128, 1024, 1518], choices=[64, 128, 1024, 1518])
+    parser.add_argument('--qualification-sizes', type=int, nargs='+', default=[64, 1518], choices=[64, 128, 1024, 1518])
+    parser.add_argument('--seed-pps', type=int, default=8_000_000)
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
     binary_env = {'testpmd_io': 'BENCH_TESTPMD_BINARY', 'testpmd_macswap': 'BENCH_TESTPMD_BINARY', 'xdpsock_l2fwd': 'BENCH_XDPSOCK_BINARY',
@@ -38,7 +66,7 @@ def main():
     overrides = {binary_env: str(args.binary.resolve()), 'BENCH_DUT_IRQ_CPU': '23', 'BENCH_REQUIRE_ZERO_COPY_AUDIT': '0'}
     if args.variant == 'modern_afxdp_io':
         overrides['BENCH_XDP_SOCKET_AUDIT_LIB'] = os.environ['BENCH_XDP_SOCKET_AUDIT_LIB']
-    sizes = [64, 128, 1024, 1518]
+    sizes = list(args.sizes)
     random.Random(20261225 + args.session).shuffle(sizes)
     with hardware_lock():
         series = BoundedSeries(args.output, args.inputs, args.profile,
@@ -47,7 +75,7 @@ def main():
         series.freeze(args.binary.resolve())
         if args.variant == 'modern_afxdp_io':
             series.freeze(Path(overrides['BENCH_XDP_SOCKET_AUDIT_LIB']))
-        for size in (64, 1518):
+        for size in args.qualification_sizes:
             for rep in range(1, 4):
                 try:
                     result = series.point(args.variant, size, 100000, 5, 'qualification', rep, overrides)
@@ -61,7 +89,7 @@ def main():
         for size in sizes:
             def survey(rate):
                 return ndr.survey_majority(lambda rep: series.point(args.variant, size, rate, 5, 'survey', rep, overrides), .1)
-            bounds = compact_search.search(survey, 8_000_000, math.floor(1e11 / ((size + 20) * 8)), .1)
+            bounds = compact_search.search(survey, args.seed_pps, math.floor(1e11 / ((size + 20) * 8)), .1)
             if bounds['passing_pps'] is None:
                 ndr.save(args.output / f'incomplete-{size}.json', {'survey': bounds, 'attempts': []})
                 continue
