@@ -134,7 +134,7 @@ def main():
     if not rows:
         raise RuntimeError('No complete audited confirmation groups')
     with (args.output / 'single-queue-summary.csv').open('w') as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0])); writer.writeheader(); writer.writerows(rows)
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n'); writer.writeheader(); writer.writerows(rows)
     lines = ['# Single-queue campaign summary', '',
              'Median of session medians and 95% hierarchical bootstrap intervals. Only complete, audited five-run PDR groups are included.', '',
              '| Experiment | Variant | Frame bytes | Sessions | Median Mpps | 95% CI |', '|---|---|---:|---:|---:|---:|']
