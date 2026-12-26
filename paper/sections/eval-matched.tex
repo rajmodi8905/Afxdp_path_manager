@@ -1,28 +1,31 @@
 \parhead{ONVM reference}
 Both systems use zero-copy AF\_XDP, eight DUT CPUs, one queue, and
-equivalent ONVM forwarding chains of one to four NFs. At 64\,B with one
-NF, \sys delivers \res{fu-xpm-onvm-1-64}\,Mpps and OpenNetVM over the
-repaired PMD delivers \res{fu-fixed-onvm-af-xdp-1-64}\,Mpps. Across
-one to four NFs, \sys delivers
-\res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$
-the baseline at 64\,B and
-\res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$
-at 1024\,B. At the respective PDRs, \sys uses
-\res{fu-onvm-vs-fixed-cyc-absmin-64}--\res{fu-onvm-vs-fixed-cyc-absmax-64}\%
-fewer cycles and
+equivalent ONVM forwarding chains of one to four NFs. In the
+14--15 December campaign, one 64-byte NF delivers
+\res{fu-xpm-onvm-1-64}\,Mpps on \sys and
+\res{fu-fixed-onvm-af-xdp-1-64}\,Mpps on OpenNetVM over the repaired PMD.
+Across one to four NFs, \sys delivers
+\res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the
+baseline at 64\,B and
+\res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$ at
+1024\,B. At the respective PDRs, \sys incurs
 \res{fu-onvm-vs-fixed-llc-absmin-64}--\res{fu-onvm-vs-fixed-llc-absmax-64}\%
-fewer cache misses per delivered 64-byte packet. Both systems poll the
-same number of cores. The cycle ratio partly reflects the difference in delivery
-rate, while the cache-miss gap is larger. This comparison measures the
-two datapaths as deployed. Permanent pinned mbufs are one plausible
-contributor to the cache result.
+fewer cache misses per delivered 64-byte packet, with the same number of
+polling cores. Permanent pinned mbufs are one plausible contributor.
 
-A separate single-NF comparison uses stock ONVM with its direct mlx5
-PMD and the revised \sys ONVM path on the same NIC-local CPU budget.
-At 64 and 1024\,B respectively, \sys delivers
-\res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps, while
-stock ONVM delivers \res{compact-stock-onvm-1-64} and
-\res{compact-stock-onvm-1-1024}\,Mpps. This direct NIC I/O reference
-has greater confirmed capacity on the testbed than either AF\_XDP
-path in the earlier PMD-matched experiment. The reference characterizes
-the cost of the kernel receive-queue path and the different I/O mechanisms.
+These absolute rates do not carry over to the later kernel. On
+24 December, the archived and revised \sys builds both lose about 20\% of
+packets at the archived rate of \res{rev-onvm-64-offered}\,Mpps
+(Appendix~\ref{sec:revision-check}), and on 25 December the revised one-NF
+chain confirms \res{compact-onvm-1-64}\,Mpps. We did not repeat the
+repaired-PMD baseline on that kernel and have not isolated the cause.
+The earlier campaign therefore supports the cache result, and we draw no
+throughput ranking from it.
+
+On 25 December we also ran stock ONVM over its direct mlx5 PMD on the same
+NIC-local CPU budget. One NF delivers \res{compact-stock-onvm-1-64} and
+\res{compact-stock-onvm-1-1024}\,Mpps at 64 and 1024\,B, against
+\res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps on \sys.
+Bypassing the kernel receive path is \res{compact-stock-ratio-64}$\times$
+and \res{compact-stock-ratio-1024}$\times$ faster here. This is the cost of
+leaving the NIC bound to its Linux driver.

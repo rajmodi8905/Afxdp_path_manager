@@ -24,6 +24,11 @@ class ReferenceSocketAuditTests(unittest.TestCase):
         self.assertFalse(audit.verify('modern', first + second.replace('shared=1', 'shared=0'), ['eth0', 'eth1'])['passed'])
         self.assertFalse(audit.verify('modern', first + second.replace('zc=1', 'zc=0'), ['eth0', 'eth1'])['passed'])
 
+    def test_one_modern_port_needs_zero_copy_but_no_sharing(self):
+        text = 'XPM_AF_XDP_SOCKET iface=eth0 queue=0 fd=10 zc=1 shared=0 options_ok=1\n'
+        self.assertTrue(audit.verify('modern', text, ['eth0'])['passed'])
+        self.assertFalse(audit.verify('modern', text.replace('zc=1', 'zc=0'), ['eth0'])['passed'])
+
 
 if __name__ == '__main__':
     unittest.main()

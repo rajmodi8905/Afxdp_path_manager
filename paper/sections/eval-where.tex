@@ -25,9 +25,8 @@ In the IRQ and pacing follow-up, all \res{e3-out-of-buffer-positive}
 runs above the threshold (of \res{e3-over-limit}) have ingress
 out-of-buffer events. The median ratio to missing packets is
 \res{e3-ingress-median-ratio}, with a minimum of
-\res{e3-ingress-low-ratio}. The counter accounts for much of the loss in
-most runs, and the low ratio motivates caution about attributing every
-loss to a single stage.
+\res{e3-ingress-low-ratio}. The low minimum shows that this counter
+does not explain every loss.
 In high-load brackets at 64 and 1024\,B, loss windows still have sampled
 minima of roughly 7{,}300 Fill entries and over 22{,}000 free home frames.
 Available software buffers alongside NIC buffer misses are consistent
@@ -81,14 +80,44 @@ the threshold and all \res{e3-split-3500000-empty} split runs sample
 an empty home pool. The split allows more arrivals to progress and
 changes which buffers are under pressure.
 
-The earlier 16-packet pacing intervention reduced loss in its session.
-At the same nominal 128-byte load of 3.50\,Mpps in the instrumented
-follow-up with CPU~22 reserved,
-waiting for 1, 4, 8, 16, or 32 packets produces median losses from
-\res{e3-pacing-loss-min}\% to \res{e3-pacing-loss-max}\%.
-The generator's sampled enqueue batches confirm that pacing changed.
-This software timing proxy leaves wire interarrival times and NIC buffer
-occupancy unresolved. A short sweep between 112 and 160\,B finds losses
-above the threshold at neighboring sizes in both implementations, while
-all \res{e3-fine-128-passing} 128-byte points pass. These
-unreplicated surveys leave the cause of the earlier size dip open.
+An earlier session lost fewer packets with 16-packet arrival groups. In a
+follow-up at 128\,B and 3.50\,Mpps, groups of 1 to 32 packets all give median
+losses of \res{e3-pacing-loss-min}--\res{e3-pacing-loss-max}\%.
+
+\begin{table}[t]
+\centering\small
+\caption{Effect of the driver's transmit copy path on redirect-only \sys.
+Delivered rate is the median of three 10-second trials at 3.0\,Mpps offered.
+PDR is confirmed as in Table~\ref{tab:adapter}. Rates are in Mpps.}
+\label{tab:inline}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Copy path available (default)} & \multicolumn{2}{c}{Copy path disabled} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+Frame (B) & Copied (\%) & Delivered & PDR & Delivered & PDR \\
+\midrule
+128 & \res{inline-xpm-redirect-on-128-share} & \res{inline-xpm-redirect-on-128} & \res{inline-pdr-on-128} & \res{inline-xpm-redirect-off-128} & \res{inline-pdr-off-128} \\
+192 & \res{inline-xpm-redirect-on-192-share} & \res{inline-xpm-redirect-on-192} & \res{inline-pdr-on-192} & \res{inline-xpm-redirect-off-192} & \res{inline-pdr-off-192} \\
+256 & \res{inline-xpm-redirect-on-256-share} & \res{inline-xpm-redirect-on-256} & \res{inline-pdr-on-256} & \res{inline-xpm-redirect-off-256} & \res{inline-pdr-off-256} \\
+257 & \res{inline-xpm-redirect-on-257-share} & \res{inline-xpm-redirect-on-257} & \textemdash{} & \res{inline-xpm-redirect-off-257} & \textemdash{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{The small-frame dip comes from a driver copy path}
+When at least 128 AF\_XDP transmissions are outstanding, the Linux~6.8
+mlx5 driver copies frames of up to 256\,B into its send descriptors. It
+stops when at most 10 remain outstanding. This path needs multi-packet
+descriptors, which one driver flag disables. We registered six outcomes for redirect-only \sys before changing the
+flag, and all six held. By default the driver copies nearly
+all 192- and 256-byte frames at 3.0\,Mpps offered, and \sys loses 29\% and
+48\% (Table~\ref{tab:inline}). Adding one byte or disabling the flag
+avoids both.
+
+The copying persists under load. In the default rate searches, trials within the loss limit copy at most \res{inline-passing-max}\%
+of frames, and trials above 3\% loss copy at least \res{inline-lossy-min}\%.
+Once copying dominates, 256-byte delivery stays between
+\res{inline-capped-256-min} and \res{inline-capped-256-max}\,Mpps for offered
+rates from 1.61 to 3.00\,Mpps. \texttt{xdpsock} enters the same state in one
+of three 256-byte trials, so the effect is not specific to \sys. All other
+results use the default flag for every system.

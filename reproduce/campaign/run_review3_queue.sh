@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: BSD-3-Clause
+# Outstanding measurements from the third review. Run as root, in a transient
+# systemd unit, so that the sequence does not depend on a login session:
+#   run_review3_queue.sh qualify|run WORK_DIR [STAGE...]
+# Named stages limit the run to those stages, for example to resume a queue.
+# WORK_DIR/harness is a clean clone of this branch. The adapter and ONVM stages
+# use the unchanged tree and binaries of the 25 December campaign.
+set -Eeuo pipefail
+export LC_ALL=C TZ=Asia/Kolkata PYTHONDONTWRITEBYTECODE=1
+mode=${1:?qualify or run}
+work=$(cd "${2:?work directory}" && pwd)
+only=("${@:3}")
+main=/home/raj.modi/Afxdp_path_manager
+prior="$main/bench/.build/pr3-priority-20261225"
+source_root="$prior/source"
+harness="$work/harness"
+campaign="$harness/reproduce/campaign"
+sdk="$main/dpdk"
+flash="$main/bench/.build/flash_vanilla"
+paired="$source_root/bench/results/p5-deployment/inputs/paired.env"
+standalone="$work/standalone.env"
+binaries="$prior/reference-inputs"
+export COMPACT_DEADLINE=${COMPACT_DEADLINE:?set the last start time in epoch seconds}
+export AFXDP_BASELINE_DPDK_SDK="$sdk" RTE_SDK="$sdk"
+export BENCH_XDP_SOCKET_AUDIT_LIB="$prior/reference-build/socket-audit.so"
+status="$work/status.tsv"
+stage=setup
+note() { printf '%s\t%s\t%s\t%s\n' "$(date -Is)" "$mode" "$stage" "$1" >>"$status"; }
+# On this host the empty hub usb3 can loop in runtime suspend and take a whole
+# generator CPU. Keep it awake for the queue and restore its policy afterwards.
+usb_power=/sys/bus/usb/devices/usb3/power/control
+finish() {
+    local rc=$?
+    if [[ $mode == run ]]; then printf 'auto\n' >"$usb_power"; note "usb3=$(cat "$usb_power")"; fi
+    note "exit=$rc"
+    exit "$rc"
+}
+trap finish EXIT
+
+repos=("$harness" "$source_root" "$sdk")
+for base in "$source_root/bench/.build/onvm_af_xdp" "$source_root/bench/.build/onvm_af_xdp/pmd/fixed"; do
+    repos+=("$base/upstream" "$base/upstream/dpdk")
+done
+export GIT_CONFIG_COUNT="${#repos[@]}"
+for i in "${!repos[@]}"; do export "GIT_CONFIG_KEY_$i=safe.directory" "GIT_CONFIG_VALUE_$i=${repos[i]}"; done
+
+# A follow-up queue starts after the named unit, including its stop step, ends.
+if [[ -n ${WAIT_FOR_UNIT:-} ]]; then
+    until [[ $(systemctl is-active "$WAIT_FOR_UNIT") =~ ^(inactive|failed|unknown)$ ]]; do sleep 20; done
+    sleep 30
+fi
+# Held for the whole queue, on the lock every campaign on this host uses.
+exec 9>"$main/bench/results/.paper-hardware.lock"
+flock -n 9
+
+preflight() {
+    [[ $(date +%s) -lt $COMPACT_DEADLINE ]] || { echo 'Deadline reached'; return 1; }
+    [[ $(uname -r) == 6.8.0-149-generic ]] || { echo 'Kernel changed'; return 1; }
+    awk '/^MemAvailable:/ {exit !($2 >= 32*1024*1024)}' /proc/meminfo || { echo 'Low memory'; return 1; }
+    [[ $(df -Pk "$work" | awk 'NR==2 {print $4}') -ge $((50*1024*1024)) ]] || { echo 'Low disk'; return 1; }
+    [[ $(ip -o route show default | awk '{print $5}' | sort -u) == enp68s0f0np0 ]] || { echo 'Route changed'; return 1; }
+    if pgrep -x 'onvm_mgr|onvm_mgr_combin|bench_capacityg|iperf3|testpmd|dpdk-testpmd|xdpsock|l2fwd' >/dev/null; then
+        echo 'Conflicting benchmark process'; return 1
+    fi
+    for interface in enp129s0f0np0 enp129s0f1np1; do
+        ethtool --show-priv-flags "$interface" | grep -Eq '^xdp_tx_mpwqe *: on' || { echo "Driver flag off on $interface"; return 1; }
+    done
+    [[ $(cat "$usb_power") == on ]] || { echo 'usb3 may loop in runtime suspend'; return 1; }
+    python3 -I - <<'PYBUSY' || return 1
+import time
+def busy():
+    rows = {}
+    for line in open('/proc/stat'):
+        name, *values = line.split()
+        if name[:3] == 'cpu' and name[3:].isdigit() and 1 <= int(name[3:]) <= 31:
+            values = list(map(int, values[:8]))
+            rows[name] = (sum(values), sum(values) - values[3] - values[4])
+    return rows
+first = busy(); time.sleep(3); last = busy()
+load = {cpu: (last[cpu][1] - first[cpu][1]) / max(1, last[cpu][0] - first[cpu][0]) for cpu in last}
+high = {cpu: round(value, 2) for cpu, value in load.items() if value > .3}
+if high:
+    raise SystemExit(f'Benchmark CPUs are busy before the stage: {high}')
+PYBUSY
+    BENCH_CONFIG="$paired" "$harness/bench/common/xdp.sh" assert-clean "$results/preflight" || return 1
+    [[ -d /run/dpdk ]] || install -d -m 0755 /run/dpdk
+}
+
+# Short background activity must not cancel an unattended queue.
+await_clean_host() {
+    local try
+    for try in {1..15}; do
+        if preflight; then return 0; fi
+        [[ $(date +%s) -lt $COMPACT_DEADLINE ]] || return 1
+        sleep 60
+    done
+    return 1
+}
+# One failed stage must not lose the later ones, unless the host is not clean.
+run_stage() {
+    stage=$1; shift
+    if ((${#only[@]})) && [[ " ${only[*]} " != *" $stage "* ]]; then return 0; fi
+    note started
+    await_clean_host || { note 'preflight failed'; exit 1; }
+    if "$@" >>"$work/$stage.log" 2>&1; then note complete; else note failed; fi
+}
+in_source() {
+    env XPM_HARNESS="$source_root" XPM_ADAPTER_HARNESS="$source_root" XPM_RESULTS="$source_root/bench/results" \
+        XPM_ADAPTER_INPUTS="$prior/inputs" XPM_CAMPAIGN="$source_results" python3 -B "$@"
+}
+in_harness() {
+    env XPM_HARNESS="$harness" XPM_ADAPTER_HARNESS="$harness" XPM_RESULTS="$harness/bench/results" \
+        XPM_ADAPTER_INPUTS="$prior/inputs" XPM_CAMPAIGN="$results" python3 -B "$@"
+}
+suffix=; extra=()
+if [[ $mode == qualify ]]; then suffix=-qualify; extra=(--qualify-only); fi
+source_results="$source_root/bench/results/revision-review3$suffix"
+results="$harness/bench/results/review3$suffix"
+mkdir -p "$source_results" "$results"
+# The mixed-chain launcher takes its NFs from the harness tree. Use the ones
+# built with the 25 December manager.
+for nf in simple_forward bridge; do ln -sfn "$source_root/examples/$nf/build" "$harness/examples/$nf/build"; done
+cd "$work"
+
+adapter() { in_source "$campaign/run_adapter_session.py" --session "$1" --output "$source_results/e2-session-$1" "${extra[@]}"; }
+inline_copy() {
+    in_harness "$campaign/run_egress_inline.py" --output "$results/egress-inline" --inputs "$binaries" --profile "$paired" \
+        --xdpsock "$prior/reference-build/xdpsock/xdpsock" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/egress-inline-predictions.json" "${extra[@]}"
+}
+modern() {
+    local budget=$1; shift
+    in_harness "$campaign/run_hardware_reference.py" --variant modern_afxdp_loop --busy-budget "$budget" --session 1 \
+        --output "$results/modern-loop-budget$budget" --inputs "$binaries" --profile "$paired" \
+        --binary "$prior/reference-build/dpdk-24.11/build/app/dpdk-testpmd" --qualification-sizes 64 1518 "$@"
+}
+xdpsock_128() {
+    in_harness "$campaign/run_hardware_reference.py" --variant xdpsock_l2fwd --session 1 --output "$results/xdpsock-128" \
+        --inputs "$binaries" --profile "$paired" --binary "$prior/reference-build/xdpsock/xdpsock" \
+        --sizes 128 --qualification-sizes 128 --seed-pps 3300000
+}
+mlx5_1024() {
+    in_harness "$campaign/run_hardware_reference.py" --variant testpmd_macswap --session 1 --output "$results/mlx5-macswap-1024" \
+        --inputs "$binaries" --profile "$paired" --binary "$sdk/x86_64-generator-linuxapp-gcc/app/testpmd" \
+        --sizes 1024 --qualification-sizes 1024 --seed-pps 7500000
+}
+onvm() {
+    BENCH_ONVM_AFXDP_PMD=fixed in_source "$campaign/run_additional.py" matched --baseline-kind onvm-af-xdp --length "$1" \
+        --session 1 --output "$source_results/onvm-pmd-$1nf" --sdk "$sdk" --inputs "$prior/inputs"
+}
+flash() {
+    in_harness "$campaign/run_flash_native.py" --output "$results/flash-native" --inputs "$binaries" --profile "$standalone" \
+        --flash "$flash" --implementation "$source_root" "${extra[@]}"
+}
+
+note started
+if [[ $mode == run ]]; then printf 'on\n' >"$usb_power"; sleep 5; fi
+if [[ $mode == qualify ]]; then
+    run_stage qualify-adapter adapter 2
+    run_stage qualify-inline inline_copy
+    run_stage qualify-flash flash
+    run_stage qualify-modern0 modern 0 --sizes 64 --fixed-rate-pps 500000
+    run_stage qualify-modern32 modern 32 --qualify-only
+else
+    run_stage adapter-session-2 adapter 2
+    run_stage egress-inline inline_copy
+    # The 26 December runs of these four references shared a generator CPU with
+    # the suspend loop, so they are measured again.
+    run_stage modern-budget32 modern 32 --seed-pps 1500000
+    run_stage modern-budget0 modern 0 --seed-pps 1500000
+    run_stage mlx5-1024 mlx5_1024
+    run_stage xdpsock-128 xdpsock_128
+    run_stage onvm-pmd-1nf onvm 1
+    run_stage flash-native flash
+    run_stage adapter-session-3 adapter 3
+    run_stage onvm-pmd-4nf onvm 4
+fi
+stage=all; note complete

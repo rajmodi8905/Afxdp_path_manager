@@ -80,10 +80,60 @@ def capture(root, output):
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n'); writer.writeheader(); writer.writerows(rows)
 
 
-def emit(points, output):
+def collector(references, output):
+    """Compare frames that reached the generator's ports with frames its collector counted."""
+    rows = []
+    for inputs in sorted(references.glob('session-*/*/runs.json')):
+        for row in read(inputs):
+            directory = inputs.parent / Path(row['path']).name
+            accounting = directory / 'raw/paper-physical-accounting.json'
+            if row['status'] != 'valid' or not accounting.is_file():
+                continue
+            record = read(accounting)
+            def physical(side, counter):
+                return sum(port[counter] for name, port in record['physical_deltas'].items() if name.startswith(side))
+            rows.append({'variant': inputs.parent.name, 'frame_bytes': row['size'], 'phase': row['label'],
+                         'target_pps': row['rate'], 'repeat': row['repeat'],
+                         'dut_rx_phy': physical('DUT', 'rx_packets_phy'), 'dut_tx_phy': physical('DUT', 'tx_packets_phy'),
+                         'generator_rx_phy': physical('GEN', 'rx_packets_phy'),
+                         'collector_received': record['controlled_received_measured'],
+                         'accounting_sha256': digest(accounting), 'run': str(directory.relative_to(references))})
+    with output.open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n'); writer.writeheader(); writer.writerows(rows)
+
+
+def collection_ratios(path):
+    """Collected share of the arriving frames above the 100 kpps qualification rate."""
+    shares = {True: [], False: []}
+    with path.open() as stream:
+        for row in csv.DictReader(stream):
+            if int(row['target_pps']) > 100000:
+                unchanged = row['variant'] == 'modern_afxdp_io'
+                shares[unchanged].append(100 * int(row['collector_received']) / int(row['generator_rx_phy']))
+    return shares[True], shares[False]
+
+
+def emit(points, output, accounting=None):
     with points.open() as stream:
         rows = list(csv.DictReader(stream))
     values = {}
+    if accounting:
+        unchanged, rewritten = collection_ratios(accounting)
+        values['hw-collected-io-min'] = f'{min(unchanged):.0f}'
+        values['hw-collected-io-max'] = f'{max(unchanged):.0f}'
+        values['hw-collected-other-median'] = f'{median(rewritten):.0f}'
+    for size in SIZES:
+        verdicts = {}
+        for row in rows:
+            if (row['variant'], row['phase'], row['status']) == ('xdpsock_l2fwd', 'survey', 'valid') and int(row['frame_bytes']) == size:
+                verdicts.setdefault(int(row['target_pps']), []).append(float(row['loss_pct']) <= .1)
+        passing = max(rate for rate, group in verdicts.items() if group.count(True) >= 2)
+        failing = min(rate for rate, group in verdicts.items() if rate > passing and group.count(False) >= 2)
+        values[f'hw-xdpsock-{size}-survey-pass'] = f'{passing / 1e6:.3f}'
+        values[f'hw-xdpsock-{size}-survey-fail'] = f'{failing / 1e6:.3f}'
+    survey = [float(r['delivered_mpps']) for r in rows if r['variant'] == 'modern_afxdp_macswap' and r['phase'] == 'survey'
+              and r['status'] == 'valid' and int(r['frame_bytes']) == 64 and int(r['target_pps']) == 3000000]
+    values['hw-modern_afxdp_macswap-64-survey-3m'] = f'{median(survey):.2f}'
     for mode in MODES[1:]:
         for size in SIZES:
             trials = [r for r in rows if r['variant'] == mode and int(r['frame_bytes']) == size and r['phase'] == 'pdr' and r['status'] == 'valid']
@@ -102,8 +152,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--references', type=Path, help='Raw hardware-reference acquisition tree')
     parser.add_argument('--points', type=Path, required=True)
+    parser.add_argument('--accounting', type=Path, help='Physical and collected frame counts per reference run')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     if args.references:
         capture(args.references, args.points)
-    emit(args.points, args.out)
+        if args.accounting:
+            collector(args.references, args.accounting)
+    emit(args.points, args.out, args.accounting)

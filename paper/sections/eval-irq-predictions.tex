@@ -1,0 +1,40 @@
+\section{Registered IRQ-model predictions}
+\label{sec:irq-predictions}
+Table~\ref{tab:irq-predictions} scores every registered prediction against
+the 25 December measurements. We registered the first eight for two later
+sessions that were not acquired. The 25 December adapter session had started
+one minute earlier, so these eight rows compare the model with concurrent
+data and are not a held-out test. We registered the last five before
+measuring their settings. The constant predictor uses the mean archived PDR
+of each XDP program over the four adapter frame sizes. Its mean absolute
+error is \res{irq-original-constant-error}\% on the first set and
+\res{irq-compact-constant-error}\% on the second, against
+\res{irq-original-mean-error}\% and \res{irq-compact-mean-error}\% for the
+model.
+
+\begin{table}[t]
+\centering\small
+\caption{Registered predictions and confirmed PDRs (Mpps). Errors are
+relative to the measured rate.}
+\label{tab:irq-predictions}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Set & XDP program & Frame (B) & Predicted & Measured & Error (\%) \\
+\midrule
+First eight & Redirect & 64 & \res{irq-original-xpm-redirect-64-predicted} & \res{irq-original-xpm-redirect-64-measured} & \res{irq-original-xpm-redirect-64-error} \\
+ & Redirect & 128 & \res{irq-original-xpm-redirect-128-predicted} & \res{irq-original-xpm-redirect-128-measured} & \res{irq-original-xpm-redirect-128-error} \\
+ & Redirect & 1024 & \res{irq-original-xpm-redirect-1024-predicted} & \res{irq-original-xpm-redirect-1024-measured} & \res{irq-original-xpm-redirect-1024-error} \\
+ & Redirect & 1518 & \res{irq-original-xpm-redirect-1518-predicted} & \res{irq-original-xpm-redirect-1518-measured} & \res{irq-original-xpm-redirect-1518-error} \\
+ & Classifier & 64 & \res{irq-original-xpm-classifier-64-predicted} & \res{irq-original-xpm-classifier-64-measured} & \res{irq-original-xpm-classifier-64-error} \\
+ & Classifier & 128 & \res{irq-original-xpm-classifier-128-predicted} & \res{irq-original-xpm-classifier-128-measured} & \res{irq-original-xpm-classifier-128-error} \\
+ & Classifier & 1024 & \res{irq-original-xpm-classifier-1024-predicted} & \res{irq-original-xpm-classifier-1024-measured} & \res{irq-original-xpm-classifier-1024-error} \\
+ & Classifier & 1518 & \res{irq-original-xpm-classifier-1518-predicted} & \res{irq-original-xpm-classifier-1518-measured} & \res{irq-original-xpm-classifier-1518-error} \\
+\addlinespace
+Last five & Redirect & 192 & \res{irq-compact-xpm-redirect-192-predicted} & \res{irq-compact-xpm-redirect-192-measured} & \res{irq-compact-xpm-redirect-192-error} \\
+ & Redirect & 384 & \res{irq-compact-xpm-redirect-384-predicted} & \res{irq-compact-xpm-redirect-384-measured} & \res{irq-compact-xpm-redirect-384-error} \\
+ & Redirect & 768 & \res{irq-compact-xpm-redirect-768-predicted} & \res{irq-compact-xpm-redirect-768-measured} & \res{irq-compact-xpm-redirect-768-error} \\
+ & Classifier & 192 & \res{irq-compact-xpm-classifier-192-predicted} & \res{irq-compact-xpm-classifier-192-measured} & \res{irq-compact-xpm-classifier-192-error} \\
+ & Classifier & 384 & \res{irq-compact-xpm-classifier-384-predicted} & \res{irq-compact-xpm-classifier-384-measured} & \res{irq-compact-xpm-classifier-384-error} \\
+\bottomrule
+\end{tabular}
+\end{table}

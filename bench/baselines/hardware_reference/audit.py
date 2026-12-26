@@ -19,7 +19,7 @@ def verify(mode, text, interfaces):
                    for iface, queue, fd, zc, shared, ok in re.findall(pattern, text) if iface in interfaces]
         passed = (set(row['interface'] for row in records) == set(interfaces)
                   and all(row['queue'] == 0 and row['zero_copy'] and row['options_ok'] for row in records)
-                  and any(row['shared_umem'] for row in records))
+                  and (len(interfaces) == 1 or any(row['shared_umem'] for row in records)))
     return {'passed': passed, 'mode': mode, 'expected_interfaces': interfaces, 'records': records}
 
 

@@ -18,22 +18,24 @@ spec = importlib.util.spec_from_file_location('compact_search', Path(__file__).w
 compact_search = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(compact_search)
 ndr.search = compact_search.search
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from crash_retry import repeat_after_crash
 
 
-def matched(output, sdk, generator, session):
+def matched(output, sdk, generator, session, baseline_kind='stock-onvm', length=1):
     import matched_baselines as mb
     from paths import hardware_lock
     all_plans = mb.selected_plans
-    mb.selected_plans = lambda kinds: [p for p in all_plans(kinds) if p['length'] == 1]
+    mb.selected_plans = lambda kinds: [p for p in all_plans(kinds) if p['length'] == length]
 
     class OneNF(mb.Matched):
         def point(self, *args, **kwargs):
             compact_search.check_deadline()
-            return super().point(*args, **kwargs)
+            return repeat_after_crash(self, lambda: super(OneNF, self).point(*args, **kwargs))
 
         def prepare(self):
             manifest = super().prepare()
-            manifest['protocol'].update(session=session, qualifications='One NF, 64 and 1024 B, both systems: 100 kpps, zero loss',
+            manifest['protocol'].update(session=session, qualifications=f'{length} NF, 64 and 1024 B, both systems: 100 kpps, zero loss',
                 order='Randomized survey order, interleaved five-run PDR confirmations and common-load latency',
                 search='At most five distinct short survey rates; one five-trial confirmation group per rate, at most three candidate rates')
             ndr.save(self.manifest_path, manifest)
@@ -49,7 +51,7 @@ def matched(output, sdk, generator, session):
                     self.active_plan = plan
                     row = self.point(plan['variant'], size, 100000, 5, 'qualification', 1)
                     if row['classification'] != 'valid' or not ndr.loss_pass(row['result'], 0):
-                        raise RuntimeError('One-NF qualification failed')
+                        raise RuntimeError('Matched qualification failed')
                 order = list(plans)
                 rng.shuffle(order)
                 rates, surveys = {}, {}
@@ -114,13 +116,13 @@ def matched(output, sdk, generator, session):
                         confirmed[kind] = {'plan': plan, 'frame_size': size, 'pdr': {'rate_pps': None,
                             'records': [], 'survey': surveys[kind], 'attempts': attempts[kind],
                             'reason': 'No five-valid-trial confirmation within the bounded search'}, 'latency': []}
-                self.state['cases'].update({f'{kind}/1/{size}': row for kind, row in confirmed.items()})
+                self.state['cases'].update({f'{kind}/{length}/{size}': row for kind, row in confirmed.items()})
                 self.flush()
             self.state.update(status='complete', current=None, completed_utc=ndr.now())
             self.flush()
 
     args = argparse.Namespace(output=output, generator=generator, baseline=root / 'bench/.build/onvm_af_xdp',
-                              implementation_sdk=sdk, kinds=['onvm', 'stock-onvm'], qualify_only=False)
+                              implementation_sdk=sdk, kinds=['onvm', baseline_kind], qualify_only=False)
     os.sched_setaffinity(0, {0})
     with hardware_lock():
         campaign = OneNF(args)
@@ -210,9 +212,12 @@ def main():
     parser.add_argument('--sdk', type=Path, required=True)
     parser.add_argument('--inputs', type=Path, required=True)
     parser.add_argument('--session', type=int, required=True)
+    parser.add_argument('--baseline-kind', choices=['stock-onvm', 'onvm-af-xdp'], default='stock-onvm')
+    parser.add_argument('--length', type=int, choices=[1, 2, 3, 4], default=1)
     args = parser.parse_args()
     if args.task == 'matched':
-        matched(args.output, args.sdk, args.inputs / 'bench_capacitygen', args.session)
+        matched(args.output, args.sdk, args.inputs / 'bench_capacitygen', args.session,
+                args.baseline_kind, args.length)
     else:
         os.sched_setaffinity(0, {0})
         copy_transfer(args.output, args.inputs, root / 'bench/results/p5-deployment/inputs/paired.env', args.session)

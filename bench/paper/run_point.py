@@ -27,6 +27,7 @@ EXTRA_RUNNERS = {"testpmd_io": "baselines/hardware_reference/run.sh",
                  "xdpsock_l2fwd": "baselines/hardware_reference/run.sh",
                  "modern_afxdp_io": "baselines/hardware_reference/run.sh",
                  "modern_afxdp_macswap": "baselines/hardware_reference/run.sh",
+                 "modern_afxdp_loop": "baselines/hardware_reference/run.sh",
                  "zero_copy_ipc_o2a": "manager/combined/run.sh",
                  "upstream_onvm_af_xdp": "baselines/onvm_af_xdp/run.sh",
                  # Experiment P4: stock ONVM + in-process XPM native-function adapter.

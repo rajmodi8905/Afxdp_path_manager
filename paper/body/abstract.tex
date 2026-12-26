@@ -9,16 +9,19 @@ in either direction, then returns the frame to its home pool after
 transmission, including on the opposite port. The design uses a stock
 Linux kernel and requires no SR-IOV virtual functions.
 
-In the matched four-stage comparison, redirect-only \sys delivers
+In a chain of four functions, redirect-only \sys confirms
 \res{compact-xpm-redirect-64}\,Mpps at 64\,B and
-\res{compact-xpm-redirect-1518}\,Mpps at 1518\,B within the
-0.1\% loss criterion, with higher confirmed rates than both ONVM adapter
-layouts at the four tested sizes in one session. Transferring ownership of
-1518-byte frames delivers \res{compact-transfer-1518}\,Mpps against
-\res{compact-copy-1518}\,Mpps with same-build copying and incurs
-\res{copy-1518-cache-decrease}\% fewer cache misses per delivered packet
-in the common-load profiling comparison. With split IRQs, independent native and ONVM
-chains on separate ports deliver \res{e4-90-90-total}\,Mpps in aggregate
-at 90\% of their respective standalone capacities. In 20 hardware
-fail-stop trials of the revised library, every frame is accounted for
+\res{compact-xpm-redirect-1518}\,Mpps at 1518\,B within a 0.1\% loss limit
+on one queue. The rate drops to \res{compact-xpm-redirect-128}\,Mpps at 128\,B,
+which we trace to a copy path in the NIC driver.
+An AF\_XDP forwarder without network functions confirms
+\res{hw-xdpsock_l2fwd-64}\,Mpps at 64 and 1518\,B. In the latest of three
+acquisitions, \sys confirms higher rates than two zero-copy OpenNetVM
+adapters at four frame sizes. Only the 1518-byte lead appears in all three.
+Separate runtimes cost \res{compact-cycles-ratio}$\times$ the CPU cycles per
+packet of an adapter that fuses the functions, and OpenNetVM over a
+kernel-bypass driver is \res{compact-stock-ratio-64}$\times$ faster with one
+64-byte function. Transferring ownership of 1518-byte frames delivers
+\res{compact-transfer-1518}\,Mpps against \res{compact-copy-1518}\,Mpps with
+same-build copying. In 20 fail-stop trials, every frame is accounted for
 and the median receive gap is \res{rev-c1-gap-med}\,ms.

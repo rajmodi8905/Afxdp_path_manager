@@ -1,0 +1,110 @@
+# Outstanding review-3 measurements
+
+These runs close the hardware gaps listed in PR #4. All times are IST.
+
+## Where things are on amma
+
+| Item | Location |
+|---|---|
+| Clean clone of this branch | `~/xpm-r3/harness` |
+| Stage status and logs | `~/xpm-r3/status.tsv`, `~/xpm-r3/<stage>.log` |
+| Host settings before the runs | `~/xpm-r3/host-before.txt` |
+| Adapter and ONVM results | `<25 Dec tree>/source/bench/results/revision-review3/` |
+| All other results | `~/xpm-r3/harness/bench/results/review3/` |
+
+The 25 December tree is `~/Afxdp_path_manager/bench/.build/pr3-priority-20261225`.
+Its source and binaries are used unchanged. Low-load qualification output sits
+beside the results, in folders ending in `-qualify`.
+
+## Stages, in order
+
+1. `adapter-session-2`: XPM against both adapters, 64 to 1518 B, same rules as 25 December.
+2. `egress-inline`: tests the cause of the 192-256 B rate drop (below).
+3. `modern-budget32`, `modern-budget0`: DPDK 24.11 AF_XDP PMD with and without busy polling.
+4. `mlx5-1024`, `xdpsock-128`: reference entries that are dashes in the paper.
+5. `onvm-pmd-1nf`: XPM against OpenNetVM on the repaired AF_XDP PMD, one NF, kernel -149.
+6. `flash-native`: one-NF FLASH against one-NF XPM, kernel -149.
+7. `adapter-session-3`: as stage 1.
+8. `onvm-pmd-4nf`: as stage 5 with four NFs.
+
+Start it with `launch_review3_queue.sh ~/xpm-r3 [STAGE...]`; naming stages
+resumes part of the queue. It runs as the systemd unit `xpm-r3-queue` and needs
+no login session. Do not update `~/xpm-r3/harness` while it runs.
+The full queue started on 26 December at 22:16 and should take about 20 hours.
+A failed stage is recorded and the next one starts, unless the host is not
+clean. No point starts after 11:00 on 28 December. Root access ends at 13:47.
+
+## The OpenNetVM manager crash
+
+The first attempt at `adapter-session-2` stopped after five minutes. The
+dedicated adapter's OpenNetVM manager crashed at 4.29 Mpps offered. The same
+crash stopped one trial of the 19 December session. The cause is in DPDK 20.05,
+which the adapters and the OpenNetVM baseline use: `af_xdp_rx_zc` returns -1
+when the packet pool is empty, the burst count is unsigned, and OpenNetVM then
+processes 65535 packets. Our driver patches do not touch that code, and XPM
+does not use it.
+
+`crash_retry.py` now repeats such a trial at the same rate and records it as
+`runtime_failure`, as for a rejected shutdown. The stopped attempt is kept as
+`e2-session-2.stopped-by-crash`. The full session runs again in the unit
+`xpm-r3-queue2`, which starts when `xpm-r3-queue` ends. Do not stop the second
+unit while the first runs, because its stop step restores the USB setting.
+Report the number of crashes with the adapter results.
+
+These files in `~/xpm-r3/harness` are newer than its checked-out commit:
+`crash_retry.py`, `run_adapter_session.py`, `run_additional.py`,
+`run_review3_queue.sh`, and `launch_review3_queue.sh`. They match commit
+`5d020df5`.
+
+## The rate drop at 192-256 B
+
+mlx5 copies a transmit frame into the send descriptor when 128 or more
+transmissions are outstanding and the frame holds at most 252 bytes (256 with
+FCS). The registered outcomes are in
+`reproduce/inputs/egress-inline-predictions.json`, committed before the runs.
+The test switches the driver flag `xdp_tx_mpwqe` on the two DUT benchmark ports
+between trials and restores it on exit.
+
+Result (27 December): all six registered outcomes held. With the default flag,
+192- and 256-byte frames are almost all copied at 3.0 Mpps offered, and XPM
+delivers 2.13 and 1.56 Mpps. At 257 bytes, or with the flag off, nothing is
+copied and XPM delivers 3.00 Mpps. Confirmed rates with the flag on and off:
+2.89 and 3.67 Mpps at 128 bytes, 2.04 and 3.67 at 192, 1.41 and 3.31 at 256.
+One of 180 trials was rejected by the generator checks, and none ran on a
+stalled generator CPU. The data are in
+`reproduce/inputs/egress-inline-trials.csv`, and the paper reports them in the
+section on where packets are lost. The adapters were not measured with the flag
+off, so no adapter comparison should use the flag-off rates.
+
+## The modern PMD without busy polling
+
+With `busy_budget=0`, the DPDK 24.11 AF_XDP PMD calls `poll()` with a 1 s
+timeout when a port has no frames and its fill ring needs a wakeup
+(`af_xdp_rx_zc` in `rte_eth_af_xdp.c`). In the two-port layout one worker
+serves a busy port and an idle one, so it sleeps on the idle port. In the
+qualification run, four of five 30 s trials at 100 kpps lost over 99.9% of
+their packets with 0.05 active cores (`modern-macswap-budget0`). The stages
+therefore use `modern_afxdp_loop`: one port that returns its frames, as in the
+`xdpsock` and mlx5 references. Short 5 s trials do not reveal the stall.
+
+## The USB suspend loop
+
+The empty USB hub `usb3` on amma can loop in runtime suspend and take a whole
+CPU. From about 11:06 on 26 December it held CPU 12, which hosts a generator
+worker. `audit_generator_cpus.py` finds the affected trials:
+
+- `xdpsock` at 128 B in `session-1-final` (28 of 29) and `session-1-targeted` (6 of 6);
+- `testpmd_macswap` at 1024 B in `session-1-targeted` and `session-1-completion` (12 of 12);
+- every `modern_afxdp_macswap` trial (82 of 82).
+
+The adapter, one-NF, copy/transfer, and model campaigns were not affected. The
+queue sets the hub's `power/control` to `on` and returns it to `auto` at the end.
+
+## When the queue ends
+
+1. Run `audit_generator_cpus.py` on every result folder. Discard affected trials.
+2. Check the settings against `host-before.txt`.
+3. Export the results into `reproduce/inputs/` and regenerate the tables.
+4. Update the adapter-session table, the reference table, the ONVM and FLASH
+   comparisons, and the discussion of the 128-256 B drop. Report the outcome of
+   every registered prediction, including any that fail.

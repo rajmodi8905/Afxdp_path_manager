@@ -5,9 +5,10 @@
 (32 cores, SMT off, four NUMA nodes). Separate BlueField-2 cards
 (ConnectX-6 Dx, two 100\,GbE ports each, firmware 24.41.1000) serve as the
 device under test (DUT) and traffic generator. Each generator port connects
-directly to one DUT port. The IOMMU uses translated DMA. Campaign records
-identify the kernel (Linux \texttt{6.8.0-138} or \texttt{6.8.0-149}) and
-the manager, NF, generator, and XDP builds.
+directly to one DUT port. The IOMMU uses translated DMA. Campaigns
+through 16 December use Linux \texttt{6.8.0-138} and later ones use
+\texttt{6.8.0-149}. Campaign records identify the manager, NF, generator,
+and XDP builds.
 
 Standalone comparisons use DUT CPUs 24--31 on NUMA node~3. The mixed-chain
 profile uses CPUs 23--31. CPU~23 handles the queue interrupts and is
@@ -32,23 +33,29 @@ iterations. Per-packet CPU costs use DUT cycles or perf
 
 \parhead{Throughput and validation} An RFC~2544-style search~\cite{rfc2544}
 brackets the highest rate at no more than 0.1\% loss (partial drop rate,
-PDR) with short surveys. Earlier campaigns bisect the survey bracket to
-1\%, start confirmation at 98\% of the survey rate, and back off 5\%
-if any confirmation exceeds the limit. We report the median delivered rate
-of five 30\,s confirmations that all meet the loss limit. This estimates
-a confirmed operating point for a specified offered load and traffic pattern.
-A noisy short survey can leave higher rates unexplored, so a confirmed
-point is a finite-duration lower bound for that configuration.
-Ranges give the minimum and maximum at the selected offered rate in
-one session. The evaluation does not estimate between-session variance.
-The revised survey uses repeated short trials and a majority decision
-at each candidate offered rate. The bounded search targets 5\%
-resolution with at most five new offered-rate candidates and at most
-three distinct five-trial confirmation rates. Failed groups reduce the
-offered rate by 10\% for loss or 20\% for censored observations; selected
-source-limited conditions use a single fixed-rate confirmation group.
-The artifact reports bootstrap intervals over the confirmation trials
-within the measured session.
+PDR) with 5\,s surveys. It then confirms an offered rate, starting at 98\%
+of the best survey rate, with a group of five 30\,s trials. We report the
+median delivered rate of a group in which all five trials meet the limit.
+
+Search rules changed between campaigns and are the same for every system
+within a comparison. Campaigns before 25 December judge each survey rate
+from one trial, bisect to 1\%, and back off 5\% after a failing
+confirmation. On 25 December, each survey verdict needs two agreeing
+trials. The 64-, 128-, and 1024-byte adapter comparisons bisect to 1\%
+and back off 5\%. If three or four trials of a group pass, they repeat
+the group once at the same rate and accept the rate only if all five new
+trials pass. The 1518-byte adapter comparison and the one-NF, copying,
+model, and reference runs use a bounded search with 5\% resolution, up to
+five new survey rates, and up to three confirmation rates that decrease
+by 10\%, or 20\% after censored trials. It repeats no group. The artifact lists
+every confirmation trial of the 25 December campaign, including failed
+groups.
+
+A confirmed point is a finite-duration lower bound for its configuration
+and session. Ranges give the minimum and maximum at the selected offered
+rate in one session. We repeated the copying and adapter comparisons at all
+sizes, and \S\ref{sec:crossing} and \S\ref{sec:adapter} report every
+acquisition.
 Generator-limited points are censored. Audits check offered rate, packet identity, NIC
 accounting, socket mode, ownership counters, and cleanup. At a common
 offered rate, latency statistics describe the packets delivered.
@@ -56,8 +63,8 @@ Relative-load latency measurements use fractions of each chain's PDR. We
 compare CPU and latency directly for experiments with a common offered
 rate. Comparisons identify run settings where campaigns differ.
 
-\parhead{Baselines} The ONVM adapter and ONVM-only reference use
-OpenNetVM \texttt{61ce33a} and DPDK~20.05 for compatibility with that
+\parhead{Baselines} The ONVM adapter and the ONVM-only reference run
+on OpenNetVM (\texttt{61ce33a}) and DPDK~20.05 for compatibility with that
 version. The test harness initializes page-aligned buffers for the
 translated IOMMU and masks unsupported checksum offloads at port and
 queue setup. A PMD source patch submits TX descriptors before wakeup and

@@ -1,54 +1,53 @@
 \parhead{Forwarding references without NF stages}
 We measure a direct mlx5 DPDK forwarding path, the Linux 5.15
 \texttt{xdpsock} AF\_XDP sample~\cite{xdpsock515}, and the AF\_XDP PMD
-in DPDK~24.11~\cite{dpdk2411afxdp} with \texttt{shared\_umem=1} and \texttt{busy\_budget=32}. The
-reference forwarders use one data-plane worker and one queue on each
-served port, within the mixed-chain CPU budget. We verify zero-copy
-socket mode on \texttt{xdpsock} and both modern PMD sockets, including
-the shared-UMEM socket flag. These experiments characterize forwarding
-capacity without NF processing.
+in DPDK~24.11~\cite{dpdk2411afxdp}. Each uses one data-plane worker and one
+queue per served port, within the mixed-chain CPU budget. We verify
+zero-copy mode on the \texttt{xdpsock} and PMD sockets.
 
 \begin{table}[t]
 \centering\small
-\caption{Confirmed forwarding references (median delivered Mpps over five
-30-second confirmations at the stated loss criterion). The mlx5 and
-\texttt{xdpsock} paths use MAC-swap hairpins. Both modern AF\_XDP PMD
-layouts forward between two physical ports. A dash denotes an unconfirmed
-condition.}
+\caption{Forwarding references without NF stages (median delivered Mpps
+over five passing 30-second confirmations). All forwarders swap MAC
+addresses. The mlx5 and \texttt{xdpsock} paths return frames on the
+receiving port, and the PMD forwards between two ports. A dash marks a
+condition without a confirmed rate near its limit.}
 \label{tab:hardware-reference}
-\begin{tabular}{@{}rrrrr@{}}
+\begin{tabular}{@{}rrrr@{}}
 \toprule
-Frame (B) & mlx5 MAC-swap & \texttt{xdpsock} & Modern PMD I/O & Modern PMD MAC-swap \\
+Frame (B) & mlx5 PMD & \texttt{xdpsock} & AF\_XDP PMD, busy polling \\
 \midrule
-64 & \res{hw-testpmd_macswap-64} & \res{hw-xdpsock_l2fwd-64} & \res{hw-modern_afxdp_io-64} & \res{hw-modern_afxdp_macswap-64} \\
-128 & \res{hw-testpmd_macswap-128} & \res{hw-xdpsock_l2fwd-128} & \res{hw-modern_afxdp_io-128} & \res{hw-modern_afxdp_macswap-128} \\
-1024 & \res{hw-testpmd_macswap-1024} & \res{hw-xdpsock_l2fwd-1024} & \res{hw-modern_afxdp_io-1024} & \res{hw-modern_afxdp_macswap-1024} \\
-1518 & \res{hw-testpmd_macswap-1518} & \res{hw-xdpsock_l2fwd-1518} & \res{hw-modern_afxdp_io-1518} & \res{hw-modern_afxdp_macswap-1518} \\
+64 & \res{hw-testpmd_macswap-64} & \res{hw-xdpsock_l2fwd-64} & \res{hw-modern_afxdp_macswap-64} \\
+128 & \res{hw-testpmd_macswap-128} & \textemdash{} & \res{hw-modern_afxdp_macswap-128} \\
+1024 & \res{hw-testpmd_macswap-1024} & \res{hw-xdpsock_l2fwd-1024} & \res{hw-modern_afxdp_macswap-1024} \\
+1518 & \res{hw-testpmd_macswap-1518} & \res{hw-xdpsock_l2fwd-1518} & \res{hw-modern_afxdp_macswap-1518} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The unchanged-MAC mlx5 I/O configurations returned no controlled packets
-at low-load qualification. We therefore use the MAC-swap hairpin as the
-mlx5 forwarding reference (Table~\ref{tab:hardware-reference}). At 64 and
-128\,B it confirms \res{hw-testpmd_macswap-64}\,Mpps, establishing that
-the NIC and forwarding path sustain substantially more than the measured
-mixed-chain rates. The 1024-byte mlx5 search encounters collector
-censoring even at 4.5\,Mpps offered, leaving the PDR unconfirmed. A fixed-load
-confirmation establishes the 128-byte \texttt{xdpsock} lower bound. At
-64, 1024, and 1518\,B, the AF\_XDP sample confirms approximately 3.76\,Mpps without
-NF stages, close to the redirect-only mixed-chain rates in
-Table~\ref{tab:adapter}. Together with the mlx5 headroom, this motivates
-our receive-queue and shared IRQ investigation in \S\ref{sec:validation}.
-The modern PMD's unchanged-MAC configuration confirms 0.098\,Mpps at all four sizes;
-its higher-rate surveys at 3\,Mpps deliver approximately 0.21--0.22\,Mpps.
-The MAC-swap configuration confirms \res{hw-modern_afxdp_macswap-64}\,Mpps
-at 64 and 128\,B. At 1518\,B and 3\,Mpps offered, the change to MAC-swap raises the
-median short-survey delivered rate from
-\res{hw-modern_afxdp_io-1518-survey-3m} to
-\res{hw-modern_afxdp_macswap-1518-survey-3m}\,Mpps, with substantial
-loss in both cases. At 1024 and 1518\,B no five-trial MAC-swap group
-meets the loss criterion. Changing forwarding mode also changes the return
-Ethernet addresses and collector steering, so these rates reflect the
-complete forwarding and collection path. The modern reference has no ONVM or native
-NF processing, while the matched ONVM adapter uses DPDK~20.05.
+The \texttt{xdpsock} sample is the closest reference for \sys, since both
+receive on one AF\_XDP queue with interrupt-driven kernel work. At 64,
+1024, and 1518\,B it confirms \res{hw-xdpsock_l2fwd-64}\,Mpps
+(Table~\ref{tab:hardware-reference}). Its surveys pass at
+\res{hw-xdpsock-64-survey-pass} and fail at
+\res{hw-xdpsock-64-survey-fail}\,Mpps, so its limit lies between them.
+The redirect-only \sys chain, with four NF stages in two runtimes, confirms
+\res{compact-xpm-redirect-1024}--\res{compact-xpm-redirect-1518}\,Mpps at
+these sizes (Table~\ref{tab:adapter}). At 128\,B, \texttt{xdpsock} surveys
+pass at \res{hw-xdpsock-128-survey-pass}\,Mpps, but the collector rejected
+the longer trials near that rate and only a fixed 1.20\,Mpps load was
+confirmed. The mlx5 path sustains far higher rates. None of its tested
+loads exceeds the loss limit, so its entries are lower bounds.
+
+The AF\_XDP PMD uses \texttt{shared\_umem=1} and
+\texttt{busy\_budget=32}. Busy polling runs the kernel receive work on the
+polling core, whereas \texttt{xdpsock} and \sys leave it to a separate
+interrupt core. In this mode the PMD delivers
+\res{hw-modern_afxdp_macswap-64-survey-3m}\,Mpps when offered 3\,Mpps at
+64\,B. We did not measure it with busy polling disabled, so this column
+does not bound the PMD's capacity. We also ran the PMD with unchanged MAC
+addresses and omit those results. Above 100\,kpps the generator's collector
+counted only \res{hw-collected-io-min}--\res{hw-collected-io-max}\% of the
+frames that reached its port, against a median of
+\res{hw-collected-other-median}\% for the other references, so the loss it
+reported was not loss in the forwarder.

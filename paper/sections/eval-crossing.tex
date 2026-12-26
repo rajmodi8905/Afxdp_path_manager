@@ -15,25 +15,32 @@ scheduling and physical recirculation.
 frame, copies the packet, and returns the source frame immediately. The
 throughput comparison uses identical manager, NF, and generator binaries,
 CPU and IRQ placement, and offered traffic profiles within each size.
-In the revised single-session experiment, transfer delivers higher
-confirmed rates at 128, 512, and 1518\,B. The confirmed lower bounds at
-64 and 256\,B are close (Table~\ref{tab:copy}). The result measures the entire handoff,
-including allocation and source-frame return.
+Both modes use the classifier XDP program, which limits this chain to
+about 3\,Mpps (Table~\ref{tab:adapter}), so the rates are lower than the
+redirect-only rates in \S\ref{sec:adapter}. Transfer confirms higher
+rates at 128, 512, and 1518\,B in both sessions, with the largest
+difference at 1518\,B (Table~\ref{tab:copy}). At 256\,B the modes are
+equal. At 64\,B copying is ahead in the first session and equal in the
+second. The result measures the entire handoff, including allocation and
+source-frame return.
 
 \begin{table}[t]
 \centering\small
-\caption{Same-build copying and ownership transfer at the confirmed PDR
-(median delivered Mpps over five 30-second runs per mode in the revised acquisition).}
+\caption{Same-build copying and ownership transfer with the classifier XDP
+program at the confirmed PDR in two sessions (median delivered Mpps over
+five 30-second runs per mode).}
 \label{tab:copy}
-\begin{tabular}{@{}rrr@{}}
+\begin{tabular}{@{}rrrrr@{}}
 \toprule
-Frame (B) & Copy & Transfer \\
+ & \multicolumn{2}{c}{19 Dec} & \multicolumn{2}{c}{25 Dec} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Frame (B) & Copy & Transfer & Copy & Transfer \\
 \midrule
-64   & \res{compact-copy-64}   & \res{compact-transfer-64} \\
-128  & \res{compact-copy-128}  & \res{compact-transfer-128} \\
-256  & \res{compact-copy-256}  & \res{compact-transfer-256} \\
-512  & \res{compact-copy-512}  & \res{compact-transfer-512} \\
-1518 & \res{compact-copy-1518} & \res{compact-transfer-1518} \\
+64   & \res{e5-copy-64-pdr} & \res{e5-transfer-64-pdr} & \res{compact-copy-64} & \res{compact-transfer-64} \\
+128  & \res{e5-copy-128-pdr} & \res{e5-transfer-128-pdr} & \res{compact-copy-128} & \res{compact-transfer-128} \\
+256  & \res{e5-copy-256-pdr} & \res{e5-transfer-256-pdr} & \res{compact-copy-256} & \res{compact-transfer-256} \\
+512  & \res{e5-copy-512-pdr} & \res{e5-transfer-512-pdr} & \res{compact-copy-512} & \res{compact-transfer-512} \\
+1518 & \res{e5-copy-1518-pdr} & \res{e5-transfer-1518-pdr} & \res{compact-copy-1518} & \res{compact-transfer-1518} \\
 \bottomrule
 \end{tabular}
 \end{table}

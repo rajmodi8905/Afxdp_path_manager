@@ -36,10 +36,13 @@ Compatible ONVM NFs rebuild against its library under a single-segment,
 single-reference contract.
 
 We measure four-stage mixed chains against same-build copying and two
-zero-copy ONVM adapter layouts. The comparison measures the cost of retaining
-the two execution environments with manager-owned I/O. The relative rates
-depend on frame size, and fusing both native callbacks can save polling
-cycles. We also locate the main ingress loss in a paired IRQ intervention,
+zero-copy ONVM adapter layouts. Four NFs in two runtimes run at rates close to
+a bare AF\_XDP forwarder at 64, 1024, and 1518\,B. The confirmed rates of
+\sys and the adapters are close enough that their order changes between
+acquisitions at three of four sizes. Keeping the runtimes separate costs
+\res{compact-cycles-ratio}$\times$ the cycles per packet of a fused adapter,
+and keeping the NIC on its Linux driver costs about half the one-NF rate
+of ONVM on a kernel-bypass driver. We also locate the main ingress loss in a paired IRQ intervention,
 measure the effect of imposing additional NF work, and test whether the
 manager can reclaim frames and restart an ONVM NF after a fail-stop event.
 
