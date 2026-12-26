@@ -4,10 +4,12 @@
 
 That session used run_e2.py for 64, 128 and 1024 B and the bounded search in
 compact-e2.py for 1518 B. This wrapper applies the same split, so a new session
-differs from it only in its date and its randomized order.
+differs from it only in its date, its randomized order, and the automatic
+repetition of trials in which the OpenNetVM manager crashed.
 """
 import importlib.util
 from pathlib import Path
+import sys
 
 HERE = Path(__file__).resolve().parent
 
@@ -22,13 +24,15 @@ def load(name, path):
 compact = load('compact_e2', HERE / 'compact-e2.py')   # also censors collector-window errors
 deadline = load('compact_deadline', HERE / 'compact-search-deadline.py')
 e2 = compact.e2
+sys.path.insert(0, str(HERE))
+from crash_retry import repeat_after_crash
 FULL_SEARCH = e2.Comparison
 
 
 class Session(compact.CompactComparison):
     def point(self, *args, **kwargs):
         deadline.check_deadline()
-        return super().point(*args, **kwargs)
+        return repeat_after_crash(self, lambda: super(Session, self).point(*args, **kwargs))
 
     def run_size(self, size, plans):
         if size == 1518:

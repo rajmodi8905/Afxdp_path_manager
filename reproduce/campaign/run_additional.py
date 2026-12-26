@@ -18,6 +18,8 @@ spec = importlib.util.spec_from_file_location('compact_search', Path(__file__).w
 compact_search = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(compact_search)
 ndr.search = compact_search.search
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from crash_retry import repeat_after_crash
 
 
 def matched(output, sdk, generator, session, baseline_kind='stock-onvm', length=1):
@@ -29,7 +31,7 @@ def matched(output, sdk, generator, session, baseline_kind='stock-onvm', length=
     class OneNF(mb.Matched):
         def point(self, *args, **kwargs):
             compact_search.check_deadline()
-            return super().point(*args, **kwargs)
+            return repeat_after_crash(self, lambda: super(OneNF, self).point(*args, **kwargs))
 
         def prepare(self):
             manifest = super().prepare()

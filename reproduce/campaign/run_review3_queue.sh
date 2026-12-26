@@ -45,6 +45,11 @@ done
 export GIT_CONFIG_COUNT="${#repos[@]}"
 for i in "${!repos[@]}"; do export "GIT_CONFIG_KEY_$i=safe.directory" "GIT_CONFIG_VALUE_$i=${repos[i]}"; done
 
+# A follow-up queue starts after the named unit, including its stop step, ends.
+if [[ -n ${WAIT_FOR_UNIT:-} ]]; then
+    until [[ $(systemctl is-active "$WAIT_FOR_UNIT") =~ ^(inactive|failed|unknown)$ ]]; do sleep 20; done
+    sleep 30
+fi
 # Held for the whole queue, on the lock every campaign on this host uses.
 exec 9>"$main/bench/results/.paper-hardware.lock"
 flock -n 9
