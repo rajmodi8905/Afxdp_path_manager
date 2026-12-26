@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Outstanding measurements from the third review. Run as root, in a transient
 # systemd unit, so that the sequence does not depend on a login session:
-#   run_review3_queue.sh qualify|run WORK_DIR
+#   run_review3_queue.sh qualify|run WORK_DIR [STAGE...]
+# Named stages limit the run to those stages, for example to resume a queue.
 # WORK_DIR/harness is a clean clone of this branch. The adapter and ONVM stages
 # use the unchanged tree and binaries of the 25 December campaign.
 set -Eeuo pipefail
 export LC_ALL=C TZ=Asia/Kolkata PYTHONDONTWRITEBYTECODE=1
 mode=${1:?qualify or run}
 work=$(cd "${2:?work directory}" && pwd)
+only=("${@:3}")
 main=/home/raj.modi/Afxdp_path_manager
 prior="$main/bench/.build/pr3-priority-20261225"
 source_root="$prior/source"
@@ -83,6 +85,7 @@ PYBUSY
 # One failed stage must not lose the later ones, unless the host is not clean.
 run_stage() {
     stage=$1; shift
+    if ((${#only[@]})) && [[ " ${only[*]} " != *" $stage "* ]]; then return 0; fi
     note started
     preflight || { note 'preflight failed'; exit 1; }
     if "$@" >>"$work/$stage.log" 2>&1; then note complete; else note failed; fi
@@ -100,6 +103,9 @@ if [[ $mode == qualify ]]; then suffix=-qualify; extra=(--qualify-only); fi
 source_results="$source_root/bench/results/revision-review3$suffix"
 results="$harness/bench/results/review3$suffix"
 mkdir -p "$source_results" "$results"
+# The mixed-chain launcher takes its NFs from the harness tree. Use the ones
+# built with the 25 December manager.
+for nf in simple_forward bridge; do ln -sfn "$source_root/examples/$nf/build" "$harness/examples/$nf/build"; done
 cd "$work"
 
 adapter() { in_source "$campaign/run_adapter_session.py" --session "$1" --output "$source_results/e2-session-$1" "${extra[@]}"; }
