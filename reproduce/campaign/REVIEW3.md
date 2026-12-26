@@ -30,6 +30,7 @@ beside the results, in folders ending in `-qualify`.
 Start it with `launch_review3_queue.sh ~/xpm-r3 [STAGE...]`; naming stages
 resumes part of the queue. It runs as the systemd unit `xpm-r3-queue` and needs
 no login session. Do not update `~/xpm-r3/harness` while it runs.
+The full queue started on 26 December at 22:16 and should take about 20 hours.
 A failed stage is recorded and the next one starts, unless the host is not
 clean. No point starts after 11:00 on 28 December. Root access ends at 13:47.
 
