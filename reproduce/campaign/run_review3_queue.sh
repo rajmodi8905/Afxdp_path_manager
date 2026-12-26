@@ -82,12 +82,22 @@ PYBUSY
     [[ -d /run/dpdk ]] || install -d -m 0755 /run/dpdk
 }
 
+# Short background activity must not cancel an unattended queue.
+await_clean_host() {
+    local try
+    for try in {1..15}; do
+        if preflight; then return 0; fi
+        [[ $(date +%s) -lt $COMPACT_DEADLINE ]] || return 1
+        sleep 60
+    done
+    return 1
+}
 # One failed stage must not lose the later ones, unless the host is not clean.
 run_stage() {
     stage=$1; shift
     if ((${#only[@]})) && [[ " ${only[*]} " != *" $stage "* ]]; then return 0; fi
     note started
-    preflight || { note 'preflight failed'; exit 1; }
+    await_clean_host || { note 'preflight failed'; exit 1; }
     if "$@" >>"$work/$stage.log" 2>&1; then note complete; else note failed; fi
 }
 in_source() {
