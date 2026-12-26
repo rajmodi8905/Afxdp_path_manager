@@ -65,7 +65,7 @@ def verify_no_pause(state_dir):
 
 PAIRED_VARIANTS=('kni_physical_recirculation','zero_copy_ipc_o2a','zero_copy_ipc_a2o',
                  'independent_concurrent','e5_throughput_o2a',
-                 'onvm_native_adapter','onvm_native_adapter_fused','modern_afxdp_io','testpmd_io')
+                 'onvm_native_adapter','onvm_native_adapter_fused','modern_afxdp_io','modern_afxdp_macswap','testpmd_io')
 PAIRED=PAIRED_VARIANTS
 
 

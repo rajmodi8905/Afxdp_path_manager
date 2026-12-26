@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import select
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -35,6 +36,7 @@ VARIANTS = {
     "testpmd_macswap": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 20, 20, 0),
     "xdpsock_l2fwd": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 18, 18, 0),
     "modern_afxdp_io": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 19, 19, 0),
+    "modern_afxdp_macswap": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 21, 21, 0),
     "combined_manager_native_only": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 3, 3, 1),
     "flash_vanilla": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 5, 5, 1),
     "combined_manager_onvm_only": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 7, 7, 2),
@@ -242,17 +244,26 @@ def proc_stat(pid):
             "exit_code": int(fields[49]) if len(fields) > 49 else None}
 
 
-def stop_owned(pid, registry):
+def stop_owned(pid, registry, control_fifo=None):
     current = proc_stat(pid)
     if current is None:
         return
     if str(pid) not in registry or current["start"] != registry[str(pid)]:
         raise RuntimeError(f"refusing to signal unowned PID {pid}")
     if current["state"] != "Z":
-        try:
-            os.kill(pid, signal.SIGINT)
-        except ProcessLookupError:
-            return
+        if control_fifo is not None:
+            fd = os.open(control_fifo, os.O_WRONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+            try:
+                if not stat.S_ISFIFO(os.fstat(fd).st_mode):
+                    raise RuntimeError("Reference control path is not a FIFO")
+                os.write(fd, b"quit\n")
+            finally:
+                os.close(fd)
+        else:
+            try:
+                os.kill(pid, signal.SIGINT)
+            except ProcessLookupError:
+                return
     deadline = time.monotonic()+10
     while time.monotonic() < deadline:
         current = proc_stat(pid)
@@ -581,7 +592,8 @@ def main():
         if generator.wait(timeout=15) != 0:
             raise RuntimeError("sequenced generator failed")
         for pid in args.stop_pid:
-            stop_owned(pid, registry)
+            control = raw / "reference-control.fifo"
+            stop_owned(pid, registry, control_fifo=control if control.exists() else None)
         ingress_files = compress_ingress_profile(raw)
         if ingress_files:
             save(raw/"ingress-profile-files.json", ingress_files)
