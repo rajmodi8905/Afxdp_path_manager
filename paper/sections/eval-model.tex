@@ -62,32 +62,23 @@ from the separate 128- and 1024-byte shared-layout confirmation trials.
 Equation~\ref{eq:irq-prediction} predicts 2.41\,Mpps for the shared
 layout and 4.09\,Mpps for the split layout, against confirmed rates of
 2.32 and 4.26\,Mpps. These are retrospective predictions using the
-archived surveys. We register predictions at five new single-queue, shared-IRQ frame-size
-and XDP-program settings, interpolating the archived demand estimates
-without fitting to the new runs. Figure~\ref{fig:irq-heldout} compares
-these forecasts with the confirmed rates. At 384 and 768\,B, the
-redirect predictions differ from the measured rates by
-\res{compact-model-xpm-redirect-384-error}\% and
-\res{compact-model-xpm-redirect-768-error}\%. At 384\,B the classifier
-error is \res{compact-model-xpm-classifier-384-error}\%. The model
-substantially overpredicts both 192-byte rates, with errors of
-\res{compact-model-xpm-redirect-192-error}\% for redirect and
-\res{compact-model-xpm-classifier-192-error}\% for the classifier. The valid failing short-survey rates above the passing
-bounds are \res{compact-model-xpm-redirect-192-survey-upper}\,Mpps for
-redirect and \res{compact-model-xpm-classifier-192-survey-upper}\,Mpps
-for classification. The discrepancy is also visible in the survey limits.
-Interpolating service demand across frame lengths therefore misses some
-size-dependent changes in the attainable loss-qualified throughput.
-The explicit IRQ stage explains the archived placement intervention,
-while accurate prediction across frame sizes requires accounting for
-additional variation in queue demand and batching.
+archived surveys.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.76\linewidth]{figures/xpm-irq-heldout.pdf}
-\caption{Predicted versus measured confirmed PDR for five new shared-IRQ
-settings. The diagonal indicates agreement.}
-\Description{Three predictions lie close to the diagonal. The two points
-for 192-byte frames lie above it, indicating substantial overprediction.}
-\label{fig:irq-heldout}
-\end{figure}
+The model does not transfer across frame sizes. We registered
+predictions at five new combinations of frame size and XDP program, interpolating the
+archived demands without fitting to the new runs. Three are within
+7\% of the confirmed rates. The two 192-byte predictions are too high, with errors of
+\res{irq-compact-xpm-redirect-192-error}\% and
+\res{irq-compact-xpm-classifier-192-error}\%. The mean absolute error is
+\res{irq-compact-mean-error}\%, while predicting the mean archived PDR of
+each program at every size gives \res{irq-compact-constant-error}\%.
+Appendix~\ref{sec:irq-predictions} lists these and eight earlier
+predictions. The errors follow a dip that the model has no
+term for. Redirect-only \sys confirms
+\res{compact-xpm-redirect-64}\,Mpps at 64\,B,
+\res{compact-xpm-redirect-128} at 128\,B,
+\res{irq-compact-xpm-redirect-192-measured} at 192\,B, and
+\res{irq-compact-xpm-redirect-384-measured} at 384\,B. Both adapters also
+slow down at 128\,B, so the dip is not specific to \sys. We have not
+identified its cause. The IRQ stage explains the effect of placement at a
+fixed frame size, and we use it only for that.

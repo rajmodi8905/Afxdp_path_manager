@@ -8,6 +8,8 @@
 \DeclareRobustCommand{\res}[1]{\ifcsname res@#1\endcsname
   \expandafter\expandafter\expandafter\xpm@sign\csname res@#1\endcsname\else
   \PackageError{xpm}{no measured value for #1}{}\fi}
+% Dagger on a rate that a second group confirmed at the same offered load.
+\newcommand{\repeated}[1]{\csname res@conf-#1-mark\endcsname}
 \makeatother
 \newcommand{\pending}[1]{\PackageError{xpm}{pending result: #1}{}}
 \newcommand{\genfig}[2]{\IfFileExists{#2.expected}
@@ -34,3 +36,6 @@
 \input{generated/revision}
 \input{generated/compact-review}
 \input{generated/hardware-reference}
+\input{generated/confirmation-trials}
+\input{generated/adapter-sessions}
+\input{generated/irq-model-scores}

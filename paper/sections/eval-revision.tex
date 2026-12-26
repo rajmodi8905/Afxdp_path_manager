@@ -4,7 +4,7 @@ On 24 December, we alternated the earlier and revised XPM builds five
 times per operating point, with 30\,s measurements on Linux
 \texttt{6.8.0-149}. The corresponding generator binary, offered rate,
 frame size, queue count and CPU placement are fixed within each pair.
-The revised build is \texttt{99941851}; its changes include millisecond
+The revised build, \texttt{99941851}, includes millisecond
 NF startup polling, chain-index correction, and supervised instance
 reclamation.
 
@@ -35,6 +35,7 @@ The median delivered rates of the two builds are close at every workload
 the two redirect operating points and at the 64-byte classifier point.
 The revised 1518-byte classifier series contains a loss-limit exceedance.
 Both ONVM-only builds exceed the loss limit at the archived offered rate
-of \res{rev-onvm-64-offered}\,Mpps. These fixed-rate tests validate the
+of \res{rev-onvm-64-offered}\,Mpps, which was confirmed on 15 December on
+Linux \texttt{6.8.0-138}. These fixed-rate tests validate the
 observed forwarding behavior of the revised build at the stated loads.
 They do not establish a new capacity bound for either architecture.

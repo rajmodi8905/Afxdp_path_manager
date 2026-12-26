@@ -10,8 +10,8 @@ rings. In a one-NF native chain, the port-0 RX worker calls the NF
 inline. The control loop starts and supervises ONVM processes and
 publishes live services to the datapath.
 
-Compatible ONVM NFs rebuild against the modified library. The
-library preserves packet-handler signatures and uses a spare byte in
+Compatible ONVM NFs rebuild against the modified library. It
+preserves packet-handler signatures and uses a spare byte in
 mbuf metadata for the owner tag. It marks each dequeued burst before
 calling the NF and batches deferred drops back to the manager. The
 manager uses the tag and published burst state during fail-stop recovery.
