@@ -71,9 +71,13 @@ case "$variant" in
         forward_mode=io
         [[ $variant == modern_afxdp_macswap ]] && forward_mode=macswap
         binary=${BENCH_MODERN_TESTPMD_BINARY:?}
+        # 0 disables preferred busy polling in the PMD (interrupt-driven NAPI).
+        busy_budget=${BENCH_MODERN_BUSY_BUDGET:-32}
+        [[ $busy_budget =~ ^[0-9]+$ ]] || exit 64
         export LIBXDP_OBJECT_PATH=${LIBXDP_OBJECT_PATH:-/usr/local/lib/bpf}
         for iface in "$DUT_DPDK" "$DUT_AF_XDP"; do
             "$common/xdp.sh" mark-owned "$state" "$iface"
+            ((busy_budget > 0)) || continue
             for parameter in napi_defer_hard_irqs gro_flush_timeout; do
                 path="/sys/class/net/$iface/$parameter"
                 value=$(cat "$path")
@@ -81,7 +85,7 @@ case "$variant" in
                 if [[ $parameter == napi_defer_hard_irqs ]]; then printf '2\n' >"$path"; else printf '200000\n' >"$path"; fi
             done
         done
-        cmd=("$binary" -l 24,25 -n 4 --no-pci --main-lcore 24 --socket-mem=0,0,0,1024 --file-prefix "$prefix" --huge-dir "$state/hugetlbfs" --vdev "net_af_xdp0,iface=$DUT_DPDK,start_queue=0,queue_count=1,shared_umem=1,busy_budget=32" --vdev "net_af_xdp1,iface=$DUT_AF_XDP,start_queue=0,queue_count=1,shared_umem=1,busy_budget=32" -- --port-topology=paired --forward-mode="$forward_mode" --rxq=1 --txq=1 --nb-cores=1 --total-num-mbufs=32768 --auto-start --stats-period=2)
+        cmd=("$binary" -l 24,25 -n 4 --no-pci --main-lcore 24 --socket-mem=0,0,0,1024 --file-prefix "$prefix" --huge-dir "$state/hugetlbfs" --vdev "net_af_xdp0,iface=$DUT_DPDK,start_queue=0,queue_count=1,shared_umem=1,busy_budget=$busy_budget" --vdev "net_af_xdp1,iface=$DUT_AF_XDP,start_queue=0,queue_count=1,shared_umem=1,busy_budget=$busy_budget" -- --port-topology=paired --forward-mode="$forward_mode" --rxq=1 --txq=1 --nb-cores=1 --total-num-mbufs=32768 --auto-start --stats-period=2)
         ;;
     *) exit 64;;
 esac

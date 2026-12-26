@@ -1,0 +1,17 @@
+{
+  "registered": "2026-12-26, before any trial with the driver flag changed",
+  "mechanism": "mlx5 (Linux 6.8) copies an AF_XDP transmit frame into the send descriptor when at least 128 transmissions are outstanding and the frame has at most 252 bytes of data (256 bytes with FCS). Copying stops once 10 or fewer remain outstanding. The copy needs the multi-packet descriptor path (private flag xdp_tx_mpwqe).",
+  "source": [
+    "drivers/net/ethernet/mellanox/mlx5/core/en/xdp.h: mlx5e_xdp_mpwqe_add_dseg, mlx5e_xdp_get_inline_state, MLX5E_XDP_INLINE_WQE_SZ_THRSD",
+    "drivers/net/ethernet/mellanox/mlx5/core/en/xdp.c: mlx5e_xdp_mpwqe_session_start, mlx5e_set_xmit_fp"
+  ],
+  "archived_basis": "25 December runs: 192- and 256-byte trials above 2.7 Mpps copied 99% of frames and delivered 1.6-2.2 Mpps; 384 bytes and above copied almost none.",
+  "offered_mpps": 3.0,
+  "predictions": [
+    {"id": "P1", "flag": "on", "frames": [192, 256], "expect": "inline share above 0.8 and delivery below 2.5 Mpps"},
+    {"id": "P2", "flag": "on", "frames": [257, 384], "expect": "inline share below 0.01 and delivery of at least 2.9 Mpps"},
+    {"id": "P3", "flag": "off", "frames": [192, 256], "expect": "inline share of zero and delivery of at least 2.9 Mpps"}
+  ],
+  "refuted_if": "256 and 257 bytes behave alike with the flag on, or 192 and 256 bytes stay below 2.5 Mpps with the flag off",
+  "scope": "Primary system: XPM O2A with the redirect-only program. xdpsock runs the same matrix without a registered threshold. No prediction is made for 64 or 128 bytes, where archived adapter and XPM trials copied fewer than 20% of frames."
+}

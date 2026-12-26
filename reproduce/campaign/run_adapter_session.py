@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+"""Repeat the 25 December adapter session under the same acquisition rules.
+
+That session used run_e2.py for 64, 128 and 1024 B and the bounded search in
+compact-e2.py for 1518 B. This wrapper applies the same split, so a new session
+differs from it only in its date and its randomized order.
+"""
+import importlib.util
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+compact = load('compact_e2', HERE / 'compact-e2.py')   # also censors collector-window errors
+deadline = load('compact_deadline', HERE / 'compact-search-deadline.py')
+e2 = compact.e2
+FULL_SEARCH = e2.Comparison
+
+
+class Session(compact.CompactComparison):
+    def point(self, *args, **kwargs):
+        deadline.check_deadline()
+        return super().point(*args, **kwargs)
+
+    def run_size(self, size, plans):
+        if size == 1518:
+            return super().run_size(size, plans)
+        return FULL_SEARCH.run_size(self, size, plans)
+
+
+if __name__ == '__main__':
+    e2.Comparison = Session
+    e2.main()
