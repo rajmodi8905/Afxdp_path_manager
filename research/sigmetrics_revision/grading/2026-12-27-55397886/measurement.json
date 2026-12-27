@@ -1,0 +1,24 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "55397886",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3.5, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Sections 1-2 argue the need without showing it; Table 6: ownership transfer adds no capacity on the paper's own motivating scan, encrypt and monitor chain",
+    "C2": "Section 3 and Section 8: permanent DPDK mbufs over a shared UMEM plus cross-runtime recovery is a capability no compared system has, but CNDP already has shared UMEM, fixed headers and home-pool return; Section 6.3.1 adds a new finding on a known driver path",
+    "C3": "Sections 3.2-3.4 and Figure 3 give precise states and invariants; Section 6.6 and Table 11 test 20 fail-stop trials, only at 0.5 and 1.0 Mpps and 64 B; a native NF crash stops both chains",
+    "C4": "Table 9 compares classifier XPM with redirect baselines and Section 6.4 reports the opposite order on 14-15 December; 4.14 Mpps rests on two 5 s trials per size in one session (confirmation-trials.csv); 3.69 Mpps in Section 6.2 against a 3.01 Mpps saturated rate in Table 2 for the same chain and program",
+    "C5": "Table 7 confirms the driver copy path by intervention and xdpsock partly replicates it; Equation 3 is post hoc and a one-parameter rule does as well or better on its three informative cells; Table 13: the IRQ model loses to a constant on both sets",
+    "C6": "Section 6: 16 tables overall, two XDP programs, two kernels and several search rules; same-configuration rates conflict without comment (Section 6.2 against Tables 2 and 4)",
+    "C7": "Every headline number I tried reproduces from data/; Tables 3 and 13 and Appendix H report negative results; the artifact is only planned (Section 5) and the 14-15 December campaign is not in the inputs"
+  },
+  "caps": [
+    {
+      "id": "K3",
+      "evidence": "Abstract: frameworks built for one kind of NF 'are faster in our tests' omits that XPM ran its slower classifier against redirect baselines (Table 9) and that XPM was 3-6% faster than ONVM over AF_XDP on 14-15 December (Section 6.4). Abstract: the model 'predicts' twelve rates within 4.0% omits that it was written after the trials and has not been tested on new ones (Section 6.3.1), and that a constant is as good or better in nine of the twelve cells."
+    }
+  ],
+  "desk_failures": ["D5: Section 5 describes the planned artifact but not where it will be hosted"]
+}

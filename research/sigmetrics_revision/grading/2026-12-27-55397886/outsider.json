@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "55397886",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 3,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3.5, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Need argued only (abstract, Section 1); on the motivating scan-encrypt-monitor chain transfer gives no gain (Table 6) and the adapters were not run (Section 6.2); recovery does run on that chain (Section 6.6)",
+    "C2": "Sections 1 and 8 credit CNDP with shared UMEM, per-frame descriptors and home-pool return; new parts are permanent mbufs for ONVM processes and cross-runtime recovery, which Section 6.1 says could be added to an adapter; persistent mlx5 copy state (Section 6.3.1)",
+    "C3": "Ownership states, invariants and guard in Sections 3.2-3.4 and Figure 3; 20 hardware kill trials at 64 B and at most 1.0 Mpps plus a 5,000-attempt fixture with a modelled manager (Section 6.6); no validation-build results reported",
+    "C4": "Table 9 compares unmatched XDP programs and reversed in an earlier campaign (Section 6.4); O2A 1518 B classifier is 3.69 Mpps in Section 6.2 and 2.62-2.90 in Tables 2 and 4 without comment; no adapter NF killed and no adapter latency (Section 6.1)",
+    "C5": "Driver-flag intervention (Table 7) confirms the cause; Equation 3 has 1.7% error against 40% for a constant on six held-out settings, but is post hoc with about three informative points (Section 6.3.1); interrupt model fails (Table 13)",
+    "C6": "Abstract and introduction can be followed; thread lost in Sections 6.1, 6.3.2, 6.4 and Appendix B; XDP programs defined only in Table 1 on page 10; conflicting rates for one chain not explained in Section 6.2",
+    "C7": "Negative and failed results disclosed (Section 6.4, Table 13, Appendix A); artifact is planned with no location (Section 5)"
+  },
+  "caps": [],
+  "desk_failures": []
+}

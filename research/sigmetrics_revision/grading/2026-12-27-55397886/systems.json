@@ -1,0 +1,21 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "55397886",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3.5, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Section 6.2 and Table 6: no gain from transfer on the chain that matches the motivating example, and adapters not run on it. Section 7: standalone AF_XDP applications cannot run in XPM. Recovery is exercised on that chain (Section 6.6).",
+    "C2": "Section 8: shared UMEM, per-frame headers and home pools exist in CNDP. New: pinned mbufs for ONVM secondaries with an owner-tag sweep (Section 3.4) and the measured mlx5 copy path (Section 6.3.1). Section 6.1 says the recovery protocol could be added to an adapter.",
+    "C3": "Sections 3.2 to 3.4 give states, guard, grace period and fault model. Section 6.6: 20 live trials and 5,000 fixture attempts, but live kills only at 64 B and 0.5 or 1.0 Mpps, half with SIGTERM.",
+    "C4": "Table 9 compares the XPM classifier with redirect baselines. review3-reference-trials.csv: one-port ONVM over AF_XDP with 4 NFs saturates 10% above XPM, unreported. Adapters never run with split interrupts (Section 6.3.2). O2A classifier at 1518 B is 3.69 Mpps in Section 6.2 and 2.62 to 2.90 in Tables 2 and 4.",
+    "C5": "Section 6.3.1 and Table 7: preregistered flag and one-byte interventions confirm the driver copy path, also seen in xdpsock. Equation 3 is post hoc and informative at 3 of 12 settings. The registered IRQ model fails (Table 13).",
+    "C6": "Section 6 reads as a dated campaign log. Figure 5 is clear. Conflicting rates for the same chain in Section 6.2 and Table 4 have no remark.",
+    "C7": "Trial-level CSVs and copy_path_model.py regenerate Tables 2, 3, 4, 7, 9, 11, 13 and Equation 3. Negative results are reported. The artifact is only planned (Section 5), and data for Figures 7 and 8 and the 14-15 December campaign are absent from the inputs."
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract: 'predicts the saturated rate of twelve others within 4.0%' omits that the model was written after all trials (Section 6.3.1) and that a constant does as well or better at 9 of the 12. Abstract: 'within 4% of a one-port AF_XDP forwarder that runs no NFs' omits that one-port ONVM over AF_XDP with four NFs saturates at 4.58 and 4.60 Mpps in review3-reference-trials.csv, 10% above XPM, and that the reference was not saturated at 384 or 768 B."}
+  ],
+  "desk_failures": ["D5"]
+}
