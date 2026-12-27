@@ -71,21 +71,8 @@ two and trails on 19 December. Part of the 1518-byte lead on 25 December is
 search effort. The surveys bracket the limit of \sys to
 \res{check-xpm-1518-bracket}\% and that of the fused adapter to
 \res{check-fused-1518-bracket}\%. Had the adapter passed just below its lowest
-failing rate, the lead would be \res{check-lead-1518-least}\%. At 64\,B on 19 December, a single 5\,s trial at
-\res{sess-b-cap-rate}\,Mpps lost \res{sess-b-cap-loss}\% and stopped the
-search. The same chain passed ten trials at
-\res{rev-redirect-64-offered}\,Mpps on 24 December (Appendix~\ref{sec:revision-check}).
-
-A replay on 20 December alternated \sys and the fused adapter at the 18
-December \sys rates. \sys meets the loss limit in
-\res{sess-replay-xpm-redirect-64}, \res{sess-replay-xpm-redirect-128},
-\res{sess-replay-xpm-redirect-1024}, and \res{sess-replay-xpm-redirect-1518} of
-five trials at 64, 128, 1024, and 1518\,B, and the adapter in
-\res{sess-replay-adapter-fused-64}, \res{sess-replay-adapter-fused-128},
-\res{sess-replay-adapter-fused-1024}, and
-\res{sess-replay-adapter-fused-1518}. The replay favors the adapter at
-1518\,B, where another recheck at a higher rate favors \sys
-(Appendix~\ref{sec:revision-check}). We conclude that the designs have similar loss-limited
+failing rate, the lead would be \res{check-lead-1518-least}\%. One failed 5\,s trial set the low 64-byte rate of 19 December, and a fixed-rate replay on 20 December gave mixed
+results (Appendix~\ref{sec:all-sessions}). We conclude that the designs have similar loss-limited
 rates and do not claim a general throughput advantage.
 
 \parhead{CPU cost}

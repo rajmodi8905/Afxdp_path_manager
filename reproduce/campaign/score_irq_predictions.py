@@ -78,6 +78,10 @@ def main():
     earlier |= {('xpm-classifier', size): float(archived[f'e2-xpm-classifier-{size}']) for size in SIZES}
     constant = {profile: mean(earlier[profile, size] for size in SIZES)
                 for profile in ('xpm-redirect', 'xpm-classifier')}
+    # The same two baselines with the redirect rates of the next session.
+    second = [r for r in archive if r['session'] == '19 Dec']
+    late = earlier | {('xpm-redirect', size): rate(second, 'xpm-redirect', size) for size in SIZES}
+    late_constant = {profile: mean(late[profile, size] for size in SIZES) for profile in constant}
     rows, values = [], {}
     for name, path, family in (('original', args.original, 'adapter'), ('compact', args.compact, 'model')):
         measured = [r for r in trials if r['family'] == family]
@@ -101,6 +105,9 @@ def main():
         if len(repeated) == len(errors):
             # Predict each setting with its own archived rate.
             values[f'irq-{name}-archived-error'] = f'{mean(map(abs, repeated)):.1f}'
+    first = [row for row in rows if row['set'] == 'original']
+    values['irq-late-constant-error'] = f"{mean(abs(100 * (late_constant[r['profile']] / r['measured_mpps'] - 1)) for r in first):.1f}"
+    values['irq-late-archived-error'] = f"{mean(abs(100 * (late[r['profile'], r['frame_bytes']] / r['measured_mpps'] - 1)) for r in first):.1f}"
     values |= window_check(json.loads(args.original.read_text()), json.loads(args.compact.read_text()),
                            {(row['profile'], row['frame_bytes']): row['measured_mpps'] for row in rows})
     with args.csv.open('w', newline='') as stream:

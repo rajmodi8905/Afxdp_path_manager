@@ -4,7 +4,9 @@ AF\_XDP zero copy lets the NIC read a frame in place. Since 2019, the mlx5
 driver can instead copy a small frame into its send queue, which spares the NIC a
 fetch from memory~\cite{mlx5inline}. In Linux~6.8 it starts copying when at least 128
 transmissions are outstanding, for frames of up to 256\,B, and stops when at
-most 10 remain. One driver flag disables the path.
+most 10 remain. The driver flag \texttt{xdp\_tx\_mpwqe} disables this path along with multi-packet
+descriptors. A user report from 2022 describes the lower rate at 128 and 256\,B
+and this workaround~\cite{xdpissue61}. We ask why the drop persists and what it does to a chain.
 
 \begin{table}[t]
 \centering\small
@@ -37,15 +39,23 @@ forwarder without NFs, copies and drops packets in two of three trials at 192\,B
 \parhead{Copying persists}
 In the default rate searches, trials within the loss limit copy at most
 \res{inline-passing-max}\% of frames, and trials above 3\% loss copy at least
-\res{inline-lossy-min}\%. A copied frame takes longer to send than one
-sent in place, so once a burst starts the copying, the backlog does not drain at the
-same offered rate. At 256\,B the chain can deliver about 4\,Mpps without
+\res{inline-lossy-min}\%. At 256\,B the chain can deliver about 4\,Mpps without
 copying, yet any trial that enters the copying state delivers only
 \res{inline-capped-256-min}--\res{inline-capped-256-max}\,Mpps, for offered
-rates from 1.61 to 3.00\,Mpps. This resembles a metastable
-failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state that
-its own load sustains. We infer persistence from totals over whole trials and did not lower the
-load within one.
+rates from 1.61 to 3.00\,Mpps.
+
+The latency shows where the packets wait. In the ten overloaded 192-byte trials with RTT data, delivered rate times p99 RTT is \res{sat-pool-min}--\res{sat-pool-max}\% above 32{,}768, the
+number of frames in the receiving port's pool. The p99 RTT is
+\res{sat-pool-p99-min}--\res{sat-pool-p99-max}\,ms at every offered rate from
+\res{sat-pool-load-min} to \res{sat-pool-load-max}\,Mpps and for both programs, as
+\S\ref{sec:model} describes. At 384 and 768\,B, where the driver does not copy, the product is at most
+\res{sat-pool-fast-share}\% of the pool. The driver also finds its send queue full
+\res{sat-full-min}--\res{sat-full-max} times per 100 frames sent at 192 and
+256\,B, and never in overload with copying disabled. So the send queue is the bottleneck,
+nearly the whole pool waits behind it, and new arrivals are dropped for lack of buffers. This resembles a
+metastable failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state
+that its own load sustains. The evidence is whole-trial totals and p99 RTT. We did not sample the queues or lower the
+load within a trial.
 
 \begin{figure}[t]
 \centering
@@ -64,27 +74,25 @@ copying disabled, the redirect program stays near 4.0 at those sizes.}
 Figure~\ref{fig:copy-path} compares Equation~\ref{eq:copy-state} with the
 \res{sat-trials} saturated trials of 25--26 December. The 1024-byte rates give
 $R_p$ for the two programs, and the 256-byte redirect rate gives
-$c=\res{sat-line-ns}$\,ns per cache line. The other \res{sat-heldout} combinations of
+$c=\res{sat-line-ns}$\,ns. The other \res{sat-heldout} combinations of
 size and program lie within \res{sat-model-max}\% of the model. We wrote the model
 after acquiring these trials, so this is a check on unused data and not a prediction. Only
 \res{sat-copy-tests} of the \res{sat-heldout} test the copying term. At the other nine the
 model equals a constant rate per program, which misses the \res{sat-copy-tests} by
-38--\res{sat-constant-max}\%. Adding a fixed time per packet does not help, since the data put it anywhere from
-\res{sat-fixed-min-ns} to \res{sat-fixed-max-ns}\,ns.
+38--\res{sat-constant-max}\%. The dip starts above 64\,B because copying every 64-byte frame would still
+sustain \res{sat-capacity-64}\,Mpps, more than the rest of the path.
 
-The model explains why the dip starts above 64\,B: copying every 64-byte frame would still sustain
-\res{sat-capacity-64}\,Mpps, more than the rest of the path. It also reproduces the equal rates of both programs at 192 and 256\,B. A shared core would not
-give equal rates, because the times of copying and of the XDP program would add. We have not
-identified which resource copying saturates. The loss-limited rate of redirect-only \sys follows the slow state: with the default
-flag it lies at \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated
-rate, although at 256\,B the fast state is \res{sat-fast-state-256} times
-faster.
+The constant $c$ is not the time of a memory copy. \sys's own copying crossing needs at most
+\res{sat-crossing-line-ns}\,ns per line at 1518\,B. Nor does copying add to the work of the
+interrupt core. The classifier would then deliver \res{sat-shared-core-256}\,Mpps at 256\,B, and it
+delivers \res{sat-classifier-256}. With the full send queue, this points to the NIC's
+handling of the longer descriptors, which we did not measure. The value holds for \sys in these sessions. Other saturated
+128-byte trials range from \res{sat-session-adapter-dedicated-128}\,Mpps for the dedicated adapter to
+\res{sat-xdpsock-128-max} for \texttt{xdpsock}, and we have not checked their copy counters.
 
-The value of $c$ describes \sys in these sessions. Other saturated 128-byte trials range from
-\res{sat-session-adapter-dedicated-128}\,Mpps for the dedicated adapter to
-\res{sat-xdpsock-128-max} for \texttt{xdpsock}, and four earlier \sys trials from 2.92 to
-3.74\,Mpps. We have not checked their copy counters. All other results in this paper use
-the default flag for every system.
+The loss-limited rate of redirect-only \sys follows the slow state. With the default flag it lies at
+\res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated rate, although at 256\,B the fast state is
+\res{sat-fast-state-256} times faster. All other results in this paper use the default flag for every system.
 
 \subsubsection{Loss at the receive queue}
 \label{sec:ingress}
@@ -112,7 +120,9 @@ packets (Figure~\ref{fig:ingress-loss}). This mlx5 counter records arrivals that
 find no buffer in the hardware receive queue~\cite{mlx5counters}. The crossing,
 native-ring, and socket drop counters stay at zero, so these packets are lost before user space.
 At high load, \sys still has thousands of
-frames waiting in the Fill ring and over 22{,}000 free frames at 64 and 1024\,B. This is consistent with the kernel being late in moving buffers to the NIC, not with \sys running out of them. At
+frames waiting in the Fill ring and over 22{,}000 free frames at 64 and 1024\,B. This is consistent with the kernel being late in moving buffers to the NIC, not with \sys running out of them
+as in the copying state. Changing only the XDP program supports this: on the later kernel the redirect program raises the saturated 1024-byte rate by
+\res{sat-program-gain}\%. At
 128\,B and 3.50\,Mpps the pool does run empty briefly, in
 \res{ingress-knee-pool-pct}\% of the out-of-buffer events. In a later set of trials the
 counter matches the missing packets in the median but not in every run
@@ -151,9 +161,6 @@ session. Four other measurements give
 split layout exceeds by
 \res{check-split-64-gain-min}--\res{check-split-64-gain-max}\%. The 128-byte gain is smaller than the
 variation between sessions. All other mixed-chain results use the shared layout, for the adapters too.
-Batching in the generator has no stable effect.
 
-A model that adds the two interrupt demands describes this change at one frame
-size but does not transfer to others, partly because it has no term for driver copying.
-Appendix~\ref{sec:irq-predictions} reports its registered predictions, including
-the failed ones.
+
+A model that adds the two interrupt demands does not transfer across frame sizes. Appendix~\ref{sec:irq-predictions} reports its registered predictions, including the failed ones.

@@ -38,7 +38,8 @@ cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-referen
 "$python" -B "$here/campaign/copy_path_model.py" --trials "$here/inputs/confirmation-trials.csv" \
     --inline "$here/inputs/egress-inline-trials.csv" \
     --references "$here/inputs/hardware-reference-points.csv" \
-    --single-kind "$here/inputs/review3-reference-trials.csv" --tex "$scratch/copy-path-model.tex" >/dev/null
+    --single-kind "$here/inputs/review3-reference-trials.csv" \
+    --points "$here/inputs/compact-review-points.csv" --ingress "$here/inputs/ingress-figure.csv" --tex "$scratch/copy-path-model.tex" >/dev/null
 "$python" -B "$here/campaign/emit_review3_tex.py" --trials "$here/inputs/review3-reference-trials.csv" --out "$scratch/review3.tex"
 "$python" -B "$here/campaign/emit_comparison_checks_tex.py" --trials "$here/inputs/confirmation-trials.csv" \
     --points "$here/inputs/compact-review-points.csv" --earlier "$here/inputs/benchmark-update-values.csv" \

@@ -34,7 +34,10 @@ is \res{check-copy-1518-gain-first}\%. At 512\,B transfer leads by 18\% and 5\%.
 25 December, transfer passes all five trials at
 \res{check-copy-128-first}\,Mpps and copying fails all five, but the 10\% step
 exaggerates the difference. At 256\,B the driver limits both modes (\S\ref{sec:copy-path}), and copying
-delivers 5\% more when saturated. At 64\,B copying is equal or ahead.
+delivers 5\% more when saturated. At 64\,B copying is equal or ahead. The 1518-byte
+gain depends on the rest of the path, and we did not run copying with the redirect-only program.
+Table~\ref{tab:adapter} gives a lower classifier rate for the same day because
+one of five trials at 2.916\,Mpps lost 0.12\% and that search stepped down by 10\%.
 
 \begin{table}[t]
 \centering\small

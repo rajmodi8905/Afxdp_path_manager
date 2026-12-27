@@ -16,6 +16,7 @@ from pathlib import Path
 from statistics import mean, median
 
 SATURATED_LOSS_PCT = 5
+POOL_FRAMES = 32768  # AFXDP_SLICE_B_FRAMES, the home pool of the receiving port
 COPY_LIMIT = 256
 CALIBRATION = {('redirect', 1024), ('redirect', 256), ('classifier', 1024)}
 PROGRAMS = {'xpm-redirect': 'redirect', 'xpm-classifier': 'classifier', 'transfer': 'classifier'}
@@ -93,6 +94,38 @@ def predict(model, program, size):
     return min(fast[program], 1 / (slope * lines(size)))
 
 
+def backlog(points, inline, model, values):
+    """Where packets wait: rate times p99 RTT against one home pool, and send-queue-full events."""
+    products = {}
+    with points.open() as stream:
+        for row in csv.DictReader(stream):
+            if row['family'] == 'model' and row['p99_us'] and float(row['loss_pct']) > SATURATED_LOSS_PCT:
+                key = 'slow' if int(row['frame_bytes']) <= COPY_LIMIT else 'fast'
+                products.setdefault(key, []).append((float(row['delivered_mpps']) * float(row['p99_us']), float(row['p99_us']) / 1000,
+                                                     float(row['offered_mpps']), int(row['frame_bytes'])))
+    slow, quick = products['slow'], products['fast']
+    assert {size for *_, size in slow} == {192}
+    full = {'on': [], 'off': []}
+    with inline.open() as stream:
+        for row in csv.DictReader(stream):
+            if row['system'] == 'xpm-redirect' and float(row['loss_pct'] or 0) > SATURATED_LOSS_PCT:
+                full[row['flag']].append((int(row['frame_bytes']), 100 * int(row['full']) / int(row['xmit'])))
+    large = [share for size, share in full['on'] if size in (192, 256)]
+    small = [share for size, share in full['on'] if size == 128]
+    assert max(share for _, share in full['off']) == 0
+    print('rate x p99, copying:', [round(x) for x, *_ in slow], 'not copying:', [round(x) for x, *_ in quick], 'pool', POOL_FRAMES)
+    print('send queue full per 100 frames sent, copying 192/256:', [round(x, 1) for x in large], '128:', [round(x, 2) for x in small])
+    fast, slope = model
+    values |= {
+        'pool-trials': str(len(slow)), 'pool-min': f'{100 * min(x for x, *_ in slow) / POOL_FRAMES - 100:.1f}',
+        'pool-max': f'{100 * max(x for x, *_ in slow) / POOL_FRAMES - 100:.1f}',
+        'pool-p99-min': f'{min(x[1] for x in slow):.1f}', 'pool-p99-max': f'{max(x[1] for x in slow):.1f}',
+        'pool-load-min': f'{min(x[2] for x in slow):.2f}', 'pool-load-max': f'{max(x[2] for x in slow):.2f}',
+        'pool-fast-share': f'{100 * max(x for x, *_ in quick) / POOL_FRAMES:.0f}', 'pool-fast-p99-max': f'{max(x[1] for x in quick):.1f}',
+        'full-min': f'{min(large):.0f}', 'full-max': f'{max(large):.0f}', 'full-128-max': f'{max(small):.1f}',
+        'shared-core-256': f"{1 / (1 / fast['classifier'] - 1 / fast['redirect'] + slope * lines(256)):.2f}"}
+
+
 def plot(path, cells, disabled, model):
     import matplotlib
     matplotlib.use('Agg')
@@ -137,6 +170,8 @@ def main():
     parser.add_argument('--inline', type=Path, required=True, help='egress-inline-trials.csv')
     parser.add_argument('--references', type=Path, required=True, help='hardware-reference-points.csv')
     parser.add_argument('--single-kind', type=Path, required=True, help='review3-reference-trials.csv')
+    parser.add_argument('--points', type=Path, required=True, help='compact-review-points.csv')
+    parser.add_argument('--ingress', type=Path, required=True, help='ingress-figure.csv')
     parser.add_argument('--tex', type=Path)
     parser.add_argument('--figure', type=Path)
     args = parser.parse_args()
@@ -198,6 +233,16 @@ def main():
     print('below saturated xdpsock %', {s: round(g, 1) for s, g in gaps.items()}, {s: len(v) for s, v in bare.items()})
     values |= {'bare-gap-min': f'{min(gaps.values()):.0f}', 'bare-gap-max': f'{max(gaps.values()):.0f}',
                'bare-min': f'{min(median(bare[s]) for s in gaps):.2f}', 'bare-max': f'{max(median(bare[s]) for s in gaps):.2f}'}
+    backlog(args.points, args.inline, model, values)
+    with args.trials.open() as stream:
+        copied = [float(row['delivered_mpps']) for row in csv.DictReader(stream) if (row['family'], row['variant'], row['frame_bytes']) ==
+                  ('copy', 'copy', '1518') and row['classification'] == 'valid' and float(row['loss_pct'] or 0) > SATURATED_LOSS_PCT]
+    with args.ingress.open() as stream:
+        december = [float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6 for row in csv.DictReader(stream)
+                    if row['frame_size_fcs_bytes'] in ('64', '1024') and float(row['steady_loss_pct']) > SATURATED_LOSS_PCT]
+    print('saturated copying crossing at 1518 B', copied, ' classifier on 12-13 December', [round(x, 3) for x in december])
+    values |= {'crossing-line-ns': f'{1000 / min(copied) / lines(1518):.0f}', 'classifier-old-min': f'{min(december):.2f}',
+               'classifier-old-max': f'{max(december):.2f}', 'program-gain': f"{100 * (fast['redirect'] / fast['classifier'] - 1):.0f}"}
     single = {}
     with args.single_kind.open() as stream:
         for row in csv.DictReader(stream):

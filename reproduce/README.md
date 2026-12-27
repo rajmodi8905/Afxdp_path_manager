@@ -142,7 +142,8 @@ python3 campaign/score_egress_inline.py --trials inputs/egress-inline-trials.csv
   --tex ../paper/generated/egress-inline.tex
 python3 campaign/copy_path_model.py --trials inputs/confirmation-trials.csv \
   --inline inputs/egress-inline-trials.csv --references inputs/hardware-reference-points.csv \
-  --single-kind inputs/review3-reference-trials.csv --tex ../paper/generated/copy-path-model.tex \
+  --single-kind inputs/review3-reference-trials.csv --points inputs/compact-review-points.csv \
+  --ingress inputs/ingress-figure.csv --tex ../paper/generated/copy-path-model.tex \
   --figure ../paper/figures/xpm-copy-path.pdf
 python3 campaign/plot_adapter_loss.py --trials inputs/confirmation-trials.csv \
   --out ../paper/figures/xpm-adapter-loss-curves.pdf

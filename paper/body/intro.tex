@@ -1,16 +1,16 @@
 \section{Introduction}
 \label{sec:intro}
 
-At a shared edge host, an operator may want an existing OpenNetVM (ONVM)
-scanner and encryptor to feed a native AF\_XDP flow monitor without rewriting
-the scanner and encryptor. ONVM network functions (NFs) expect mbufs, the
+Existing packet-processing code targets different runtimes. OpenNetVM (ONVM) hosts systems such as a 5G
+core~\cite{l25gc}, while newer frameworks chain functions over AF\_XDP~\cite{cndp,flash}. An
+operator may want an existing ONVM scanner and encryptor to feed a native AF\_XDP flow monitor without
+rewriting them. ONVM network functions (NFs) expect mbufs, the
 packet descriptors of DPDK, and communicate through shared-memory rings~\cite{netvm,onvm}. AF\_XDP
 exposes descriptors for a registered packet region, UMEM, and lets an XDP
 program choose which packets of a queue go to user space and which to the
 kernel~\cite{afxdpdoc,xdp}. Joining these
 execution environments requires an agreement about who may use each frame,
-which pool gets it back, and what happens when an NF exits. The agreement
-must cover both ports when the receive and transmit sockets differ.
+which pool gets it back, and what happens when an NF exits. 
 
 There are two ways to join them. An \emph{adapter} runs the native functions
 inside ONVM, over the mbufs of DPDK's AF\_XDP poll-mode driver (PMD). It is
@@ -27,8 +27,7 @@ descriptors and return to a home pool after transmission also appear in
 AF\_XDP frameworks such as CNDP~\cite{cndp}. \sys differs in what the
 frame can be used by: each frame has a permanent pinned DPDK mbuf, so
 unmodified-source ONVM secondary processes can process it, while the native
-path uses a holder for its address and length. A successful crossing changes the frame's owner and
-representation without moving payload. The manager publishes and retires NF rings using a grace period, and uses owner tags to
+path uses a holder for its address and length. A crossing changes the frame's owner and representation without moving payload, and owner tags let the manager
 find frames held privately by a failed NF (\S\ref{sec:design}).
 Compatible ONVM NFs rebuild against its library under a single-segment,
 single-reference contract.
@@ -38,20 +37,17 @@ findings stand out.
 \begin{itemize}
 \item \emph{The kernel path sets the rate, not the shared buffers.} Two ONVM and two
 native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
-at 64\,B and from 384 to 1518\,B. Most loss occurs at the NIC receive queue, before
-any NF sees the packet. The rate is \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
+at 64\,B and from 384 to 1518\,B. Loss occurs mostly at the NIC receive queue, before any NF sees the packet, and a simpler XDP program raises the rate by about \res{sat-program-gain}\%. The rate is \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
 without NFs and \res{sat-onvm-gap}\% below a four-NF ONVM chain over AF\_XDP, both measured separately (\S\ref{sec:validation}, \S\ref{sec:flash}).
-\item \emph{A zero-copy driver can still copy.} When transmissions back up, the
-mlx5 driver copies frames of up to 256\,B into its send queue and continues
-until the backlog drains. Under load it does not drain, so capacity falls by up
-to \res{sat-loss-of-capacity}\%. Disabling the path restores the rate, and one copying time per cache line accounts for the size of the effect (\S\ref{sec:copy-path}).
+\item \emph{A zero-copy driver can still copy.} When transmissions back up, the mlx5 driver copies frames of up to 256\,B into its send
+queue, and capacity falls by up to \res{sat-loss-of-capacity}\%. The workaround is known~\cite{xdpissue61}. We show why the state lasts: throughput times
+delay equals one port's buffer pool, so the backlog has grown to every buffer it can hold. The
+copying state also sets the rate that a loss-limited test reports (\S\ref{sec:copy-path}).
 \item \emph{Avoiding a copy helps only when the copy is the bottleneck.}
 Transfer carries 38--39\% more 1518-byte packets than copying when NFs only
 forward. On a chain that scans, encrypts, and monitors packets, encryption
 limits the rate and transfer adds no capacity (\S\ref{sec:crossing}).
-\item \emph{The price is CPU time.} \sys and the adapters confirm similar
-loss-limited rates, and their order changes between sessions at three of four
-sizes. \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of
+\item \emph{The price is CPU time.} Neither \sys nor the adapters lead in loss-limited rate in every session, except \sys at 1518\,B. \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of
 the leaner adapter (\S\ref{sec:adapter}). With NFs of one kind, \sys with its slower classifier program is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower
 than FLASH~\cite{flash} and \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\%
 slower than ONVM over AF\_XDP, though an earlier campaign had \sys 3--6\% ahead of ONVM over AF\_XDP. ONVM on a kernel-bypass driver is about twice as fast (\S\ref{sec:flash}).
@@ -70,7 +66,6 @@ and home-pool return, a frame audit covering native holders and ONVM mbufs,
 grace-period ring retirement, and best-effort recovery for supervised ONVM
 NFs (\S\ref{sec:ownership}, \S\ref{sec:failure}).
 \item A measurement study that explains the capacity of a mixed chain,
-including a persistent copy path in a widely used NIC driver and a model of its
-effect, and that reports where simpler designs win
+including why a known copy path in a widely used NIC driver persists under load and what it costs, and that reports where simpler designs win
 (\S\ref{sec:model}, \S\ref{sec:eval}).
 \end{itemize}

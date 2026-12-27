@@ -1,29 +1,4 @@
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.86\linewidth]{generated/fig-chains-pdr.pdf}
-\caption{PDR as a function of chain length. Solid curves show native and
-ONVM chains on the NIC's NUMA node. Dashed curves show native and mixed O2A
-chains with NF workers on another NUMA node. Bars span the five confirmations.}
-\Description{For 64- and 1024-byte frames, two to four NFs have similar
-throughput under NIC-local placement. Remote-worker runs give lower rates.}
-\label{fig:chains}
-\end{figure}
-
 \parhead{Chain length}
-With eight NIC-local CPUs, going from one to four native NFs drops the 64-byte
-PDR from \res{matched-native-1-64} to \res{matched-native-4-64}\,Mpps
-(Figure~\ref{fig:chains}). This campaign predates the kernel update, and the one-NF rate in
-Table~\ref{tab:single-kind} is lower. Most of the change occurs from one to two stages.
-A one-NF native chain executes inside the RX thread. A longer chain passes
-packets through NF rings and uses a separate TX thread. Native and ONVM
-PDRs then change little from two to four NFs. This agrees with Equation~\ref{eq:bottleneck} when each added NF has its own core.
-
-From one to four native NFs at 64\,B,
-active core-equivalents rise from \res{matched-native-1-64-cores} to
-\res{matched-native-4-64-cores}, and at half of each PDR the median p99 RTT rises
-from \res{matched-native-1-64-lat50-p99} to
-\res{matched-native-4-64-lat50-p99}\,$\mu$s.
-Chains whose NF workers run on another NUMA node (dashed) deliver less. Among them, the
-mixed chain's 1024-byte PDR differs from the native chain's by
-\res{chains-mixed-vs-native-min-1024}\% to
-\res{chains-mixed-vs-native-max-1024}\%.
+On 12--13 December, going from one to four native NFs lowered the 64-byte PDR from
+\res{matched-native-1-64} to \res{matched-native-4-64}\,Mpps, mostly at the second NF. ONVM chains changed little
+(Appendix~\ref{sec:chain-length}).

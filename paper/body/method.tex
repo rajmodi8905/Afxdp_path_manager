@@ -38,16 +38,13 @@ delivered rate of a group in which all five trials meet the limit. We call a
 trial \emph{saturated} when it loses more than 5\%, and use such trials to measure
 capacity without a search.
 
-Search rules changed between campaigns (Appendix~\ref{sec:search-rules}). They
-differ in resolution, from 1\% to 5\%, and in how far they step down after a failing
+Search rules changed between campaigns (Appendix~\ref{sec:search-rules}). They differ in resolution, from 1\% to 5\%, or up to 12\% where a bounded search ended early, and in how far they step down after a failing
 group, from 5\% to 10\%. Systems within a comparison can therefore end with different
 resolution, and we say where that affects a result.
 
 A confirmed point is a finite-duration lower bound for its configuration
 and session. Ranges give the minimum and maximum at the selected offered
-rate in one session. We repeated the copying and adapter comparisons at all
-sizes, and \S\ref{sec:crossing} and \S\ref{sec:adapter} report every
-acquisition.
+rate in one session. We repeated the copying and adapter comparisons at all sizes. Table~\ref{tab:copy} and Appendix~\ref{sec:all-sessions} report every session.
 Generator-limited points are censored. Audits check offered rate, packet identity, NIC
 accounting, socket mode, ownership counters, and cleanup. We compare CPU cost and latency directly only at a common offered rate. Other latency
 measurements use fractions of each chain's PDR.

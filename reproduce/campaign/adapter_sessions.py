@@ -112,6 +112,8 @@ def main():
     for key, rows in sessions.items():
         for size in SIZES:
             xpm = confirmed(rows, 'xpm-redirect', size)
+            for name in ADAPTERS:
+                values[f'sess-{key}-{name}-{size}'] = f'{confirmed(rows, name, size):.2f}'
             best = max(confirmed(rows, name, size) for name in ADAPTERS)
             values[f'sess-{key}-xpm-{size}'] = f'{xpm:.2f}'
             values[f'sess-{key}-adapter-{size}'] = f'{best:.2f}'

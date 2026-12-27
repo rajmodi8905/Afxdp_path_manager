@@ -61,7 +61,7 @@ response after adding work to the NF.
 
 The second extension covers a stage whose demand depends on the driver's state.
 As \S\ref{sec:copy-path} shows, the mlx5 driver can transmit a frame of up to 256\,B in
-place or copy it into the send queue. Let $R_p$ be the saturated rate with XDP program $p$ when frames are sent in place, and let copying take a time $c$ per 64-byte cache line. Once copying persists, a
+place or copy it into the send queue. Let $R_p$ be the saturated rate with XDP program $p$ when frames are sent in place, and let the send queue take a time $c$ per 64-byte cache line of copied frames. Once copying persists, a
 frame of $S$ bytes gives
 \begin{equation}
 \widehat X_p(S)=\begin{cases}
@@ -70,8 +70,14 @@ R_p & S>256.
 \end{cases}
 \label{eq:copy-state}
 \end{equation}
-Three measured rates set $R_p$ for two programs and $c$. The model predicts a
-drop only where the copying state is slower than the rest of the path, and the
-same rate for both programs where copying is the bottleneck.
+Three measured rates set $R_p$ for two programs and $c$. The model gives a drop only where the copying state is slower than the rest of the path, and
+the same rate for both programs there.
+
+The copying state also sustains itself. At an offered rate $\lambda>\widehat X_p(S)$, the backlog
+grows until it holds all $N$ frames of the receiving port's pool, and later arrivals find no buffer.
+By Little's law, a delivered packet then spends about $N/\widehat X_p(S)$ in the
+system, whatever $\lambda$ is. The backlog drains only if $\lambda$ falls below the copying rate.
+Between the copying rate and $R_p$ the chain therefore has two operating points,
+and a short burst can move it to the slow one.
 Appendix~\ref{sec:irq-predictions} applies the operational bound to the two queue
 interrupts that share a core.
