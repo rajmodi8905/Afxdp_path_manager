@@ -1,0 +1,24 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "eabc3bb4",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 2,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3, "C4": 2.5, "C5": 3, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Section 1 argues the need without evidence. Table 5: on the motivating scan/encrypt/monitor chain, transfer and copy confirm 660.53 vs 664.00 kpps at 64 B and the same 16.15 kpps at 1518 B. The gain appears in no-op forwarding (Table 1).",
+    "C2": "Section 8 credits CNDP with shared UMEM, per-frame headers and home-pool return. The ONVM adapter in Section 6.2 already gives a zero-copy mixed chain on a kernel-bound NIC. The remainder is the permanent mbuf across two runtimes and the audit and recovery protocol.",
+    "C3": "Figure 3 and Sections 3.2-3.4 give clear states, invariants and a grace period. Section 6.7 has 20 kill trials and a 5,000-attempt fixture, but only ONVM NFs are killed and only at 0.5-1.0 Mpps.",
+    "C4": "Table 4: XPM at 64 B spans 1.76-3.94 Mpps over three sessions and the abstract quotes the 25 December session. Section 5 and Table 7: xdpsock uses a coarser search rule than XPM at 64 and 1024 B. Table 8: controls at 128 B and 3.20 Mpps lose 0.002% and 5.320%.",
+    "C5": "Table 9: driver copy path predicted in advance and confirmed by intervention. Section 6.6 and Appendix B: the IRQ model has 29.2% error on five registered settings against 28.1% for a constant.",
+    "C6": "Abstract has more than ten numbers and no single message. mbuf is never defined, PDR is used in Section 4 before its definition in Section 5, and 64 B shared-IRQ rates of 2.320 (Section 6.6) and 3.935 Mpps (Table 3) are not reconciled.",
+    "C7": "Section 5 calls the artifact package planned and gives no location. Negative results are disclosed in Section 6.2, Table 12 and Section 7. Judged from the PDF only."
+  },
+  "caps": [
+    {
+      "id": "K3",
+      "evidence": "Abstract gives 3.08 Mpps at 128 B as the driver-copy dip, but Table 9 shows 2.04 Mpps at 192 B and 1.41 Mpps at 256 B. Abstract gives a 6-8% lead over adapters at 1518 B in three sessions, but omits the 20 December replay that favours the adapter at 1518 B (Section 6.2). Abstract says XPM runs AF_XDP NFs, but Section 7 excludes standalone AF_XDP applications."
+    }
+  ],
+  "desk_failures": []
+}

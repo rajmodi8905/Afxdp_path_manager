@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "eabc3bb4",
+  "reviewer": "Claude (helped write the paper)",
+  "wrote_any_part_of_paper": true,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 3, "C5": 2.5, "C6": 3, "C7": 4},
+  "evidence": {
+    "C1": "Section 1 motivates a scan, encrypt and monitor chain; Tables 5 and 6 show equal capacity for copy and transfer there",
+    "C2": "Section 8: CNDP already has shared UMEM, fixed headers and home-pool return; permanent mbufs for ONVM secondaries and cross-runtime recovery are new",
+    "C3": "Sections 3.2 to 3.4 and Table 10: explicit ownership states, 20 of 20 clean audits; one failure per trial, trusted NFs",
+    "C4": "Table 4 and the 20 December replay: three of four size rankings change between sessions, and the paper says so",
+    "C5": "Section 6.6: 29.2% error against 28.1% for a constant guess; Table 9 confirms the driver copy path by intervention",
+    "C6": "Section 6 carries ten tables and the one-NF rate appears as 3.96, 4.67, 4.21 and 3.234 Mpps",
+    "C7": "reproduce/inputs and the smoke test regenerate the tables; failed trials are published; raw logs are not archived yet"
+  },
+  "caps": [],
+  "desk_failures": ["D2 for the artifact: .gitmodules names a personal account", "D5 not written yet", "D6 not decided yet"]
+}

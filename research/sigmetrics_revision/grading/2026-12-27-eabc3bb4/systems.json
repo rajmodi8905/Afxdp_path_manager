@@ -1,0 +1,23 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "eabc3bb4",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.0, "C2": 2.5, "C3": 3.5, "C4": 2.0, "C5": 3.0, "C6": 2.5, "C7": 2.5},
+  "evidence": {
+    "C1": "Table 5: the motivating scan/encrypt/monitor chain confirms the same 16.15 kpps with copying and transfer at 1518 B; Table 13: host TCP falls to 0.18-42 Mb/s under load; the mlx5 PMD already keeps the NIC on its Linux driver (section 1 premise, section 6.4)",
+    "C2": "Sections 1 and 8 concede shared UMEM, per-frame headers and home-pool return to CNDP; Table 3 adapters already run the mixed chain zero-copy at about half the cycles; recovery protocol and driver-copy finding are new",
+    "C3": "Sections 3.2-3.4 and 6.7; revision-recovery.csv: 20 of 20 trials with zero unaccounted or overcounted frames, but only at 64 B and 0.5-1.0 Mpps",
+    "C4": "Section 6.6 IRQ claim uses a 2.32 Mpps control against 3.94 in Table 3; Table 1 and Table 3 differ by 7% for the 1518 B classifier chain on one day; xdpsock comparison unmatched (section 6.4); mixed adapter over mlx5 PMD missing",
+    "C5": "Table 9 registered intervention and H3 within 3.1% (section 6.6); IRQ model no better than a constant, 29.2% against 28.1% (Appendix B)",
+    "C6": "Section 6 mixes many dated campaigns; one native NF at 64 B is 3.96 Mpps in section 6.4 and 4.67 in section 6.5 without explanation",
+    "C7": "Section 6.4 says the repaired-PMD baseline was not repeated, but review3-reference-trials.csv contains the repeat with the baseline 19-40% ahead of XPM; artifact only planned (section 5)"
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract gives 3.08 Mpps at 128 B as the effect of the driver copy path; Table 9 confirms 2.04 Mpps at 192 B and 1.41 Mpps at 256 B. It also omits that the 1518 B copying gain is zero in the realistic chain (Table 5) and that the 20 December replay favours the adapter at 1518 B (section 6.2)"},
+    {"id": "K4", "evidence": "The four-stage ONVM adapter over the native mlx5 PMD is missing and the omission is not stated; that PMD keeps the NIC bound to its Linux driver and is 2.1x faster with one NF (section 6.4)"},
+    {"id": "K5", "evidence": "C1 and C4 are both 2.0"}
+  ],
+  "desk_failures": ["D4", "D5"]
+}
