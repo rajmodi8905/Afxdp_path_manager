@@ -121,6 +121,8 @@ mkdir -p "$source_results" "$results"
 # The mixed-chain launcher takes its NFs from the harness tree. Use the ones
 # built with the 25 December manager.
 for nf in simple_forward bridge; do ln -sfn "$source_root/examples/$nf/build" "$harness/examples/$nf/build"; done
+[[ -e $harness/bench/baselines/open_netvm/build ]] ||
+    ln -s "$source_root/bench/baselines/open_netvm/build" "$harness/bench/baselines/open_netvm/build"
 cd "$work"
 
 adapter() { in_source "$campaign/run_adapter_session.py" --session "$1" --output "$source_results/e2-session-$1" "${extra[@]}"; }
@@ -154,6 +156,38 @@ flash() {
         --flash "$flash" --implementation "$source_root" "${extra[@]}"
 }
 
+# XPM's single-kind chains with the redirect-only program its peers attach.
+same_program() {
+    in_harness "$campaign/run_same_program.py" --group "$1" --output "$results/same-program-$1" --inputs "$binaries" \
+        --profile "$standalone" --flash "$flash" --baseline "$source_root/bench/.build/onvm_af_xdp" \
+        --implementation "$source_root" "${extra[@]}"
+}
+# The adapter session again, with the driver's copy of small frames disabled.
+# Only frames of at most 256 B can take that path.
+inline_copy_flag() {
+    local interface try
+    for interface in enp129s0f0np0 enp129s0f1np1; do ethtool --set-priv-flags "$interface" xdp_tx_mpwqe "$1" || return 1; done
+    for try in {1..60}; do
+        if [[ $(cat /sys/class/net/enp129s0f0np0/operstate) == up && $(cat /sys/class/net/enp129s0f1np1/operstate) == up ]]; then break; fi
+        sleep .5
+    done
+    sleep 3
+    for interface in enp129s0f0np0 enp129s0f1np1; do
+        ethtool --show-priv-flags "$interface" | grep -Eq "^xdp_tx_mpwqe *: $1" || return 1
+    done
+}
+adapter_without_copy() {
+    local rc=0
+    inline_copy_flag off || { inline_copy_flag on; return 1; }
+    in_source "$campaign/run_adapter_session.py" --session 4 --sizes 64 128 \
+        --output "$source_results/e2-session-4-no-inline" || rc=$?
+    for interface in enp129s0f0np0 enp129s0f1np1; do
+        ethtool --show-priv-flags "$interface" | grep -Eq '^xdp_tx_mpwqe *: off' || { echo 'Driver flag changed during the stage'; rc=1; }
+    done
+    inline_copy_flag on || rc=1
+    return "$rc"
+}
+
 note started
 if [[ $mode == run ]]; then printf 'on\n' >"$usb_power"; sleep 5; fi
 if [[ $mode == qualify ]]; then
@@ -175,5 +209,9 @@ else
     run_stage flash-native flash
     run_stage adapter-session-3 adapter 3
     run_stage onvm-pmd-4nf onvm 4
+    run_stage same-program-onvm-1nf same_program onvm-1nf
+    run_stage same-program-onvm-4nf same_program onvm-4nf
+    run_stage same-program-native-1nf same_program native-1nf
+    run_stage adapter-session-4-no-inline adapter_without_copy
 fi
 stage=all; note complete

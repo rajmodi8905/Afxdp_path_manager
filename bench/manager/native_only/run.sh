@@ -126,7 +126,7 @@ env "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     stdbuf -oL -eL "$manager" -l "$native_lcores" -n 4 --master-lcore "${BENCH_EAL_MASTER_CORE:-$manager_core}" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -Q 0 -N -z \
-    -f "$bpf_obj" \
+    -f "$bpf_obj" -P "${BENCH_XDP_PROG:-xdp_sock_prog}" \
     -C "$native_chain" --bench-native-only -v -t "$((duration + 6 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
 app_pid=$!
