@@ -33,23 +33,15 @@ iterations. Per-packet CPU costs use DUT cycles or perf
 
 \parhead{Throughput and validation} An RFC~2544-style search~\cite{rfc2544}
 brackets the PDR with 5\,s surveys. It then confirms an offered rate, starting at 98\%
-of the best survey rate, with a group of five 30\,s trials. We report the
-median delivered rate of a group in which all five trials meet the limit.
+of the best survey rate, with a group of five 30\,s trials. We report the median
+delivered rate of a group in which all five trials meet the limit. We call a
+trial \emph{saturated} when it loses more than 5\%, and use such trials to measure
+capacity without a search.
 
-Search rules changed between campaigns. Campaigns before 25 December judge each survey rate
-from one trial, bisect to 1\%, and back off 5\% after a failing
-confirmation. From 25 December, each survey verdict needs two agreeing
-trials. The 64-, 128-, and 1024-byte adapter comparisons bisect to 1\%
-and back off 5\%. If three or four trials of a group pass, they repeat
-the group once at the same rate and accept the rate only if all five new
-trials pass. The 1518-byte adapter comparison and the one-NF, copying,
-model, and reference runs use a bounded search with 5\% resolution, up to
-five new survey rates, and up to three confirmation rates that decrease
-by 10\%, or 20\% after censored trials. It repeats no group and keeps any
-earlier surveys of the same system, so systems within a comparison can end with
-different resolution (\S\ref{sec:adapter}). The artifact lists
-every confirmation trial of the 25 December campaign, including failed
-groups.
+Search rules changed between campaigns (Appendix~\ref{sec:search-rules}). They
+differ in resolution, from 1\% to 5\%, and in how far they step down after a failing
+group, from 5\% to 10\%. Systems within a comparison can therefore end with different
+resolution, and we say where that affects a result.
 
 A confirmed point is a finite-duration lower bound for its configuration
 and session. Ranges give the minimum and maximum at the selected offered

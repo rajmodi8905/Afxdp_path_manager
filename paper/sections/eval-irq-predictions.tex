@@ -1,5 +1,28 @@
 \section{Registered IRQ-model predictions}
 \label{sec:irq-predictions}
+The two queue interrupts of the mixed chain share a core. We measure the
+fraction of core time in interrupt accounting. Let $D_{\mathrm{in}}$ and
+$D_{\mathrm{out}}$ be these fractions for the ingress and egress interrupts,
+divided by the delivered packet rate. With a common utilization threshold $u_*$,
+the predicted interrupt-limited PDRs are
+\begin{equation}
+\widehat X_{\mathrm{shared}}=\frac{u_*}{D_{\mathrm{in}}+D_{\mathrm{out}}},\quad
+\widehat X_{\mathrm{split}}=\frac{u_*}{\max(D_{\mathrm{in}},D_{\mathrm{out}})}.
+\label{eq:irq-prediction}
+\end{equation}
+The archived 64-byte split-layout survey gives demands of 215 and 150\,ns, from
+the highest short trials within the loss limit, and the 128- and 1024-byte
+shared-layout confirmations give $u_*=0.880$. The model then yields 2.41\,Mpps for the
+shared layout and 4.09\,Mpps for the split layout, against confirmed rates of
+2.32 and 4.26\,Mpps. This agreement is weak evidence. The demands divide interrupt
+ticks by all CPU ticks in a snapshot, whose total differs from the trial
+length. Divided by the trial length, the shared core is
+\res{irq-window-busy-min}--\res{irq-window-busy-max}\% busy in every
+calibration trial. A demand is then close to the inverse of an archived rate, and the
+results become \res{irq-window-shared} and \res{irq-window-split}\,Mpps. The second
+only returns its own calibration rate. We computed these corrected values after
+seeing the outcomes.
+
 Table~\ref{tab:irq-predictions} scores every registered prediction against
 the 25 December measurements. We registered the first eight for two later
 sessions that were not acquired. The 25 December adapter session had started
@@ -13,10 +36,11 @@ error is \res{irq-original-constant-error}\% on the first set and
 model. The archive also holds a rate for each of the first eight settings.
 Repeating that rate gives a mean absolute error of
 \res{irq-original-archived-error}\%, lower than the model and the constant on that
-set. With demands divided by the trial length (\S\ref{sec:validation}), the
-model's error is \res{irq-window-original-error}\% on the first set and
-\res{irq-window-compact-error}\% on the second. The table keeps the registered
-values.
+set. With demands divided by the trial length, the model's error is
+\res{irq-window-original-error}\% on the first set and
+\res{irq-window-compact-error}\% on the second, where it ties with the constant.
+The two largest errors on the second set, at 192\,B, come from the driver copy path that
+Equation~\ref{eq:copy-state} covers. The table keeps the registered values.
 
 \begin{table}[t]
 \centering\small

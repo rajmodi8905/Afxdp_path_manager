@@ -1,28 +1,18 @@
-\parhead{ONVM reference}
-Over the repaired PMD, ONVM outperforms \sys by a wider margin. \sys is
-\res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\% slower with one and four
-NFs. These sessions also compare two XDP programs. \sys used its classifier,
-the harness default, and both baselines attach a redirect program that never
-reads the frame. The classifier also lowers the mixed-chain rates (Table~\ref{tab:adapter}), so
-it may explain part of the gap. We have not run the redirect-only \sys here.
 
-An earlier campaign on Linux \texttt{6.8.0-138} gave the opposite order. On
-14--15 December \sys delivered
+Two further points qualify the ONVM gap. First, at 64\,B with one NF, the ONVM rate follows a 10\%
+back-off from \res{check-pmd-64-first}\,Mpps, where
+\res{check-pmd-64-failed} of five trials lost up to \res{check-pmd-64-loss}\%.
+Against that rate \sys is \res{check-pmd-64-gap}\% slower. Second, a campaign on
+14--15 December, on the earlier kernel, gave the opposite order. \sys then delivered
 \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the
 baseline at 64\,B and
 \res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$ at
-1024\,B. With one NF at 64\,B, \sys has since fallen from
-\res{fu-xpm-onvm-1-64} to \res{r3-onvm-pmd-1nf-onvm-64}\,Mpps, with the
-classifier in both campaigns. The baseline may not have changed. Its
-\res{r3-onvm-pmd-1nf-onvm-af-xdp-64}\,Mpps, against
-\res{fu-fixed-onvm-af-xdp-1-64} before, follows a 10\% back-off from
-\res{check-pmd-64-first}\,Mpps, where \res{check-pmd-64-failed} of five trials
-lost up to \res{check-pmd-64-loss}\%. Against that rate \sys is
-\res{check-pmd-64-gap}\% slower. Our code changes do not explain the drop (Appendix~\ref{sec:revision-check}),
-and we have not isolated its cause.
-We keep only the cache result of that campaign: at the respective PDRs, \sys
-incurs \res{fu-onvm-vs-fixed-llc-absmin-64}--\res{fu-onvm-vs-fixed-llc-absmax-64}\%
-fewer cache misses per delivered 64-byte packet.
+1024\,B. It used the classifier then too, so the classifier does not explain the
+reversal. With one NF at 64\,B, \sys has since fallen from
+\res{fu-xpm-onvm-1-64} to \res{r3-onvm-pmd-1nf-onvm-64}\,Mpps. Our code changes
+do not explain this (Appendix~\ref{sec:revision-check}), and we have not isolated
+the cause. The single-kind chains also place interrupts and workers differently from
+the mixed chain (\S\ref{sec:method}), so their rates do not compare directly with Table~\ref{tab:adapter}.
 
 \parhead{Kernel-bypass reference}
 On 25 December we ran stock ONVM over its direct mlx5 PMD on the same CPU

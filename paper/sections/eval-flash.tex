@@ -1,8 +1,6 @@
 \begin{table}[t]
 \centering\small
-\caption{Chains with one kind of NF, 26--27 December (PDR, Mpps). Each row is
-one session with interleaved confirmations. \sys runs its classifier and both
-baselines run a redirect program. The \% columns give the \sys rate relative to the baseline.}
+\caption{Chains with one kind of NF, 26--27 December (PDR, Mpps). Each row is one session with interleaved confirmations. The programs are not matched: \sys runs its classifier and both baselines run a redirect program. The \% columns give the \sys rate relative to the baseline.}
 \label{tab:single-kind}
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
@@ -18,9 +16,12 @@ Chain & Baseline & \sys & Baseline & \% & \sys & Baseline & \% \\
 \end{table}
 
 With NFs of only one kind, \sys confirms lower rates than the platform built
-for that kind (Table~\ref{tab:single-kind}). All systems use zero-copy
-AF\_XDP, one queue, and an eight-core DUT budget.
-
-\parhead{Native reference}
-Vanilla FLASH runs its single forwarder in busy-wait mode. With one native NF,
-\sys is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower.
+for that kind (Table~\ref{tab:single-kind}). All systems use zero-copy AF\_XDP,
+one queue, and an eight-core DUT budget. With one native NF, \sys is
+\res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than the single
+forwarder of vanilla FLASH in busy-wait mode. With ONVM NFs, it is
+\res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\% slower than ONVM over the
+repaired PMD. The \sys classifier accounts for an unknown part of these gaps. In mixed chains
+it lowers the saturated rate from \res{sat-fast-redirect} to
+\res{sat-fast-classifier}\,Mpps (Figure~\ref{fig:copy-path}). We have not run
+redirect-only \sys on these chains.

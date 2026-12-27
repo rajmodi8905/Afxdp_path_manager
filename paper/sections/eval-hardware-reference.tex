@@ -1,5 +1,5 @@
 \parhead{Forwarding references without NF stages}
-We measure a direct mlx5 DPDK forwarding path, the Linux 5.15
+We measure a direct mlx5 DPDK path, the Linux 5.15
 \texttt{xdpsock} AF\_XDP sample~\cite{xdpsock515}, and the AF\_XDP PMD
 in DPDK~24.11~\cite{dpdk2411afxdp}. Each uses one data-plane worker and one
 queue per served port, within the mixed-chain CPU budget. We verify
@@ -30,21 +30,18 @@ receive on one AF\_XDP queue with interrupt-driven kernel work. At 64,
 (Table~\ref{tab:hardware-reference}). Its surveys pass at
 \res{hw-xdpsock-64-survey-pass} and fail at
 \res{hw-xdpsock-64-survey-fail}\,Mpps, so its limit lies between them.
-The redirect-only \sys chain, with four NF stages in two runtimes, confirms
+The redirect-only \sys mixed chain confirms
 \res{compact-xpm-redirect-1024}--\res{compact-xpm-redirect-1518}\,Mpps at
-these sizes (Table~\ref{tab:adapter}). \texttt{xdpsock} returns frames on one
-port while \sys crosses two, and the campaigns are separate, so the rates are
-comparable but do not rank the two. At 128\,B, \texttt{xdpsock} is erratic:
+these sizes (Table~\ref{tab:adapter}). When both are overloaded, \texttt{xdpsock} delivers
+\res{sat-bare-min}--\res{sat-bare-max}\,Mpps and \sys
+\res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% less. \texttt{xdpsock} returns
+frames on one port while \sys crosses two, and the sessions are separate. At 128\,B, \texttt{xdpsock} is erratic:
 \res{r3-xdpsock-128-high-passing} of five trials pass at
 \res{r3-xdpsock-128-high-rate}\,Mpps and none at
 \res{r3-xdpsock-128-middle-rate}\,Mpps. No tested mlx5 load exceeds the loss
 limit, so the mlx5 entries are lower bounds.
 
 The AF\_XDP PMD uses \texttt{busy\_budget=32}, which runs the kernel receive
-work on the polling core, whereas \texttt{xdpsock} and \sys leave it to a
-separate interrupt core. When offered 1.5\,Mpps at 64\,B, the PMD delivers
-\res{r3-modern-loop-budget32-64-overload}\,Mpps with busy polling and
-\res{r3-modern-loop-budget0-64-overload}\,Mpps without. Without it, no
-candidate rate passes all five trials at any size, even
-\res{r3-modern-loop-budget0-lowest}\,Mpps at 1518\,B. We have not isolated the cause and do not generalize
-these rates beyond this PMD, driver, and kernel.
+work on the polling core. Without it, no candidate rate passes all five trials at
+any size. We have not isolated the cause and do not generalize these rates beyond this
+PMD, driver, and kernel.

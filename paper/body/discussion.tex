@@ -1,24 +1,26 @@
 \section{Discussion and Limitations}
 \label{sec:limits}
 
-\parhead{Queue control and policy}
-\sys uses one AF\_XDP socket per port. Its classifier can pass selected
-traffic to the kernel on the served queue, and queues without a socket
-retain their normal kernel path. The redirect-only forwarding configuration
-uses the served queue for the NF path.   The evaluation uses one host, one NIC family, and translated IOMMU
-addressing. Exploratory IRQ and TCP-steering trials on Linux
-\texttt{6.8.0-149} coincided with two unexplained host freezes. The artifact
-identifies all measured builds. The adapters use the repaired DPDK~20.05 PMD. 
-Apart from the copying, adapter, and ONVM comparisons, each reported result
-comes from one session.
+\parhead{Lessons for measuring AF\_XDP systems}
+Three findings apply beyond \sys. First, a zero-copy socket does not guarantee a
+zero-copy driver. Tests at 64 and 1518\,B, the usual extremes, show no sign of the mlx5 copy
+path, which costs most at 256\,B. Second, when a system has a slow state that
+load sustains, its loss-limited rate measures that state. Reporting the
+saturated rate and the driver's copy counters beside the PDR separates the two. Third,
+on platforms that poll, cycles per packet mostly count cores. It should be
+reported with the core budget.
 
-\parhead{Native interface and fault scope}
+\parhead{Scope of the results}
+The evaluation uses one host, one NIC family, single-queue NF paths, translated IOMMU
+addressing, and frames up to the standard Ethernet MTU. The adapters use the
+repaired DPDK~20.05 PMD. Apart from the copying, adapter, and ONVM comparisons,
+each result comes from one session. Exploratory interrupt and TCP-steering
+trials on Linux \texttt{6.8.0-149} coincided with two unexplained host freezes.
+
+\parhead{Native interface and faults}
 Compatible ONVM NFs use the single-segment, single-reference contract
 and the rebuilt library. Standalone AF\_XDP applications and NFs
 requiring ONVM lookup tables fall outside that interface. Shared UMEM
 lets an NF write other frames if it violates the trusted-code assumption.
+A native NF runs in the manager's process, so its crash stops both chains.
 Each packet can cross between the two interfaces once.
-
-Recovery covers
-the tested fail-stop cases. We evaluate single-queue NF paths and frames
-up to the standard Ethernet MTU.

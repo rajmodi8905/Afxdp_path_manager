@@ -1,63 +1,51 @@
-For the same four logical forwarding stages, the ONVM adapter invokes
-the two native functions over ONVM mbufs. The dedicated layout assigns
-one secondary process to each native stage. The fused layout calls both
-functions in the second ONVM process and removes two ring handoffs. Both
-layouts use the repaired AF\_XDP PMD, with direct zero-copy TX verified
-at 64 and 1518\,B. In \sys, the manager owns the AF\_XDP rings and hands
-frames between native holders and ONVM mbufs.
+We compare the same four forwarding stages in three designs. In the
+\emph{dedicated} adapter, each native function runs over ONVM mbufs in its own
+ONVM process. In the \emph{fused} adapter, both native functions run inside the
+second ONVM process, which removes two ring handoffs. In \sys, the manager owns
+the AF\_XDP rings and hands frames between native holders and ONVM mbufs. The
+adapters use the repaired AF\_XDP PMD with its default redirect program, and we verified direct
+zero-copy transmission at 64 and 1518\,B.
 
 \begin{table}[t]
 \centering\small
-\caption{Adapter comparison on 25 December (PDR, Mpps). Each value is the
-median of five passing 30-second confirmations. At a rate marked $\dagger$,
-a first group passed four of five trials and a second group passed all
-five. The last row gives thousand DUT cycles per delivered packet at a
-common offered rate of \res{compact-common-1518}\,Mpps and 1518\,B.}
+\caption{Adapter comparison on 25 December (Mpps). PDR is the median of five
+passing 30-second confirmations. At a rate marked $\dagger$, a first group
+passed four of five trials and a second group passed all five. Saturated rates are medians of the two to seven trials that lost more than 5\%, and the dash marks a size without such trials. The last row gives thousand DUT cycles per delivered packet at a common offered
+rate of \res{compact-common-1518}\,Mpps and 1518\,B.}
 \label{tab:adapter}
-\begin{tabular}{@{}rrrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
+ & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
 \midrule
-64   & \res{compact-adapter-dedicated-64}\repeated{adapter-dedicated-64} & \res{compact-adapter-fused-64}\repeated{adapter-fused-64} & \res{compact-xpm-redirect-64}\repeated{xpm-redirect-64} & \res{compact-xpm-classifier-64}\repeated{xpm-classifier-64} \\
-128  & \res{compact-adapter-dedicated-128}\repeated{adapter-dedicated-128} & \res{compact-adapter-fused-128}\repeated{adapter-fused-128} & \res{compact-xpm-redirect-128}\repeated{xpm-redirect-128} & \res{compact-xpm-classifier-128}\repeated{xpm-classifier-128} \\
-1024 & \res{compact-adapter-dedicated-1024}\repeated{adapter-dedicated-1024} & \res{compact-adapter-fused-1024}\repeated{adapter-fused-1024} & \res{compact-xpm-redirect-1024}\repeated{xpm-redirect-1024} & \res{compact-xpm-classifier-1024}\repeated{xpm-classifier-1024} \\
-1518 & \res{compact-adapter-dedicated-1518}\repeated{adapter-dedicated-1518} & \res{compact-adapter-fused-1518}\repeated{adapter-fused-1518} & \res{compact-xpm-redirect-1518}\repeated{xpm-redirect-1518} & \res{compact-xpm-classifier-1518}\repeated{xpm-classifier-1518} \\
+PDR & 64   & \res{compact-adapter-dedicated-64}\repeated{adapter-dedicated-64} & \res{compact-adapter-fused-64}\repeated{adapter-fused-64} & \res{compact-xpm-redirect-64}\repeated{xpm-redirect-64} & \res{compact-xpm-classifier-64}\repeated{xpm-classifier-64} \\
+ & 128  & \res{compact-adapter-dedicated-128}\repeated{adapter-dedicated-128} & \res{compact-adapter-fused-128}\repeated{adapter-fused-128} & \res{compact-xpm-redirect-128}\repeated{xpm-redirect-128} & \res{compact-xpm-classifier-128}\repeated{xpm-classifier-128} \\
+ & 1024 & \res{compact-adapter-dedicated-1024}\repeated{adapter-dedicated-1024} & \res{compact-adapter-fused-1024}\repeated{adapter-fused-1024} & \res{compact-xpm-redirect-1024}\repeated{xpm-redirect-1024} & \res{compact-xpm-classifier-1024}\repeated{xpm-classifier-1024} \\
+ & 1518 & \res{compact-adapter-dedicated-1518}\repeated{adapter-dedicated-1518} & \res{compact-adapter-fused-1518}\repeated{adapter-fused-1518} & \res{compact-xpm-redirect-1518}\repeated{xpm-redirect-1518} & \res{compact-xpm-classifier-1518}\repeated{xpm-classifier-1518} \\
+\addlinespace
+Saturated & 64 & \res{sat-session-adapter-dedicated-64} & \res{sat-session-adapter-fused-64} & \res{sat-session-xpm-redirect-64} & \res{sat-session-xpm-classifier-64} \\
+ & 128 & \res{sat-session-adapter-dedicated-128} & \res{sat-session-adapter-fused-128} & \res{sat-session-xpm-redirect-128} & \res{sat-session-xpm-classifier-128} \\
+ & 1024 & \res{sat-session-adapter-dedicated-1024} & \res{sat-session-adapter-fused-1024} & \res{sat-session-xpm-redirect-1024} & \res{sat-session-xpm-classifier-1024} \\
+ & 1518 & \res{sat-session-adapter-dedicated-1518} & \res{sat-session-adapter-fused-1518} & \res{sat-session-xpm-redirect-1518} & \res{sat-session-xpm-classifier-1518} \\
 \midrule
-Cycles, 1518 & \res{compact-adapter-dedicated-1518-cycles} & \res{compact-adapter-fused-1518-cycles} & \res{compact-xpm-redirect-1518-cycles} & \res{compact-xpm-classifier-1518-cycles} \\
+Cycles & 1518 & \res{compact-adapter-dedicated-1518-cycles} & \res{compact-adapter-fused-1518-cycles} & \res{compact-xpm-redirect-1518-cycles} & \res{compact-xpm-classifier-1518-cycles} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On 25 December the redirect-only \sys chain attains the highest confirmed
-rate at all four sizes (Table~\ref{tab:adapter}). This throughput costs
-CPU time. At the same 1518-byte offered load, \sys spends
-\res{compact-cycles-ratio}$\times$ the DUT cycles of the fused adapter per
-delivered packet. Fusion removes ring handoffs and polling workers. At the common
-rates of the four sizes, \sys uses
-\res{check-xpm-cycles-min}--\res{check-xpm-cycles-max} billion cycles per second
-and the fused adapter
-\res{check-fused-cycles-min}--\res{check-fused-cycles-max} billion, so the ratio
-mainly reflects how many cores poll. The adapter uses its default redirect program. Direct manager
-control also allows \sys to select a classifier, whose confirmed rates are
-lower than its redirect-only rates. Figure~\ref{fig:adapter-loss} shows the
-offered loads behind each confirmed rate.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/xpm-adapter-loss-curves.pdf}
-\caption{Loss versus actual offered rate in the 25 December comparison.
-Points include every valid 5-second survey and 30-second confirmation
-trial. The dashed line marks the 0.1\% loss criterion.}
-\Description{Four panels contain packet-loss observations for the four
-forwarding paths at each frame size. The observations increase near the
-capacity limit of each path.}
-\label{fig:adapter-loss}
-\end{figure}
+\parhead{Throughput}
+On 25 December, redirect-only \sys confirms the highest rate at all four sizes
+(Table~\ref{tab:adapter}). A confirmed rate depends on where the search lands
+near the loss limit, so the table also gives the rate each system delivers
+when overloaded. At 64, 1024, and 1518\,B, \sys then delivers
+\res{sat-lead-fused-min}--\res{sat-lead-fused-max}\% more than the fused
+adapter and \res{sat-lead-dedicated-min}--\res{sat-lead-dedicated-max}\% more
+than the dedicated one. These cells hold two 5-second trials each, all from one session, at offered
+rates of 4.2--4.3\,Mpps for the adapters and 4.5--4.6\,Mpps for \sys.
 
 \begin{table}[t]
 \centering\small
 \caption{Redirect-only \sys and the faster adapter layout in each
-acquisition (PDR, Mpps). The last column of each group is the \sys rate
+session (PDR, Mpps). The last column of each group is the \sys rate
 relative to that adapter.}
 \label{tab:sessions}
 \setlength{\tabcolsep}{4.5pt}
@@ -73,34 +61,49 @@ Frame (B) & \sys & Adapter & \% & \sys & Adapter & \% & \sys & Adapter & \% \\
 1518 & \res{sess-a-xpm-1518} & \res{sess-a-adapter-1518} & \res{sess-a-lead-1518} & \res{sess-b-xpm-1518} & \res{sess-b-adapter-1518} & \res{sess-b-lead-1518} & \res{sess-c-xpm-1518} & \res{sess-c-adapter-1518} & \res{sess-c-lead-1518} \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table} The
+dedicated adapter's low 1518-byte PDR reflects losses of 0.35--0.67\% at 3.00\,Mpps, not
+its capacity.
 
-\parhead{Repeatability}
-Two earlier acquisitions measured the same systems
-(Table~\ref{tab:sessions}). \sys has the higher confirmed rate at 1518\,B in
-all three. The 25 December lead there depends partly on search effort. Its surveys test \res{check-xpm-1518-rates} rates and bracket the limit of \sys
-to \res{check-xpm-1518-bracket}\%, against \res{check-fused-1518-rates} rates and
-\res{check-fused-1518-bracket}\% for the fused adapter. Had the adapter passed
-just below its lowest failing survey rate, the lead would be
-\res{check-lead-1518-least}\%. At the other sizes \sys leads in two and trails on
-19 December. The
-search used then explains the 64-byte result: one 5\,s trial at
-\res{sess-b-cap-rate}\,Mpps lost \res{sess-b-cap-loss}\%, so the search
-tested no higher rate. On 24 December, the same chain
-passes all ten
-trials at \res{rev-redirect-64-offered}\,Mpps (Appendix~\ref{sec:revision-check}). At 128 and
-1024\,B, confirmation trials above the reported 19 December rates did
-exceed the loss limit. At 128\,B, \sys varies from \res{sess-b-xpm-128} to
-\res{sess-a-xpm-128}\,Mpps across acquisitions, while the faster adapter
-stays between \res{sess-b-adapter-128} and \res{sess-c-adapter-128}\,Mpps.
+The lead is not general. Table~\ref{tab:sessions} adds two earlier sessions.
+\sys confirms more at 1518\,B in all three, but at the other sizes it leads in
+two and trails on 19 December. Part of the 1518-byte lead on 25 December is
+search effort. The surveys bracket the limit of \sys to
+\res{check-xpm-1518-bracket}\% and that of the fused adapter to
+\res{check-fused-1518-bracket}\%. Had the adapter passed just below its lowest
+failing rate, the lead would be \res{check-lead-1518-least}\%. At 64\,B on 19 December, a single 5\,s trial at
+\res{sess-b-cap-rate}\,Mpps lost \res{sess-b-cap-loss}\% and stopped the
+search. The same chain passed ten trials at
+\res{rev-redirect-64-offered}\,Mpps on 24 December (Appendix~\ref{sec:revision-check}).
 
-A replay on 20 December alternated \sys and the fused adapter at the
-18 December \sys rates. At 64, 128, 1024, and 1518\,B, \sys meets the loss
-limit in \res{sess-replay-xpm-redirect-64}, \res{sess-replay-xpm-redirect-128},
-\res{sess-replay-xpm-redirect-1024}, and \res{sess-replay-xpm-redirect-1518}
-of five trials, and the adapter in \res{sess-replay-adapter-fused-64},
-\res{sess-replay-adapter-fused-128}, \res{sess-replay-adapter-fused-1024},
-and \res{sess-replay-adapter-fused-1518}, so at 1518\,B this replay favors
-the adapter. Except at 128\,B, the differences between the designs are
-similar in size to the variation between sessions. We do not claim a
-general throughput advantage over the fused adapter.
+A replay on 20 December alternated \sys and the fused adapter at the 18
+December \sys rates. \sys meets the loss limit in
+\res{sess-replay-xpm-redirect-64}, \res{sess-replay-xpm-redirect-128},
+\res{sess-replay-xpm-redirect-1024}, and \res{sess-replay-xpm-redirect-1518} of
+five trials at 64, 128, 1024, and 1518\,B, and the adapter in
+\res{sess-replay-adapter-fused-64}, \res{sess-replay-adapter-fused-128},
+\res{sess-replay-adapter-fused-1024}, and
+\res{sess-replay-adapter-fused-1518}. The replay favors the adapter at
+1518\,B, where another recheck at a higher rate favors \sys
+(Appendix~\ref{sec:revision-check}). We conclude that the designs have similar loss-limited
+rates and do not claim a general throughput advantage.
+
+\parhead{CPU cost}
+At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the
+cycles of the fused adapter per delivered packet. The difference is the number
+of cores that poll. At the common rate of each of the four sizes, \sys uses
+\res{check-xpm-cycles-min}--\res{check-xpm-cycles-max} billion cycles per second
+and the fused adapter
+\res{check-fused-cycles-min}--\res{check-fused-cycles-max} billion.
+
+\parhead{What the second runtime adds}
+The designs differ in what a failure costs. The stock ONVM manager under both
+adapters drains an NF's rings when the NF sends a stop message, and has no
+check for a process that was killed. We establish this from its source and did not kill
+an adapter NF. \sys detects the exit, reclaims the NF's frames, and restarts it
+(\S\ref{sec:failure}). The same protocol could be added to an adapter. In the
+other direction, a native function that crashes stops one ONVM process in the
+adapters but stops the manager in \sys, because native NFs run in its process.
+The fused adapter is the better choice when CPU time matters most and native
+functions can be rewritten over mbufs. \sys fits when they must keep their own interface
+and ONVM NFs need supervised recovery.

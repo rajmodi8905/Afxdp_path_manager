@@ -1,15 +1,14 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\sys lets native AF\_XDP functions and compatible ONVM secondaries share
-AF\_XDP frames, with audited cross-port home-pool return and
-reclamation after NF failure. Four NFs across the
-two runtimes sustain rates close to those of a one-port AF\_XDP forwarder
-at three of four frame sizes. Against zero-copy adapters, only the
-1518-byte lead in confirmed rate repeats in every acquisition, and a fused adapter needs
-about half the cycles per packet. With NFs of one kind, \sys with its
-classifier is slower than FLASH and than ONVM over AF\_XDP. Frame transfer improves
-1518-byte forwarding capacity and cache behavior over copying, but adds no
-capacity when encryption is the bottleneck. Kernel queue service
-and NF CPU capacity both constrain the chain, but the IRQ model does not
-predict how capacity changes with frame size.
+\sys lets in-process AF\_XDP functions and compatible ONVM NFs share packet
+buffers on a stock kernel, returns every buffer to its home pool, and recovers the
+buffers of a failed ONVM NF. Two runtimes then forward at nearly the rate of a
+single forwarder without NFs. Most loss occurs in the kernel's receive path and, for frames of
+128 to 256\,B, the NIC driver copies under backlog and does not stop while the load
+lasts. A
+two-state model captures that effect across frame sizes and XDP programs. Ownership
+transfer beats copying when NFs only forward large frames, and adds nothing when
+encryption is the bottleneck. A fused adapter reaches similar loss-limited rates with
+about half the cycles, and platforms built for one kind of NF are faster on that
+kind. \sys is for hosts that need existing ONVM NFs, with supervised recovery, and native functions in one chain.

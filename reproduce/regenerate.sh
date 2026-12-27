@@ -72,6 +72,10 @@ fi
     --csv "$output/irq-model-scores.csv" --out "$output/irq-model-scores.tex"
 "$python" -B "$here/campaign/score_egress_inline.py" --trials "$here/inputs/egress-inline-trials.csv" \
     --tex "$output/egress-inline.tex"
+"$python" -B "$here/campaign/copy_path_model.py" --trials "$trials" \
+    --inline "$here/inputs/egress-inline-trials.csv" \
+    --references "$here/inputs/hardware-reference-points.csv" --tex "$output/copy-path-model.tex" \
+    --figure "$output/xpm-copy-path.pdf"
 "$python" -B "$here/campaign/emit_review3_tex.py" --trials "$here/inputs/review3-reference-trials.csv" \
     --out "$output/review3.tex"
 "$python" -B "$here/campaign/emit_comparison_checks_tex.py" --trials "$trials" \

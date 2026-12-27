@@ -57,17 +57,23 @@ work. In the experiment, one core serves that NF. The predicted rate is
 The knee expression assumes $D_{\mathit{NF}}<C^{-1}$ at baseline. The two
 calibrated hypotheses use the observed baseline PDR for $C$ as an effective
 limit that includes the rest of the path's loss behavior. This tests the
-response after adding work to the NF. That NF experiment absorbs queue service into $C$. We model queue
-placement separately using the fraction of core time recorded in hardware
-and software interrupt accounting. For ingress and egress interrupt
-stages, let $D_{\mathrm{in}}$ and $D_{\mathrm{out}}$ denote these
-fractions divided by the delivered packet rate. With a common utilization
-threshold $u_*$, the predicted IRQ-limited PDRs are
+response after adding work to the NF.
+
+The second extension covers a stage whose demand depends on the driver's state.
+As \S\ref{sec:copy-path} shows, the mlx5 driver can transmit a frame of up to 256\,B in
+place or copy it into the send queue. Let $R_p$ be the saturated rate with XDP
+program $p$ when frames are sent in place, and let copying take a fixed time
+$c_0$ per packet and $c_1$ per 64-byte cache line. Once copying persists, a
+frame of $S$ bytes gives
 \begin{equation}
-\widehat X_{\mathrm{shared}}=\frac{u_*}{D_{\mathrm{in}}+D_{\mathrm{out}}},\quad
-\widehat X_{\mathrm{split}}=\frac{u_*}{\max(D_{\mathrm{in}},D_{\mathrm{out}})}.
-\label{eq:irq-prediction}
+\widehat X_p(S)=\begin{cases}
+\min\!\left(R_p,\;\dfrac{1}{c_0+c_1\lceil S/64\rceil}\right) & S\le 256,\\[1ex]
+R_p & S>256.
+\end{cases}
+\label{eq:copy-state}
 \end{equation}
-These demands depend on batching and the XDP program. The utilization
-threshold is empirical and the predictions assume that IRQ service is
-the limiting resource.
+Four measured rates set $R_p$ for two programs, $c_0$, and $c_1$. The model predicts a
+drop only where the copying state is slower than the rest of the path, and the
+same rate for both programs where copying is the bottleneck.
+Appendix~\ref{sec:irq-predictions} applies the operational bound to the two queue
+interrupts that share a core.

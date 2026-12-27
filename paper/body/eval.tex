@@ -1,50 +1,66 @@
 \section{Evaluation}
 \label{sec:eval}
 
-We compare alternatives for a mixed chain, then evaluate deployment
-configurations and single-kind references. Per-core and per-stage
-measurements explain where the mixed chain loses packets and test the
-capacity model. We close with failure recovery.
+We ask five questions. How does a mixed chain in \sys compare with running the
+native functions inside ONVM (\S\ref{sec:adapter})? When is transferring
+ownership better than copying (\S\ref{sec:crossing})? What limits throughput
+(\S\ref{sec:validation})? What does \sys cost when a chain has one kind of NF
+(\S\ref{sec:flash}) or shares its host (\S\ref{sec:deployment})? What happens when
+an NF fails (\S\ref{sec:failure})? Table~\ref{tab:setup} lists the configuration
+behind each answer. Rates are comparable within one session, and we
+compare across sessions only where the text says so.
 
-\subsection{Mixed-chain forwarding and buffer transfer}
-\label{sec:crossing}
-\input{sections/eval-crossing}
+\begin{table}[t]
+\centering\small
+\caption{Configuration of each experiment. The classifier inspects each packet and
+can pass selected traffic to the kernel. The redirect program sends every
+packet on its queue to user space and is faster. Dates are in December 2026.}
+\label{tab:setup}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\S & Experiment & XDP program in \sys & Linux 6.8.0 build & Dates \\
+\midrule
+\ref{sec:adapter} & Adapters, confirmed rates & Redirect, classifier & 149 & 17--19, 25 \\
+\ref{sec:adapter} & Adapters, fixed-rate replay & Redirect & 149 & 20 \\
+\ref{sec:crossing} & Transfer and copying, confirmed rates & Classifier & 149 & 19, 25 \\
+\ref{sec:crossing} & Scan, encrypt, and monitor & Classifier & 149 & 20 \\
+\ref{sec:crossing} & Both crossing directions & Classifier & 138 & 16 \\
+\ref{sec:validation} & Driver copy path & Redirect, classifier & 149 & 25--26 \\
+\ref{sec:validation} & Interrupt placement & Classifier & 149 & 19 \\
+\ref{sec:validation} & Added NF work & Classifier & 138, 149 & 14, 19 \\
+\ref{sec:flash} & One kind of NF & Classifier & 149 & 25--27 \\
+\ref{sec:flash} & Chain length & Classifier & 138 & 12--13 \\
+\ref{sec:deployment} & TCP, independent chains & Classifier & 149 & 19 \\
+\ref{sec:failure} & NF failure & Classifier & 149 & 24 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Zero-copy ONVM adapter}
+\subsection{Mixed chains: \sys and ONVM adapters}
 \label{sec:adapter}
 \input{sections/eval-adapter}
 
-\subsection{Deployment workloads}
-\label{sec:deployment}
-\input{sections/eval-deployment}
+\subsection{Transferring ownership or copying}
+\label{sec:crossing}
+\input{sections/eval-crossing}
 
-\parhead{Linux TCP coexistence}
-With shared IRQ CPU placement, idle socket binding retains
-\res{e1-q0-idle-retention}\% and \res{e1-q1-idle-retention}\% of baseline
-TCP goodput on the XSK-backed and Linux-owned queues, respectively.
-With the 64-byte forwarding workload at \res{e1-xpm-G-offered}\,Mpps,
-\sys alone loses \res{e1-xpm-G-loss}\% of packets. Under this overload,
-split-queue TCP delivers \res{e1-tcp-F-median}\,Mbps compared with
-\res{e1-tcp-E-median}\,Mbps on the shared queue. The experiment shows
-contention for host and interrupt processing resources on both queues. We tested
-TCP only with \sys idle or overloaded, not at loads below its PDR.
-Appendix~\ref{sec:tcp-coexistence} gives the paired measurements.
+\subsection{What limits throughput}
+\label{sec:validation}
+\input{sections/eval-where}
+\input{sections/eval-model}
 
-\subsection{Native and ONVM chains in isolation}
+\subsection{Chains with one kind of NF}
 \label{sec:flash}
 \input{sections/eval-flash}
 \label{sec:matched}
 \input{sections/eval-matched}
 \input{sections/eval-hardware-reference}
-
-\subsection{Chain length and placement}
 \label{sec:size}
 \input{sections/eval-chains}
 
-\subsection{Capacity and ingress loss}
-\label{sec:validation}
-\input{sections/eval-model}
-\input{sections/eval-where}
+\subsection{Sharing the host}
+\label{sec:deployment}
+\input{sections/eval-deployment}
 
 \subsection{NF failure and restart}
 \label{sec:failure}

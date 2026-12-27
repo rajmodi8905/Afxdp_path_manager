@@ -32,3 +32,58 @@ same queue filling under overload. The stage evidence localizes loss
 ahead of the encryptor in both handoff modes. The
 measurements cover service at the encryptor, including packet handling
 and polling as well as the AES computation.
+Table~\ref{tab:real-workload-cost} compares both modes at common loads, where
+unintended loss rounds to at most \res{e6-64-max-loss}\%. Across the five pairs,
+the 64-byte p99 change ranges from \res{e6-64-p99-min}\% to
+\res{e6-64-p99-max}\%, and the 1518-byte cache-miss change from
+\res{e6-1518-misses-min}\% to \res{e6-1518-misses-max}\%.
+
+\begin{table}[t]
+\centering\small
+\caption{Matched scan, encryption, and monitoring at common offered
+loads. Percentage changes are medians of five paired transfer-to-copy
+comparisons. Cycles and misses are per delivered packet.}
+\label{tab:real-workload-cost}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Frame (B) & Offered (kpps) & p99 RTT (\%) & DUT cycles (\%) & Cache misses (\%) \\
+\midrule
+64 & \res{e6-64-common-offered} & \res{e6-64-p99-delta} & \res{e6-64-cycles-delta} & \res{e6-64-misses-delta} \\
+1518 & \res{e6-1518-common-offered} & \res{e6-1518-p99-delta} & \res{e6-1518-cycles-delta} & \res{e6-1518-misses-delta} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Loss curves of the adapter comparison}
+\label{sec:loss-curves}
+Figure~\ref{fig:adapter-loss} shows the offered loads behind the 25 December
+rates in Table~\ref{tab:adapter}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/xpm-adapter-loss-curves.pdf}
+\caption{Loss versus actual offered rate in the 25 December comparison.
+Points include every valid 5-second survey and 30-second confirmation
+trial. The dashed line marks the 0.1\% loss criterion.}
+\Description{Four panels contain packet-loss observations for the four
+forwarding paths at each frame size. The observations increase near the
+capacity limit of each path.}
+\label{fig:adapter-loss}
+\end{figure}
+
+\section{Rate-search rules}
+\label{sec:search-rules}
+Campaigns before 25 December judge each survey rate
+from one trial, bisect to 1\%, and back off 5\% after a failing
+confirmation. From 25 December, each survey verdict needs two agreeing
+trials. The 64-, 128-, and 1024-byte adapter comparisons bisect to 1\%
+and back off 5\%. If three or four trials of a group pass, they repeat
+the group once at the same rate and accept the rate only if all five new
+trials pass. The 1518-byte adapter comparison and the one-NF, copying,
+model, and reference runs use a bounded search with 5\% resolution, up to
+five new survey rates, and up to three confirmation rates that decrease
+by 10\%, or 20\% after censored trials. It repeats no group and keeps any
+earlier surveys of the same system, so systems within a comparison can end with
+different resolution (\S\ref{sec:adapter}). The artifact lists
+every confirmation trial of the 25 December campaign, including failed
+groups.

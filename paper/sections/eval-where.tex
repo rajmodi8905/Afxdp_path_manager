@@ -1,94 +1,14 @@
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/xpm-ingress-loss.pdf}
-\caption{Earlier O2A loss by offered rate (left) and ingress
-\texttt{rx\_out\_of\_buffer} versus missing sequence numbers above the
-0.1\% loss threshold (right). Open and filled points on the left mark
-surveys and confirmations. The diagonal on the right marks equality.
-Hardware snapshots also include boundary traffic.}
-\Description{At 64, 128 and 1024 bytes, ingress out-of-buffer events
-track missing packet sequences in runs above the loss threshold.}
-\label{fig:ingress-loss}
-\end{figure}
+Three effects limit the mixed chain: a copy path in the NIC driver for frames of
+up to 256\,B, the kernel's receive processing at other sizes, and an NF once its own
+work is large enough.
 
-\parhead{Ingress buffer availability}
-Of \IngressAuditRuns{} O2A runs at 64, 128 and 1024\,B, all
-\IngressAuditFailures{} above the 0.1\% loss threshold show ingress
-\texttt{rx\_out\_of\_buffer} deltas within
-\IngressAuditRatioMin{}--\IngressAuditRatioMax{} times the number of
-missing sequence identities (Figure~\ref{fig:ingress-loss}).
-The mlx5 counter records packets arriving when the hardware receive queue
-lacks buffers~\cite{mlx5counters}. The measured crossing, native-ring and
-socket drop counters remain zero. This places the dominant observed loss
-before the user-space handoff.
-In the IRQ and pacing follow-up, all \res{e3-out-of-buffer-positive}
-runs above the threshold (of \res{e3-over-limit}) have ingress
-out-of-buffer events. The median ratio to missing packets is
-\res{e3-ingress-median-ratio}, but the minimum of
-\res{e3-ingress-low-ratio} shows that this counter does not explain every loss.
-In high-load brackets at 64 and 1024\,B, loss windows still have sampled
-minima of roughly 7{,}300 Fill entries and over 22{,}000 free home frames.
-Available software buffers alongside NIC buffer misses are consistent
-with a delay in servicing the hardware receive queue.
-
-At 128\,B and 3.50\,Mpps, the ingress counter agrees with missing
-sequences within two packets across three runs. CPU~23 spends
-\res{ingress-knee-irq-min}--\res{ingress-knee-irq-max}\% of the interval
-in interrupt work. The profiled manager and native workers use
-\res{ingress-knee-useful-min}--\res{ingress-knee-useful-max} useful
-core-equivalents, excluding ONVM secondaries. The ingress RX worker spends
-\res{ingress-knee-rx-min}--\res{ingress-knee-rx-max}\% of one core in
-packet-moving iterations. The pool also becomes
-transiently empty, with \res{ingress-knee-pool-pct}\% of out-of-buffer
-events in sampling windows classified as pool exhaustion. The millisecond
-samples leave the exact hardware queue state unobserved.
-
-\begin{table}[t]
-\centering\small
-\caption{Effect of IRQ placement and generator batching at 128\,B.
-Median loss over three 30\,s repeats per condition. Each intervention has
-its own control, and controls at one load differ between sessions, so compare
-within a row. The last two rows use the same CPU budget in both layouts.}
-\label{tab:ingress}
-\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.22\linewidth}rr@{}}
-\toprule
-Intervention & Mpps & Change & Control (\%) & Changed (\%) \\
-\midrule
-IRQ placement & 3.20 & CPU~23 to RX poller & \res{ingress-irq-separate-moderate-loss} & \res{ingress-irq-rx-moderate-loss} \\
-IRQ placement & 3.50 & CPU~23 to RX poller & \res{ingress-irq-separate-loss} & \res{ingress-irq-rx-loss} \\
-Generator batching & 3.50 & Wait for 16 packets & \res{ingress-regular-loss} & \res{ingress-burst16-loss} \\
-Split egress IRQ & 3.20 & CPU~23 to CPU~22 & \res{e3-shared-3200000-loss} & \res{e3-split-3200000-loss} \\
-Split egress IRQ & 3.50 & CPU~23 to CPU~22 & \res{e3-shared-3500000-loss} & \res{e3-split-3500000-loss} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\parhead{Placement and batching}
-Moving the ingress IRQ from CPU~23 to its RX poller leaves loss near zero
-at 3.20\,Mpps and increases it sharply at 3.50\,Mpps
-(Table~\ref{tab:ingress}). This is consistent with shared-core contention
-once IRQ demand is high. In a follow-up with the classifier and CPU~22 reserved
-in both layouts, moving only the egress IRQ there raises the confirmed delivered
-PDR from \res{e3-shared-128-pdr} to \res{e3-split-128-pdr}\,Mpps at
-128\,B. At 64\,B the rates are \res{e3-shared-64-pdr} and
-\res{e3-split-64-pdr}\,Mpps, and at 1024\,B they are
-\res{e3-shared-1024-pdr} and \res{e3-split-1024-pdr}\,Mpps.
-The 64-byte control is low. The same chain confirms
-\res{check-classifier-64-min}--\res{check-classifier-64-max}\,Mpps in four other
-measurements, and the split rate exceeds those by
-\res{check-split-64-gain-min}--\res{check-split-64-gain-max}\%. The
-\res{check-split-128-gain}\% change at 128\,B is smaller than the variation
-between sessions.
-At 3.20\,Mpps, median ingress-core interrupt occupancy falls from
-\res{e3-shared-3200000-irq}\% to \res{e3-split-3200000-irq}\% as
-loss drops below the threshold. At 3.50\,Mpps, loss remains above
-the threshold and all \res{e3-split-3500000-empty} split runs sample
-an empty home pool. The split allows more arrivals to progress and
-changes which buffers are under pressure.
-
-Generator batching has no stable effect. In a
-follow-up at 128\,B and 3.50\,Mpps, groups of 1 to 32 packets all give median
-losses of \res{e3-pacing-loss-min}--\res{e3-pacing-loss-max}\%.
+\subsubsection{The driver copies small frames}
+\label{sec:copy-path}
+AF\_XDP zero copy lets the NIC read a frame in place. Since 2019, the mlx5
+driver can instead copy a small frame into its send queue, which spares the NIC a
+fetch from memory~\cite{mlx5inline}. In Linux~6.8 it starts copying when at least 128
+transmissions are outstanding, for frames of up to 256\,B, and stops when at
+most 10 remain. One driver flag disables the path.
 
 \begin{table}[t]
 \centering\small
@@ -110,21 +30,128 @@ Frame (B) & Copied (\%) & Delivered & PDR & Delivered & PDR \\
 \end{tabular}
 \end{table}
 
-\parhead{The small-frame dip comes from a driver copy path}
-When at least 128 AF\_XDP transmissions are outstanding, the Linux~6.8
-mlx5 driver copies frames of up to 256\,B into its send descriptors. It
-stops when at most 10 remain outstanding. This path needs multi-packet
-descriptors, which one driver flag disables. We registered six outcomes for redirect-only \sys before changing the
-flag, and all six held. By default the driver copies nearly
-all 192- and 256-byte frames at 3.0\,Mpps offered, and \sys loses 29\% and
-48\% (Table~\ref{tab:inline}). The classifier confirms the same
-\res{compact-transfer-256}\,Mpps at 256\,B (Table~\ref{tab:copy}). Adding one byte
-or disabling the flag avoids both redirect-only losses.
+\parhead{Intervention}
+Before changing the flag, we registered six outcomes for redirect-only \sys, and
+all six held. By default the driver copies nearly all 192- and 256-byte frames
+at 3.0\,Mpps offered, and \sys loses 29\% and 48\% (Table~\ref{tab:inline}).
+Adding one byte or disabling the flag avoids both losses. The path is not specific to \sys: \texttt{xdpsock}, a
+forwarder without NFs, copies and drops packets in one of three trials at
+192\,B and at 256\,B.
 
-The copying persists under load. In the default rate searches, trials within the loss limit copy at most \res{inline-passing-max}\%
-of frames, and trials above 3\% loss copy at least \res{inline-lossy-min}\%.
-Once copying dominates, 256-byte delivery stays between
-\res{inline-capped-256-min} and \res{inline-capped-256-max}\,Mpps for offered
-rates from 1.61 to 3.00\,Mpps. \texttt{xdpsock} enters the same state in one
-of three 256-byte trials, so the effect is not specific to \sys. All other
-results use the default flag for every system.
+\parhead{Copying persists}
+In the default rate searches, trials within the loss limit copy at most
+\res{inline-passing-max}\% of frames, and trials above 3\% loss copy at least
+\res{inline-lossy-min}\%. A copied frame takes longer to send than one
+sent in place, so once a burst starts the copying, the backlog does not drain at the
+same offered rate. At 256\,B the chain can deliver about 4\,Mpps without
+copying, yet any trial that enters the copying state delivers only
+\res{inline-capped-256-min}--\res{inline-capped-256-max}\,Mpps, for offered
+rates from 1.61 to 3.00\,Mpps. This is the pattern of a metastable
+failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state that
+its own load sustains.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\linewidth]{figures/xpm-copy-path.pdf}
+\caption{Saturated rate of \sys by frame size. Markers are medians of all trials
+that lose more than 5\%, and lines are Equation~\ref{eq:copy-state}. The four filled
+markers calibrate the model and the open ones are held out. Markers of the two programs are
+offset slightly where they coincide.}
+\Description{Delivered rate is flat at 4.1 million packets per second for the
+redirect program and 3.1 for the classifier at 64 bytes and from 384 to 1518
+bytes. Both programs fall to 3.0, 2.1 and 1.6 at 128, 192 and 256 bytes. With
+copying disabled, the redirect program stays near 4.0 at those sizes.}
+\label{fig:copy-path}
+\end{figure}
+
+\parhead{A two-state model}
+Figure~\ref{fig:copy-path} compares Equation~\ref{eq:copy-state} with the
+\res{sat-trials} saturated trials of 25--26 December. The 1024-byte rates give $R_p$ for the two programs. The
+128- and 256-byte redirect rates give $c_0=\res{sat-fixed-ns}$\,ns and
+$c_1=\res{sat-line-ns}$\,ns, the order of a main-memory access for each cache line. The
+model then predicts the \res{sat-heldout} other combinations of size and program
+within \res{sat-model-max}\%. A constant rate per program is as good above 256\,B,
+where the model equals it, but is off by up to \res{sat-constant-max}\% below. Over the six held-out settings of
+at most 256\,B, the mean error is \res{sat-model-small-mean}\% for the model and
+\res{sat-constant-small-mean}\% for the constant.
+
+The model explains three observations. At 64\,B the driver also copies (\res{inline-xpm-redirect-on-64-share}\% of frames at 3.0\,Mpps offered), but copying every frame would still sustain \res{sat-capacity-64}\,Mpps, more than the rest of
+the path, so no dip appears. At 192 and 256\,B both programs saturate at the
+same rate, because copying is the bottleneck and the faster program no longer
+helps. And the loss-limited rate follows the slow state. With the default flag, confirmed rates
+lie at \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated rate at
+every size, although at 256\,B the fast state is 2.5 times faster. We wrote the model after acquiring these trials, so it
+explains them and has not been tested on new ones. All other results in this paper use the default
+flag for every system.
+
+\subsubsection{Loss at the receive queue}
+\label{sec:ingress}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/xpm-ingress-loss.pdf}
+\caption{Earlier O2A loss by offered rate (left) and ingress
+\texttt{rx\_out\_of\_buffer} versus missing sequence numbers above the
+0.1\% loss threshold (right). Open and filled points on the left mark
+surveys and confirmations. The diagonal on the right marks equality.
+Hardware snapshots also include boundary traffic.}
+\Description{At 64, 128 and 1024 bytes, ingress out-of-buffer events
+track missing packet sequences in runs above the loss threshold.}
+\label{fig:ingress-loss}
+\end{figure}
+
+\parhead{Where packets are lost}
+At 64 and 1024\,B, the chain saturates at the same rate, so the limit is per packet and
+not per byte. Of \IngressAuditRuns{} earlier O2A runs at 64, 128, and 1024\,B, all
+\IngressAuditFailures{} above the 0.1\% loss limit show ingress
+\texttt{rx\_out\_of\_buffer} counts within
+\IngressAuditRatioMin{}--\IngressAuditRatioMax{} times the number of missing
+packets (Figure~\ref{fig:ingress-loss}). This mlx5 counter records arrivals that
+find no buffer in the hardware receive queue~\cite{mlx5counters}. The crossing,
+native-ring, and socket drop counters stay at zero, so these packets are lost before user space.
+At high load, \sys still has thousands of
+frames waiting in the Fill ring and over 22{,}000 free frames at 64 and 1024\,B. This is consistent with the kernel being late in moving buffers to the NIC, not with \sys running out of them. At
+128\,B and 3.50\,Mpps the pool does run empty briefly, in
+\res{ingress-knee-pool-pct}\% of the out-of-buffer events. In a later set of trials the
+counter matches the missing packets in the median but not in every run
+(minimum ratio \res{e3-ingress-low-ratio}).
+
+\begin{table}[t]
+\centering\small
+\caption{Effect of IRQ placement and generator batching at 128\,B.
+Median loss over three 30\,s repeats per condition. Each intervention has
+its own control, and controls at one load differ between sessions, so compare
+within a row. The last two rows use the same CPU budget in both layouts.}
+\label{tab:ingress}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.22\linewidth}rr@{}}
+\toprule
+Intervention & Mpps & Change & Control (\%) & Changed (\%) \\
+\midrule
+IRQ placement & 3.20 & CPU~23 to RX poller & \res{ingress-irq-separate-moderate-loss} & \res{ingress-irq-rx-moderate-loss} \\
+IRQ placement & 3.50 & CPU~23 to RX poller & \res{ingress-irq-separate-loss} & \res{ingress-irq-rx-loss} \\
+Generator batching & 3.50 & Wait for 16 packets & \res{ingress-regular-loss} & \res{ingress-burst16-loss} \\
+Split egress IRQ & 3.20 & CPU~23 to CPU~22 & \res{e3-shared-3200000-loss} & \res{e3-split-3200000-loss} \\
+Split egress IRQ & 3.50 & CPU~23 to CPU~22 & \res{e3-shared-3500000-loss} & \res{e3-split-3500000-loss} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{Interrupt placement}
+One core serves the receive interrupt of port~1 and the transmit interrupt of
+port~0. Moving the receive interrupt onto its polling core makes loss worse at
+3.50\,Mpps (Table~\ref{tab:ingress}). Giving the transmit interrupt a core of its own
+raises the confirmed classifier rate from \res{e3-shared-64-pdr} to
+\res{e3-split-64-pdr}\,Mpps at 64\,B, from \res{e3-shared-128-pdr} to
+\res{e3-split-128-pdr} at 128\,B, and from \res{e3-shared-1024-pdr} to
+\res{e3-split-1024-pdr} at 1024\,B. The shared 64-byte rate is low in this
+session. Four other measurements give
+\res{check-classifier-64-min}--\res{check-classifier-64-max}\,Mpps, which the
+split layout exceeds by
+\res{check-split-64-gain-min}--\res{check-split-64-gain-max}\%. The 128-byte gain is smaller than the
+variation between sessions. All other mixed-chain results use the shared layout, for the adapters too.
+Batching in the generator has no stable effect.
+
+A model that adds the two interrupt demands describes this change at one frame
+size but does not transfer to others, partly because it has no term for driver copying.
+Appendix~\ref{sec:irq-predictions} reports its registered predictions, including
+the failed ones.

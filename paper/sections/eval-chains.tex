@@ -9,33 +9,22 @@ throughput under NIC-local placement. Remote-worker runs give lower rates.}
 \label{fig:chains}
 \end{figure}
 
+\parhead{Chain length}
 With eight NIC-local CPUs, going from one to four native NFs drops the 64-byte
 PDR from \res{matched-native-1-64} to \res{matched-native-4-64}\,Mpps
-(Figure~\ref{fig:chains}). This campaign ran on Linux \texttt{6.8.0-138}, and
-the later one-NF rate in Table~\ref{tab:single-kind} is lower. Most of the change occurs from one to two stages.
+(Figure~\ref{fig:chains}). This campaign predates the kernel update, and the one-NF rate in
+Table~\ref{tab:single-kind} is lower. Most of the change occurs from one to two stages.
 A one-NF native chain executes inside the RX thread. A longer chain passes
 packets through NF rings and uses a separate TX thread. Native and ONVM
 PDRs then change little from two to four NFs. This agrees with the core
 bound when each added NF uses a separate core with demand below the maximum.
 
-The extra stages still use CPU and add latency. At 64\,B, a native chain
-uses \res{matched-native-1-64-cores} active core-equivalents with one NF
-and \res{matched-native-4-64-cores} with four. At their respective PDRs,
-DUT cycles per delivered packet increase from \res{matched-native-1-64-cyc}
-to \res{matched-native-4-64-cyc}. The analogous increase for ONVM is from
-\res{matched-onvm-1-64-cyc} to \res{matched-onvm-4-64-cyc}. At half of each
-native configuration's PDR, median p99 RTT increases from
-\res{matched-native-1-64-lat50-p99} to
+The extra stages use CPU and add latency. From one to four native NFs at 64\,B,
+active core-equivalents rise from \res{matched-native-1-64-cores} to
+\res{matched-native-4-64-cores}, and at half of each PDR the median p99 RTT rises
+from \res{matched-native-1-64-lat50-p99} to
 \res{matched-native-4-64-lat50-p99}\,$\mu$s.
-
-The longer mixed chains can use nine cores, more than the NIC's NUMA node
-contains. In the remote-worker cohort the manager and UMEM stay NIC-local
-and NF workers run on another node. That cohort also changes the CPU
-budget and generator queue count. Within it, the four-NF mixed chain
-delivers \res{chains-mixed-o2a-4-64}\,Mpps at 64\,B, compared with
-\res{chains-native-4-64}\,Mpps for the native chain. Across the chain
-lengths with both types present, the mixed chain's 1024-byte PDR differs
-from the native chain by \res{chains-mixed-vs-native-min-1024}\% to
-\res{chains-mixed-vs-native-max-1024}\%. The three-NF configuration gives
-the largest difference. These runs do not isolate the cost of remote memory
-access.
+Chains whose NF workers run on another NUMA node (dashed) deliver less. Among them, the
+mixed chain's 1024-byte PDR differs from the native chain's by
+\res{chains-mixed-vs-native-min-1024}\% to
+\res{chains-mixed-vs-native-max-1024}\%.

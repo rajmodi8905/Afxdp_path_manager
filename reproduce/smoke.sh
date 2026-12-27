@@ -35,11 +35,14 @@ cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-referen
     --csv "$scratch/irq-model-scores.csv" --out "$scratch/irq-model-scores.tex"
 "$python" -B "$here/campaign/score_egress_inline.py" --trials "$here/inputs/egress-inline-trials.csv" \
     --tex "$scratch/egress-inline.tex" >/dev/null
+"$python" -B "$here/campaign/copy_path_model.py" --trials "$here/inputs/confirmation-trials.csv" \
+    --inline "$here/inputs/egress-inline-trials.csv" \
+    --references "$here/inputs/hardware-reference-points.csv" --tex "$scratch/copy-path-model.tex" >/dev/null
 "$python" -B "$here/campaign/emit_review3_tex.py" --trials "$here/inputs/review3-reference-trials.csv" --out "$scratch/review3.tex"
 "$python" -B "$here/campaign/emit_comparison_checks_tex.py" --trials "$here/inputs/confirmation-trials.csv" \
     --points "$here/inputs/compact-review-points.csv" --earlier "$here/inputs/benchmark-update-values.csv" \
     --references "$here/inputs/review3-reference-trials.csv" --out "$scratch/comparison-checks.tex"
-for table in confirmation-trials adapter-sessions irq-model-scores egress-inline review3 comparison-checks; do
+for table in confirmation-trials adapter-sessions irq-model-scores egress-inline copy-path-model review3 comparison-checks; do
     cmp "$scratch/$table.tex" "$here/../paper/generated/$table.tex"
 done
 cmp "$scratch/irq-model-scores.csv" "$here/inputs/irq-model-scores.csv"

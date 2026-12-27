@@ -12,16 +12,15 @@ execution environments requires an agreement about who may use each frame,
 which pool gets it back, and what happens when an NF exits. The agreement
 must cover both ports when the receive and transmit sockets differ.
 
-An ONVM adapter can run native functions over the mbufs of DPDK's AF\_XDP
-poll-mode driver (PMD). An
-alternative is to make the mixed-chain manager responsible for both ports'
-AF\_XDP sockets and buffer lifecycles. XDP Path Manager (\sys) takes that approach. It selects
-the XDP policy and manages refill, transmit descriptors, and completions
-directly on a stock Linux kernel without allocating SR-IOV virtual functions.
-Native stages keep their own packet interface and compatible ONVM stages
-keep the secondary-process interface. Direct NIC-facing control makes it
-possible to choose a redirect-only program for forwarding or retain a
-classifier where the kernel serves selected traffic.
+There are two ways to join them. An \emph{adapter} runs the native functions
+inside ONVM, over the mbufs of DPDK's AF\_XDP poll-mode driver (PMD). It is
+simple and fast, but every function becomes part of an ONVM process, and the
+stock ONVM manager frees an NF's packets only after that NF announces that it is
+stopping. The alternative keeps both runtimes and makes one manager responsible
+for the AF\_XDP sockets of both ports and for every buffer. XDP Path Manager
+(\sys) takes this approach on a stock Linux kernel, without SR-IOV virtual
+functions. Native stages keep a packet interface of their own, and compatible
+ONVM stages keep the DPDK secondary-process interface.
 
 \sys registers one UMEM with both sockets. Shared regions, per-frame
 descriptors and return to a home pool after transmission also appear in
@@ -34,33 +33,48 @@ find frames held privately by a failed NF (\S\ref{sec:design}).
 Compatible ONVM NFs rebuild against its library under a single-segment,
 single-reference contract.
 
-We measure four-stage mixed chains against same-build copying and two
-zero-copy ONVM adapter layouts. Four NFs in two runtimes run at rates close to
-a bare AF\_XDP forwarder at 64, 1024, and 1518\,B. The confirmed rates of
-\sys and the adapters are close enough that their order changes between
-acquisitions at three of four sizes. On a chain that scans, encrypts, and
-monitors packets, encryption limits the rate and transfer adds no capacity over
-copying. The costs are clear. Separate runtimes
-need \res{compact-cycles-ratio}$\times$ the cycles per packet of a fused
-adapter. With NFs of only one kind, \sys with its classifier is
-\res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than
-FLASH~\cite{flash} and \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\%
-slower than ONVM over AF\_XDP. ONVM on a kernel-bypass driver is about twice
-as fast. We also locate the main ingress loss in a paired IRQ intervention,
-measure the effect of imposing additional NF work, and test whether the
-manager can reclaim frames and restart an ONVM NF after a fail-stop event.
+We then ask what the second runtime costs and what limits a mixed chain. Four
+findings stand out.
+\begin{itemize}
+\item \emph{Sharing buffers costs little throughput.} Two ONVM and two
+native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
+at 64\,B and from 384 to 1518\,B, within \res{sat-bare-gap-max}\% of a one-port
+forwarder that runs no NFs. Most loss occurs at the NIC receive queue,
+before any NF sees the packet (\S\ref{sec:validation}).
+\item \emph{A zero-copy driver can still copy.} When transmissions back up, the
+mlx5 driver copies frames of up to 256\,B into its send queue and continues
+until the backlog drains. Under load it does not drain, so capacity falls by up
+to \res{sat-loss-of-capacity}\%. A two-state model predicts the size of the effect
+at other frame sizes and with another XDP program
+(\S\ref{sec:copy-path}).
+\item \emph{Avoiding a copy helps only when the copy is the bottleneck.}
+Transfer carries 38--39\% more 1518-byte packets than copying when NFs only
+forward. On a chain that scans, encrypts, and monitors packets, encryption
+limits the rate and transfer adds no capacity (\S\ref{sec:crossing}).
+\item \emph{The price is CPU time.} \sys and the adapters confirm similar
+loss-limited rates, and their order changes between sessions at three of four
+sizes. \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of
+the leaner adapter (\S\ref{sec:adapter}). With NFs of one kind, \sys with its
+classifier is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower
+than FLASH~\cite{flash} and \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\%
+slower than ONVM over AF\_XDP, and ONVM on a kernel-bypass driver is about twice
+as fast (\S\ref{sec:flash}).
+\end{itemize}
 
-We make three contributions.
+\sys is therefore not a faster way to forward packets. It is useful when existing ONVM NFs
+and native functions must share a chain, and a failed ONVM NF must not cost the chain its
+buffers. We make three contributions.
 \begin{itemize}
 \item A manager that lets compatible ONVM NFs, rebuilt from unmodified
 source as DPDK secondary processes, and in-process native functions process the
 same AF\_XDP frames, crossing between the two runtimes in either direction
-without copying payload (\S\ref{sec:design}).
+without copying payload in user space (\S\ref{sec:design}).
 \item An ownership protocol that spans both runtimes: cross-port completion
 and home-pool return, a frame audit covering native holders and ONVM mbufs,
 grace-period ring retirement, and best-effort recovery for supervised ONVM
 NFs (\S\ref{sec:ownership}, \S\ref{sec:failure}).
-\item A measurement study comparing \sys with zero-copy ONVM adapters and
-same-build copying, and showing how frame size, polling demand, and IRQ
-placement limit mixed-chain capacity (\S\ref{sec:model}, \S\ref{sec:eval}).
+\item A measurement study that explains the capacity of a mixed chain,
+including a persistent copy path in a widely used NIC driver and a model of its
+effect, and that reports where simpler designs win
+(\S\ref{sec:model}, \S\ref{sec:eval}).
 \end{itemize}
