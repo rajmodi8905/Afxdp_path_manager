@@ -87,3 +87,13 @@ earlier surveys of the same system, so systems within a comparison can end with
 different resolution (\S\ref{sec:adapter}). The artifact lists
 every confirmation trial of the 25 December campaign, including failed
 groups.
+
+\section{AF\_XDP PMD of DPDK 24.11}
+\label{sec:modern-pmd}
+We also ran the forwarder of Table~\ref{tab:hardware-reference} over the AF\_XDP PMD in
+DPDK~24.11~\cite{dpdk2411afxdp}, in verified zero-copy mode with busy polling. It confirms
+\res{r3-modern-loop-budget32-64}\,Mpps at 64\,B, \res{r3-modern-loop-budget32-128} at 128\,B, and
+\res{r3-modern-loop-budget32-1518} at 1518\,B. At 1024\,B no candidate rate passes all five trials. It uses \texttt{busy\_budget=32}, which runs the kernel receive
+work on the polling core. Without it, no candidate rate passes all five trials at
+any size. We have not isolated the cause and do not generalize these rates beyond this
+PMD, driver, and kernel.

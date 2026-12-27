@@ -1,7 +1,3 @@
-Three effects limit the mixed chain: a copy path in the NIC driver for frames of
-up to 256\,B, the kernel's receive processing at other sizes, and an NF once its own
-work is large enough.
-
 \subsubsection{The driver copies small frames}
 \label{sec:copy-path}
 AF\_XDP zero copy lets the NIC read a frame in place. Since 2019, the mlx5
@@ -32,11 +28,11 @@ Frame (B) & Copied (\%) & Delivered & PDR & Delivered & PDR \\
 
 \parhead{Intervention}
 Before changing the flag, we registered six outcomes for redirect-only \sys, and
-all six held. By default the driver copies nearly all 192- and 256-byte frames
+all six held. Three of them, with the default flag, repeat what earlier trials had shown. The one-byte
+change and the disabled flag at two sizes were new. By default the driver copies nearly all 192- and 256-byte frames
 at 3.0\,Mpps offered, and \sys loses 29\% and 48\% (Table~\ref{tab:inline}).
 Adding one byte or disabling the flag avoids both losses. The path is not specific to \sys: \texttt{xdpsock}, a
-forwarder without NFs, copies and drops packets in one of three trials at
-192\,B and at 256\,B.
+forwarder without NFs, copies and drops packets in two of three trials at 192\,B and one of three at 256\,B.
 
 \parhead{Copying persists}
 In the default rate searches, trials within the loss limit copy at most
@@ -46,16 +42,16 @@ sent in place, so once a burst starts the copying, the backlog does not drain at
 same offered rate. At 256\,B the chain can deliver about 4\,Mpps without
 copying, yet any trial that enters the copying state delivers only
 \res{inline-capped-256-min}--\res{inline-capped-256-max}\,Mpps, for offered
-rates from 1.61 to 3.00\,Mpps. This is the pattern of a metastable
+rates from 1.61 to 3.00\,Mpps. This resembles a metastable
 failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state that
-its own load sustains.
+its own load sustains. We infer persistence from totals over whole trials and did not lower the
+load within one.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.86\linewidth]{figures/xpm-copy-path.pdf}
 \caption{Saturated rate of \sys by frame size. Markers are medians of all trials
-that lose more than 5\%, and lines are Equation~\ref{eq:copy-state}. The four filled
-markers calibrate the model and the open ones are held out. Markers of the two programs are
+that lose more than 5\%, and lines are Equation~\ref{eq:copy-state}. The three filled markers calibrate the model and the open ones check it. Markers of the two programs are
 offset slightly where they coincide.}
 \Description{Delivered rate is flat at 4.1 million packets per second for the
 redirect program and 3.1 for the classifier at 64 bytes and from 384 to 1518
@@ -66,30 +62,36 @@ copying disabled, the redirect program stays near 4.0 at those sizes.}
 
 \parhead{A two-state model}
 Figure~\ref{fig:copy-path} compares Equation~\ref{eq:copy-state} with the
-\res{sat-trials} saturated trials of 25--26 December. The 1024-byte rates give $R_p$ for the two programs. The
-128- and 256-byte redirect rates give $c_0=\res{sat-fixed-ns}$\,ns and
-$c_1=\res{sat-line-ns}$\,ns, the order of a main-memory access for each cache line. The
-model then predicts the \res{sat-heldout} other combinations of size and program
-within \res{sat-model-max}\%. A constant rate per program is as good above 256\,B,
-where the model equals it, but is off by up to \res{sat-constant-max}\% below. Over the six held-out settings of
-at most 256\,B, the mean error is \res{sat-model-small-mean}\% for the model and
-\res{sat-constant-small-mean}\% for the constant.
+\res{sat-trials} saturated trials of 25--26 December. The 1024-byte rates give
+$R_p$ for the two programs, and the 256-byte redirect rate gives
+$c=\res{sat-line-ns}$\,ns per cache line. The other \res{sat-heldout} combinations of
+size and program lie within \res{sat-model-max}\% of the model. We wrote the model
+after acquiring these trials, so this is a check on unused data and not a prediction. Only
+\res{sat-copy-tests} of the \res{sat-heldout} test the copying term. At the other nine the
+model equals a constant rate per program, which misses the \res{sat-copy-tests} by
+38--\res{sat-constant-max}\%. Adding a fixed time per packet does not help, since the data put it anywhere from
+\res{sat-fixed-min-ns} to \res{sat-fixed-max-ns}\,ns.
 
-The model explains three observations. At 64\,B the driver also copies (\res{inline-xpm-redirect-on-64-share}\% of frames at 3.0\,Mpps offered), but copying every frame would still sustain \res{sat-capacity-64}\,Mpps, more than the rest of
-the path, so no dip appears. At 192 and 256\,B both programs saturate at the
-same rate, because copying is the bottleneck and the faster program no longer
-helps. And the loss-limited rate follows the slow state. With the default flag, confirmed rates
-lie at \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated rate at
-every size, although at 256\,B the fast state is 2.5 times faster. We wrote the model after acquiring these trials, so it
-explains them and has not been tested on new ones. All other results in this paper use the default
-flag for every system.
+The model explains why the dip starts above 64\,B: copying every 64-byte frame would still sustain
+\res{sat-capacity-64}\,Mpps, more than the rest of the path. It also reproduces the equal rates of both programs at 192 and 256\,B. A shared core would not
+give equal rates, because the times of copying and of the XDP program would add. We have not
+identified which resource copying saturates. The loss-limited rate of redirect-only \sys follows the slow state: with the default
+flag it lies at \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated
+rate, although at 256\,B the fast state is \res{sat-fast-state-256} times
+faster.
+
+The value of $c$ describes \sys in these sessions. Other saturated 128-byte trials range from
+\res{sat-session-adapter-dedicated-128}\,Mpps for the dedicated adapter to
+\res{sat-xdpsock-128-max} for \texttt{xdpsock}, and four earlier \sys trials from 2.92 to
+3.74\,Mpps. We have not checked their copy counters. All other results in this paper use
+the default flag for every system.
 
 \subsubsection{Loss at the receive queue}
 \label{sec:ingress}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/xpm-ingress-loss.pdf}
+\includegraphics[width=0.88\linewidth]{figures/xpm-ingress-loss.pdf}
 \caption{Earlier O2A loss by offered rate (left) and ingress
 \texttt{rx\_out\_of\_buffer} versus missing sequence numbers above the
 0.1\% loss threshold (right). Open and filled points on the left mark
@@ -102,7 +104,7 @@ track missing packet sequences in runs above the loss threshold.}
 
 \parhead{Where packets are lost}
 At 64 and 1024\,B, the chain saturates at the same rate, so the limit is per packet and
-not per byte. Of \IngressAuditRuns{} earlier O2A runs at 64, 128, and 1024\,B, all
+not per byte. Of \IngressAuditRuns{} O2A runs on 12--13 December at 64, 128, and 1024\,B, all
 \IngressAuditFailures{} above the 0.1\% loss limit show ingress
 \texttt{rx\_out\_of\_buffer} counts within
 \IngressAuditRatioMin{}--\IngressAuditRatioMax{} times the number of missing

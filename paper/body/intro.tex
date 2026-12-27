@@ -36,17 +36,15 @@ single-reference contract.
 We then ask what the second runtime costs and what limits a mixed chain. Four
 findings stand out.
 \begin{itemize}
-\item \emph{Sharing buffers costs little throughput.} Two ONVM and two
+\item \emph{The kernel path sets the rate, not the shared buffers.} Two ONVM and two
 native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
-at 64\,B and from 384 to 1518\,B, within \res{sat-bare-gap-max}\% of a one-port
-forwarder that runs no NFs. Most loss occurs at the NIC receive queue,
-before any NF sees the packet (\S\ref{sec:validation}).
+at 64\,B and from 384 to 1518\,B. Most loss occurs at the NIC receive queue, before
+any NF sees the packet. The rate is \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
+without NFs and \res{sat-onvm-gap}\% below a four-NF ONVM chain over AF\_XDP, both measured separately (\S\ref{sec:validation}, \S\ref{sec:flash}).
 \item \emph{A zero-copy driver can still copy.} When transmissions back up, the
 mlx5 driver copies frames of up to 256\,B into its send queue and continues
 until the backlog drains. Under load it does not drain, so capacity falls by up
-to \res{sat-loss-of-capacity}\%. A two-state model predicts the size of the effect
-at other frame sizes and with another XDP program
-(\S\ref{sec:copy-path}).
+to \res{sat-loss-of-capacity}\%. Disabling the path restores the rate, and one copying time per cache line accounts for the size of the effect (\S\ref{sec:copy-path}).
 \item \emph{Avoiding a copy helps only when the copy is the bottleneck.}
 Transfer carries 38--39\% more 1518-byte packets than copying when NFs only
 forward. On a chain that scans, encrypts, and monitors packets, encryption
@@ -54,11 +52,9 @@ limits the rate and transfer adds no capacity (\S\ref{sec:crossing}).
 \item \emph{The price is CPU time.} \sys and the adapters confirm similar
 loss-limited rates, and their order changes between sessions at three of four
 sizes. \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of
-the leaner adapter (\S\ref{sec:adapter}). With NFs of one kind, \sys with its
-classifier is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower
+the leaner adapter (\S\ref{sec:adapter}). With NFs of one kind, \sys with its slower classifier program is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower
 than FLASH~\cite{flash} and \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\%
-slower than ONVM over AF\_XDP, and ONVM on a kernel-bypass driver is about twice
-as fast (\S\ref{sec:flash}).
+slower than ONVM over AF\_XDP, though an earlier campaign had \sys 3--6\% ahead of ONVM over AF\_XDP. ONVM on a kernel-bypass driver is about twice as fast (\S\ref{sec:flash}).
 \end{itemize}
 
 \sys is therefore not a faster way to forward packets. It is useful when existing ONVM NFs

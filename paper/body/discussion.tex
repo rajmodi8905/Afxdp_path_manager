@@ -5,8 +5,7 @@
 Three findings apply beyond \sys. First, a zero-copy socket does not guarantee a
 zero-copy driver. Tests at 64 and 1518\,B, the usual extremes, show no sign of the mlx5 copy
 path, which costs most at 256\,B. Second, when a system has a slow state that
-load sustains, its loss-limited rate measures that state. Reporting the
-saturated rate and the driver's copy counters beside the PDR separates the two. Third,
+load sustains, its loss-limited rate measures that state. Reporting the saturated rate and the driver's copy counters exposes it. Third,
 on platforms that poll, cycles per packet mostly count cores. It should be
 reported with the core budget.
 

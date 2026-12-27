@@ -49,11 +49,8 @@ rate in one session. We repeated the copying and adapter comparisons at all
 sizes, and \S\ref{sec:crossing} and \S\ref{sec:adapter} report every
 acquisition.
 Generator-limited points are censored. Audits check offered rate, packet identity, NIC
-accounting, socket mode, ownership counters, and cleanup. At a common
-offered rate, latency statistics describe the packets delivered.
-Relative-load latency measurements use fractions of each chain's PDR. We
-compare CPU and latency directly for experiments with a common offered
-rate.
+accounting, socket mode, ownership counters, and cleanup. We compare CPU cost and latency directly only at a common offered rate. Other latency
+measurements use fractions of each chain's PDR.
 
 \parhead{Baselines} The ONVM adapter and the ONVM-only reference run
 on OpenNetVM (\texttt{61ce33a}) and DPDK~20.05 for compatibility with that
@@ -67,12 +64,8 @@ vanilla FLASH \texttt{5bb8c14} in its single-forwarder, zero-copy mode.
 We send learning frames before asymmetric runs to prevent unknown-unicast
 flooding by the BlueField switch.
 
-\parhead{Reproducibility} The evidence records per-point sequence counts,
-configuration and binary manifests, audit outcomes, and scripts that
-recompute the figures and tables. Each campaign records its configuration
-and provenance. The planned artifact package includes
-the implementation, campaign and analysis scripts, and sanitized run
-records. A testbed guide specifies port topology, CPU placement, build
-versions, and experimental limitations.
+\parhead{Reproducibility} Each campaign records its configuration, binary manifests, sequence counts, and audit
+outcomes. The planned artifact package includes the implementation, the campaign and analysis
+scripts, sanitized run records, and a testbed guide.
 
 \parhead{Use of generative AI} \aidisclosure

@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Two-state model of the mlx5 transmit copy path, scored on saturated trials.
 
-A trial is saturated when it loses more than 5% of its packets. Four cells set
-the model: the 1024-byte rate of each XDP program, and the 128- and 256-byte
-redirect rates, which give the per-packet and per-cache-line time while the
-driver copies. Every other cell is held out. The model was written after the
-trials were acquired, so held out means unused, not predicted in advance.
+A trial is saturated when it loses more than 5% of its packets. Three cells set
+the model: the 1024-byte rate of each XDP program, and the 256-byte redirect
+rate, which gives the time per 64-byte cache line while the driver copies.
+Every other cell is a check. The model was written after the trials were
+acquired, so these checks are unused data, not predictions made in advance. An
+earlier version also fitted a fixed time per packet from the 128-byte rate. The
+script prints how poorly the data determine that term.
 """
 import argparse
 import csv
@@ -15,7 +17,7 @@ from statistics import mean, median
 
 SATURATED_LOSS_PCT = 5
 COPY_LIMIT = 256
-CALIBRATION = {('redirect', 1024), ('redirect', 128), ('redirect', 256), ('classifier', 1024)}
+CALIBRATION = {('redirect', 1024), ('redirect', 256), ('classifier', 1024)}
 PROGRAMS = {'xpm-redirect': 'redirect', 'xpm-classifier': 'classifier', 'transfer': 'classifier'}
 ADAPTERS = ('xpm-redirect', 'xpm-classifier', 'adapter-fused', 'adapter-dedicated')
 
@@ -68,17 +70,27 @@ def confirmed(trials, inline):
 
 
 def fit(rates):
-    slope = (1 / rates['redirect', 256] - 1 / rates['redirect', 128]) / (lines(256) - lines(128))
-    fixed = 1 / rates['redirect', 128] - slope * lines(128)
     fast = {program: rates[program, 1024] for program in ('redirect', 'classifier')}
-    return fast, fixed, slope
+    return fast, 1 / rates['redirect', 256] / lines(256)
+
+
+def fixed_terms(rates):
+    """Fixed time per packet (ns) from each pair of copy-limited rates at different sizes."""
+    cells = [cell for cell in rates if cell[1] in (128, 192, 256) and cell != ('classifier', 128)]
+    terms = []
+    for one in cells:
+        for two in cells:
+            if one[1] < two[1]:
+                slope = (1 / rates[two] - 1 / rates[one]) / (lines(two[1]) - lines(one[1]))
+                terms.append(1000 * (1 / rates[one] - slope * lines(one[1])))
+    return terms
 
 
 def predict(model, program, size):
-    fast, fixed, slope = model
+    fast, slope = model
     if size > COPY_LIMIT:
         return fast[program]
-    return min(fast[program], 1 / (fixed + slope * lines(size)))
+    return min(fast[program], 1 / (slope * lines(size)))
 
 
 def plot(path, cells, disabled, model):
@@ -124,14 +136,17 @@ def main():
     parser.add_argument('--trials', type=Path, required=True, help='confirmation-trials.csv')
     parser.add_argument('--inline', type=Path, required=True, help='egress-inline-trials.csv')
     parser.add_argument('--references', type=Path, required=True, help='hardware-reference-points.csv')
+    parser.add_argument('--single-kind', type=Path, required=True, help='review3-reference-trials.csv')
     parser.add_argument('--tex', type=Path)
     parser.add_argument('--figure', type=Path)
     args = parser.parse_args()
     cells, disabled, variants = load(args.trials, args.inline)
     rates = {cell: median(values) for cell, values in cells.items()}
     model = fit(rates)
-    fast, fixed, slope = model
-    print(f'fast {fast}  copying: {1000 * fixed:.0f} ns + {1000 * slope:.0f} ns per 64-byte line')
+    fast, slope = model
+    print(f'fast {fast}  copying: {1000 * slope:.0f} ns per 64-byte line')
+    terms = fixed_terms(rates)
+    print(f'a fixed time per packet would be {min(terms):.0f} to {max(terms):.0f} ns, depending on the pair of rates')
     errors = {}
     for (program, size), rate in sorted(rates.items()):
         value = predict(model, program, size)
@@ -148,11 +163,13 @@ def main():
     }
     print({key: round(value, 2) for key, value in summary.items()}, 'held out', len(errors), 'of which small', len(small))
     values = {key: f'{value:.0f}' if value >= 10 else f'{value:.1f}' for key, value in summary.items()}
-    values |= {'heldout': str(len(errors)), 'line-ns': f'{1000 * slope:.0f}', 'fixed-ns': f'{1000 * fixed:.0f}',
-               'capacity-64': f'{1 / (fixed + slope):.1f}', 'trials': str(sum(map(len, cells.values())))}
+    values |= {'heldout': str(len(errors)), 'line-ns': f'{1000 * slope:.0f}', 'fixed-min-ns': f'{min(terms):.0f}', 'fixed-max-ns': f'{max(terms):.0f}',
+               'copy-tests': str(sum(predict(model, *c) < fast[c[0]] for c in errors)),
+               'capacity-64': f'{1 / slope:.1f}', 'trials': str(sum(map(len, cells.values())))}
     values |= {f'fast-{program}': f'{rate:.2f}' for program, rate in fast.items()}
     values |= {f'{program}-{size}': f'{rate:.2f}' for (program, size), rate in rates.items()}
     values |= {f'disabled-{size}': f'{median(v):.2f}' for (_, size), v in disabled.items()}
+    values['fast-state-256'] = f"{median(disabled['redirect', 256]) / rates['redirect', 256]:.1f}"
     values['loss-of-capacity'] = f"{100 * (1 - rates['redirect', 256] / fast['redirect']):.0f}"
     wide = [rates['redirect', s] for s in (64, 384, 768, 1024, 1518)]
     values |= {'wide-min': f'{min(wide):.2f}', 'wide-max': f'{max(wide):.2f}'}
@@ -181,6 +198,17 @@ def main():
     print('below saturated xdpsock %', {s: round(g, 1) for s, g in gaps.items()}, {s: len(v) for s, v in bare.items()})
     values |= {'bare-gap-min': f'{min(gaps.values()):.0f}', 'bare-gap-max': f'{max(gaps.values()):.0f}',
                'bare-min': f'{min(median(bare[s]) for s in gaps):.2f}', 'bare-max': f'{max(median(bare[s]) for s in gaps):.2f}'}
+    single = {}
+    with args.single_kind.open() as stream:
+        for row in csv.DictReader(stream):
+            if row['stage'] in ('onvm-pmd-4nf', 'xdpsock-128') and float(row['loss_pct'] or 0) > SATURATED_LOSS_PCT:
+                single.setdefault((row['system'], int(row['frame_bytes'])), []).append(float(row['delivered_mpps']))
+    behind = {s: 100 * (1 - rates['redirect', s] / median(single['onvm-af-xdp', s])) for s in (64, 1024)}
+    print('below saturated four-NF ONVM over AF_XDP %', {s: round(g, 1) for s, g in behind.items()},
+          {key: len(v) for key, v in single.items()})
+    values |= {'onvm-xdp-min': f"{min(median(single['onvm-af-xdp', s]) for s in behind):.1f}", 'onvm-gap': f'{max(behind.values()):.0f}',
+               'xdpsock-128-min': f"{min(single['xdpsock-128', 128]):.2f}", 'xdpsock-128-max': f"{max(single['xdpsock-128', 128]):.2f}"}
+    assert f'{min(behind.values()):.0f}' == values['onvm-gap']
     if args.tex:
         text = ['% Generated by copy_path_model.py.']
         text += [rf'\expandafter\def\csname res@sat-{key}\endcsname{{{value}}}' for key, value in sorted(values.items())]

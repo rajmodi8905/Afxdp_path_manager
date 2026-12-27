@@ -74,7 +74,8 @@ fi
     --tex "$output/egress-inline.tex"
 "$python" -B "$here/campaign/copy_path_model.py" --trials "$trials" \
     --inline "$here/inputs/egress-inline-trials.csv" \
-    --references "$here/inputs/hardware-reference-points.csv" --tex "$output/copy-path-model.tex" \
+    --references "$here/inputs/hardware-reference-points.csv" \
+    --single-kind "$here/inputs/review3-reference-trials.csv" --tex "$output/copy-path-model.tex" \
     --figure "$output/xpm-copy-path.pdf"
 "$python" -B "$here/campaign/emit_review3_tex.py" --trials "$here/inputs/review3-reference-trials.csv" \
     --out "$output/review3.tex"

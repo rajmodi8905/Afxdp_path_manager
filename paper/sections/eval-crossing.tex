@@ -33,8 +33,8 @@ so the table shows a larger gain. Against \res{check-copy-1518-first}\,Mpps it
 is \res{check-copy-1518-gain-first}\%. At 512\,B transfer leads by 18\% and 5\%. At 128\,B on
 25 December, transfer passes all five trials at
 \res{check-copy-128-first}\,Mpps and copying fails all five, but the 10\% step
-exaggerates the difference. At 256\,B both modes are limited by the driver
-(\S\ref{sec:copy-path}), and at 64\,B copying is equal or ahead.
+exaggerates the difference. At 256\,B the driver limits both modes (\S\ref{sec:copy-path}), and copying
+delivers 5\% more when saturated. At 64\,B copying is equal or ahead.
 
 \begin{table}[t]
 \centering\small
@@ -61,8 +61,9 @@ less than 1\%, since the same cores poll in both modes.
 Appendix~\ref{sec:copy-details} adds frame residence times and other sizes.
 
 \parhead{Scan, encrypt, and monitor}
-This chain matches our motivating example. Two ONVM NFs scan and encrypt
-IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The
+This chain matches our motivating example. Two ONVM NFs scan and
+encrypt IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The encryptor is
+ONVM's example NF, which uses software AES without hardware instructions. The
 receiver verifies the ciphertext and accounts for the quarter of flows selected
 for filtering.
 
@@ -89,18 +90,19 @@ Transfer gives no capacity gain here (Table~\ref{tab:real-workload}). The
 confirmed rates are within 1\% at 64\,B and equal at 1518\,B, where both modes
 fail at the next tested rate of 22.66\,kpps. Overloaded trials lose packets
 between the scanner and the encryptor in both modes, ahead of the crossing
-(Appendix~\ref{sec:workload-details}). A saved copy cannot help when a stage before it limits
-the chain. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. We did not run the
+(Appendix~\ref{sec:workload-details}). A saved copy cannot help when a slower stage limits the chain. A faster encryptor could change this result. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. We did not run the
 adapters on this chain, or measure NFs whose cost lies between forwarding and encryption.
 
 \parhead{Both directions}
 At 1518\,B, the 1500-byte Ethernet MTU, O2A sustains \res{o2a-wire-1518}\,Mpps
 (\res{o2a-wire-1518-gbps}\,Gb/s) and A2O, with the native NFs first, sustains
-\res{a2o-wire-1518}\,Mpps (\res{a2o-wire-1518-gbps}\,Gb/s). A2O reaches
-\res{a2o-wire-64}\,Mpps at 64\,B and \res{a2o-wire-1024}\,Mpps at 1024\,B.
+\res{a2o-wire-1518}\,Mpps (\res{a2o-wire-1518-gbps}\,Gb/s). These rates are
+from the earlier kernel. On the later one, the same O2A chain confirms only 2.62--2.90\,Mpps
+(Tables~\ref{tab:adapter} and~\ref{tab:copy}). Chains with one kind of NF show a similar
+drop, which we have not explained (\S\ref{sec:flash}).
 
 
 \parhead{Historical deployment reference}
 The DPDK~20.05 Kernel NIC Interface~\cite{dpdkkni} lets a DPDK application pass
-packets to Linux. A KNI route that also recirculates them through a peer port
-into a native chain delivers \res{ll-kni-64}\,Mpps at 64\,B.
+packets to Linux. On 12--13 December, a KNI route that also recirculates them
+through a peer port into a native chain delivered \res{ll-kni-64}\,Mpps at 64\,B.

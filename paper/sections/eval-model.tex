@@ -30,9 +30,7 @@ then falls. The high-load prediction tracks the change most closely.}
 Figure~\ref{fig:model-predictions} tests the predicted knee by adding 100--400\,ns
 per packet to one NF. PDR stays near its baseline through 200\,ns,
 then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
-and 400\,ns. H1 predicts no relative change because the low-load estimate
-keeps the TX thread as the bottleneck. Its absolute bound is
-\res{t1-h1-xstar}\,Mpps. H2 changes the estimate for the
+and 400\,ns. H1 predicts no change because the low-load estimate keeps the TX thread as the bottleneck. H2 changes the estimate for the
 rest of the pipeline but still uses a low-load NF demand of
 \res{t1-dnf-low}\,ns. It predicts an NF bottleneck that starts too early. The maximum errors, relative to the predicted rate, are \res{t1-h1-errmax}\% for H1 and \res{t1-h2-errmax}\% for H2. H3 uses the calibrated baseline and a
 90\%-load NF demand of \res{t1-dnf-sat}\,ns. It places the knee at

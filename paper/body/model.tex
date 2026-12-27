@@ -61,18 +61,16 @@ response after adding work to the NF.
 
 The second extension covers a stage whose demand depends on the driver's state.
 As \S\ref{sec:copy-path} shows, the mlx5 driver can transmit a frame of up to 256\,B in
-place or copy it into the send queue. Let $R_p$ be the saturated rate with XDP
-program $p$ when frames are sent in place, and let copying take a fixed time
-$c_0$ per packet and $c_1$ per 64-byte cache line. Once copying persists, a
+place or copy it into the send queue. Let $R_p$ be the saturated rate with XDP program $p$ when frames are sent in place, and let copying take a time $c$ per 64-byte cache line. Once copying persists, a
 frame of $S$ bytes gives
 \begin{equation}
 \widehat X_p(S)=\begin{cases}
-\min\!\left(R_p,\;\dfrac{1}{c_0+c_1\lceil S/64\rceil}\right) & S\le 256,\\[1ex]
+\min\!\left(R_p,\;\dfrac{1}{c\,\lceil S/64\rceil}\right) & S\le 256,\\[1ex]
 R_p & S>256.
 \end{cases}
 \label{eq:copy-state}
 \end{equation}
-Four measured rates set $R_p$ for two programs, $c_0$, and $c_1$. The model predicts a
+Three measured rates set $R_p$ for two programs and $c$. The model predicts a
 drop only where the copying state is slower than the rest of the path, and the
 same rate for both programs where copying is the bottleneck.
 Appendix~\ref{sec:irq-predictions} applies the operational bound to the two queue

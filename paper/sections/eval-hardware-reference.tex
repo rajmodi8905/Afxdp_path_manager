@@ -1,25 +1,21 @@
 \parhead{Forwarding references without NF stages}
-We measure a direct mlx5 DPDK path, the Linux 5.15
-\texttt{xdpsock} AF\_XDP sample~\cite{xdpsock515}, and the AF\_XDP PMD
-in DPDK~24.11~\cite{dpdk2411afxdp}. Each uses one data-plane worker and one
-queue per served port, within the mixed-chain CPU budget. We verify
-zero-copy mode on the \texttt{xdpsock} and PMD sockets.
+We measure a direct mlx5 DPDK path and the Linux 5.15 \texttt{xdpsock} AF\_XDP
+sample~\cite{xdpsock515} in verified zero-copy mode. Each uses one data-plane worker and
+one queue per served port, within the mixed-chain CPU budget.
+Appendix~\ref{sec:modern-pmd} adds the AF\_XDP PMD of DPDK~24.11.
 
 \begin{table}[t]
 \centering\small
 \caption{Forwarding references without NF stages (median delivered Mpps
-over five passing 30-second confirmations). All forwarders swap MAC
-addresses and return frames on the receiving port. The dash marks a size at
-which no candidate rate passes all five trials.}
+over five passing 30-second confirmations). Both forwarders swap MAC
+addresses and return frames on the receiving port.}
 \label{tab:hardware-reference}
-\begin{tabular}{@{}rrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Frame (B) & mlx5 PMD & \texttt{xdpsock} & AF\_XDP PMD, busy polling \\
+Frame (B) & 64 & 128 & 1024 & 1518 \\
 \midrule
-64 & \res{hw-testpmd_macswap-64} & \res{hw-xdpsock_l2fwd-64} & \res{r3-modern-loop-budget32-64} \\
-128 & \res{hw-testpmd_macswap-128} & \res{r3-xdpsock-128-128} & \res{r3-modern-loop-budget32-128} \\
-1024 & \res{r3-mlx5-macswap-1024-1024} & \res{hw-xdpsock_l2fwd-1024} & \res{r3-modern-loop-budget32-1024} \\
-1518 & \res{hw-testpmd_macswap-1518} & \res{hw-xdpsock_l2fwd-1518} & \res{r3-modern-loop-budget32-1518} \\
+mlx5 PMD & \res{hw-testpmd_macswap-64} & \res{hw-testpmd_macswap-128} & \res{r3-mlx5-macswap-1024-1024} & \res{hw-testpmd_macswap-1518} \\
+\texttt{xdpsock} & \res{hw-xdpsock_l2fwd-64} & \res{r3-xdpsock-128-128} & \res{hw-xdpsock_l2fwd-1024} & \res{hw-xdpsock_l2fwd-1518} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -27,21 +23,16 @@ Frame (B) & mlx5 PMD & \texttt{xdpsock} & AF\_XDP PMD, busy polling \\
 The \texttt{xdpsock} sample is the closest reference for \sys, since both
 receive on one AF\_XDP queue with interrupt-driven kernel work. At 64,
 1024, and 1518\,B it confirms \res{hw-xdpsock_l2fwd-64}\,Mpps
-(Table~\ref{tab:hardware-reference}). Its surveys pass at
-\res{hw-xdpsock-64-survey-pass} and fail at
-\res{hw-xdpsock-64-survey-fail}\,Mpps, so its limit lies between them.
+(Table~\ref{tab:hardware-reference}). 
 The redirect-only \sys mixed chain confirms
 \res{compact-xpm-redirect-1024}--\res{compact-xpm-redirect-1518}\,Mpps at
 these sizes (Table~\ref{tab:adapter}). When both are overloaded, \texttt{xdpsock} delivers
 \res{sat-bare-min}--\res{sat-bare-max}\,Mpps and \sys
 \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% less. \texttt{xdpsock} returns
-frames on one port while \sys crosses two, and the sessions are separate. At 128\,B, \texttt{xdpsock} is erratic:
+frames on one port while \sys crosses two, and the sessions are separate. Nor is it a ceiling for
+AF\_XDP. The four-NF ONVM chain of Table~\ref{tab:single-kind} delivers
+\res{sat-onvm-xdp-min}\,Mpps when overloaded, and \sys's mixed chain \res{sat-onvm-gap}\% less. At 128\,B, \texttt{xdpsock} is erratic:
 \res{r3-xdpsock-128-high-passing} of five trials pass at
 \res{r3-xdpsock-128-high-rate}\,Mpps and none at
 \res{r3-xdpsock-128-middle-rate}\,Mpps. No tested mlx5 load exceeds the loss
 limit, so the mlx5 entries are lower bounds.
-
-The AF\_XDP PMD uses \texttt{busy\_budget=32}, which runs the kernel receive
-work on the polling core. Without it, no candidate rate passes all five trials at
-any size. We have not isolated the cause and do not generalize these rates beyond this
-PMD, driver, and kernel.
