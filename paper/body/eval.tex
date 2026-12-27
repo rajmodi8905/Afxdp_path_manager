@@ -27,8 +27,9 @@ packet on its queue to user space and is faster. Dates are in December 2026.}
 \ref{sec:crossing} & Scan, encrypt, and monitor & Classifier & 149 & 20 \\
 \ref{sec:crossing} & Both crossing directions & Classifier & 138 & 16 \\
 \ref{sec:validation} & Driver copy path & Redirect, classifier & 149 & 25--26 \\
-\ref{sec:validation} & Loss at the receive queue & Classifier & 138 & 12--13 \\
-\ref{sec:validation} & Interrupt placement & Classifier & 149 & 19 \\
+\ref{sec:validation} & Loss at the receive queue & Classifier & 138 & 12--13, 16 \\
+\ref{sec:validation} & Receive interrupt, generator batching & Classifier & 138 & 16 \\
+\ref{sec:validation} & Split transmit interrupt & Classifier & 149 & 19 \\
 \ref{sec:validation} & Added NF work & Classifier & 138, 149 & 14, 19 \\
 \ref{sec:flash} & One kind of NF & Classifier & 149 & 25--27 \\
 \ref{sec:flash} & Forwarding references & None & 149 & 25--26 \\

@@ -12,8 +12,8 @@ OpenNetVM NF.
 
 % Rounded by hand: the copying range (Table 4 and Section 6.2) and the single-kind range (Table 9).
 We measure what this sharing costs and what limits it, on one host with one queue per
-port. When NFs only forward, the kernel's XDP path limits the rate. Replacing our classifier
-with a redirect-only XDP program raises it by about \res{sat-program-gain}\%, to
+port. When NFs only forward, the kernel's XDP path limits the rate. On the latest kernel we tested, with one core
+serving both ports' interrupts, replacing our classifier with a redirect-only XDP program raises the rate by about \res{sat-program-gain}\%, to
 \res{sat-fast-redirect} million packets per second under overload. Frames of 128 to
 256\,bytes meet a second limit. When transmissions back up, the mlx5 NIC driver copies
 these frames, which costs up to \res{sat-loss-of-capacity}\% of the capacity.
@@ -25,7 +25,7 @@ Sharing pays off only in some chains. With the classifier, transferring ownershi
 limits the chain. An adapter that runs the native functions inside an OpenNetVM process
 uses about half the CPU cycles per packet at the same load, and neither design leads in
 loss-limited rate at every size and session. On chains with one kind of NF, \sys with the classifier
-is 10--29\% slower than FLASH and OpenNetVM over AF\_XDP in our latest sessions, though an earlier campaign
+is 10--29\% slower than FLASH and OpenNetVM over AF\_XDP, which ran redirect programs, in our latest sessions. An earlier campaign
 put it ahead of OpenNetVM over AF\_XDP. OpenNetVM over the NIC's own DPDK driver is about
 twice as fast as \sys. In 20 trials that terminate an OpenNetVM NF at moderate load, \sys
 accounts for every buffer, with a median delivery gap of \res{rev-c1-gap-med}\,ms.
