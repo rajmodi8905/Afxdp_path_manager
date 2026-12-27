@@ -1,0 +1,21 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "3a27f267",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.0, "C4": 2.5, "C5": 3.0, "C6": 2.5, "C7": 3.5},
+  "evidence": {
+    "C1": "Section 1 motivates with scan, encrypt and monitor. Table 6 shows no capacity gain from transfer there, and Section 6.2 says the adapters were not run on it. Only recovery is shown on that chain (Section 6.6).",
+    "C2": "Section 8: mempool-to-UMEM zero copy (DPDK 19.11) and per-frame headers with home-pool return (CNDP) are prior work. Section 6.1 says the recovery protocol could be added to an adapter. The mlx5 copy path and its flag were reported publicly in October 2022 (bpf-examples issue 61) and are not cited.",
+    "C3": "Sections 3.2 to 3.4 specify states, guard, grace period and owner tags. Section 6.6: 20 live kills at 64 B and 0.5 to 1.0 Mpps, audit only at shutdown, deferred drops tested against a model of the manager.",
+    "C4": "Table 9 compares unmatched XDP programs, and the order against ONVM reversed between campaigns (Section 6.4). XPM rates moved 20 to 29% between kernel builds with no cause found. One host, one queue. Disclosed.",
+    "C5": "Table 7 confirms the copy path by intervention with a 257-byte control. Equation 3 is post hoc and four cells test its copying term. The registered IRQ model loses to a constant on both sets (Appendix B, irq-model-scores.csv).",
+    "C6": "About 15 numbers in the abstract and 16 tables organised by session. The O2A 1518 B classifier chain appears at 2.62 (Table 2), 2.81 and 2.90 (Table 4), and 3.69 Mpps (Section 6.2).",
+    "C7": "data/ reproduces most headline tables, and failures are reported. The PDF describes only a planned artifact, does not name the driver flag, and Figure 8, Table 5 and the fixture have no raw data in the inputs."
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract: XPM is 10-29% slower than frameworks built for one kind of NF, with the opposite order against OpenNetVM earlier. Both hold only for OpenNetVM over AF_XDP, which the abstract omits. Against OpenNetVM on its direct mlx5 PMD, Section 6.4 measures 3.234 vs 6.891 Mpps at 64 B and 2.911 vs 5.512 at 1024 B, so XPM is 53% and 47% slower."}
+  ],
+  "desk_failures": ["D5: Section 5 lists a planned artifact but not what will be public on acceptance or where it will be hosted"]
+}

@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "3a27f267",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 2,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 3, "C7": 3},
+  "evidence": {
+    "C1": "Section 1 asserts the need without evidence; on the motivating scan/encrypt/monitor chain transfer gives no capacity gain (Table 6) and the adapters were not run (Section 6.2); recovery is exercised on that chain (Section 6.6)",
+    "C2": "Sections 1 and 8: shared UMEM, per-frame headers and home pools exist in CNDP; new are permanent mbufs for OpenNetVM processes and recovery across runtimes, which Section 6.1 says an adapter could also gain; driver copy finding in Section 6.3.1",
+    "C3": "Section 3.2 and Figure 3 give states and invariants; Section 6.6 has 20 hardware kill trials at 0.5-1.0 Mpps and 64 B plus 5,000 local randomized trials; no proof, audit at shutdown only",
+    "C4": "Table 9 compares unmatched XDP programs and the order reversed between campaigns (Section 6.4); Table 3 spans -51% to +37%; unexplained drop of the same chain from 3.69 to 2.62-2.90 Mpps (Section 6.2); all disclosed",
+    "C5": "Table 7 confirms the driver copy cause by intervention; Equation 3 is post hoc with 4 of 13 points testing the copying term and an unidentified resource (Section 6.3.1); the interrupt model loses to a constant (Table 13); the knee model holds for imposed work only (Section 6.3.3)",
+    "C6": "Problem and idea are clear from Section 1, but XDP programs, confirm, holder and interrupt terms are undefined at first use, and Sections 6.1, 6.3.2 and 6.4 are organised by date with changing rates for one configuration",
+    "C7": "Section 5 only plans an artifact and gives no location; failures and unfavourable results are reported openly (Section 6.4, Appendix A, Table 13)"
+  },
+  "caps": [],
+  "desk_failures": []
+}

@@ -1,0 +1,34 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "3a27f267",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {
+    "C1": 2.5,
+    "C2": 3,
+    "C3": 3.5,
+    "C4": 2.5,
+    "C5": 3,
+    "C6": 3,
+    "C7": 3
+  },
+  "evidence": {
+    "C1": "Need argued, not shown (sections 1-2); transfer gives no capacity gain on the motivating scan-encrypt-monitor chain (Table 6), and adapters were not run on it (section 6.2)",
+    "C2": "Permanent mbufs plus cross-runtime audit is a new combination over CNDP and the AF_XDP PMD (section 8); persistent mlx5 copying state is a new finding (Table 7)",
+    "C3": "Precise ownership protocol (section 3.2, Figure 3); 20 kills with zero unaccounted frames (Table 11, revision-recovery.csv), but only at 0.5-1.0 Mpps and with native crashes outside the fault model (section 6.6)",
+    "C4": "Same configurations drift 20-29% between campaigns (sections 6.2, 6.4, Figure 8); classifier versus redirect in Table 9; two 5 s trials per saturated cell; 19 December classifier rates omitted although section 5 says every acquisition is reported",
+    "C5": "Copy path confirmed by registered intervention (Table 7); Equation 3 is post hoc with 4 informative checks; Equation 4 loses to a constant (Table 13); Equation 2 passes two held-out points of imposed work (section 6.3.3)",
+    "C6": "Honest but dense; one chain appears at many conflicting rates across Tables 2, 4, 8 and 9 and section 6.2, so a non-expert loses the thread",
+    "C7": "Failed predictions and reversals reported (Table 13, section 6.4), but the artifact is only planned (section 5) and Tables 5, 6, 8, 14-16 and Figures 7-8 lack trial-level inputs"
+  },
+  "caps": [
+    {
+      "id": "K3",
+      "evidence": "Abstract: XPM is 10-29% slower than frameworks built for one kind of NF. This holds only for ONVM over AF_XDP. ONVM on its own mlx5 driver is 1.7-2.1 times as fast (section 6.4: 6.891 and 5.512 against 3.234 and 2.911 Mpps), so XPM is 41-53% slower. The abstract omits the condition."
+    }
+  ],
+  "desk_failures": [
+    "D5"
+  ]
+}
