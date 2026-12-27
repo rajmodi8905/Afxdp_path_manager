@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "17a10bc5",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 3,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Section 1 motivates with scanner, encryptor and monitor; Section 6.3 and Table 5 show transfer equals copying on that chain (16.15 kpps both at 1518 B); need is argued in Section 2, not shown",
+    "C2": "Section 6.2, Tables 3 and 4: the ONVM adapter runs the same four logical stages at similar rates; Section 8 credits CNDP with shared UMEM, fixed header and home-pool return; the remainder is two kept interfaces plus cross-runtime audit and recovery",
+    "C3": "Sections 3.2 to 3.4 give owners, invariants, guard and grace period; Section 6.7 and Table 11 report 20 hardware kills and 5,000 fixture attempts, at 0.5 to 1.0 Mpps and for ONVM NFs only",
+    "C4": "Section 6.2: 1518 B lead comes from 9 vs 5 survey rates and the 20 December replay favors the adapter; Section 6.4: ranking against ONVM reversed between kernels with no cause found, and Table 7 uses unmatched XDP programs; all disclosed",
+    "C5": "Table 10: driver copy path confirmed by a flag, a one-byte boundary and six registered outcomes; Figure 7 knee model holds at 1024 B; Table 13: IRQ model error 29.2% vs 28.1% for a constant",
+    "C6": "Abstract and Section 1 give problem and idea but no decision rule; Section 6 is organised by date and search rule; Table 9 controls differ from 0.002% to 5.320% at one load; Section 6.4 gives 2.911 and Table 7 gives 3.234 for one configuration without comment",
+    "C7": "Section 5 calls the artifact planned; negative results and failed groups are reported in Sections 6.2 and 6.4 and Appendices A and B; judged from the PDF only"
+  },
+  "caps": [],
+  "desk_failures": []
+}

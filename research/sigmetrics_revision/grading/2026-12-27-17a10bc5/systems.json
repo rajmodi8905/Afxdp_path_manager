@@ -1,0 +1,24 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "17a10bc5",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Section 1 motivates scan, encrypt, monitor; Table 5 shows no capacity gain on that chain (664.00 vs 660.53 kpps, 16.15 vs 16.15 kpps). Gains appear only with forwarding NFs (Table 1).",
+    "C2": "Section 8 credits CNDP with shared UMEM, per-frame headers and home-pool return; the Section 6.2 adapter runs the same four stages with zero copy. New: permanent mbuf binding with audit and recovery across both runtimes.",
+    "C3": "Sections 3.2 to 3.4 specify states, contract and grace period; revision-recovery.csv has 20 of 20 balanced audits, but only at 0.5 to 1.0 Mpps, 64 B, and never A2O.",
+    "C4": "Tables 3, 4, 7, 8 and the 20 December replay: best-session headline, classifier XPM against redirect baselines, xdpsock bracket 11.9% against 0.5% for XPM, unexplained kernel-dependent reversal. Disclosed in the body.",
+    "C5": "Table 10: driver copy path predicted and confirmed by intervention; Figure 7 H3 within 3.1%; Table 13: IRQ model error 29.2% against 28.1% for a constant.",
+    "C6": "Section 6 is organised by campaign date under three search rules; XPM with one ONVM NF at 1024 B is 2.911 and 3.234 Mpps in Section 6.4 without a link between them.",
+    "C7": "Tables 1, 3, 4, 7, 8, 10 to 13 recompute from the data and negative results are reported; A2O, Figures 6 and 7 and Table 2 have no trial-level data in the inputs, and Section 5 calls the artifact planned."
+  },
+  "caps": [
+    {
+      "id": "K3",
+      "evidence": "Abstract: '3.75-4.00 Mpps ... comparable to a one-port AF_XDP forwarder' omits that it holds only for ONVM to native (A2O is 3.04 Mpps at 1518 B, Section 6.3) and that 3.76 is the floor of a 3.835 to 4.290 Mpps bracket, below most AF_XDP systems with NFs in Table 7 (3.86 to 4.41). The 1518-byte adapter claim 'in all three sessions' omits the 20 December replay, where the adapter passes 5 of 5 and XPM 3 of 5 at 3.675 Mpps (Section 6.2)."
+    }
+  ],
+  "desk_failures": ["D5: Section 5 lists the planned artifact contents but not where they will be hosted"]
+}

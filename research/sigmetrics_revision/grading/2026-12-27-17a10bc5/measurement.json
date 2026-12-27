@@ -1,0 +1,34 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "17a10bc5",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {
+    "C1": 2.5,
+    "C2": 2.5,
+    "C3": 3.5,
+    "C4": 2.5,
+    "C5": 2.5,
+    "C6": 3.0,
+    "C7": 3.5
+  },
+  "evidence": {
+    "C1": "Sec. 1 motivates a scan/encrypt/monitor chain; Table 5 shows no capacity gain on it (21.53 vs 21.53 kpps at 1518 B) and Sec. 6.3 says the adapters were not run on it. Need is argued, not shown.",
+    "C2": "Sec. 1 and 8: CNDP already has shared UMEM, fixed per-frame header and home-pool return; the Sec. 6.2 adapter runs the same four stages without copying. New: permanent mbuf plus audit and recovery across both runtimes.",
+    "C3": "Sec. 3.2-3.4 and Fig. 3 give precise states and invariants; 20/20 recoveries with zero unaccounted frames (revision-recovery.csv), but only at 64 B and 0.5-1.0 Mpps.",
+    "C4": "Sec. 6.2: the 20 Dec replay reverses the 1518 B lead (adapter 5/5, XPM 3/5 at 3.675 Mpps). Table 1: 53% depends on a 10% back-off (38% otherwise). Table 7: undisclosed back-off, baseline passes surveys at 4.25 but is reported at 3.858 Mpps.",
+    "C5": "Table 10: copy-path finding is registered and confirmed by intervention. Table 13: the IRQ model loses to a constant on held-out settings (29.2% vs 28.1%). irq-model-registration.json: utilisations appear diluted by varying snapshot windows (503-649 ticks for 5 s trials).",
+    "C6": "An expert can follow it; two kernels, two XDP programs, two search rules and many campaigns give the same chain many rates (Tables 3, 4, 7, 9, 10), and the abstract holds about 20 numbers.",
+    "C7": "Derived data regenerate Tables 1, 3, 4, 7, 11 and 13 with failed groups; negative results reported. Artifact is 'planned' (Sec. 5) and most surveys behind the 17-19 Dec columns of Table 4 are missing."
+  },
+  "caps": [
+    {
+      "id": "K3",
+      "evidence": "Abstract: XPM confirms 6-8% higher rates than the faster adapter at 1518 B 'in all three sessions'. It omits the 20 Dec alternating replay at 3.675 Mpps, where the fused adapter passed 5/5 trials and XPM 3/5 (Sec. 6.2, redirect-replay-points.csv). The 53% copying gain also omits the 10% back-off that Sec. 6.1 says reduces it to 38%."
+    }
+  ],
+  "desk_failures": [
+    "D5: Sec. 5 lists the planned artifact but not where it will be released"
+  ]
+}

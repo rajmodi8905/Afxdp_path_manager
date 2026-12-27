@@ -1,0 +1,21 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "b38c5dde",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 3,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Section 6.3 and Table 5: transfer equals copying on the motivating chain (16.15 kpps both at 1518 B), now stated in Sections 1 and 9; need is argued in Section 2, not shown",
+    "C2": "Section 6.2: the adapter runs the same four stages at similar rates; Section 8 now says the stock PMD has had custom XDP programs and cross-port shared UMEM since DPDK 20.11; two kept interfaces plus audit and reclamation remain",
+    "C3": "Sections 3.2 to 3.4 give owners, invariants and guard; Section 6.7 and Table 11 report 20 hardware kills of ONVM NFs at 0.5 to 1.0 Mpps; native NF failure is now stated as outside the fault model",
+    "C4": "Section 6.2: 9 vs 5 survey rates behind the 1518 B lead and mixed replays; Table 7 uses unmatched XDP programs; Section 6.4: a 23% XPM drop with no known cause; disclosed, but no new measurements",
+    "C5": "Table 10: driver copy path confirmed by flag, one-byte boundary and six registered outcomes; Figure 7 knee model holds at 1024 B; Section 6.6 now calls the IRQ predictions weak evidence",
+    "C6": "Null result now in Sections 1 and 9; Section 6 still organised by date and search rule; Section 6.6 and Appendix B disagree on whether the archive beats the model; Table 9 rows do not name the XDP program",
+    "C7": "Section 5 still calls the artifact planned; negative results, back-offs and a flawed normalisation are reported in Sections 6.1, 6.4, 6.6 and Appendix B; judged from the PDF only"
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract: ownership transfer delivers 39-53% more 1518-byte packets than copying. Missing condition: the NFs only forward. Section 6.3 and Table 5 show no gain on the scan, encrypt and monitor chain at 1518 B, and Sections 1 and 9 state this limit but the abstract does not. The revised opening replaced 'four forwarding NFs' with 'two OpenNetVM NFs forwarding to two native ones', which reads as chain order"}
+  ],
+  "desk_failures": []
+}

@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "b38c5dde",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.5, "C4": 3, "C5": 3, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Sections 1 and 9 now state that transfer adds no capacity on the motivating scan, encrypt, monitor chain (Table 5: 664.00 vs 660.53 and 16.15 vs 16.15 kpps). Gains appear only with forwarding NFs (Table 1).",
+    "C2": "Section 8 credits CNDP and now dates custom XDP programs and UMEM sharing in the PMD to DPDK 20.11; the Section 6.2 adapter also runs the chain with zero copy. New: permanent mbuf binding with audit and recovery across both runtimes.",
+    "C3": "Sections 3.2 to 3.4 give a precise protocol and contract; 20 of 20 audits balance (Table 11). Section 6.7 now excludes native NF crashes. Tests use at most 1.0 Mpps, 64 B, and no A2O.",
+    "C4": "Every abstract claim as now worded is supported by the data, including direction and mixed replays. Unmatched comparisons remain in Tables 7 and 8 and are mostly disclosed; the adapter gap to Table 7 and the dedicated adapter outlier in Table 3 are not.",
+    "C5": "Table 10: driver copy path predicted and confirmed by intervention; Figure 7 H3 within 3.1%. Section 6.6 now calls the IRQ predictions weak evidence, and Table 13 shows 29.2% error against 28.1% for a constant.",
+    "C6": "Section 6.4 reconciles 2.911 and 3.234 Mpps, but Section 6 is still organised by date under three search rules and Section 6.6 gives two sets of model numbers.",
+    "C7": "New and changed numbers recompute from the data and negative results are reported. A2O, Figures 6 and 7 and Table 2 have no trial-level data in the inputs, and Section 5 calls the artifact planned."
+  },
+  "caps": [],
+  "desk_failures": ["D5: Section 5 lists the planned artifact contents but not where they will be hosted"]
+}
