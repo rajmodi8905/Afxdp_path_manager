@@ -1,0 +1,34 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "31c2b17d",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {
+    "C1": 2.5,
+    "C2": 2.5,
+    "C3": 3.0,
+    "C4": 2.5,
+    "C5": 3.0,
+    "C6": 3.0,
+    "C7": 3.0
+  },
+  "evidence": {
+    "C1": "Table 6: no gain on the motivating chain, 21.5 kpps at 1518 B. Section 6.2: adapters not run on it. Section 2: native AF_XDP code must be ported to XPM's own interface. Gain only for forwarding of large frames (Table 4).",
+    "C2": "Section 8: CNDP already has shared UMEM, per-frame headers and home-pool return. The adapter of Section 6.1 hosts the same unmodified ONVM NFs. New parts: owner-tag recovery (Section 3.4) and persistence analysis of a known mlx5 path (Section 6.3.1, reference 15).",
+    "C3": "Sections 3.2 to 3.4 and Figure 3 give states, guard and fault model. Table 11: 20 kill trials at 0.5 to 1.0 Mpps balance at shutdown. No kill near capacity, no proof, native crash stops the manager.",
+    "C4": "Table 9 is unmatched (classifier against redirect) and its order reversed between campaigns with unknown cause (Section 6.4). Table 17: 64 B redirect 3.62, 1.76, 3.94 Mpps. 128 B send-queue counters in egress-inline-trials.csv are not reported.",
+    "C5": "Table 7: flag and 256/257 B intervention confirm the cause. Equation 3 is post hoc with 4 informative cells. Table 13: the interrupt model fails its registered test.",
+    "C6": "Table 1 and Appendix J: two kernels, two XDP programs, several sessions and different search rules must be combined. Limits are stated, and an expert can follow.",
+    "C7": "Trial-level CSV files regenerate Tables 2, 3, 4, 7, 9 and 11, and negative results are reported. Section 5 calls the artifact planned, and Tables 5, 8, 14 and 15 have at most summary values."
+  },
+  "caps": [
+    {
+      "id": "K3",
+      "evidence": "Abstract: for frames of 128 to 256 B the backlog fills a port's pool, so the slow state lasts as long as the load does. Omitted conditions: shown at 192 B in XPM only. At 128 B the send queue is full at most 0.93 times per 100 frames (21 to 60 at 192 and 256 B) and copying stops under load at 3.216 Mpps offered (4.2% copied, 0.002% loss). Two of three xdpsock trials at 256 B and 3.0 Mpps fill the send queue and recover (egress-inline-trials.csv). Section 6.3.1 admits that the load was not lowered within a trial."
+    }
+  ],
+  "desk_failures": [
+    "D5: Section 5 describes a planned artifact package and names no place of release"
+  ]
+}

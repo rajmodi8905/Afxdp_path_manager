@@ -1,0 +1,34 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "31c2b17d",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {
+    "C1": 2.5,
+    "C2": 3,
+    "C3": 3.5,
+    "C4": 2.5,
+    "C5": 3,
+    "C6": 3,
+    "C7": 3.5
+  },
+  "evidence": {
+    "C1": "Section 6.2 and Table 6: the chain that matches the motivating example gains nothing (664.0 vs 660.5 kpps, 16.15 vs 16.15); the benefit appears only when NFs just forward; need is argued in Section 1",
+    "C2": "Section 8: shared UMEM and home pools exist in CNDP, mbuf/UMEM zero copy in the DPDK PMD; new are pinned mbufs for ONVM secondaries, cross-runtime audit and recovery, and the pool-filling diagnosis of a known mlx5 copy path (refs 1, 15)",
+    "C3": "Sections 3.2-3.4, Table 11 (20 kills, 0 unaccounted frames, recomputed), 5,000 fixture attempts; mixed failure trials are all O2A, 64 B, at most 1.0 Mpps, audit only at shutdown",
+    "C4": "Table 9 compares the XPM classifier with redirect baselines and the ONVM order reverses between campaigns; the same XPM configuration drifts 20-23% unexplained (Section 6.4); Table 8 controls 0.002% vs 5.320%; one host; mostly disclosed",
+    "C5": "Table 7: cause confirmed by driver flag and one-byte change; Table 13: IRQ model loses to a constant (10.8 vs 9.0%, 29.2 vs 28.1%); Equation 3 is post hoc with 4 informative cells and is exceeded by 20% at 128 B on 12-13 December",
+    "C6": "Table 1 helps, but one chain has six or more rates across Tables 2, 4, 8, 17 and Sections 6.2-6.4, with four search rules and 11 appendices",
+    "C7": "Trial-level CSVs and copy_path_model.py regenerate Figure 5 and Tables 2, 9, 11, 13; failures reported; artifact only planned (Section 5) and several campaigns have values only"
+  },
+  "caps": [
+    {
+      "id": "K3",
+      "evidence": "Abstract: the kernel XDP path limits forwarding and a redirect program adds about 35%. Omitted: this holds on the later kernel, after the classifier's saturated rate fell from 3.80-3.82 to 3.06-3.08 Mpps for unexplained reasons (redirect 4.14 is only 9% above the earlier rate), and with both queue interrupts on one core (a separate core adds 41-52% at 64 B, Section 6.3.2)"
+    }
+  ],
+  "desk_failures": [
+    "D5"
+  ]
+}

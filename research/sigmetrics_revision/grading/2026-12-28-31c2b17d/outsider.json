@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "31c2b17d",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 3,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Section 1 argues need without evidence; the motivating scan-encrypt-monitor chain shows no capacity gain (Table 6) and the adapters were not run on it (6.2); recovery is exercised on that chain (6.6)",
+    "C2": "Sections 1 and 8 credit CNDP with shared UMEM, fixed headers and home-pool return; the new part is permanent DPDK mbufs for ONVM processes plus recovery, which 6.1 says could be added to an adapter; the driver copy path and workaround were known [15]",
+    "C3": "Explicit states and invariants (Fig. 3, 3.2), 20 hardware kills and 5,000 fixture attempts (6.6), stated fault model; all kills at 64 B and moderate load, none in the backlog state of 6.3.1",
+    "C4": "Table 9 compares XPM's classifier with baselines on a redirect program and reverses an earlier result after an unexplained 19-23% fall (6.4); confirmed rates for one configuration vary by 22-46% (Tables 3, 4, 17); disclosed; one host and NIC family",
+    "C5": "Copy path confirmed by one-byte and one-flag interventions (Table 7); registered interrupt model does not beat a constant (Appendix B); Equation 3 fitted afterwards with 4 informative cells; one informative held-out knee point (6.3.3)",
+    "C6": "Two messages; undefined kernel terms (Section 2, 3.1); unexplained rate conflicts (6.4, Appendix I); Table 1 and the first three rows of Table 8 appear to disagree",
+    "C7": "Artifact only planned, no location (Section 5); failed predictions, failed trials and unfavourable sessions are reported (Table 13, Appendices I and J)"
+  },
+  "caps": [],
+  "desk_failures": ["D5: the PDF gives no location for the planned artifact"]
+}
