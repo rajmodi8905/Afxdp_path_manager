@@ -96,9 +96,11 @@ def predict(model, program, size):
 
 def backlog(points, inline, model, values):
     """Where packets wait: rate times p99 RTT against one home pool, and send-queue-full events."""
-    products = {}
+    products, misses = {}, {}
     with points.open() as stream:
         for row in csv.DictReader(stream):
+            if row['family'] == 'model' and row['frame_bytes'] == '192' and (row['phase'] == 'pdr' or float(row['loss_pct']) > SATURATED_LOSS_PCT):
+                misses.setdefault((row['variant'], row['phase']), []).append(float(row['cache_misses_per_packet']))
             if row['family'] == 'model' and row['p99_us'] and float(row['loss_pct']) > SATURATED_LOSS_PCT:
                 key = 'slow' if int(row['frame_bytes']) <= COPY_LIMIT else 'fast'
                 products.setdefault(key, []).append((float(row['delivered_mpps']) * float(row['p99_us']), float(row['p99_us']) / 1000,
@@ -115,8 +117,11 @@ def backlog(points, inline, model, values):
     assert max(share for _, share in full['off']) == 0
     print('rate x p99, copying:', [round(x) for x, *_ in slow], 'not copying:', [round(x) for x, *_ in quick], 'pool', POOL_FRAMES)
     print('send queue full per 100 frames sent, copying 192/256:', [round(x, 1) for x in large], '128:', [round(x, 2) for x in small])
+    extra = [median(misses[name, 'survey']) - median(misses[name, 'pdr']) for name in ('xpm-redirect', 'xpm-classifier')]
+    print('extra cache misses per packet, overloaded against confirmed trials at 192 B:', [round(x, 1) for x in extra])
     fast, slope = model
     values |= {
+        'extra-misses-min': f'{min(extra):.1f}', 'extra-misses-max': f'{max(extra):.1f}',
         'pool-trials': str(len(slow)), 'pool-min': f'{100 * min(x for x, *_ in slow) / POOL_FRAMES - 100:.1f}',
         'pool-max': f'{100 * max(x for x, *_ in slow) / POOL_FRAMES - 100:.1f}',
         'pool-p99-min': f'{min(x[1] for x in slow):.1f}', 'pool-p99-max': f'{max(x[1] for x in slow):.1f}',
@@ -240,6 +245,12 @@ def main():
     with args.ingress.open() as stream:
         december = [float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6 for row in csv.DictReader(stream)
                     if row['frame_size_fcs_bytes'] in ('64', '1024') and float(row['steady_loss_pct']) > SATURATED_LOSS_PCT]
+    with args.ingress.open() as stream:
+        older = max((float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6, float(row['steady_loss_pct']))
+                    for row in csv.DictReader(stream) if row['frame_size_fcs_bytes'] == '128' and float(row['steady_loss_pct']) > SATURATED_LOSS_PCT)
+    print('best overloaded 128-byte trial on 12-13 December', older, 'model', predict(model, 'classifier', 128))
+    values |= {'old-128': f'{older[0]:.2f}', 'old-128-loss': f'{older[1]:.0f}', 'model-128': f"{1 / slope / 2:.2f}",
+               'copy-breakeven-ns': f'{round(1000 / max(copied), -1):.0f}'}
     print('saturated copying crossing at 1518 B', copied, ' classifier on 12-13 December', [round(x, 3) for x in december])
     values |= {'crossing-line-ns': f'{1000 / min(copied) / lines(1518):.0f}', 'classifier-old-min': f'{min(december):.2f}',
                'classifier-old-max': f'{max(december):.2f}', 'program-gain': f"{100 * (fast['redirect'] / fast['classifier'] - 1):.0f}"}

@@ -71,6 +71,24 @@ capacity limit of each path.}
 \label{fig:adapter-loss}
 \end{figure}
 
+\section{Loss at the receive queue}
+\label{sec:ingress-figure}
+Figure~\ref{fig:ingress-loss} shows the 12--13 December runs behind \S\ref{sec:ingress}. At 128\,B the loss is not
+monotonic in the offered rate.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/xpm-ingress-loss.pdf}
+\caption{Earlier O2A loss by offered rate (left) and ingress
+\texttt{rx\_out\_of\_buffer} versus missing sequence numbers above the
+0.1\% loss threshold (right). Open and filled points on the left mark
+surveys and confirmations. The diagonal on the right marks equality.
+Hardware snapshots also include boundary traffic.}
+\Description{At 64, 128 and 1024 bytes, ingress out-of-buffer events
+track missing packet sequences in runs above the loss threshold.}
+\label{fig:ingress-loss}
+\end{figure}
+
 \section{Chain length}
 \label{sec:chain-length}
 With eight NIC-local CPUs, going from one to four native NFs drops the 64-byte

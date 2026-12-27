@@ -77,7 +77,8 @@ rates and do not claim a general throughput advantage.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the
-cycles of the fused adapter per delivered packet. At each system's own confirmed rate, the ratio is 1.4--1.7$\times$. The difference is the number of cores that poll. At the common rate of each of the four sizes, \sys uses
+cycles of the fused adapter per delivered packet. At each system's own confirmed rate, the ratio is 1.4--1.7$\times$. The extra cycles buy no latency, since the p99 RTT of
+the two is within 2\% at every size. The difference is the number of cores that poll. At the common rate of each of the four sizes, \sys uses
 \res{check-xpm-cycles-min}--\res{check-xpm-cycles-max} billion cycles per second
 and the fused adapter
 \res{check-fused-cycles-min}--\res{check-fused-cycles-max} billion.

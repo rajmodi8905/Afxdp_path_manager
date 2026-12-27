@@ -73,11 +73,10 @@ R_p & S>256.
 Three measured rates set $R_p$ for two programs and $c$. The model gives a drop only where the copying state is slower than the rest of the path, and
 the same rate for both programs there.
 
-The copying state also sustains itself. At an offered rate $\lambda>\widehat X_p(S)$, the backlog
+While copying continues, the backlog also persists. At an offered rate $\lambda>\widehat X_p(S)$ it
 grows until it holds all $N$ frames of the receiving port's pool, and later arrivals find no buffer.
 By Little's law, a delivered packet then spends about $N/\widehat X_p(S)$ in the
-system, whatever $\lambda$ is. The backlog drains only if $\lambda$ falls below the copying rate.
-Between the copying rate and $R_p$ the chain therefore has two operating points,
-and a short burst can move it to the slow one.
+system, whatever $\lambda$ is. A chain that avoids copying at the same $\lambda$ can deliver up to $R_p$, so
+two operating points are possible between $\widehat X_p(S)$ and $R_p$.
 Appendix~\ref{sec:irq-predictions} applies the operational bound to the two queue
 interrupts that share a core.

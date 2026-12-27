@@ -1,7 +1,7 @@
 We terminate one ONVM process with SIGTERM or SIGKILL in each of 20 hardware
 trials. The workloads comprise five ONVM-only and five mixed forwarding trials at
 1.0\,Mpps, and ten mixed scan, encrypt, and monitor trials at
-0.50\,Mpps, all at 64\,B. In every trial the manager restarts the
+0.50\,Mpps, all at 64\,B. All 15 mixed trials cross from ONVM to native. In every trial the manager restarts the
 NF, receiver traffic resumes, and the shutdown frame audit balances.
 
 \begin{table}[t]

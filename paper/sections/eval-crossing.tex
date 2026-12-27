@@ -93,7 +93,8 @@ Transfer gives no capacity gain here (Table~\ref{tab:real-workload}). The
 confirmed rates are within 1\% at 64\,B and equal at 1518\,B, where both modes
 fail at the next tested rate of 22.66\,kpps. Overloaded trials lose packets
 between the scanner and the encryptor in both modes, ahead of the crossing
-(Appendix~\ref{sec:workload-details}). A saved copy cannot help when a slower stage limits the chain. A faster encryptor could change this result. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. We did not run the
+(Appendix~\ref{sec:workload-details}). A saved copy cannot help when a slower stage limits the chain. At 1518\,B the copying chain saturates near 2.0\,Mpps, so by
+Equation~\ref{eq:bottleneck} transfer can raise capacity only if every NF core needs less than about \res{sat-copy-breakeven-ns}\,ns per packet. The encryptor needs over 40\,$\mu$s. A faster encryptor could change this result. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. We did not run the
 adapters on this chain, or measure NFs whose cost lies between forwarding and encryption.
 
 \parhead{Both directions}

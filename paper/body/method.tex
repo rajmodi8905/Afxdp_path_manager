@@ -44,7 +44,8 @@ resolution, and we say where that affects a result.
 
 A confirmed point is a finite-duration lower bound for its configuration
 and session. Ranges give the minimum and maximum at the selected offered
-rate in one session. We repeated the copying and adapter comparisons at all sizes. Table~\ref{tab:copy} and Appendix~\ref{sec:all-sessions} report every session.
+rate in one session and say nothing about the limit itself, which moves by up to 55\% between sessions
+(Table~\ref{tab:sessions}). We therefore rank two systems by PDR only when the order repeats in every session that compares them, and say so when there is only one. We repeated the copying and adapter comparisons at all sizes. Table~\ref{tab:copy} and Appendix~\ref{sec:all-sessions} report every session.
 Generator-limited points are censored. Audits check offered rate, packet identity, NIC
 accounting, socket mode, ownership counters, and cleanup. We compare CPU cost and latency directly only at a common offered rate. Other latency
 measurements use fractions of each chain's PDR.

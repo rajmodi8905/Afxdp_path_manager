@@ -7,8 +7,8 @@ Appendix~\ref{sec:modern-pmd} adds the AF\_XDP PMD of DPDK~24.11.
 \begin{table}[t]
 \centering\small
 \caption{Forwarding references without NF stages (median delivered Mpps
-over five passing 30-second confirmations). Both forwarders swap MAC
-addresses and return frames on the receiving port.}
+over five passing 30-second confirmations). Both forwarders swap MAC addresses and return frames on the receiving port. For \texttt{xdpsock} at 64, 1024, and 1518\,B, the lowest failing
+survey rate is 12\% above the highest passing one.}
 \label{tab:hardware-reference}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
