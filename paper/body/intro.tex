@@ -2,15 +2,15 @@
 \label{sec:intro}
 
 Existing packet-processing code targets different runtimes. OpenNetVM (ONVM) hosts systems such as a 5G
-core~\cite{l25gc}, while newer frameworks chain functions over AF\_XDP~\cite{cndp,flash}. An
-operator may want an existing ONVM scanner and encryptor to feed a native AF\_XDP flow monitor without
-rewriting them. ONVM network functions (NFs) expect mbufs, the
+core~\cite{l25gc}, while newer frameworks chain functions over AF\_XDP~\cite{cndp,flash}. An operator may want an existing ONVM scanner and encryptor to feed a flow monitor written for AF\_XDP.
+MiddleNet makes a similar case for combining DPDK and kernel-based functions on one node~\cite{middlenet}. ONVM network functions (NFs) expect mbufs, the
 packet descriptors of DPDK, and communicate through shared-memory rings~\cite{netvm,onvm}. AF\_XDP
 exposes descriptors for a registered packet region, UMEM, and lets an XDP
 program choose which packets of a queue go to user space and which to the
 kernel~\cite{afxdpdoc,xdp}. Joining these
 execution environments requires an agreement about who may use each frame,
-which pool gets it back, and what happens when an NF exits. 
+which pool gets it back, and what happens when an NF exits. An existing AF\_XDP program must be ported either way, to
+mbufs inside an ONVM process or to a callback over a frame's address and length. 
 
 There are two ways to join them. An \emph{adapter} runs the native functions
 inside ONVM, over the mbufs of DPDK's AF\_XDP poll-mode driver (PMD). It is
@@ -32,24 +32,24 @@ find frames held privately by a failed NF (\S\ref{sec:design}).
 Compatible ONVM NFs rebuild against its library under a single-segment,
 single-reference contract.
 
-We then ask what the second runtime costs and what limits a mixed chain. Four
+We then ask what limits a mixed chain and what the second runtime costs. Four
 findings stand out.
 \begin{itemize}
-\item \emph{The kernel path sets the rate, not the shared buffers.} Two ONVM and two
-native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
-at 64\,B and from 384 to 1518\,B. Loss occurs mostly at the NIC receive queue, before any NF sees the packet, and on the later kernel a simpler XDP program raises the rate by about \res{sat-program-gain}\%. The rate is \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
-without NFs and \res{sat-onvm-gap}\% below a four-NF ONVM chain over AF\_XDP, both measured separately (\S\ref{sec:validation}, \S\ref{sec:flash}).
-\item \emph{A zero-copy driver can still copy.} When transmissions back up, the mlx5 driver copies frames of up to 256\,B into its send
-queue, and capacity falls by up to \res{sat-loss-of-capacity}\%. The workaround is known~\cite{xdpissue61}. We show that at 192 and 256\,B the
+\item \emph{A zero-copy driver can still copy, and the usual tests miss it.} When transmissions back up, the mlx5 driver copies frames of up to 256\,B into its send
+queue. The capacity of \sys falls by \res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% at 128 to 256\,B and not at 64 or 1518\,B. The workaround is known~\cite{xdpissue61}. We show that at 192 and 256\,B the
 state lasts under overload and sets the rate that a loss-limited test reports. At 192\,B, throughput times
 delay equals one port's buffer pool, so the backlog holds every buffer it can (\S\ref{sec:copy-path}).
+\item \emph{Otherwise the kernel path sets the rate, not the shared buffers.} Two ONVM and two
+native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
+at 64\,B and from 384 to 1518\,B, \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
+without NFs and \res{sat-onvm-gap}\% below a one-port ONVM chain, both measured separately. Loss occurs mostly at the NIC receive queue, before any NF sees the packet, and on the later kernel a simpler XDP program raises the rate by about \res{sat-program-gain}\% (\S\ref{sec:validation}, \S\ref{sec:flash}).
 \item \emph{Avoiding a copy helps only when the copy is the bottleneck.}
 Transfer carries 38--39\% more 1518-byte packets than copying when NFs only
 forward. On a chain that scans, encrypts, and monitors packets, encryption limits the rate and transfer adds no capacity. It can help only if every NF needs less than about \res{sat-copy-breakeven-ns}\,ns per 1518-byte packet (\S\ref{sec:crossing}).
-\item \emph{The price is CPU time.} Neither \sys nor the adapters lead in loss-limited rate in every session, except \sys at 1518\,B. \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of
+\item \emph{The price is CPU time.} Neither \sys nor the adapters lead in loss-limited rate at every size and session. \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of
 the leaner adapter (\S\ref{sec:adapter}). With NFs of one kind, \sys with its slower classifier
 program is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than FLASH~\cite{flash} in one session. Its order against ONVM over AF\_XDP
-reversed between campaigns, from 3--6\% ahead to \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\% behind. ONVM on the NIC's DPDK driver is 1.7--2.1$\times$ as fast (\S\ref{sec:flash}).
+reversed between campaigns, from 3--6\% ahead to about a quarter behind. ONVM on the NIC's DPDK driver is 1.7--2.1$\times$ as fast (\S\ref{sec:flash}).
 \end{itemize}
 
 \sys is therefore not a faster way to forward packets. It is useful when existing ONVM NFs

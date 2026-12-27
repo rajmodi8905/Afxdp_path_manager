@@ -14,10 +14,8 @@ Standalone comparisons use DUT CPUs 24--31 on NUMA node~3. The mixed-chain
 profile uses CPUs 23--31. CPU~23 handles the queue interrupts and is
 on NUMA node~2. CPUs 24--31 run the manager datapath and four NF stages,
 with process placement specific to each system. The generator uses CPUs
-1--22 and CPU~0 serves housekeeping. The independent-chain split-IRQ
-profile reserves CPU~22 for the second IRQ and moves a generator worker.
-For the mixed-chain IRQ intervention, we reserve CPU~22 and use the
-same generator placement in both layouts.
+1--22 and CPU~0 serves housekeeping. Split-interrupt layouts reserve CPU~22 for the second IRQ, and both layouts of that
+comparison use the same generator placement.
 Measurements disable Ethernet PAUSE, pin queue interrupts, and audit
 restoration at the end of each point.
 
@@ -32,7 +30,7 @@ iterations. Per-packet CPU costs use DUT cycles or perf
 \texttt{cache-misses} divided by delivered packets unless indicated otherwise.
 
 \parhead{Throughput and validation} An RFC~2544-style search~\cite{rfc2544}
-brackets the PDR with 5\,s surveys. It then confirms an offered rate, starting at 98\%
+brackets the PDR with 5\,s surveys. RFC~9971 describes a search built for trials that disagree near the limit~\cite{rfc9971}. We did not use it. It then confirms an offered rate, starting at 98\%
 of the best survey rate, with a group of five 30\,s trials. We report the median
 delivered rate of a group in which all five trials meet the limit. We call a
 trial \emph{saturated} when it loses more than 5\%, and use such trials to measure

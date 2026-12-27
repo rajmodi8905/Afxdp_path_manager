@@ -1,12 +1,13 @@
 
-The FLASH gap comes from one session. On 12--13 December we only compared two \sys NFs with one FLASH NF, and they came within 2--4\%
-(\res{ll-native-64} against \res{ll-flash-64}\,Mpps at 64\,B and \res{ll-native-1024} against
-\res{ll-flash-1024} at 1024\,B).
+The FLASH gap comes from one session, and the order was different before. On 12--13 December, in separate runs, one \sys NF inside the receive thread
+confirmed \res{matched-native-1-64} and \res{matched-native-1-1024}\,Mpps at 64 and 1024\,B against \res{ll-flash-64} and \res{ll-flash-1024} for FLASH. Longer native chains were slower, and ONVM chains changed little with length
+(Appendix~\ref{sec:chain-length}).
 
 Two points qualify the ONVM gap. First, at 64\,B with one NF, the ONVM rate follows a 10\%
 back-off from \res{check-pmd-64-first}\,Mpps, where
 \res{check-pmd-64-failed} of five trials lost up to \res{check-pmd-64-loss}\%.
-Against that rate \sys is \res{check-pmd-64-gap}\% slower. Second, a campaign on
+Against that rate \sys is \res{check-pmd-64-gap}\% slower. Overloaded rates, which need no search, put it
+\res{check-saturated-onvm-min}--\res{check-saturated-onvm-max}\% behind in all four comparisons. Second, a campaign on
 14--15 December, on the earlier kernel, gave the opposite order. \sys then delivered
 \res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$ the
 baseline at 64\,B and
@@ -26,6 +27,9 @@ budget. One NF delivers \res{compact-stock-onvm-1-64} and
 \res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps. The 1024-byte \sys rate follows a 10\% back-off after one failed trial at
 \res{r3-onvm-pmd-1nf-onvm-1024}\,Mpps, the rate that Table~\ref{tab:single-kind}
 confirms. Against that rate the ratio is \res{check-bypass-1024-later}$\times$.
+At a common load, the p99 RTT of \sys is \res{check-bypass-p99-xpm-64} against \res{check-bypass-p99-stock-64}\,$\mu$s at 64\,B and
+\res{check-bypass-p99-xpm-1024} against \res{check-bypass-p99-stock-1024} at 1024\,B, and it spends
+\res{check-bypass-cycles-min}--\res{check-bypass-cycles-max}\% more cycles per packet.
 The mlx5 PMD also leaves the Linux driver bound to the NIC~\cite{dpdkmlx5}, so
 the gap is not the cost of keeping that driver. Part of it comes from the
 kernel's XDP path and part from \sys, since ONVM over AF\_XDP lies between the

@@ -30,7 +30,8 @@ Transfer carries more 1518-byte packets in both sessions (Table~\ref{tab:copy}).
 The gain is 39\% on 19 December. On 25 December one of five copying trials at
 \res{check-copy-1518-first}\,Mpps failed and the search stepped down by 10\%,
 so the table shows a larger gain. Against \res{check-copy-1518-first}\,Mpps it
-is \res{check-copy-1518-gain-first}\%. At 512\,B transfer leads by 18\% and 5\%. At 128\,B on
+is \res{check-copy-1518-gain-first}\%, and had copying passed just below its lowest failing survey rate it would be
+\res{check-copy-1518-least}\%. When both are overloaded, transfer delivers \res{check-copy-1518-saturated-gain}\% more. At 512\,B transfer leads by 18\% and 5\%. At 128\,B on
 25 December, transfer passes all five trials at
 \res{check-copy-128-first}\,Mpps and copying fails all five, but the 10\% step
 exaggerates the difference. At 256\,B the driver limits both modes (\S\ref{sec:copy-path}), and copying
@@ -94,7 +95,7 @@ confirmed rates are within 1\% at 64\,B and equal at 1518\,B, where both modes
 fail at the next tested rate of 22.66\,kpps. Overloaded trials lose packets
 between the scanner and the encryptor in both modes, ahead of the crossing
 (Appendix~\ref{sec:workload-details}). A saved copy cannot help when a slower stage limits the chain. At 1518\,B the copying chain saturates near 2.0\,Mpps, so by
-Equation~\ref{eq:bottleneck} transfer can raise capacity only if every NF core needs less than about \res{sat-copy-breakeven-ns}\,ns per packet. The encryptor needs over 40\,$\mu$s. A faster encryptor could change this result. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. We did not run the
+Equation~\ref{eq:bottleneck} transfer can raise capacity only if every NF core needs less than about \res{sat-copy-breakeven-ns}\,ns per packet. The encryptor needs over 40\,$\mu$s. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. We did not run the
 adapters on this chain, or measure NFs whose cost lies between forwarding and encryption.
 
 \parhead{Both directions}

@@ -4,17 +4,16 @@
 \parhead{Lessons for measuring AF\_XDP systems}
 Three findings apply beyond \sys. First, a zero-copy socket does not guarantee a
 zero-copy driver. Tests at 64 and 1518\,B, the usual extremes, show no sign of the mlx5 copy
-path, which costs most at 256\,B. Second, when a system can enter a slow state under load, its loss-limited rate measures that state. Comparing rate times delay with the buffer pool helps to expose it. Keeping
-outstanding transmissions below the driver's threshold might avoid it without the flag, which we did not test. Third,
+path, which costs most at 256\,B. Second, when a system can enter a slow state under load, its loss-limited rate measures that state. Comparing rate times delay with the buffer pool helps to expose it. Third,
 on platforms that poll, cycles per packet mostly count cores. It should be
 reported with the core budget.
 
 \parhead{Scope of the results}
 The evaluation uses one host, one NIC family, single-queue NF paths, translated IOMMU
-addressing, and frames up to the standard Ethernet MTU. The adapters use the
-repaired DPDK~20.05 PMD. Apart from the copying, adapter, and ONVM comparisons,
+addressing, and frames up to the standard Ethernet MTU. Apart from the copying, adapter, and ONVM comparisons,
 each result comes from one session. Exploratory interrupt and TCP-steering
 trials on Linux \texttt{6.8.0-149} coincided with two unexplained host freezes.
+An overloaded \sys chain nearly stops Linux TCP that shares its interrupt core (\S\ref{sec:deployment}).
 
 \parhead{Native interface and faults}
 Compatible ONVM NFs use the single-segment, single-reference contract

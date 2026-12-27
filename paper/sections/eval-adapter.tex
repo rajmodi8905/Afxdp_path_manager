@@ -10,8 +10,8 @@ zero-copy transmission at 64 and 1518\,B.
 \centering\small
 \caption{Adapter comparison on 25 December (Mpps). PDR is the median of five
 passing 30-second confirmations. At a rate marked $\dagger$, a first group
-passed four of five trials and a second group passed all five. Saturated rates are medians of the two to seven trials that lost more than 5\%, and the dash marks a size without such trials. The last row gives thousand DUT cycles per delivered packet at a common offered
-rate of \res{compact-common-1518}\,Mpps and 1518\,B.}
+passed four of five trials and a second group all five. Saturated rates are medians of two to seven trials (dash: none). The last row gives thousand DUT cycles per delivered packet at
+\res{compact-common-1518}\,Mpps offered.}
 \label{tab:adapter}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -40,7 +40,7 @@ when overloaded. At 64, 1024, and 1518\,B, \sys then delivers
 \res{sat-lead-fused-min}--\res{sat-lead-fused-max}\% more than the fused
 adapter and \res{sat-lead-dedicated-min}--\res{sat-lead-dedicated-max}\% more
 than the dedicated one. These cells hold two 5-second trials each, all from one session, at offered
-rates of 4.2--4.3\,Mpps for the adapters and 4.5--4.6\,Mpps for \sys.
+rates of 4.2--4.3\,Mpps for the adapters and 4.5--4.6\,Mpps for \sys. Overloaded rates can still rise slightly with the offered rate, which may explain part of this lead.
 
 \begin{table}[t]
 \centering\small

@@ -186,7 +186,7 @@ groups.
 \section{AF\_XDP PMD of DPDK 24.11}
 \label{sec:modern-pmd}
 We also ran the forwarder of Table~\ref{tab:hardware-reference} over the AF\_XDP PMD in
-DPDK~24.11~\cite{dpdk2411afxdp}, in verified zero-copy mode with busy polling. It confirms
+DPDK~24.11~\cite{dpdk2411afxdp}, in verified zero-copy mode with busy polling, \texttt{napi\_defer\_hard\_irqs} at 2, and \texttt{gro\_flush\_timeout} at 200\,$\mu$s. It confirms
 \res{r3-modern-loop-budget32-64}\,Mpps at 64\,B, \res{r3-modern-loop-budget32-128} at 128\,B, and
 \res{r3-modern-loop-budget32-1518} at 1518\,B. At 1024\,B no candidate rate passes all five trials. It uses \texttt{busy\_budget=32}, which runs the kernel receive
 work on the polling core. Without it, no candidate rate passes all five trials at

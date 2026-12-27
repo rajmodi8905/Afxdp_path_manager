@@ -6,11 +6,10 @@ zero-copy NF chains in DPDK shared memory; E2~\cite{e2}, NetBricks~\cite{netbric
 ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
 virtualization and hardware offload for NF chains. L$^2$5GC builds a 5G core
 on ONVM~\cite{l25gc}, and SPRIGHT chains serverless functions through
-eBPF-based shared-memory processing~\cite{spright}.
-
-\parhead{Resource management} NFVnice~\cite{nfvnice} schedules ONVM NFs
+eBPF-based shared-memory processing~\cite{spright}. NFVnice~\cite{nfvnice} schedules ONVM NFs
 and applies backpressure, ResQ~\cite{resq} isolates cache and I/O resources,
-and Shenango~\cite{shenango} reallocates cores at microsecond scale.
+and Shenango~\cite{shenango} reallocates cores at microsecond scale. FTMB~\cite{ftmb} and CHC~\cite{chc} recover
+NF state, while \sys restores frame accounting and restarts stateless ONVM NFs.
 
 \parhead{AF\_XDP systems} XDP~\cite{xdp} and AF\_XDP~\cite{afxdpdoc} provide
 programmable in-kernel processing and a fast path to user space whose zero-copy
@@ -28,21 +27,18 @@ use its own interfaces and exchange packets with DPDK through memif. \sys
 adds permanent DPDK mbufs for unmodified-source ONVM secondary processes
 and a frame audit and recovery protocol spanning both runtimes.
 
-\parhead{Mixed execution environments}
+\parhead{Mixed environments and DPDK over AF\_XDP}
 MiddleNet routes flows between DPDK and Linux through an SR-IOV NIC
 switch~\cite{middlenet}. \sys transfers shared frames directly between
-native AF\_XDP stages and ONVM secondaries.
-
-\parhead{DPDK over AF\_XDP} The PMD supplies socket I/O to a DPDK primary.
+native AF\_XDP stages and ONVM secondaries. DPDK's AF\_XDP PMD supplies socket I/O to a DPDK primary.
 DPDK~19.11 documented zero copy between the application mempool and
 UMEM~\cite{dpdk1911}. The PMD has accepted custom XDP programs and shared a UMEM across distinct
 device/queue tuples since at least DPDK~20.11~\cite{dpdk2011afxdp}.
 
-\parhead{NF fault tolerance} FTMB~\cite{ftmb} and CHC~\cite{chc} recover
-NF state. \sys restores frame accounting and restarts stateless ONVM NFs.
+
 
 \parhead{Performance models of packet processing} Gallenm\"uller
 et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet
 CPU cycles and validate the model against forwarding measurements, and
 Cai et~al.\ break down where the host network stack spends its
-cycles~\cite{cai-sigcomm21}. We apply the operational laws~\cite{denning1978operational} to pipelines whose stages share cores. Bronson et~al.\ describe metastable failures in distributed systems~\cite{metastable}. The driver copy path resembles one inside a single host. 
+cycles~\cite{cai-sigcomm21}. We apply the operational laws~\cite{denning1978operational} to pipelines whose stages share cores.  
