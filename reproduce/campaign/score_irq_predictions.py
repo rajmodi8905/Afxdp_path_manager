@@ -30,6 +30,35 @@ def rate(rows, variant, size):
     return median(group)
 
 
+def by_trial_length(record):
+    """Return the IRQ share of the trial length: 5 s surveys, 30 s confirmations, 100 Hz ticks."""
+    return record['irq_ticks'] / (500 if 'survey' in record['path'] else 3000)
+
+
+def window_check(original, compact, measured):
+    """Repeat the registered calculation with demands divided by the trial length."""
+    def demand(records):
+        return median(1000 * by_trial_length(row) / row['mpps'] for row in records)
+
+    factor = median(map(by_trial_length, original['pdr_factor_evidence']))
+    demands = {(p['profile'], p['frame_bytes']): demand(p['calibration']) for p in original['predictions']}
+
+    def interpolate(profile, size):
+        low, high = max(s for s in SIZES if s <= size), min(s for s in SIZES if s >= size)
+        start = demands[profile, low]
+        return start if low == high else start + (demands[profile, high] - start) * (size - low) / (high - low)
+
+    def error(registration):
+        return mean(abs(100 * (1000 * factor / interpolate(*key) / measured[key] - 1))
+                    for key in ((p['profile'], p['frame_bytes']) for p in registration['predictions']))
+
+    shares = [by_trial_length(row) for p in original['predictions'] for row in p['calibration']]
+    stages = [demand(rows) for rows in original['retrospective_64b']['evidence'].values()]
+    return {'irq-window-busy-min': f'{100 * min(shares):.0f}', 'irq-window-busy-max': f'{100 * max(shares):.0f}',
+            'irq-window-shared': f'{1000 * factor / sum(stages):.2f}', 'irq-window-split': f'{1000 * factor / max(stages):.2f}',
+            'irq-window-original-error': f'{error(original):.1f}', 'irq-window-compact-error': f'{error(compact):.1f}'}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--original', type=Path, required=True)
@@ -72,6 +101,8 @@ def main():
         if len(repeated) == len(errors):
             # Predict each setting with its own archived rate.
             values[f'irq-{name}-archived-error'] = f'{mean(map(abs, repeated)):.1f}'
+    values |= window_check(json.loads(args.original.read_text()), json.loads(args.compact.read_text()),
+                           {(row['profile'], row['frame_bytes']): row['measured_mpps'] for row in rows})
     with args.csv.open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
         writer.writeheader()

@@ -38,7 +38,9 @@ We measure four-stage mixed chains against same-build copying and two
 zero-copy ONVM adapter layouts. Four NFs in two runtimes run at rates close to
 a bare AF\_XDP forwarder at 64, 1024, and 1518\,B. The confirmed rates of
 \sys and the adapters are close enough that their order changes between
-acquisitions at three of four sizes. The costs are clear. Separate runtimes
+acquisitions at three of four sizes. On a chain that scans, encrypts, and
+monitors packets, encryption limits the rate and transfer adds no capacity over
+copying. The costs are clear. Separate runtimes
 need \res{compact-cycles-ratio}$\times$ the cycles per packet of a fused
 adapter. With NFs of only one kind, \sys with its classifier is
 \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than

@@ -19,7 +19,9 @@ about 3\,Mpps (Table~\ref{tab:adapter}), so the rates are lower than the
 redirect-only rates in \S\ref{sec:adapter}. If one trial of a group
 fails, the 25 December search backs off by 10\%. This lowered 1518-byte copying from
 \res{check-copy-1518-first} to \res{compact-copy-1518}\,Mpps, and against the higher rate the gain is
-\res{check-copy-1518-gain-first}\%. It also explains the lower 1518-byte classifier rate
+\res{check-copy-1518-gain-first}\%. The 128-byte copying rate on that day also
+follows a back-off from \res{check-copy-128-first}\,Mpps, so most of the gain
+there comes from the search. The back-off also explains the lower 1518-byte classifier rate
 in Table~\ref{tab:adapter}. Transfer confirms higher
 rates at 128, 512, and 1518\,B in both sessions, with the largest
 difference at 1518\,B (Table~\ref{tab:copy}). At 256\,B the modes are
@@ -71,9 +73,7 @@ At a common offered rate of 1.20\,Mpps, both modes deliver every packet
 (Table~\ref{tab:copy-cost}). At 1024\,B, misses per delivered packet fall
 from \res{cl-copy-1024-llc} to \res{cl-zero-1024-llc}, and the median and
 p99 RTT both fall. At 1518\,B the cache reduction is similar. At 64\,B the
-cache event rate is essentially unchanged. The total CPU cycle count per
-packet changes by less than 1\% at all three sizes, since the same cores poll in both
-modes. Transfer saves cache work on
-larger packets even where that saving has little effect on total CPU use.
+cache event rate is essentially unchanged. Total CPU cycles per packet change by less than 1\%, since the same cores poll in
+both modes. 
 Appendix~\ref{sec:copy-details} adds frame residence times and common-load
 results at 256 and 512\,B.

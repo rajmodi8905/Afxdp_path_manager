@@ -3,9 +3,8 @@ Over the repaired PMD, ONVM outperforms \sys by a wider margin. \sys is
 \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\% slower with one and four
 NFs. These sessions also compare two XDP programs. \sys used its classifier,
 the harness default, and both baselines attach a redirect program that never
-reads the frame. The classifier also lowers the mixed-chain rates
-(Table~\ref{tab:adapter}), so it may explain part of the gap. We have not
-measured these chains with the redirect-only program of \sys.
+reads the frame. The classifier also lowers the mixed-chain rates (Table~\ref{tab:adapter}), so
+it may explain part of the gap. We have not run the redirect-only \sys here.
 
 An earlier campaign on Linux \texttt{6.8.0-138} gave the opposite order. On
 14--15 December \sys delivered
@@ -13,15 +12,17 @@ An earlier campaign on Linux \texttt{6.8.0-138} gave the opposite order. On
 baseline at 64\,B and
 \res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$ at
 1024\,B. With one NF at 64\,B, \sys has since fallen from
-\res{fu-xpm-onvm-1-64} to \res{r3-onvm-pmd-1nf-onvm-64}\,Mpps and the baseline
-from \res{fu-fixed-onvm-af-xdp-1-64} to
-\res{r3-onvm-pmd-1nf-onvm-af-xdp-64}\,Mpps. Archived and revised \sys builds
-lose packets alike on the later kernel (Appendix~\ref{sec:revision-check}), so
-our code changes do not explain the drop, and we have not isolated its cause.
+\res{fu-xpm-onvm-1-64} to \res{r3-onvm-pmd-1nf-onvm-64}\,Mpps, with the
+classifier in both campaigns. The baseline may not have changed. Its
+\res{r3-onvm-pmd-1nf-onvm-af-xdp-64}\,Mpps, against
+\res{fu-fixed-onvm-af-xdp-1-64} before, follows a 10\% back-off from
+\res{check-pmd-64-first}\,Mpps, where \res{check-pmd-64-failed} of five trials
+lost up to \res{check-pmd-64-loss}\%. Against that rate \sys is
+\res{check-pmd-64-gap}\% slower. Our code changes do not explain the drop (Appendix~\ref{sec:revision-check}),
+and we have not isolated its cause.
 We keep only the cache result of that campaign: at the respective PDRs, \sys
 incurs \res{fu-onvm-vs-fixed-llc-absmin-64}--\res{fu-onvm-vs-fixed-llc-absmax-64}\%
-fewer cache misses per delivered 64-byte packet with the same number of polling
-cores.
+fewer cache misses per delivered 64-byte packet.
 
 \parhead{Kernel-bypass reference}
 On 25 December we ran stock ONVM over its direct mlx5 PMD on the same CPU
@@ -29,9 +30,12 @@ budget. One NF delivers \res{compact-stock-onvm-1-64} and
 \res{compact-stock-onvm-1-1024}\,Mpps at 64 and 1024\,B,
 \res{compact-stock-ratio-64}$\times$ and
 \res{compact-stock-ratio-1024}$\times$ the \sys rates of
-\res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps. The mlx5 PMD also
-leaves the Linux driver bound to the NIC~\cite{dpdkmlx5}. The gap is therefore
-the cost of receiving through the kernel's XDP path, not of keeping that
-driver, and it combines differences in driver and datapath. We did not build a
+\res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps. The 1024-byte \sys rate follows a 10\% back-off after one failed trial at
+\res{r3-onvm-pmd-1nf-onvm-1024}\,Mpps, the rate that Table~\ref{tab:single-kind}
+confirms. Against that rate the ratio is \res{check-bypass-1024-later}$\times$.
+The mlx5 PMD also leaves the Linux driver bound to the NIC~\cite{dpdkmlx5}, so
+the gap is not the cost of keeping that driver. Part of it comes from the
+kernel's XDP path and part from \sys, since ONVM over AF\_XDP lies between the
+two. We did not build a
 mixed chain over the mlx5 PMD. It could outperform every mixed chain we
 measured, at the price of the XDP programs.

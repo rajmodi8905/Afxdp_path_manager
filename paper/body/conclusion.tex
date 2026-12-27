@@ -9,6 +9,7 @@ at three of four frame sizes. Against zero-copy adapters, only the
 1518-byte lead in confirmed rate repeats in every acquisition, and a fused adapter needs
 about half the cycles per packet. With NFs of one kind, \sys with its
 classifier is slower than FLASH and than ONVM over AF\_XDP. Frame transfer improves
-1518-byte capacity and cache behavior over copying. Kernel queue service
+1518-byte forwarding capacity and cache behavior over copying, but adds no
+capacity when encryption is the bottleneck. Kernel queue service
 and NF CPU capacity both constrain the chain, but the IRQ model does not
 predict how capacity changes with frame size.

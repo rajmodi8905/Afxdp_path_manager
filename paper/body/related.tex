@@ -35,8 +35,8 @@ native AF\_XDP stages and ONVM secondaries.
 
 \parhead{DPDK over AF\_XDP} The PMD supplies socket I/O to a DPDK primary.
 DPDK~19.11 documented zero copy between the application mempool and
-UMEM~\cite{dpdk1911}. DPDK~25.11 supports custom XDP programs and UMEM
-sharing across distinct device/queue tuples~\cite{dpdkafxdp}.
+UMEM~\cite{dpdk1911}. The PMD has accepted custom XDP programs and shared a UMEM across distinct
+device/queue tuples since at least DPDK~20.11~\cite{dpdk2011afxdp}.
 
 \parhead{NF fault tolerance} FTMB~\cite{ftmb} and CHC~\cite{chc} recover
 NF state. \sys restores frame accounting and restarts stateless ONVM NFs.
@@ -47,5 +47,4 @@ CPU cycles and validate the model against forwarding measurements, and
 Cai et~al.\ break down where the host network stack spends its
 cycles~\cite{cai-sigcomm21}. We apply the
 operational laws~\cite{denning1978operational} to pipelines whose stages share
-cores. The per-packet demand of our busy-polling stages depends on load, so it
-must be measured near saturation.
+cores. 

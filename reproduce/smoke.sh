@@ -37,7 +37,8 @@ cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-referen
     --tex "$scratch/egress-inline.tex" >/dev/null
 "$python" -B "$here/campaign/emit_review3_tex.py" --trials "$here/inputs/review3-reference-trials.csv" --out "$scratch/review3.tex"
 "$python" -B "$here/campaign/emit_comparison_checks_tex.py" --trials "$here/inputs/confirmation-trials.csv" \
-    --points "$here/inputs/compact-review-points.csv" --earlier "$here/inputs/benchmark-update-values.csv" --out "$scratch/comparison-checks.tex"
+    --points "$here/inputs/compact-review-points.csv" --earlier "$here/inputs/benchmark-update-values.csv" \
+    --references "$here/inputs/review3-reference-trials.csv" --out "$scratch/comparison-checks.tex"
 for table in confirmation-trials adapter-sessions irq-model-scores egress-inline review3 comparison-checks; do
     cmp "$scratch/$table.tex" "$here/../paper/generated/$table.tex"
 done
