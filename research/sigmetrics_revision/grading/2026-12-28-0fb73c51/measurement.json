@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "0fb73c51",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Section 1 argues the need without evidence; Table 6 shows no capacity gain on the motivating chain; Section 6.1 prefers the fused adapter when CPU time matters",
+    "C2": "Section 8 (CNDP has fixed headers and home-pool return), refs [15] and [22] for the known copy path, Section 6.1 (recovery could be added to an adapter); new are the two-runtime frame mapping and the persistence of the copying state",
+    "C3": "Section 3.2, Fig. 3, Section 3.4; revision-recovery.csv: 20 of 20 kills with zero unaccounted frames, but 64 B and 0.5-1.0 Mpps only, no A2O recovery trial, audit only at shutdown",
+    "C4": "Table 9 compares classifier XPM with redirect baselines and the ONVM order reverses between campaigns; Table 3 shows PDR moving up to 55% between sessions; 5 of 6 failed groups passed when repeated at the same rate; Table 8 controls disagree",
+    "C5": "Table 7 intervention confirms the driver copy path; Equation 1 misses by 1.6-7.5x; Table 13 registered model loses to a constant (10.8 vs 9.0%, 29.2 vs 28.1%); Equation 3 fitted after the data and at odds with Equation 1 on a shared core",
+    "C6": "Abstract holds about 15 numbers and omits 128 B; the same chain has different rates in Tables 2, 4, 8, 9 and 17; Sections 6.1, 6.3.1 and 6.4 are hard for a non-expert",
+    "C7": "Trial data regenerate Section 6.3.1 and Tables 2, 3, 7, 9, 11-13, and negative results are reported; artifact only planned, no raw data for Fig. 6, Fig. 9, Tables 5, 6, 8; stock ONVM latency and e3-pacing-loss not in the text"
+  },
+  "caps": [],
+  "desk_failures": ["D5: Section 5 lists what a planned artifact package will include but not where it will be hosted"]
+}

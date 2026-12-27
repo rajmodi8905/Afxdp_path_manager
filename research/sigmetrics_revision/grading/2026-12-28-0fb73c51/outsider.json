@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "0fb73c51",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 3,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 3, "C5": 3, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Table 6 and section 6.2: the motivating scan-encrypt-monitor chain gains nothing over copying and was not run on the adapters; section 2: existing AF_XDP programs must be ported anyway",
+    "C2": "Sections 1 and 8 credit shared UMEM, per-frame descriptors and home-pool return to CNDP; new are the ONVM binding and cross-runtime recovery (section 3.4) and the persistence of the known mlx5 copy path (section 6.3.1)",
+    "C3": "Section 3.2 and Figure 3 give states and two invariants; section 6.6 gives 20 kill trials and 5,000 fixture attempts, but only at moderate load, 64 B and O2A; validation-build counts are not reported",
+    "C4": "Tables 3 and 4 repeat the adapter and copying results; Table 9 uses unmatched XDP programs (disclosed); FLASH is one session; section 6.1 states that no adapter NF was killed; one host and one NIC",
+    "C5": "Table 7 confirms the driver copy path by intervention and section 6.3.1 matches rate times delay to the pool; Equation 1 misses by 1.6-7.5x (section 6.3.3) and the interrupt model does not beat a constant (Appendix B)",
+    "C6": "Tables 4 and 17 give 2.953 and 2.417 Mpps for the same chain and day, unexplained (Appendix J); the abstract holds about 20 numbers; sections 6.1-6.4 require tracking dates and kernel builds",
+    "C7": "Appendices A, B, J and K report failed trials and failed predictions; section 5 describes only a planned artifact package"
+  },
+  "caps": [],
+  "desk_failures": ["D5: section 5 lists the contents of a planned artifact but not where it will be released"]
+}

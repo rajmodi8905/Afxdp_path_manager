@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "0fb73c51",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Need argued by one hypothetical operator (s1); motivating chain shows no gain (Table 6); benefit only for forwarding NFs (Table 4); native NFs must be ported to XPM's interface (s2, s7)",
+    "C2": "New combination, but parts are in CNDP, the DPDK AF_XDP PMD and ONVM (s8); the adapter runs the same chain and s6.1 says recovery could be added to it; driver copy path and workaround known since 2022 [15]",
+    "C3": "Precise ownership protocol and guard (s3.2-3.4), 20 hardware kills with balanced audits and 5,000 fixture attempts (s6.6); kills only at 64 B and 0.5-1.0 Mpps, fixture models the manager",
+    "C4": "Claims recompute and gaps are disclosed, but Table 9 is unmatched in XDP program and its order reversed between campaigns (s6.4); dedicated adapter 12-15% below the equivalent 4-NF ONVM chain without comment (Tables 2, 9); no adapter on the motivating chain or in a failure test",
+    "C5": "Registered intervention confirms the copy path (Table 7), Eq. 3 within 3.7% but post hoc with four informative points; Eq. 1 off by 1.6-7.5x (s6.3.3); IRQ model does not reliably beat a constant (Table 13)",
+    "C6": "Careful prose and Table 1, but about 15 numbers in the abstract, five campaigns, two kernels, two programs, and differing rates for one chain on one day (Tables 2, 4, 17)",
+    "C7": "Failed predictions and groups reported (Table 13, App. J, K); supplied CSVs reproduce 25-27 December tables; artifact only planned, no location (s5); one-NF latency and cycle comparison measured but not reported"
+  },
+  "caps": [],
+  "desk_failures": ["D5: the PDF lists a planned artifact package but not where it will be hosted"]
+}
