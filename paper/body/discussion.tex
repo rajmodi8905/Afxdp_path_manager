@@ -33,7 +33,5 @@ the tested fail-stop cases. We evaluate single-queue NF paths and frames
 up to the standard Ethernet MTU.
 
 \parhead{CPU cost}
-Busy polling consumes cycles even at light load. The common-load
-comparisons show that transfer can reduce cache misses and RTT without a
-proportionate reduction in cycles. Independent stages preserve a clear
+Busy polling consumes cycles even at light load. Independent stages preserve a clear
 ownership boundary, while fusing functions removes rings and pollers.

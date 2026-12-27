@@ -14,7 +14,7 @@ must cover both ports when the receive and transmit sockets differ.
 
 An ONVM adapter can run native functions over the PMD's existing mbufs. An
 alternative is to make the mixed-chain manager responsible for both ports'
-AF\_XDP sockets and buffer lifecycles. \sys takes that approach. It selects
+AF\_XDP sockets and buffer lifecycles. XDP Path Manager (\sys) takes that approach. It selects
 the XDP policy and manages refill, transmit descriptors, and completions
 directly on a stock Linux kernel without allocating SR-IOV virtual functions.
 Native stages keep their own packet interface and compatible ONVM stages
@@ -28,9 +28,7 @@ AF\_XDP frameworks such as CNDP~\cite{cndp}. \sys differs in what the
 frame can be used by: each frame has a permanent pinned DPDK mbuf, so
 unmodified-source ONVM secondary processes can process it, while the native
 path uses a holder for its address and length. A successful crossing changes the frame's owner and
-representation without moving payload. The manager returns frames to their
-original pools, including after transmission on the opposite port. It
-publishes and retires NF rings using a grace period, and uses owner tags to
+representation without moving payload. The manager publishes and retires NF rings using a grace period, and uses owner tags to
 find frames held privately by a failed NF (\S\ref{sec:design}).
 Compatible ONVM NFs rebuild against its library under a single-segment,
 single-reference contract.

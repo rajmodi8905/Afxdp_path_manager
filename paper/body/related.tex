@@ -6,8 +6,7 @@ zero-copy NF chains in DPDK shared memory; E2~\cite{e2}, NetBricks~\cite{netbric
 ClickOS~\cite{clickos} and Metron~\cite{metron} explore scheduling, safety,
 virtualization and hardware offload for NF chains. L$^2$5GC builds a 5G core
 on ONVM~\cite{l25gc}, and SPRIGHT chains serverless functions through
-eBPF-based shared-memory processing~\cite{spright}. \sys studies the shared
-frame lifecycle between an ONVM secondary and an in-process NF.
+eBPF-based shared-memory processing~\cite{spright}.
 
 \parhead{Resource management} NFVnice~\cite{nfvnice} schedules ONVM NFs
 and applies backpressure, ResQ~\cite{resq} isolates cache and I/O resources,
@@ -40,8 +39,7 @@ DPDK~19.11 documented zero copy between the application mempool and
 UMEM~\cite{dpdk1911}. DPDK~25.11 supports custom XDP programs and UMEM
 sharing across distinct device/queue tuples~\cite{dpdkafxdp}. Our adapter executes
 native callbacks over ONVM's mbufs using a repaired DPDK~20.05 PMD
-(\S\ref{sec:adapter}). \sys integrates control of NIC I/O with a single
-ownership protocol for native NFs and ONVM secondaries.
+(\S\ref{sec:adapter}).
 
 \parhead{NF fault tolerance} FTMB~\cite{ftmb} and CHC~\cite{chc} recover
 NF state. \sys restores frame accounting and restarts stateless ONVM NFs.

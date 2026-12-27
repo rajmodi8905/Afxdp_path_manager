@@ -1,27 +1,29 @@
-A network function chain on a shared Linux host may need both an existing
-OpenNetVM function and a native AF\_XDP function. These functions use
-different packet representations and execution environments. \sys runs
-both under one manager on kernel-bound NICs. Compatible OpenNetVM
-functions rebuild from unmodified source and run as secondary processes.
-Each AF\_XDP frame has a permanent pinned DPDK mbuf and a home pool.
-The manager changes ownership and representation without copying payload
-in either direction, then returns the frame to its home pool after
-transmission, including on the opposite port. The design uses a stock
-Linux kernel and requires no SR-IOV virtual functions.
+Network functions (NFs) such as firewalls and traffic monitors are often
+chained on one Linux host. Some are written for OpenNetVM, a platform that
+runs each NF as a separate process on the DPDK packet library. Others use
+AF\_XDP, a Linux socket type that delivers packets directly to user-space
+memory while the network card keeps its kernel driver. The two kinds use
+different packet formats and memory pools, so a chain that mixes them must
+copy packets or track who owns each one, where it returns, and what happens
+when an NF fails. We present XDP Path Manager (\sys), a system that runs both
+kinds in one chain on an unmodified Linux kernel. \sys gives every
+shared-memory frame a permanent DPDK mbuf and a home pool, so frames change
+owner without payload copies in user space. Compatible OpenNetVM functions
+are rebuilt from unmodified source.
 
-In a chain of four functions, redirect-only \sys confirms
-\res{compact-xpm-redirect-64}\,Mpps at 64\,B and
-\res{compact-xpm-redirect-1518}\,Mpps at 1518\,B within a 0.1\% loss limit
-on one queue. The rate drops to \res{compact-xpm-redirect-128}\,Mpps at 128\,B,
-which we trace to a copy path in the NIC driver.
-A one-port AF\_XDP forwarder without network functions operates at a similar
-\res{hw-xdpsock_l2fwd-64}\,Mpps at both sizes. In the latest of three
-acquisitions, \sys confirms higher rates than two zero-copy OpenNetVM
-adapters at four frame sizes. Only the 1518-byte lead appears in all three.
-Separate runtimes cost \res{compact-cycles-ratio}$\times$ the CPU cycles per
-packet of an adapter that fuses the functions, and OpenNetVM over a
-kernel-bypass driver is \res{compact-stock-ratio-64}$\times$ faster with one
-64-byte function. With the classifier program, transferring ownership of
-1518-byte frames delivers \res{compact-transfer-1518}\,Mpps against
-\res{compact-copy-1518}\,Mpps with same-build copying. In 20 fail-stop trials, every frame is accounted for
-and the median receive gap is \res{rev-c1-gap-med}\,ms.
+% The ranges are rounded by hand: Tables 1, 3, 4 and 7.
+With four forwarding NFs on one queue, \sys sustains
+\res{sess-c-xpm-1024}--\res{sess-c-xpm-1518}\,Mpps at 64, 1024, and
+1518\,bytes within a 0.1\% loss limit, comparable to a one-port AF\_XDP
+forwarder without NFs (3.76\,Mpps). At 128\,bytes, a copy path in the NIC
+driver lowers this to \res{sess-c-xpm-128}\,Mpps. At 1518\,bytes, ownership
+transfer delivers 39--53\% more than same-build copying in two sessions, and
+\sys confirms 6--8\% higher rates than the faster of two zero-copy OpenNetVM
+adapters in three sessions. Separate runtimes cost
+\res{compact-cycles-ratio}$\times$ the CPU cycles per packet of a fused
+adapter, and kernel-bypass OpenNetVM is \res{compact-stock-ratio-64}$\times$
+faster with one 64-byte NF. Most observed loss occurs at the NIC receive
+queue, before packets reach the NFs, and separating the two ports' interrupts
+raises the confirmed rate at all three sizes tested. After each of 20 forced
+OpenNetVM NF failures, \sys accounts for every frame, with a median receive
+gap of \res{rev-c1-gap-med}\,ms.
