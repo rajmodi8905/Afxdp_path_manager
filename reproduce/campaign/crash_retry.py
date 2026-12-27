@@ -10,8 +10,13 @@ the trial is repeated like one with a rejected shutdown, and it is recorded.
 Unstarted trial: the traffic generator reserves hugepages on its own NUMA node
 for every trial. If the kernel cannot find enough contiguous memory there, the
 trial ends before any packet is sent. It is recorded as invalid and repeated.
+
+Interrupted trial: the host stopped during the trial, so no result was recorded.
+A resumed campaign records the attempt as invalid, whatever files it left, and
+measures the trial again.
 """
 import json
+from pathlib import Path
 import re
 import subprocess
 import time
@@ -82,6 +87,44 @@ def record_unstarted(base, state, restore_check):
     state['points'].append({'identity': ['invalid-attempt', current['directory']],
                             'relative': current['directory'], 'classification': 'invalid', 'returncode': 1,
                             'evidence_file': evidence.name, 'evidence_sha256': ndr.digest(evidence)})
+    state['current'] = None
+    ndr.save(base / 'campaign-status.json', state)
+    return True
+
+
+def boot_time():
+    return int(re.search(r'^btime (\d+)$', Path('/proc/stat').read_text(), re.M)[1])
+
+
+def record_interrupted(base, state, booted=None):
+    """Record the trial that was running when the host stopped.
+
+    The host must have booted after the last write to the trial. The reboot
+    itself removed its processes, XDP programs, and host settings.
+    """
+    current = state.get('current') or {}
+    if not current.get('directory'):
+        return False
+    relative = current['directory']
+    if any(point.get('relative') == relative for point in state['points']):
+        return False
+    failed = base / relative
+    log = failed.with_suffix('.log')
+    if not log.is_file() or not failed.is_dir():
+        return False
+    booted = boot_time() if booted is None else booted
+    written = max(path.stat().st_mtime for path in (log, failed, *failed.rglob('*')))
+    if written >= booted:
+        return False
+    evidence = failed / 'host-interruption.json'
+    ndr.save(evidence, {'reason': 'The host stopped during the trial', 'trial': current,
+                        'last_write_epoch': written, 'host_boot_epoch': booted,
+                        'files_left': sorted(str(path.relative_to(failed)) for path in failed.rglob('*')
+                                             if path.is_file() and path != evidence),
+                        'attempt_log_sha256': ndr.digest(log)})
+    state['points'].append({'identity': ['invalid-attempt', relative], 'relative': relative,
+                            'classification': 'invalid', 'returncode': 1, 'evidence_file': evidence.name,
+                            'evidence_sha256': ndr.digest(evidence)})
     state['current'] = None
     ndr.save(base / 'campaign-status.json', state)
     return True

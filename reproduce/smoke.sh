@@ -41,4 +41,5 @@ for table in confirmation-trials adapter-sessions irq-model-scores egress-inline
 done
 cmp "$scratch/irq-model-scores.csv" "$here/inputs/irq-model-scores.csv"
 "$python" -B "$here/campaign/test_cross_session_e2.py"
+"$python" -B "$here/campaign/test_crash_retry.py"
 echo "Reproducibility smoke checks passed."

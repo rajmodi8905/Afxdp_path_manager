@@ -25,7 +25,7 @@ compact = load('compact_e2', HERE / 'compact-e2.py')   # also censors collector-
 deadline = load('compact_deadline', HERE / 'compact-search-deadline.py')
 e2 = compact.e2
 sys.path.insert(0, str(HERE))
-from crash_retry import record_unstarted, repeat_after_crash
+from crash_retry import record_interrupted, record_unstarted, repeat_after_crash
 FULL_SEARCH = e2.Comparison
 
 
@@ -33,7 +33,7 @@ class Session(compact.CompactComparison):
     def __init__(self, args):
         super().__init__(args)
         # A resumed session first records the trial that stopped it.
-        if self.state.get('current'):
+        if self.state.get('current') and not record_interrupted(self.base, self.state):
             record_unstarted(self.base, self.state, self.restore_check)
 
     def point(self, *args, **kwargs):

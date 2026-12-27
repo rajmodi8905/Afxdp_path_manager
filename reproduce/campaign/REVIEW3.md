@@ -131,6 +131,23 @@ worker. `audit_generator_cpus.py` finds the affected trials:
 The adapter, one-NF, copy/transfer, and model campaigns were not affected. The
 queue sets the hub's `power/control` to `on` and returns it to `auto` at the end.
 
+## If amma goes down during the queue
+
+amma stopped answering ping and SSH on 27 December. The last recorded contact was at
+12:58, and it did not answer at 18:23. The cause is not known. A reboot ends the
+queue units, and they do not start again. To continue:
+
+1. Check the end of the previous boot's kernel log (`journalctl -k -b -1`).
+2. Read both `status.tsv` files to find the stages that did not complete.
+3. Update `~/xpm-r3b/harness` to this branch and run, as the normal user:
+   `resume_review3_after_reboot.sh ~/xpm-r3b STAGE...`
+
+One unit then runs all remaining stages. An adapter session keeps its recorded
+trials. The trial that was running when the host stopped is recorded as
+`invalid` with `host-interruption.json`, and it is measured again. An
+unfinished `same-program-*` stage starts again, and its partial folder is kept
+as `*.stopped-<time>`. Report the interruption with the results.
+
 ## When the queue ends
 
 1. Run `audit_generator_cpus.py` on every result folder. Discard affected trials.
