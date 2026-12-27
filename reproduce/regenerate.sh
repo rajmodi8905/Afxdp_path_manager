@@ -42,11 +42,13 @@ fi
 if [[ -n ${XPM_REFERENCE_RUNS:-} ]]; then
     "$python" -B "$here/campaign/emit_hardware_reference_tex.py" --references "$XPM_REFERENCE_RUNS" \
         --points "$output/hardware-reference-points.csv" --accounting "$output/reference-collector-accounting.csv" \
+        --stalled "$here/inputs/hardware-reference-stalled.csv" \
         --out "$output/hardware-reference.tex"
 else
     "$python" -B "$here/campaign/emit_hardware_reference_tex.py" \
         --points "$here/inputs/hardware-reference-points.csv" \
-        --accounting "$here/inputs/reference-collector-accounting.csv" --out "$output/hardware-reference.tex"
+        --accounting "$here/inputs/reference-collector-accounting.csv" \
+        --stalled "$here/inputs/hardware-reference-stalled.csv" --out "$output/hardware-reference.tex"
 fi
 if [[ -n ${XPM_COMPACT_RUNS:-} && -n ${XPM_REFERENCE_RUNS:-} ]]; then
     "$python" -B "$here/campaign/summarize_priority.py" --primary "$XPM_COMPACT_RUNS" \
@@ -70,6 +72,8 @@ fi
     --csv "$output/irq-model-scores.csv" --out "$output/irq-model-scores.tex"
 "$python" -B "$here/campaign/score_egress_inline.py" --trials "$here/inputs/egress-inline-trials.csv" \
     --tex "$output/egress-inline.tex"
+"$python" -B "$here/campaign/emit_review3_tex.py" --trials "$here/inputs/review3-reference-trials.csv" \
+    --out "$output/review3.tex"
 # This replaces the loss plot written by summarize_priority.py.
 "$python" -B "$here/campaign/plot_adapter_loss.py" --trials "$trials" --out "$output/xpm-adapter-loss-curves.pdf"
 "$python" -B "$here/analysis/plot_ingress.py" "$here/inputs/ingress-figure.csv" \

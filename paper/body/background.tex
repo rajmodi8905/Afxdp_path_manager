@@ -25,4 +25,5 @@ using mbufs from the application's mempool. KNI or TAP devices pass packets
 between a DPDK process and the kernel by copying them; FLASH~\cite{flash} chains
 AF\_XDP NFs, zero-copy when they share a UMEM, but hosts no DPDK NFs. We want
 NICs under their kernel drivers, compatible ONVM NFs and in-process NFs in
-one chain, and no payload copies after the NIC's DMA, on a stock kernel.
+one chain, without payload copies in user space, on a stock kernel. The NIC
+driver may still copy small frames when it transmits (\S\ref{sec:eval}).

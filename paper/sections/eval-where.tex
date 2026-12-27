@@ -24,9 +24,8 @@ before the user-space handoff.
 In the IRQ and pacing follow-up, all \res{e3-out-of-buffer-positive}
 runs above the threshold (of \res{e3-over-limit}) have ingress
 out-of-buffer events. The median ratio to missing packets is
-\res{e3-ingress-median-ratio}, with a minimum of
-\res{e3-ingress-low-ratio}. The low minimum shows that this counter
-does not explain every loss.
+\res{e3-ingress-median-ratio}, but the minimum of
+\res{e3-ingress-low-ratio} shows that this counter does not explain every loss.
 In high-load brackets at 64 and 1024\,B, loss windows still have sampled
 minima of roughly 7{,}300 Fill entries and over 22{,}000 free home frames.
 Available software buffers alongside NIC buffer misses are consistent
@@ -111,8 +110,9 @@ stops when at most 10 remain outstanding. This path needs multi-packet
 descriptors, which one driver flag disables. We registered six outcomes for redirect-only \sys before changing the
 flag, and all six held. By default the driver copies nearly
 all 192- and 256-byte frames at 3.0\,Mpps offered, and \sys loses 29\% and
-48\% (Table~\ref{tab:inline}). Adding one byte or disabling the flag
-avoids both.
+48\% (Table~\ref{tab:inline}). The classifier confirms the same
+\res{compact-transfer-256}\,Mpps at 256\,B (Table~\ref{tab:copy}). Adding one byte
+or disabling the flag avoids both redirect-only losses.
 
 The copying persists under load. In the default rate searches, trials within the loss limit copy at most \res{inline-passing-max}\%
 of frames, and trials above 3\% loss copy at least \res{inline-lossy-min}\%.

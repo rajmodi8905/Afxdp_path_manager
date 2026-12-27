@@ -73,8 +73,8 @@ Frame (B) & \sys & Adapter & \% & \sys & Adapter & \% & \sys & Adapter & \% \\
 
 \parhead{Repeatability}
 Two earlier acquisitions measured the same systems
-(Table~\ref{tab:sessions}). \sys leads at 1518\,B in all three. At the
-other sizes it leads in two and trails in the 19 December session. The
+(Table~\ref{tab:sessions}). \sys has the higher confirmed rate at 1518\,B in
+all three. At the other sizes it leads in two and trails on 19 December. The
 search used then explains the 64-byte result: one 5\,s trial at
 \res{sess-b-cap-rate}\,Mpps lost \res{sess-b-cap-loss}\%, so the search
 tested no higher rate. On 24 December, the same chain passes all ten
@@ -90,7 +90,7 @@ limit in \res{sess-replay-xpm-redirect-64}, \res{sess-replay-xpm-redirect-128},
 \res{sess-replay-xpm-redirect-1024}, and \res{sess-replay-xpm-redirect-1518}
 of five trials, and the adapter in \res{sess-replay-adapter-fused-64},
 \res{sess-replay-adapter-fused-128}, \res{sess-replay-adapter-fused-1024},
-and \res{sess-replay-adapter-fused-1518}. Except at 128\,B, the differences
-between the two designs are similar in size to the variation between
-sessions. We therefore do not claim a general throughput advantage over
-the fused adapter.
+and \res{sess-replay-adapter-fused-1518}, so at 1518\,B this replay favors
+the adapter. Except at 128\,B, the differences between the designs are
+similar in size to the variation between sessions. We do not claim a
+general throughput advantage over the fused adapter.

@@ -113,9 +113,17 @@ def collection_ratios(path):
     return shares[True], shares[False]
 
 
-def emit(points, output, accounting=None):
+def emit(points, output, accounting=None, stalled=None):
     with points.open() as stream:
         rows = list(csv.DictReader(stream))
+    if stalled:
+        # In these runs a kernel loop held the CPU of a generator thread, so
+        # their loss does not describe the forwarder.
+        with stalled.open() as stream:
+            excluded = {row['run'] for row in csv.DictReader(stream)}
+        if missing := excluded - {row['run'] for row in rows}:
+            raise ValueError(f'Unknown stalled runs: {sorted(missing)[:3]}')
+        rows = [row for row in rows if row['run'] not in excluded]
     values = {}
     if accounting:
         unchanged, rewritten = collection_ratios(accounting)
@@ -127,13 +135,16 @@ def emit(points, output, accounting=None):
         for row in rows:
             if (row['variant'], row['phase'], row['status']) == ('xdpsock_l2fwd', 'survey', 'valid') and int(row['frame_bytes']) == size:
                 verdicts.setdefault(int(row['target_pps']), []).append(float(row['loss_pct']) <= .1)
+        if not any(group.count(True) >= 2 for group in verdicts.values()):
+            continue
         passing = max(rate for rate, group in verdicts.items() if group.count(True) >= 2)
         failing = min(rate for rate, group in verdicts.items() if rate > passing and group.count(False) >= 2)
         values[f'hw-xdpsock-{size}-survey-pass'] = f'{passing / 1e6:.3f}'
         values[f'hw-xdpsock-{size}-survey-fail'] = f'{failing / 1e6:.3f}'
     survey = [float(r['delivered_mpps']) for r in rows if r['variant'] == 'modern_afxdp_macswap' and r['phase'] == 'survey'
               and r['status'] == 'valid' and int(r['frame_bytes']) == 64 and int(r['target_pps']) == 3000000]
-    values['hw-modern_afxdp_macswap-64-survey-3m'] = f'{median(survey):.2f}'
+    if survey:
+        values['hw-modern_afxdp_macswap-64-survey-3m'] = f'{median(survey):.2f}'
     for mode in MODES[1:]:
         for size in SIZES:
             trials = [r for r in rows if r['variant'] == mode and int(r['frame_bytes']) == size and r['phase'] == 'pdr' and r['status'] == 'valid']
@@ -153,10 +164,11 @@ if __name__ == '__main__':
     parser.add_argument('--references', type=Path, help='Raw hardware-reference acquisition tree')
     parser.add_argument('--points', type=Path, required=True)
     parser.add_argument('--accounting', type=Path, help='Physical and collected frame counts per reference run')
+    parser.add_argument('--stalled', type=Path, help='Runs with a stalled generator CPU, from audit_generator_cpus.py --list')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     if args.references:
         capture(args.references, args.points)
         if args.accounting:
             collector(args.references, args.accounting)
-    emit(args.points, args.out, args.accounting)
+    emit(args.points, args.out, args.accounting, args.stalled)

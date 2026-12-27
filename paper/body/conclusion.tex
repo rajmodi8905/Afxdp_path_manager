@@ -4,12 +4,11 @@
 \sys lets native AF\_XDP functions and compatible ONVM secondaries share
 frames on Linux-bound NICs, with audited cross-port home-pool return and
 reclamation after NF failure. Four NFs across the
-two runtimes sustain rates close to an AF\_XDP forwarder without NF
-stages at three of four frame sizes. Against zero-copy adapters, only the
-1518-byte lead repeats in every acquisition, and a fused adapter needs
+two runtimes sustain rates close to those of a one-port AF\_XDP forwarder
+at three of four frame sizes. Against zero-copy adapters, only the
+1518-byte lead in confirmed rate repeats in every acquisition, and a fused adapter needs
 about half the cycles per packet. Frame transfer improves
-1518-byte capacity and cache behavior over copying. The IRQ and induced-work
-experiments identify kernel queue service and NF CPU capacity as
-constraints, but the IRQ model does not predict how capacity changes
-with frame size. NF recovery has a median receive gap of
+1518-byte capacity and cache behavior over copying. Kernel queue service
+and NF CPU capacity both constrain the chain, but the IRQ model does not
+predict how capacity changes with frame size. NF recovery has a median receive gap of
 \res{rev-c1-gap-med}\,ms with clean frame accounting.

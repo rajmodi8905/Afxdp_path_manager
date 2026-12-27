@@ -176,6 +176,7 @@ manager recovery campaign (\S\ref{sec:failure}).
 
 At shutdown the manager drains queues and completions and audits that
 free + posted-to-kernel + in-flight equals 65{,}536 without double counting.
+This audit establishes conservation at shutdown, not for each packet.
 Validation builds check every transition in Figure~\ref{fig:states} by atomic
 compare-and-swap on per-frame state. They count illegal transitions, duplicate
 or wrong-slice returns, and invalid kernel descriptors.

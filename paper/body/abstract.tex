@@ -14,14 +14,14 @@ In a chain of four functions, redirect-only \sys confirms
 \res{compact-xpm-redirect-1518}\,Mpps at 1518\,B within a 0.1\% loss limit
 on one queue. The rate drops to \res{compact-xpm-redirect-128}\,Mpps at 128\,B,
 which we trace to a copy path in the NIC driver.
-An AF\_XDP forwarder without network functions confirms
-\res{hw-xdpsock_l2fwd-64}\,Mpps at 64 and 1518\,B. In the latest of three
+A one-port AF\_XDP forwarder without network functions operates at a similar
+\res{hw-xdpsock_l2fwd-64}\,Mpps at both sizes. In the latest of three
 acquisitions, \sys confirms higher rates than two zero-copy OpenNetVM
 adapters at four frame sizes. Only the 1518-byte lead appears in all three.
 Separate runtimes cost \res{compact-cycles-ratio}$\times$ the CPU cycles per
 packet of an adapter that fuses the functions, and OpenNetVM over a
 kernel-bypass driver is \res{compact-stock-ratio-64}$\times$ faster with one
-64-byte function. Transferring ownership of 1518-byte frames delivers
-\res{compact-transfer-1518}\,Mpps against \res{compact-copy-1518}\,Mpps with
-same-build copying. In 20 fail-stop trials, every frame is accounted for
+64-byte function. With the classifier program, transferring ownership of
+1518-byte frames delivers \res{compact-transfer-1518}\,Mpps against
+\res{compact-copy-1518}\,Mpps with same-build copying. In 20 fail-stop trials, every frame is accounted for
 and the median receive gap is \res{rev-c1-gap-med}\,ms.

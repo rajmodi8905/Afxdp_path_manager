@@ -36,6 +36,4 @@ up to the standard Ethernet MTU.
 Busy polling consumes cycles even at light load. The common-load
 comparisons show that transfer can reduce cache misses and RTT without a
 proportionate reduction in cycles. Independent stages preserve a clear
-handoff and ownership boundary, while fusing functions can remove rings
-and reduce the number of pollers. These trade-offs depend on placement,
-batching, and load.
+ownership boundary, while fusing functions removes rings and pollers.

@@ -33,8 +33,7 @@ and a frame audit and recovery protocol spanning both runtimes.
 \parhead{Mixed execution environments}
 MiddleNet routes flows between DPDK and Linux through an SR-IOV NIC
 switch~\cite{middlenet}. \sys transfers shared frames directly between
-native AF\_XDP stages and ONVM secondaries, and accounts for frame return
-on either port.
+native AF\_XDP stages and ONVM secondaries.
 
 \parhead{DPDK over AF\_XDP} The PMD supplies socket I/O to a DPDK primary.
 DPDK~19.11 documented zero copy between the application mempool and
@@ -53,5 +52,5 @@ CPU cycles and validate the model against forwarding measurements, and
 Cai et~al.\ break down where the host network stack spends its
 cycles~\cite{cai-sigcomm21}. We apply the
 operational laws~\cite{denning1978operational} to pipelines whose stages share
-cores, and show where such a model breaks for busy-polling stages: their
-per-packet demand depends on load, so it must be measured near saturation.
+cores. The per-packet demand of our busy-polling stages depends on load, so it
+must be measured near saturation.

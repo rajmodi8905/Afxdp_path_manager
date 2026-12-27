@@ -9,18 +9,17 @@ zero-copy mode on the \texttt{xdpsock} and PMD sockets.
 \centering\small
 \caption{Forwarding references without NF stages (median delivered Mpps
 over five passing 30-second confirmations). All forwarders swap MAC
-addresses. The mlx5 and \texttt{xdpsock} paths return frames on the
-receiving port, and the PMD forwards between two ports. A dash marks a
-condition without a confirmed rate near its limit.}
+addresses and return frames on the receiving port. The dash marks a size at
+which no candidate rate passes all five trials.}
 \label{tab:hardware-reference}
 \begin{tabular}{@{}rrrr@{}}
 \toprule
 Frame (B) & mlx5 PMD & \texttt{xdpsock} & AF\_XDP PMD, busy polling \\
 \midrule
-64 & \res{hw-testpmd_macswap-64} & \res{hw-xdpsock_l2fwd-64} & \res{hw-modern_afxdp_macswap-64} \\
-128 & \res{hw-testpmd_macswap-128} & \textemdash{} & \res{hw-modern_afxdp_macswap-128} \\
-1024 & \res{hw-testpmd_macswap-1024} & \res{hw-xdpsock_l2fwd-1024} & \res{hw-modern_afxdp_macswap-1024} \\
-1518 & \res{hw-testpmd_macswap-1518} & \res{hw-xdpsock_l2fwd-1518} & \res{hw-modern_afxdp_macswap-1518} \\
+64 & \res{hw-testpmd_macswap-64} & \res{hw-xdpsock_l2fwd-64} & \res{r3-modern-loop-budget32-64} \\
+128 & \res{hw-testpmd_macswap-128} & \res{r3-xdpsock-128-128} & \res{r3-modern-loop-budget32-128} \\
+1024 & \res{r3-mlx5-macswap-1024-1024} & \res{hw-xdpsock_l2fwd-1024} & \res{r3-modern-loop-budget32-1024} \\
+1518 & \res{hw-testpmd_macswap-1518} & \res{hw-xdpsock_l2fwd-1518} & \res{r3-modern-loop-budget32-1518} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -33,21 +32,19 @@ receive on one AF\_XDP queue with interrupt-driven kernel work. At 64,
 \res{hw-xdpsock-64-survey-fail}\,Mpps, so its limit lies between them.
 The redirect-only \sys chain, with four NF stages in two runtimes, confirms
 \res{compact-xpm-redirect-1024}--\res{compact-xpm-redirect-1518}\,Mpps at
-these sizes (Table~\ref{tab:adapter}). At 128\,B, \texttt{xdpsock} surveys
-pass at \res{hw-xdpsock-128-survey-pass}\,Mpps, but the collector rejected
-the longer trials near that rate and only a fixed 1.20\,Mpps load was
-confirmed. The mlx5 path sustains far higher rates. None of its tested
-loads exceeds the loss limit, so its entries are lower bounds.
+these sizes (Table~\ref{tab:adapter}). \texttt{xdpsock} returns frames on one
+port while \sys crosses two, and the campaigns are separate, so the rates are
+comparable but do not rank the two. At 128\,B, \texttt{xdpsock} is erratic:
+\res{r3-xdpsock-128-high-passing} of five trials pass at
+\res{r3-xdpsock-128-high-rate}\,Mpps and none at
+\res{r3-xdpsock-128-middle-rate}\,Mpps. No tested mlx5 load exceeds the loss
+limit, so the mlx5 entries are lower bounds.
 
-The AF\_XDP PMD uses \texttt{shared\_umem=1} and
-\texttt{busy\_budget=32}. Busy polling runs the kernel receive work on the
-polling core, whereas \texttt{xdpsock} and \sys leave it to a separate
-interrupt core. In this mode the PMD delivers
-\res{hw-modern_afxdp_macswap-64-survey-3m}\,Mpps when offered 3\,Mpps at
-64\,B. We did not measure it with busy polling disabled, so this column
-does not bound the PMD's capacity. We also ran the PMD with unchanged MAC
-addresses and omit those results. Above 100\,kpps the generator's collector
-counted only \res{hw-collected-io-min}--\res{hw-collected-io-max}\% of the
-frames that reached its port, against a median of
-\res{hw-collected-other-median}\% for the other references, so the loss it
-reported was not loss in the forwarder.
+The AF\_XDP PMD uses \texttt{busy\_budget=32}, which runs the kernel receive
+work on the polling core, whereas \texttt{xdpsock} and \sys leave it to a
+separate interrupt core. When offered 1.5\,Mpps at 64\,B, the PMD delivers
+\res{r3-modern-loop-budget32-64-overload}\,Mpps with busy polling and
+\res{r3-modern-loop-budget0-64-overload}\,Mpps without. Without it, no
+candidate rate passes all five trials at any size, even
+\res{r3-modern-loop-budget0-lowest}\,Mpps at 1518\,B. We have not isolated the cause and do not generalize
+these rates beyond this PMD, driver, and kernel.

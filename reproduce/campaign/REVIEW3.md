@@ -56,6 +56,37 @@ These files in `~/xpm-r3/harness` are newer than its checked-out commit:
 `run_review3_queue.sh`, and `launch_review3_queue.sh`. They match commit
 `5d020df5`.
 
+## The generator hugepage failure
+
+`adapter-session-3` stopped on 27 December at 06:35, at trial 258
+(`adapter-fused`, 128 B common load). The generator reserves 2048 hugepages on
+NUMA node 2 for each trial, and the file cache had filled that node. The trial
+sent no traffic, so it says nothing about the system under test.
+`crash_retry.py` now records such a trial as `invalid` and repeats it after
+20 s. The unit `xpm-r3-queue3` resumes the session at that trial and keeps the
+257 earlier ones. The session therefore has a gap of several hours between its
+128 B common-load trials and its 1024 B trials. Report that gap.
+
+## Matching XDP programs
+
+The single-kind launchers never passed `-P`, so the XPM side of
+`onvm-pmd-1nf`, `onvm-pmd-4nf` and `flash-native` ran the classifier
+(`xdp_sock_prog`). The repaired PMD loads the default redirect program of
+libbpf. In those stages both baselines confirm higher rates than XPM. That
+compares two XDP programs as well as two systems. `run_same_program.py`
+interleaves XPM with the redirect program, XPM with the classifier, and the
+baseline, and it saves the program each one attached.
+
+The unit `xpm-r3-queue4` runs from `~/xpm-r3b/harness`, a second clone at
+`5ca61a9a`, after the other units end. It has its own `~/xpm-r3b/status.tsv`.
+Its stages are:
+
+1. `same-program-onvm-1nf`, `same-program-onvm-4nf`, `same-program-native-1nf`.
+2. `adapter-session-4-no-inline`: all four systems at 64 and 128 B with
+   `xdp_tx_mpwqe` off. No outcome was registered for this stage.
+
+Report both programs, whatever the outcome.
+
 ## The rate drop at 192-256 B
 
 mlx5 copies a transmit frame into the send descriptor when 128 or more

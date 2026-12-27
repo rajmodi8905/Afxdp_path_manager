@@ -27,5 +27,7 @@ NIC-local CPU budget. One NF delivers \res{compact-stock-onvm-1-64} and
 \res{compact-stock-onvm-1-1024}\,Mpps at 64 and 1024\,B, against
 \res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps on \sys.
 Bypassing the kernel receive path is \res{compact-stock-ratio-64}$\times$
-and \res{compact-stock-ratio-1024}$\times$ faster here. This is the cost of
-leaving the NIC bound to its Linux driver.
+and \res{compact-stock-ratio-1024}$\times$ faster here. The two
+configurations differ in driver and datapath, so this is the measured
+trade-off for leaving the NIC bound to its Linux driver, not an effect of
+one component.
