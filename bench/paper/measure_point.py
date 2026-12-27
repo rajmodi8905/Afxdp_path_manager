@@ -52,7 +52,12 @@ VARIANTS = {
     "zero_copy_ipc_a2o": ("GEN_AF_XDP", "GEN_DPDK", "DUT_AF_XDP", 15, 15, 4),
     # P5 E5 at throughput: O2A ports, IPv4/UDP generator mode (no hop field).
     "e5_throughput_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 16, 16, 0),
+    # The same scan, encrypt and monitor chain on the native-function adapter.
+    "e5_adapter_dedicated": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 23, 23, 0),
+    "e5_adapter_fused": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 24, 24, 0),
 }
+E5_ADAPTERS = ("e5_adapter_dedicated", "e5_adapter_fused")
+E5_VARIANTS = ("e5_throughput_o2a", *E5_ADAPTERS)
 CROSSING_VARIANTS = ("zero_copy_ipc_o2a", "zero_copy_ipc_a2o", "e5_throughput_o2a")
 GENERATOR_ERRORS = (
     "duplicates", "out_of_order_packets", "malformed_packets", "wrong_path_id",
@@ -216,7 +221,7 @@ def generator_mode_arguments(environment, variant, raw, frame_size):
 
     BENCH_GEN_PROMISCUOUS=rx|none limits DPDK promiscuous mode (E4: the
     generator's transmit-only port must leave Linux TCP to the kernel).
-    e5_throughput_o2a selects the IPv4/UDP mode with payload files written by
+    The E5_VARIANTS select the IPv4/UDP mode with payload files written by
     bench/p5/e5_traffic.py into raw/e5-traffic/.
     """
     extra = []
@@ -225,7 +230,7 @@ def generator_mode_arguments(environment, variant, raw, frame_size):
         if mode not in ("all", "rx", "none"):
             raise RuntimeError("BENCH_GEN_PROMISCUOUS must be all, rx or none")
         extra += ["--promiscuous", mode]
-    if variant == "e5_throughput_o2a":
+    if variant in E5_VARIANTS:
         sys.path.insert(0, str(ROOT / "bench/p5"))
         import e5_traffic
         extra += e5_traffic.prepare_generator_files(
@@ -688,12 +693,19 @@ def main():
             errors += audit_errors
             save(raw / 'copy-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
         e5_figures = None
-        if variant == 'e5_throughput_o2a':
+        if variant in E5_VARIANTS:
             # P5: intentional policy filtering vs unintended loss.
             sys.path.insert(0, str(ROOT / 'bench/p5'))
             import accounting
-            drops, drop_errors = accounting.payload_scan_drops(raw)
-            e5 = accounting.e5_accounting(result, drops, [r for r in records if 'native_monitor' in r],
+            monitors = records
+            if variant in E5_ADAPTERS:
+                sys.path.insert(0, str(ROOT / 'bench/review'))
+                from adapter_audit import json_lines
+                monitors = [r for path in sorted(raw.glob('nf[0-9].log')) for r in json_lines(path)[0]]
+                drops, drop_errors = accounting.payload_scan_drops(raw, 'nf1.log')
+            else:
+                drops, drop_errors = accounting.payload_scan_drops(raw)
+            e5 = accounting.e5_accounting(result, drops, [r for r in monitors if 'native_monitor' in r],
                                           native_nfs)
             errors += drop_errors + e5['errors']
             e5_figures = e5['figures']
@@ -707,7 +719,7 @@ def main():
                 records, raw, onvm_nfs, received_all, variant == 'upstream_onvm_af_xdp')
             errors += audit_errors
             save(raw / 'matched-baseline-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
-        if variant in ('onvm_native_adapter', 'onvm_native_adapter_fused'):
+        if variant in ('onvm_native_adapter', 'onvm_native_adapter_fused', *E5_ADAPTERS):
             sys.path.insert(0, str(ROOT / 'bench/review'))
             from adapter_audit import audit_records as adapter_audit_records
             audit_errors, audit_evidence = adapter_audit_records(

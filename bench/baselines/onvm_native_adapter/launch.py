@@ -6,8 +6,9 @@ Same transaction as bench/baselines/onvm_af_xdp/launch.py (host snapshot,
 owned XDP marks, registered PIDs, measure_point.py, cleanup), with the XPM
 O2A topology: ingress DUT_DPDK (ONVM port 0, net_af_xdp0), egress DUT_AF_XDP
 (ONVM port 1, net_af_xdp1), 2 ONVM stages then 2 native stages, 4 hops.
+BENCH_ONVM_ADAPTER_WORKLOAD=1 runs the scan, encrypt and monitor chain instead.
 Use through bench/paper/run_point.py with the onvm_native_adapter[_fused]
-variant. Requires root and point mode.
+or e5_adapter_dedicated|fused variant. Requires root and point mode.
 """
 
 import argparse
@@ -25,7 +26,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'bench/common'))
 from metadata import parse_env
 sys.path.insert(0, str(ROOT / 'bench/review'))
-from adapter_plan import plan, MODES
+from adapter_plan import plan, MODES, WORKLOAD_SIGNATURE
 sys.path.insert(0, str(ROOT / 'bench/baselines/onvm_af_xdp'))
 import pmd_build
 sys.path.insert(0, str(HERE))
@@ -66,7 +67,13 @@ def main():
         parser.error('BENCH_ONVM_ADAPTER_MODE must be dedicated or fused')
     if os.environ.get('BENCH_NATIVE_NFS', '2') != '2' or os.environ.get('BENCH_ONVM_NFS', '2') != '2':
         parser.error('the P4 comparison is the 2 ONVM + 2 native O2A chain')
-    placement = plan(mode)
+    workload = os.environ.get('BENCH_ONVM_ADAPTER_WORKLOAD', '0')
+    if workload not in ('0', '1'):
+        parser.error('BENCH_ONVM_ADAPTER_WORKLOAD must be 0 or 1')
+    signature = os.environ.get('BENCH_E5_SIGNATURE', WORKLOAD_SIGNATURE)
+    if not re.fullmatch(r'[!-~]{1,23}', signature):
+        parser.error('invalid BENCH_E5_SIGNATURE')
+    placement = plan(mode, workload == '1', signature)
     variant = placement['variant']
     config = parse_env(Path(os.environ['BENCH_CONFIG']))
     if config['DUT_BENCH_CPUS'] != placement['dut_cpus'] or config['GEN_BENCH_CPUS'] != placement['generator_cpus']:
@@ -88,7 +95,8 @@ def main():
         parser.error(str(error))
     if pmd_evidence is not None:
         manager = selected
-    binaries = {'amma_onvm_l2fwd': L2FWD, 'onvm_native_adapter_nf': Path(adapter_evidence['nf'])}
+    binaries = {'amma_onvm_l2fwd': L2FWD, 'onvm_native_adapter_nf': Path(adapter_evidence['nf']),
+                **{name: Path(entry['path']) for name, entry in adapter_evidence['upstream_nfs'].items()}}
     os.sched_setaffinity(0, {0})
     resource.setrlimit(resource.RLIMIT_MEMLOCK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
     common = ROOT / 'bench/common'
@@ -168,7 +176,7 @@ def main():
             wait_text(child, output / f'raw/nf{number}.log', lambda text: 'Finished Process Init.' in text,
                       f'NF{number}')
         wait_text(primary, output / 'raw/manager.log',
-                  lambda text: all(re.search(r',(?:amma_l2fwd|xpm_adapter),[0-9]+,' + str(nf['service']) + ',', text)
+                  lambda text: all(re.search(r',(?:amma_l2fwd|xpm_adapter|payload_scan|aes_encrypt),[0-9]+,' + str(nf['service']) + ',', text)
                                    for nf in placement['nfs']), 'registered services')
         with (output / 'raw/processes-ready.txt').open('w') as file:
             command(['ps', '-e', '-o', 'pid=,ppid=,comm=,args='], stdout=file)

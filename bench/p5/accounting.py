@@ -34,10 +34,13 @@ def nf_summary(text: str) -> dict | None:
     return {"tag": tags[-1], "service": int(services[-1]), "dropped": int(drops[-1])}
 
 
-def payload_scan_drops(raw: Path) -> tuple[int | None, list[str]]:
-    """payload_scan's act_drop from its child stdout (service 1)."""
+def payload_scan_drops(raw: Path, pattern: str = "onvm-parent-*-service-1-pid-*.stdout"
+                       ) -> tuple[int | None, list[str]]:
+    """payload_scan's act_drop from its own stdout (service 1).
+
+    XPM's manager names that file; the adapter launcher writes nf1.log."""
     found, errors = [], []
-    for path in sorted(Path(raw).glob("onvm-parent-*-service-1-pid-*.stdout")):
+    for path in sorted(Path(raw).glob(pattern)):
         summary = nf_summary(path.read_text(errors="replace"))
         if summary and summary["service"] == 1:
             found.append(summary)

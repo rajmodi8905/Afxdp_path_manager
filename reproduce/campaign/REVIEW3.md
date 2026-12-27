@@ -159,3 +159,30 @@ as `*.stopped-<time>`. Report the interruption with the results.
 4. Update the adapter-session table, the reference table, the ONVM and FLASH
    comparisons, and the discussion of the 128-256 B drop. Report the outcome of
    every registered prediction, including any that fail.
+
+## The scan, encrypt and monitor chain on the adapters
+
+Not run yet. The code is on branch `xpm-adapter-real-chain` and has only passed
+NIC-free Python tests. The `flow_monitor` part of the C code compiles with stub
+headers on macOS and gives the expected counts. The DPDK host has not been
+compiled yet.
+
+`e5_adapter_dedicated` and `e5_adapter_fused` run the unmodified upstream
+`payload_scan` and `aes_encrypt`, built from the stock OpenNetVM tree, and then
+XPM's `flow_monitor` inside an adapter process. The fused adapter puts both
+monitors in one process. It does not fuse them into `aes_encrypt`, because that
+NF stays unmodified. Steps on amma:
+
+1. Clone the branch to a new directory. Do not change the 25 December tree.
+2. Give the clone its own copy of the stock build
+   (`bench/.build/onvm_af_xdp`), because the build record is written there.
+3. Run `bench/baselines/onvm_native_adapter/build.sh` as the normal user. It
+   runs 13 checks without a NIC, including the `flow_monitor` records, and
+   checks that both upstream NFs match the sources that XPM runs.
+4. Run `reproduce/campaign/run_adapter_workload.py --qualify-only` as root,
+   read `adapter-audit.json` and `e5-accounting.json` of each trial, and then
+   run it without that option.
+
+It should need three to four hours for the two sizes, estimated from the trial count. The encryptor limits this chain,
+so similar rates for all systems are the likely outcome. Report the result in
+Section 6.2 whatever it is.

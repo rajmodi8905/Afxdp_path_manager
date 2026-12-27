@@ -26,9 +26,32 @@ MODES = {'dedicated': 'onvm_native_adapter', 'fused': 'onvm_native_adapter_fused
 PATH_IDS = {'onvm_native_adapter': 13, 'onvm_native_adapter_fused': 14}
 XPM_VARIANT = 'zero_copy_ipc_o2a'
 NATIVE_TYPE = 'simple_forward'   # the native NF XPM's O2A chain runs
+# The scan, encrypt and monitor chain of XPM's e5_throughput_o2a: the unmodified
+# upstream payload_scan and aes_encrypt, then two native flow monitors. The fused
+# adapter runs both monitors in one process, because aes_encrypt stays unmodified.
+WORKLOAD_MODES = {'dedicated': 'e5_adapter_dedicated', 'fused': 'e5_adapter_fused'}
+WORKLOAD_PATH_IDS = {'e5_adapter_dedicated': 23, 'e5_adapter_fused': 24}
+WORKLOAD_XPM_VARIANT = 'e5_throughput_o2a'
+WORKLOAD_NATIVE_TYPE = 'flow_monitor'
+WORKLOAD_SIGNATURE = 'E5-BLOCK'
 
 
-def plan(mode):
+def workload_nfs(mode, signature):
+    monitor = {'binary': 'onvm_native_adapter_nf', 'service': 3, 'core': 26}
+    nfs = [{'service': 1, 'core': 30, 'binary': 'payload_scan', 'role': 'onvm-1',
+            'args': ['-d', '2', '-i', '-s', signature]},
+           {'service': 2, 'core': 31, 'binary': 'aes_encrypt', 'role': 'onvm-2', 'args': ['-d', '3']}]
+    last = ['--out-port', '1', '--pool-sample-ms', '10']
+    if mode == 'fused':
+        return nfs + [dict(monitor, role='native-1+native-2',
+                           args=['--native', WORKLOAD_NATIVE_TYPE + ',' + WORKLOAD_NATIVE_TYPE, *last])]
+    return nfs + [
+        dict(monitor, role='native-1', args=['--native', WORKLOAD_NATIVE_TYPE, '--next-service', '4']),
+        dict(monitor, service=4, core=27, role='native-2',
+             args=['--native', WORKLOAD_NATIVE_TYPE, '--first-position', '1', *last])]
+
+
+def plan(mode, workload=False, signature=WORKLOAD_SIGNATURE):
     if mode not in MODES:
         raise ValueError('adapter mode must be dedicated or fused')
     nfs = [
@@ -51,13 +74,16 @@ def plan(mode):
              'args': ['--onvm-hop', '--native', NATIVE_TYPE + ',' + NATIVE_TYPE, '--out-port', '1',
                       '--pool-sample-ms', '10'], 'role': 'onvm-2+native-1+native-2'},
         ]
+    if workload:
+        nfs = workload_nfs(mode, signature)
     cores = [nf['core'] for nf in nfs]
     roles = {'manager': 24, 'tx': 25, 'rx': 28, 'irq': IRQ_CPU}
     roles.update({nf['role']: nf['core'] for nf in nfs})
     if len(set(cores)) != len(cores) or set(cores) & {24, 25, 28}:
         raise ValueError('adapter roles overlap')
-    return {'mode': mode, 'variant': MODES[mode], 'path_id': PATH_IDS[MODES[mode]],
-            'onvm_nfs': 2, 'native_functions': 2, 'hops': 4, 'nf_processes': len(nfs), 'nfs': nfs,
+    variant = (WORKLOAD_MODES if workload else MODES)[mode]
+    return {'mode': mode, 'variant': variant, 'path_id': {**PATH_IDS, **WORKLOAD_PATH_IDS}[variant],
+            'workload': bool(workload), 'onvm_nfs': 2, 'native_functions': 2, 'hops': 0 if workload else 4, 'nf_processes': len(nfs), 'nfs': nfs,
             'nf_cores': cores, 'nf_mask': hex(sum(1 << core for core in cores)),
             'manager_lcores': '24,25,28', 'manager_master_core': 24, 'roles': roles,
             'busy_polling_threads': 2 + len(nfs), 'dut_cpus': DUT_CPUS, 'generator_cpus': GEN_CPUS,

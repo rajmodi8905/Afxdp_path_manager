@@ -2,7 +2,8 @@
  *
  * XPM side of the P4 adapter. Compiled with XPM's own headers and linked
  * with XPM's unmodified native NF registry (onvm_afxdp_nf_registry.c) and
- * native NF sources (nfs/afxdp_simple_forward.c). See xpm_native_adapter.h.
+ * native NF sources (nfs/afxdp_simple_forward.c, nfs/afxdp_flow_monitor.c).
+ * See xpm_native_adapter.h.
  *
  * Per packet this file does exactly the native work of one XPM native NF
  * thread (onvm_afxdp.c, afxdp_native_nf_thread):
@@ -27,6 +28,7 @@
 #include "onvm_afxdp_nf_registry.h"
 #include "onvm_afxdp_pkt_helper.h"
 #include "nfs/afxdp_simple_forward.h"
+#include "nfs/afxdp_flow_monitor.h"
 #include "bench_packet.h"
 
 #include "xpm_native_adapter.h"
@@ -48,8 +50,11 @@ struct xpm_native_stage {
 };
 
 int
-xpm_native_register_builtin(void) {
-        return afxdp_simple_forward_register();
+xpm_native_register_builtin(uintptr_t umem_base) {
+        if (afxdp_simple_forward_register() != 0)
+                return -1;
+        /* flow_monitor reads frames at this base plus the holder's offset. */
+        return afxdp_flow_monitor_register((void *)umem_base);
 }
 
 struct xpm_native_stage *
