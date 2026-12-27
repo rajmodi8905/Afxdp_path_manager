@@ -7,8 +7,7 @@ ownership transfer with the rest of the datapath fixed.
 The DPDK~20.05 Kernel NIC Interface~\cite{dpdkkni} lets a DPDK
 application send packets to Linux. The measured KNI route also transmits
 them on a peer port and recirculates them into a native chain.
-It delivers \res{ll-kni-64}\,Mpps at 64\,B in that topology. The
-route illustrates the cost of a deployment that includes kernel
+It delivers \res{ll-kni-64}\,Mpps at 64\,B, which includes the cost of kernel
 scheduling and physical recirculation.
 
 \parhead{Same-build copying} The copying crossing allocates a destination
@@ -17,7 +16,11 @@ throughput comparison uses identical manager, NF, and generator binaries,
 CPU and IRQ placement, and offered traffic profiles within each size.
 Both modes use the classifier XDP program, which limits this chain to
 about 3\,Mpps (Table~\ref{tab:adapter}), so the rates are lower than the
-redirect-only rates in \S\ref{sec:adapter}. Transfer confirms higher
+redirect-only rates in \S\ref{sec:adapter}. If one trial of a group
+fails, the 25 December search backs off by 10\%. This lowered 1518-byte copying from
+\res{check-copy-1518-first} to \res{compact-copy-1518}\,Mpps, and against the higher rate the gain is
+\res{check-copy-1518-gain-first}\%. It also explains the lower 1518-byte classifier rate
+in Table~\ref{tab:adapter}. Transfer confirms higher
 rates at 128, 512, and 1518\,B in both sessions, with the largest
 difference at 1518\,B (Table~\ref{tab:copy}). At 256\,B the modes are
 equal. At 64\,B copying is ahead in the first session and equal in the
@@ -45,14 +48,6 @@ Frame (B) & Copy & Transfer & Copy & Transfer \\
 \end{tabular}
 \end{table}
 
-In a separate profiling build at common load, the median sampled
-source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
-with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
-64 and 128\,B. Both modes occupy the same median bucket at 1518\,B.
-The early return can shorten residence, and its effect depends on the
-handoff workload. The sampled home pools retained more than
-21{,}000 free frames in these profiles. These measurements do not identify the cause of the small-frame capacity variation.
-
 \begin{table}[t]
 \centering\small
 \caption{Ownership transfer and copying at 1.20\,Mpps offered and zero loss.
@@ -77,13 +72,8 @@ At a common offered rate of 1.20\,Mpps, both modes deliver every packet
 from \res{cl-copy-1024-llc} to \res{cl-zero-1024-llc}, and the median and
 p99 RTT both fall. At 1518\,B the cache reduction is similar. At 64\,B the
 cache event rate is essentially unchanged. The total CPU cycle count per
-packet changes by less than 1\% at all three sizes, consistent with polling
-on the same set of cores in both modes. Transfer saves cache work on
+packet changes by less than 1\% at all three sizes, since the same cores poll in both
+modes. Transfer saves cache work on
 larger packets even where that saving has little effect on total CPU use.
-At the added 256- and 512-byte common-load points
-(\res{e5-256-common-rate} and \res{e5-512-common-rate}\,Mpps), the
-paired cache-miss changes per delivered packet are
-\res{e5-256-miss-change}\% and \res{e5-512-miss-change}\%. The corresponding
-p99 changes are \res{e5-256-p99-change} and
-\res{e5-512-p99-change}\,$\mu$s. At 512\,B, the p99 increases
-while cache misses decrease.
+Appendix~\ref{sec:copy-details} adds frame residence times and common-load
+results at 256 and 512\,B.

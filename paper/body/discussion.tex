@@ -5,19 +5,14 @@
 \sys uses one AF\_XDP socket per port. Its classifier can pass selected
 traffic to the kernel on the served queue, and queues without a socket
 retain their normal kernel path. The redirect-only forwarding configuration
-uses the served queue for the NF path. Kernel service and compatibility with
-other traffic depend on the deployed steering policy. The coexistence
+uses the served queue for the NF path.  The coexistence
 experiment shows shared host-resource costs even when TCP takes an unbound
 queue. The evaluation uses one host, one NIC family, and translated IOMMU
 addressing. Exploratory IRQ and TCP-steering trials on Linux
 \texttt{6.8.0-149} coincided with two unexplained host freezes. The artifact
-identifies all measured builds, including revision \texttt{99941851}
-(24 December recovery and forwarding) and \texttt{b5671b3}
-(25 December adapter, one-NF, copy/transfer, and model tests). Later
-release changes validate arguments and update the reference harness.
-The adapters use the repaired DPDK~20.05 PMD. A comparison of those NF
+identifies all measured builds. The adapters use the repaired DPDK~20.05 PMD. A comparison of those NF
 stages with DPDK~24.11 would require porting the ONVM runtime to that SDK.
-Apart from the copying and adapter comparisons, each reported result
+Apart from the copying, adapter, and ONVM comparisons, each reported result
 comes from one session.
 
 \parhead{Native interface and fault scope}
@@ -31,7 +26,3 @@ order with clean ownership audits at 100\,kpps.
 Recovery covers
 the tested fail-stop cases. We evaluate single-queue NF paths and frames
 up to the standard Ethernet MTU.
-
-\parhead{CPU cost}
-Busy polling consumes cycles even at light load. Independent stages preserve a clear
-ownership boundary, while fusing functions removes rings and pollers.

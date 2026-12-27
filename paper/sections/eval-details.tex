@@ -1,0 +1,34 @@
+\section{Further copying measurements}
+\label{sec:copy-details}
+In a separate profiling build at common load, the median sampled
+source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
+with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
+64 and 128\,B. Both modes occupy the same median bucket at 1518\,B.
+The early return can shorten residence, and its effect depends on the
+handoff workload. The sampled home pools retained more than
+21{,}000 free frames in these profiles. These measurements do not identify the cause of the small-frame capacity variation.
+
+At the added 256- and 512-byte common-load points
+(\res{e5-256-common-rate} and \res{e5-512-common-rate}\,Mpps), the
+paired cache-miss changes per delivered packet are
+\res{e5-256-miss-change}\% and \res{e5-512-miss-change}\%. The corresponding
+p99 changes are \res{e5-256-p99-change} and
+\res{e5-512-p99-change}\,$\mu$s. At 512\,B, the p99 increases
+while cache misses decrease.
+
+\section{Overload of the scan, encrypt, and monitor chain}
+\label{sec:workload-details}
+In all \res{e6-64-overload-count} overloaded 64-byte surveys and all
+\res{e6-1518-overload-count} overloaded 1518-byte surveys, the scanner's
+transmit drops match the encryptor's receive drops, and the encryptor
+reports zero transmit drops. At 1518\,B, the maximum sampled encryptor
+input depth ranges from \res{e6-1518-max-ring-min} to
+\res{e6-1518-max-ring-max} entries in a ring that can hold 16{,}383.
+Delivered throughput in those 1518-byte surveys ranges from
+\res{e6-1518-overload-delivery-min} to
+\res{e6-1518-overload-delivery-max}\,kpps. An earlier transfer session
+confirmed \res{workload-delivered-1518}\,kpps delivered and showed the
+same queue filling under overload. The stage evidence localizes loss
+ahead of the encryptor in both handoff modes. The
+measurements cover service at the encryptor, including packet handling
+and polling as well as the AES computation.

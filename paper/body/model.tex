@@ -27,8 +27,8 @@ X \le X^* = \frac{1}{\max_c D_c}.
 \end{equation}
 At lossy operating points, service demand must be weighted by the
 visit rate of each stage. The bound describes saturation capacity.
-At a fixed loss threshold the available buffering and burst distribution
-also affect the measured PDR.
+We measure the partial drop rate (PDR), the highest rate at no more than 0.1\%
+loss. The available buffering and burst distribution also affect it.
 
 For kernel work we estimate demand from interrupt and kernel-thread CPU
 time per packet. A polling thread also spins between packets, so the

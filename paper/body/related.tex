@@ -16,9 +16,8 @@ and Shenango~\cite{shenango} reallocates cores at microsecond scale.
 programmable in-kernel processing and a fast path to user space whose zero-copy
 mode was designed to approach DPDK's packet rates~\cite{afxdplpc}. OVS's AF\_XDP
 data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
-performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs without
-copying through shared UMEM and in-process rings. \sys adds compatible
-ONVM secondary processes.
+performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs that
+share a UMEM. \sys adds compatible ONVM secondary processes.
 Parola et~al.\ compare user-space and in-kernel packet processing for
 edge data centers~\cite{parola-ccr23}, and Castillon du Perron
 et~al.~\cite{afxdpdelays} analyze AF\_XDP latency. VPP provides an
@@ -37,9 +36,7 @@ native AF\_XDP stages and ONVM secondaries.
 \parhead{DPDK over AF\_XDP} The PMD supplies socket I/O to a DPDK primary.
 DPDK~19.11 documented zero copy between the application mempool and
 UMEM~\cite{dpdk1911}. DPDK~25.11 supports custom XDP programs and UMEM
-sharing across distinct device/queue tuples~\cite{dpdkafxdp}. Our adapter executes
-native callbacks over ONVM's mbufs using a repaired DPDK~20.05 PMD
-(\S\ref{sec:adapter}).
+sharing across distinct device/queue tuples~\cite{dpdkafxdp}.
 
 \parhead{NF fault tolerance} FTMB~\cite{ftmb} and CHC~\cite{chc} recover
 NF state. \sys restores frame accounting and restarts stateless ONVM NFs.

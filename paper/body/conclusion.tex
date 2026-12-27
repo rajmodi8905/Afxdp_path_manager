@@ -2,12 +2,13 @@
 \label{sec:conclusion}
 
 \sys lets native AF\_XDP functions and compatible ONVM secondaries share
-frames on Linux-bound NICs, with audited cross-port home-pool return and
+AF\_XDP frames, with audited cross-port home-pool return and
 reclamation after NF failure. Four NFs across the
 two runtimes sustain rates close to those of a one-port AF\_XDP forwarder
 at three of four frame sizes. Against zero-copy adapters, only the
 1518-byte lead in confirmed rate repeats in every acquisition, and a fused adapter needs
-about half the cycles per packet. Frame transfer improves
+about half the cycles per packet. With NFs of one kind, \sys with its
+classifier is slower than FLASH and than ONVM over AF\_XDP. Frame transfer improves
 1518-byte capacity and cache behavior over copying. Kernel queue service
 and NF CPU capacity both constrain the chain, but the IRQ model does not
 predict how capacity changes with frame size.

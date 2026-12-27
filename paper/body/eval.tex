@@ -26,7 +26,8 @@ With the 64-byte forwarding workload at \res{e1-xpm-G-offered}\,Mpps,
 \sys alone loses \res{e1-xpm-G-loss}\% of packets. Under this overload,
 split-queue TCP delivers \res{e1-tcp-F-median}\,Mbps compared with
 \res{e1-tcp-E-median}\,Mbps on the shared queue. The experiment shows
-contention for host and interrupt processing resources on both queues.
+contention for host and interrupt processing resources on both queues. We tested
+TCP only with \sys idle or overloaded, not at loads below its PDR.
 Appendix~\ref{sec:tcp-coexistence} gives the paired measurements.
 
 \subsection{Native and ONVM chains in isolation}

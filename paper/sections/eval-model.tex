@@ -9,8 +9,7 @@ underestimates confirmed rates across the profiled chains by factors from
 \res{dem-ratio-min} to \res{dem-ratio-max}. The violation comes from treating
 measurements at one load as constants at another. At 90\% of PDR the
 native chain's largest measured useful-work share is \res{util-max-90}\%,
-and the inferred bound is \res{xstar-90}\,Mpps. A throughput bound based
-on these polling stages leaves room above the unperturbed loss threshold.
+and the inferred bound is \res{xstar-90}\,Mpps.
 
 \begin{figure}[t]
 \centering
@@ -50,8 +49,7 @@ PDR and keep the 64-byte NF demands fixed. At 250 and 400\,ns, H3 predicts
 \res{m1-250-rate} and \res{m1-400-rate}\,Mpps. The absolute errors are
 \res{m1-250-h3-error}\% and \res{m1-400-h3-error}\%. A constant baseline
 prediction also fits the 250\,ns point, but overestimates the rate
-at 400\,ns. This validation covers imposed NF saturation. We use packet-loss
-and per-core counters to examine the unperturbed mixed-chain PDR.
+at 400\,ns. This validation covers imposed NF saturation only.
 
 \parhead{Queue interrupt service}
 We estimate the ingress and egress IRQ demands for the archived
@@ -68,11 +66,11 @@ predictions at five new combinations of frame size and XDP program, interpolatin
 archived demands without fitting to the new runs. Three are within
 7\% of the confirmed rates. The two 192-byte predictions are too high, with errors of
 \res{irq-compact-xpm-redirect-192-error}\% and
-\res{irq-compact-xpm-classifier-192-error}\%. The mean absolute error is
+\res{irq-compact-xpm-classifier-192-error}\% of the measured rate. The mean absolute error is
 \res{irq-compact-mean-error}\%, while predicting the mean archived PDR of
 each program at every size gives \res{irq-compact-constant-error}\%.
-Appendix~\ref{sec:irq-predictions} lists these and eight earlier
-predictions. The model has no term for the driver copy path in
+On eight earlier predictions, repeating the archived rate of each setting beats
+the model (Appendix~\ref{sec:irq-predictions}). The model has no term for the driver copy path in
 Table~\ref{tab:inline}, which lowers the 128- and 192-byte rates. With that
 path disabled, redirect-only \sys confirms \res{inline-pdr-off-128}\,Mpps at
 both sizes, within 5\% of the registered \res{irq-original-xpm-redirect-128-predicted}

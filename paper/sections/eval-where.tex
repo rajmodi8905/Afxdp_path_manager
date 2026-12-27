@@ -47,7 +47,8 @@ samples leave the exact hardware queue state unobserved.
 \centering\small
 \caption{Effect of IRQ placement and generator batching at 128\,B.
 Median loss over three 30\,s repeats per condition. Each intervention has
-its own control. The last two rows use the same CPU budget in both layouts.}
+its own control, and controls at one load differ between sessions, so compare
+within a row. The last two rows use the same CPU budget in both layouts.}
 \label{tab:ingress}
 \begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.22\linewidth}rr@{}}
 \toprule
@@ -66,12 +67,18 @@ Split egress IRQ & 3.50 & CPU~23 to CPU~22 & \res{e3-shared-3500000-loss} & \res
 Moving the ingress IRQ from CPU~23 to its RX poller leaves loss near zero
 at 3.20\,Mpps and increases it sharply at 3.50\,Mpps
 (Table~\ref{tab:ingress}). This is consistent with shared-core contention
-once IRQ demand is high. In a follow-up with CPU~22 reserved in both
-layouts, moving only the egress IRQ there raises the confirmed delivered
+once IRQ demand is high. In a follow-up with the classifier and CPU~22 reserved
+in both layouts, moving only the egress IRQ there raises the confirmed delivered
 PDR from \res{e3-shared-128-pdr} to \res{e3-split-128-pdr}\,Mpps at
 128\,B. At 64\,B the rates are \res{e3-shared-64-pdr} and
 \res{e3-split-64-pdr}\,Mpps, and at 1024\,B they are
 \res{e3-shared-1024-pdr} and \res{e3-split-1024-pdr}\,Mpps.
+The 64-byte control is low. The same chain confirms
+\res{check-classifier-64-min}--\res{check-classifier-64-max}\,Mpps in four other
+measurements, and the split rate exceeds those by
+\res{check-split-64-gain-min}--\res{check-split-64-gain-max}\%. The
+\res{check-split-128-gain}\% change at 128\,B is smaller than the variation
+between sessions.
 At 3.20\,Mpps, median ingress-core interrupt occupancy falls from
 \res{e3-shared-3200000-irq}\% to \res{e3-split-3200000-irq}\% as
 loss drops below the threshold. At 3.50\,Mpps, loss remains above
@@ -79,7 +86,7 @@ the threshold and all \res{e3-split-3500000-empty} split runs sample
 an empty home pool. The split allows more arrivals to progress and
 changes which buffers are under pressure.
 
-An earlier session lost fewer packets with 16-packet arrival groups. In a
+Generator batching has no stable effect. In a
 follow-up at 128\,B and 3.50\,Mpps, groups of 1 to 32 packets all give median
 losses of \res{e3-pacing-loss-min}--\res{e3-pacing-loss-max}\%.
 

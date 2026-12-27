@@ -35,37 +35,19 @@ Frame (B) & Offered (kpps) & p99 RTT (\%) & DUT cycles (\%) & Cache misses (\%) 
 
 Table~\ref{tab:real-workload} compares copying and ownership transfer
 in the same session, with the same executable, packet mix, and CPU
-placement within each size. The frame sizes carry 18 and 1472 bytes
-of UDP payload, respectively. Delivered encrypted bytes per second
-therefore exhibit a different size dependence from packets per second.
-At the common offered loads, maximum unintended loss rounds to
-\res{e6-64-max-loss}\% at 64\,B and
-\res{e6-1518-max-loss}\% at 1518\,B. Table~\ref{tab:real-workload-cost}
-reports the corresponding common-load differences.
-At 64\,B, the two confirmed packet rates are within 1\% of each other.
-At 1518\,B, both handoffs confirm the same 21.53\,kpps offered
-point with zero unintended loss. Both exceed the loss limit at the
-next tested confirmation rate of 22.66\,kpps.
+placement within each size. The frame sizes carry 18 and 1472 bytes of UDP payload, respectively.
+Table~\ref{tab:real-workload-cost} reports differences at common loads, where
+unintended loss rounds to at most \res{e6-64-max-loss}\%.
+Transfer gives no capacity gain on this workload. We did not run the adapters
+on it. At 64\,B, the two confirmed packet rates are within 1\% of each other.
+At 1518\,B, both confirm 21.53\,kpps offered with zero unintended loss, and
+both fail at the next tested rate of 22.66\,kpps.
 Transfer reduces the median cache-miss count per packet, while the p99
 change ranges from \res{e6-64-p99-min}\% to \res{e6-64-p99-max}\%
 across pairs. At 1518\,B, the cache-miss change ranges from
 \res{e6-1518-misses-min}\% to \res{e6-1518-misses-max}\%.
 All paired cycle differences at both sizes are below 0.3\% in
 magnitude at these loads.
-
-In all \res{e6-64-overload-count} overloaded 64-byte surveys and all
-\res{e6-1518-overload-count} overloaded 1518-byte surveys, the scanner's
-transmit drops match the encryptor's receive drops, and the encryptor
-reports zero transmit drops. At 1518\,B, the maximum sampled encryptor
-input depth ranges from \res{e6-1518-max-ring-min} to
-\res{e6-1518-max-ring-max} entries in a ring that can hold 16{,}383.
-Delivered throughput in those 1518-byte surveys ranges from
-\res{e6-1518-overload-delivery-min} to
-\res{e6-1518-overload-delivery-max}\,kpps. An earlier transfer session
-confirmed \res{workload-delivered-1518}\,kpps delivered and showed the
-same queue filling under overload. The stage evidence localizes loss
-ahead of the encryptor in both handoff modes. That upstream bottleneck
-is consistent with the equal confirmed capacity here and the large-frame
-throughput difference in forwarding (Table~\ref{tab:copy}). The
-measurements cover service at the encryptor, including packet handling
-and polling as well as the AES computation.
+Overloaded surveys lose packets between the scanner and the encryptor in both
+modes (Appendix~\ref{sec:workload-details}). That upstream bottleneck is
+consistent with the equal capacity.

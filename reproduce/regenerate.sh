@@ -74,6 +74,9 @@ fi
     --tex "$output/egress-inline.tex"
 "$python" -B "$here/campaign/emit_review3_tex.py" --trials "$here/inputs/review3-reference-trials.csv" \
     --out "$output/review3.tex"
+"$python" -B "$here/campaign/emit_comparison_checks_tex.py" --trials "$trials" \
+    --points "$here/inputs/compact-review-points.csv" --earlier "$here/inputs/benchmark-update-values.csv" \
+    --out "$output/comparison-checks.tex"
 # This replaces the loss plot written by summarize_priority.py.
 "$python" -B "$here/campaign/plot_adapter_loss.py" --trials "$trials" --out "$output/xpm-adapter-loss-curves.pdf"
 "$python" -B "$here/analysis/plot_ingress.py" "$here/inputs/ingress-figure.csv" \

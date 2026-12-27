@@ -26,6 +26,20 @@ def main():
         if len(group) != 5 or any(float(row['loss_pct']) > .1 for row in group):
             raise ValueError(f'Incomplete confirmation: {name} {size}')
         values[f'r3-{name}-{size}'] = f"{median(float(row['delivered_mpps']) for row in group):.3f}"
+    # XPM relative to the baseline of the same interleaved session.
+    changes = {'onvm': [], 'native': []}
+    for chain, xpm, baseline, kind in (('onvm-pmd-1nf', 'onvm', 'onvm-af-xdp', 'onvm'),
+                                       ('onvm-pmd-4nf', 'onvm', 'onvm-af-xdp', 'onvm'),
+                                       ('flash-native', 'xpm-native', 'flash', 'native')):
+        for size in (64, 1024):
+            ours, other = (median(float(row['delivered_mpps']) for row in groups[f'{chain}-{system}', size])
+                           for system in (xpm, baseline))
+            change = 100 * (ours / other - 1)
+            values[f'r3-{chain}-{size}-change'] = f'{change:.0f}'
+            changes[kind].append(-change)
+    for kind, group in changes.items():
+        values[f'r3-{kind}-behind-min'] = f'{min(group):.0f}'
+        values[f'r3-{kind}-behind-max'] = f'{max(group):.0f}'
     for budget in (0, 32):
         name = f'modern-loop-budget{budget}'
         for size in (64, 128, 1024, 1518):

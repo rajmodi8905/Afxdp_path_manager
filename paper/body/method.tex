@@ -32,22 +32,22 @@ iterations. Per-packet CPU costs use DUT cycles or perf
 \texttt{cache-misses} divided by delivered packets unless indicated otherwise.
 
 \parhead{Throughput and validation} An RFC~2544-style search~\cite{rfc2544}
-brackets the highest rate at no more than 0.1\% loss (partial drop rate,
-PDR) with 5\,s surveys. It then confirms an offered rate, starting at 98\%
+brackets the PDR with 5\,s surveys. It then confirms an offered rate, starting at 98\%
 of the best survey rate, with a group of five 30\,s trials. We report the
 median delivered rate of a group in which all five trials meet the limit.
 
-Search rules changed between campaigns and are the same for every system
-within a comparison. Campaigns before 25 December judge each survey rate
+Search rules changed between campaigns. Campaigns before 25 December judge each survey rate
 from one trial, bisect to 1\%, and back off 5\% after a failing
-confirmation. On 25 December, each survey verdict needs two agreeing
+confirmation. From 25 December, each survey verdict needs two agreeing
 trials. The 64-, 128-, and 1024-byte adapter comparisons bisect to 1\%
 and back off 5\%. If three or four trials of a group pass, they repeat
 the group once at the same rate and accept the rate only if all five new
 trials pass. The 1518-byte adapter comparison and the one-NF, copying,
 model, and reference runs use a bounded search with 5\% resolution, up to
 five new survey rates, and up to three confirmation rates that decrease
-by 10\%, or 20\% after censored trials. It repeats no group. The artifact lists
+by 10\%, or 20\% after censored trials. It repeats no group and keeps any
+earlier surveys of the same system, so systems within a comparison can end with
+different resolution (\S\ref{sec:adapter}). The artifact lists
 every confirmation trial of the 25 December campaign, including failed
 groups.
 
@@ -61,7 +61,7 @@ accounting, socket mode, ownership counters, and cleanup. At a common
 offered rate, latency statistics describe the packets delivered.
 Relative-load latency measurements use fractions of each chain's PDR. We
 compare CPU and latency directly for experiments with a common offered
-rate. Comparisons identify run settings where campaigns differ.
+rate.
 
 \parhead{Baselines} The ONVM adapter and the ONVM-only reference run
 on OpenNetVM (\texttt{61ce33a}) and DPDK~20.05 for compatibility with that

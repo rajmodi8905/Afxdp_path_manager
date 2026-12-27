@@ -1,9 +1,26 @@
+\begin{table}[t]
+\centering\small
+\caption{Chains with one kind of NF, 26--27 December (PDR, Mpps). Each row is
+one session with interleaved confirmations. \sys runs its classifier and both
+baselines run a redirect program. The \% columns give the \sys rate relative to the baseline.}
+\label{tab:single-kind}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{64\,B} & \multicolumn{3}{c}{1024\,B} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Chain & Baseline & \sys & Baseline & \% & \sys & Baseline & \% \\
+\midrule
+1 native NF & FLASH & \res{r3-flash-native-xpm-native-64} & \res{r3-flash-native-flash-64} & \res{r3-flash-native-64-change} & \res{r3-flash-native-xpm-native-1024} & \res{r3-flash-native-flash-1024} & \res{r3-flash-native-1024-change} \\
+1 ONVM NF & ONVM, repaired PMD & \res{r3-onvm-pmd-1nf-onvm-64} & \res{r3-onvm-pmd-1nf-onvm-af-xdp-64} & \res{r3-onvm-pmd-1nf-64-change} & \res{r3-onvm-pmd-1nf-onvm-1024} & \res{r3-onvm-pmd-1nf-onvm-af-xdp-1024} & \res{r3-onvm-pmd-1nf-1024-change} \\
+4 ONVM NFs & ONVM, repaired PMD & \res{r3-onvm-pmd-4nf-onvm-64} & \res{r3-onvm-pmd-4nf-onvm-af-xdp-64} & \res{r3-onvm-pmd-4nf-64-change} & \res{r3-onvm-pmd-4nf-onvm-1024} & \res{r3-onvm-pmd-4nf-onvm-af-xdp-1024} & \res{r3-onvm-pmd-4nf-1024-change} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With NFs of only one kind, \sys confirms lower rates than the platform built
+for that kind (Table~\ref{tab:single-kind}). All systems use zero-copy
+AF\_XDP, one queue, and an eight-core DUT budget.
+
 \parhead{Native reference}
-With one NF at 64\,B, \sys delivers \res{chains-native-1-64}\,Mpps
-and FLASH delivers \res{ll-flash-64}\,Mpps. Both use
-zero-copy AF\_XDP, one queue, and an eight-core DUT budget. FLASH uses
-its vanilla forwarder in busy-wait mode. At their respective PDRs,
-the two systems use \res{chains-native-1-64-cores} and
-\res{ll-flash-64-cores} active core-equivalents. The measurements
-match NF count and CPU budget, and come from separately acquired
-campaigns.
+Vanilla FLASH runs its single forwarder in busy-wait mode. With one native NF,
+\sys is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower.

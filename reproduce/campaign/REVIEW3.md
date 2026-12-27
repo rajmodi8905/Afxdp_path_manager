@@ -87,6 +87,9 @@ Its stages are:
 
 Report both programs, whatever the outcome.
 
+Until these stages finish, Section 6.4 of the paper reports the three original
+stages (Table 7) and says that XPM ran the classifier there.
+
 ## The rate drop at 192-256 B
 
 mlx5 copies a transmit frame into the send descriptor when 128 or more

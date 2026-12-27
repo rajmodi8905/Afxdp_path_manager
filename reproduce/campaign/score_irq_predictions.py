@@ -45,17 +45,21 @@ def main():
     redirect = [r for r in archive if r['session'] == '17-18 Dec']
     with args.classifier_archive.open() as stream:
         archived = dict(row for row in csv.reader(stream) if len(row) == 2)
-    constant = {'xpm-redirect': mean(rate(redirect, 'xpm-redirect', size) for size in SIZES),
-                'xpm-classifier': mean(float(archived[f'e2-xpm-classifier-{size}']) for size in SIZES)}
+    earlier = {('xpm-redirect', size): rate(redirect, 'xpm-redirect', size) for size in SIZES}
+    earlier |= {('xpm-classifier', size): float(archived[f'e2-xpm-classifier-{size}']) for size in SIZES}
+    constant = {profile: mean(earlier[profile, size] for size in SIZES)
+                for profile in ('xpm-redirect', 'xpm-classifier')}
     rows, values = [], {}
     for name, path, family in (('original', args.original, 'adapter'), ('compact', args.compact, 'model')):
         measured = [r for r in trials if r['family'] == family]
-        errors, baseline = [], []
+        errors, baseline, repeated = [], [], []
         for item in json.loads(path.read_text())['predictions']:
             profile, size, predicted = item['profile'], item['frame_bytes'], item['predicted_pdr_mpps']
             value = rate(measured, profile, size)
             errors.append(100 * (predicted / value - 1))
             baseline.append(100 * (constant[profile] / value - 1))
+            if (profile, size) in earlier:
+                repeated.append(100 * (earlier[profile, size] / value - 1))
             rows.append(dict(set=name, profile=profile, frame_bytes=size, predicted_mpps=round(predicted, 4),
                              measured_mpps=round(value, 4), error_pct=round(errors[-1], 2),
                              constant_mpps=round(constant[profile], 4), constant_error_pct=round(baseline[-1], 2)))
@@ -65,6 +69,9 @@ def main():
         values[f'irq-{name}-mean-error'] = f'{mean(map(abs, errors)):.1f}'
         values[f'irq-{name}-max-error'] = f'{max(map(abs, errors)):.1f}'
         values[f'irq-{name}-constant-error'] = f'{mean(map(abs, baseline)):.1f}'
+        if len(repeated) == len(errors):
+            # Predict each setting with its own archived rate.
+            values[f'irq-{name}-archived-error'] = f'{mean(map(abs, repeated)):.1f}'
     with args.csv.open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
         writer.writeheader()

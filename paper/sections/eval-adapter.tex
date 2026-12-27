@@ -32,8 +32,12 @@ On 25 December the redirect-only \sys chain attains the highest confirmed
 rate at all four sizes (Table~\ref{tab:adapter}). This throughput costs
 CPU time. At the same 1518-byte offered load, \sys spends
 \res{compact-cycles-ratio}$\times$ the DUT cycles of the fused adapter per
-delivered packet, because fusion removes ring handoffs and polling
-workers. The adapter uses its default redirect program. Direct manager
+delivered packet. Fusion removes ring handoffs and polling workers. At the common
+rates of the four sizes, \sys uses
+\res{check-xpm-cycles-min}--\res{check-xpm-cycles-max} billion cycles per second
+and the fused adapter
+\res{check-fused-cycles-min}--\res{check-fused-cycles-max} billion, so the ratio
+mainly reflects how many cores poll. The adapter uses its default redirect program. Direct manager
 control also allows \sys to select a classifier, whose confirmed rates are
 lower than its redirect-only rates. Figure~\ref{fig:adapter-loss} shows the
 offered loads behind each confirmed rate.
@@ -74,10 +78,16 @@ Frame (B) & \sys & Adapter & \% & \sys & Adapter & \% & \sys & Adapter & \% \\
 \parhead{Repeatability}
 Two earlier acquisitions measured the same systems
 (Table~\ref{tab:sessions}). \sys has the higher confirmed rate at 1518\,B in
-all three. At the other sizes it leads in two and trails on 19 December. The
+all three. The 25 December lead there depends partly on search effort. Its surveys test \res{check-xpm-1518-rates} rates and bracket the limit of \sys
+to \res{check-xpm-1518-bracket}\%, against \res{check-fused-1518-rates} rates and
+\res{check-fused-1518-bracket}\% for the fused adapter. Had the adapter passed
+just below its lowest failing survey rate, the lead would be
+\res{check-lead-1518-least}\%. At the other sizes \sys leads in two and trails on
+19 December. The
 search used then explains the 64-byte result: one 5\,s trial at
 \res{sess-b-cap-rate}\,Mpps lost \res{sess-b-cap-loss}\%, so the search
-tested no higher rate. On 24 December, the same chain passes all ten
+tested no higher rate. On 24 December, the same chain
+passes all ten
 trials at \res{rev-redirect-64-offered}\,Mpps (Appendix~\ref{sec:revision-check}). At 128 and
 1024\,B, confirmation trials above the reported 19 December rates did
 exceed the loss limit. At 128\,B, \sys varies from \res{sess-b-xpm-128} to
