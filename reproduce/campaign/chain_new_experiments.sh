@@ -4,6 +4,7 @@
 # Run as root in a transient unit. It waits for WAIT_FOR_UNIT, clones BRANCH and builds as
 # the repository user, runs every short qualification, and then runs the stages that passed.
 # STAGES limits it to the named stages, and SKIP_BUILD=1 uses the binaries that are there.
+# A stage that DONE_IN, the status.tsv of an earlier unit, lists as complete is skipped.
 # WORK_DIR needs deadline and standalone.env, as for launch_review3_queue.sh.
 set -Eeuo pipefail
 export LC_ALL=C TZ=Asia/Kolkata
@@ -40,6 +41,15 @@ fi
 # The empty hub usb3 can take a generator CPU while it retries runtime suspend.
 printf 'on\n' >/sys/bus/usb/devices/usb3/power/control
 read -ra stages <<<"${STAGES:-copy-states program-cost nf-cost scan-depth real-chain-router adapter-crash real-chain-aes}"
+if [[ -f ${DONE_IN:-} ]]; then
+    left=()
+    for stage in "${stages[@]}"; do
+        awk -F'\t' -v s="$stage" '$2 == "run" && $3 == s && $4 == "complete" {found = 1} END {exit !found}' "$DONE_IN" || left+=("$stage")
+    done
+    note "left to run: ${left[*]:-none}"
+    ((${#left[@]})) || exit 0
+    stages=("${left[@]}")
+fi
 bash "$queue" qualify "$work" "${stages[@]/#/qualify-}" || note 'the qualification stopped early'
 passed=()
 for stage in "${stages[@]}"; do

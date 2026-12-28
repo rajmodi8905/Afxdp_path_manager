@@ -52,7 +52,7 @@ done
 cmp "$scratch/irq-model-scores.csv" "$here/inputs/irq-model-scores.csv"
 "$python" -B "$here/campaign/test_cross_session_e2.py"
 "$python" -B "$here/campaign/test_crash_retry.py"
-for test in score_copy_states score_nf_cost adapter_crash emit_december28; do
+for test in score_copy_states score_nf_cost adapter_crash emit_december28 repeat_trials; do
     "$python" -B "$here/campaign/test_$test.py"
 done
 echo "Reproducibility smoke checks passed."

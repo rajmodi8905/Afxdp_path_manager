@@ -31,8 +31,11 @@ stages that passed:
 | `real-chain-router`, `real-chain-aes` | XPM and both adapters on chains of real NFs | N3 in `nf-cost-predictions.json` |
 | `adapter-crash` | What does killing an NF do to an adapter chain? | none |
 
-`scan-depth` was added after `xpm-r5-chain` had been queued, so it runs last, in
-the unit `xpm-r5-scan`.
+`scan-depth` was added after `xpm-r5-chain` had been queued. `real-chain-router`
+failed its qualification because one adapter process took more than 10 s to exit
+after all its traffic had been counted. Such a trial is now repeated for every
+system and stays in the records. The unit `xpm-r6-chain` (`~/xpm-r6`) runs last:
+the router chain, and `scan-depth` if `xpm-r5-scan` did not complete it.
 
 Dropped on purpose: the 1518 B part of `adapter-session-3` and
 `adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,
