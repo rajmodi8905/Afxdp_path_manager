@@ -24,6 +24,8 @@ binaries="$prior/reference-inputs"
 export COMPACT_DEADLINE=${COMPACT_DEADLINE:?set the last start time in epoch seconds}
 export AFXDP_BASELINE_DPDK_SDK="$sdk" RTE_SDK="$sdk"
 export BENCH_XDP_SOCKET_AUDIT_LIB="$prior/reference-build/socket-audit.so"
+# Name the kernel on purpose: rates of different kernels are not comparable.
+kernel=${EXPECTED_KERNEL:-6.8.0-149-generic}
 status="$work/status.tsv"
 stage=setup
 note() { printf '%s\t%s\t%s\t%s\n' "$(date -Is)" "$mode" "$stage" "$1" >>"$status"; }
@@ -56,7 +58,7 @@ flock -n 9
 
 preflight() {
     [[ $(date +%s) -lt $COMPACT_DEADLINE ]] || { echo 'Deadline reached'; return 1; }
-    [[ $(uname -r) == 6.8.0-149-generic ]] || { echo 'Kernel changed'; return 1; }
+    [[ $(uname -r) == "$kernel" ]] || { echo "Kernel is not $kernel"; return 1; }
     awk '/^MemAvailable:/ {exit !($2 >= 32*1024*1024)}' /proc/meminfo || { echo 'Low memory'; return 1; }
     [[ $(df -Pk "$work" | awk 'NR==2 {print $4}') -ge $((50*1024*1024)) ]] || { echo 'Low disk'; return 1; }
     [[ $(ip -o route show default | awk '{print $5}' | sort -u) == enp68s0f0np0 ]] || { echo 'Route changed'; return 1; }
@@ -188,7 +190,7 @@ adapter_without_copy() {
     return "$rc"
 }
 
-note started
+note "started kernel=$(uname -r)"
 if [[ $mode == run ]]; then printf 'on\n' >"$usb_power"; sleep 5; fi
 if [[ $mode == qualify ]]; then
     run_stage qualify-adapter adapter 2
