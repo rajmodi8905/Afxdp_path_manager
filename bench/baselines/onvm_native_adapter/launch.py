@@ -108,7 +108,12 @@ def main():
     (output / 'raw/adapter-build.json').write_text(__import__('json').dumps(
         dict(adapter_evidence, placement=placement), indent=2, sort_keys=True) + '\n')
     completed = False
-    environment = dict(os.environ, BENCH_DURATION_SECONDS=str(args.duration),
+    # Same added-work setting as XPM's native NF threads (bench/manager/combined/run.sh).
+    inherited = {name: value for name, value in os.environ.items() if not name.startswith('AFXDP_NF_SPIN_')}
+    if os.environ.get('BENCH_NF_SPIN_NS'):
+        inherited.update(AFXDP_NF_SPIN_NS=os.environ['BENCH_NF_SPIN_NS'],
+                         AFXDP_NF_SPIN_INDEX=os.environ['BENCH_NF_SPIN_INDEX'])
+    environment = dict(inherited, BENCH_DURATION_SECONDS=str(args.duration),
                        BENCH_CHAIN_LENGTH='4', BENCHMARK='onvm-native-adapter', VARIANT=variant)
     processes = []
 

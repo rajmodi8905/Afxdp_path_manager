@@ -65,7 +65,8 @@ MODEL_OPTIONS = {
     'dut_af_xdp_irq_cpu': 'BENCH_DUT_AF_XDP_IRQ_CPU',  # T2: Port 0 queue IRQ
     'dut_dpdk_irq_cpu': 'BENCH_DUT_DPDK_IRQ_CPU',      # T2: Port 1 queue IRQ
 }
-SPIN_VARIANTS = ('combined_manager_native_only', 'zero_copy_ipc_o2a')
+SPIN_VARIANTS = ('combined_manager_native_only', 'zero_copy_ipc_o2a', 'onvm_native_adapter',
+                 'onvm_native_adapter_fused')
 MANAGER_VARIANTS = ('combined_manager_native_only', 'combined_manager_onvm_only', 'zero_copy_ipc_o2a',
                     'zero_copy_ipc_a2o', 'independent_concurrent', 'e5_throughput_o2a')
 PROFILE_MARKER = b'AFXDP_PROFILE_DEMAND=1'

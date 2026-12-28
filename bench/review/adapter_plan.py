@@ -65,7 +65,8 @@ def plan(mode, workload=False, signature=WORKLOAD_SIGNATURE):
             {'service': 3, 'core': 26, 'binary': 'onvm_native_adapter_nf',
              'args': ['--native', NATIVE_TYPE, '--next-service', '4'], 'role': 'native-1'},
             {'service': 4, 'core': 27, 'binary': 'onvm_native_adapter_nf',
-             'args': ['--native', NATIVE_TYPE, '--out-port', '1', '--pool-sample-ms', '10'],
+             'args': ['--native', NATIVE_TYPE, '--first-position', '1', '--out-port', '1',
+                      '--pool-sample-ms', '10'],
              'role': 'native-2'},
         ]
     else:

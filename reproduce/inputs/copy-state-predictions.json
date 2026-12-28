@@ -1,0 +1,14 @@
+{
+  "registered": "2026-12-28, before any trial of this experiment",
+  "model": "Section 4: while the driver copies, a frame of S bytes takes c*ceil(S/64) in the send queue, so the slow rate is X(S) = min(R, 1/(c*ceil(S/64))) for S <= 256. Copying ends only when the send queue has drained, so a backlog left by an overload must be served first. In overload the backlog holds every frame of the receiving port's pool, N = 32768.",
+  "inputs": "Measured in the same session and used in every prediction: the saturated 256-byte rate gives c, the saturated 1024-byte rate gives R, and the saturated rate at the tested size gives X in the recovery predictions. Nothing is fitted to the recovery trials.",
+  "predictions": [
+    {"id": "S1", "part": "sizes", "frames": [100, 160, 224], "expect": "each saturated rate within 10% of min(R, 1/(c*ceil(S/64)))", "alternative": "time proportional to bytes: min(R, 256/(4*c*S)). At 160 and 224 bytes the two differ by 20% and 14%, and the measured rate should be closer to the cache-line form at both."},
+    {"id": "S2", "part": "sizes", "frames": [320], "expect": "within 5% of R"},
+    {"id": "D1", "part": "dynamics", "case": "overload lead-in, then 0.80, 0.90 or 0.95 of X", "expect": "the chain delivers X until the backlog is served and then the offered rate. The backlog served is N within 10%, and the time to serve it is N/(X - offered) within 20%."},
+    {"id": "D2", "part": "dynamics", "case": "overload lead-in, then 1.05 or 1.10 of X", "expect": "no recovery in the remaining 8 s: the delivered rate stays within 3% of X"},
+    {"id": "D3", "part": "dynamics", "case": "driver copy disabled, overload lead-in, then 1.10 of the X measured with copying", "expect": "the offered rate is delivered within 100 ms and stays: loss after that is at most 0.1%"}
+  ],
+  "no_prediction": "With a gentle lead-in and 1.05 or 1.10 of X the model does not give the time until copying starts for good. We report that delay.",
+  "refuted_if": "S1 if a rate misses by more than 10% or the byte form is closer at 160 or 224 bytes. D1 if the served backlog or time falls outside its range in the median of three trials at any setting. D2 if any trial recovers. D3 if a trial with the copy disabled stays at X."
+}

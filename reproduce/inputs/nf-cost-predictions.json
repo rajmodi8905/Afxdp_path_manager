@@ -1,0 +1,12 @@
+{
+  "registered": "2026-12-28, before any trial of this experiment",
+  "question": "How expensive may the slowest NF be before avoiding the crossing copy stops raising capacity?",
+  "setup": "1518-byte O2A forwarding, redirect-only program. W nanoseconds of busy work per packet in the second native NF. Saturated rate: delivered rate at 4.3 Mpps offered, median of three 10 s trials.",
+  "model": "Section 4: X(W) = min(X(0), 1/(D + W)) with D = 33 ns, the native NF demand at 90% load that the paper already reports. X(0) is measured in the same session for each mode.",
+  "predictions": [
+    {"id": "N1", "expect": "transfer and copying each stay within 7% of X(W) at every W"},
+    {"id": "N2", "expect": "transfer delivers more than copying only while W < 1/X_copy(0) - D. From 100 ns above that point the two are within 5%."}
+  ],
+  "no_prediction": "The adapters run the same work inside an OpenNetVM process whose own demand we have not measured. Their curves are reported without a prediction.",
+  "refuted_if": "a median misses N1 at any W, or transfer still leads copying by more than 5% at a W at least 100 ns above the predicted point"
+}

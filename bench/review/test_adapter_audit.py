@@ -40,7 +40,8 @@ def nf_log(nf, packets=DELIVERED + 5, hop_failures=0, foreign=0):
     lines = []
     if nf['binary'] == 'onvm_native_adapter_nf':
         types = args[args.index('--native') + 1].split(',')
-        stages = [{'type': kind, 'position': i, 'packets': packets, 'benchmark_packets': packets,
+        first = int(args[args.index('--first-position') + 1]) if '--first-position' in args else 0
+        stages = [{'type': kind, 'position': first + i, 'packets': packets, 'benchmark_packets': packets,
                    'hop_failures': hop_failures, 'outside_umem': 0, 'drop': 0, 'next': packets, 'tonf': 0,
                    'out': 0} for i, kind in enumerate(types)]
         lines.append(json.dumps({'xpm_adapter_nf': True, 'service': nf['service'], 'mode': mode,
@@ -70,14 +71,12 @@ def workload_logs(raw, mode, **scan):
         if nf['binary'] != 'onvm_native_adapter_nf':
             path.write_text(upstream_log(nf, **(scan if nf['service'] == 1 else {'received': DELIVERED + 5})))
             continue
-        args = nf['args']
-        first = int(args[args.index('--first-position') + 1]) if '--first-position' in args else 0
         lines, monitors = [], []
         for line in nf_log(nf).splitlines():
             entry = json.loads(line) if line.startswith('{') else None
             if entry and entry.get('xpm_adapter_nf'):
                 for stage in entry['stages']:
-                    stage.update(position=stage['position'] + first, benchmark_packets=0)
+                    stage.update(benchmark_packets=0)
                     monitors.append(json.dumps({'native_monitor': stage['position'], 'nf_id': stage['position'],
                                                 'packets': DELIVERED + 5, 'ipv4_l4_packets': DELIVERED + 5,
                                                 'table_overflow': 0, 'flow_packet_sum': DELIVERED + 5}))

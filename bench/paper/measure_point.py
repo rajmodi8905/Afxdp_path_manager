@@ -230,6 +230,13 @@ def generator_mode_arguments(environment, variant, raw, frame_size):
         if mode not in ("all", "rx", "none"):
             raise RuntimeError("BENCH_GEN_PROMISCUOUS must be all, rx or none")
         extra += ["--promiscuous", mode]
+    lead_rate, lead_ms = (environment.get(name, "") for name in ("BENCH_GEN_LEAD_RATE_PPS", "BENCH_GEN_LEAD_MS"))
+    if lead_rate or lead_ms:
+        # Test of the driver's copying state: warm up and start at another rate.
+        # The requested rate stays the mean over the measurement.
+        if not lead_rate.isdigit() or not lead_ms.isdigit() or not int(lead_rate) or not int(lead_ms):
+            raise RuntimeError("BENCH_GEN_LEAD_RATE_PPS and BENCH_GEN_LEAD_MS go together and must be positive")
+        extra += ["--lead-rate-pps", lead_rate, "--lead-ms", lead_ms]
     if variant in E5_VARIANTS:
         sys.path.insert(0, str(ROOT / "bench/p5"))
         import e5_traffic

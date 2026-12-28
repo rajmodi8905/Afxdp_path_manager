@@ -396,6 +396,28 @@ main(int argc, char **argv) {
         CHECK(rte_mempool_avail_count(pool) == avail_before);
         PASS("flow_monitor stages: frames unchanged, records printed on close");
 
+        /* 14. Added work: only the native NF at the configured position waits. */
+        {
+                struct adapter_host host;
+                struct rte_mbuf *m = bench_packet(pool, 64, 0x0800, 0, 0, 0);
+                uint64_t cycles[2];
+                CHECK(setenv("AFXDP_NF_SPIN_NS", "20000", 1) == 0);
+                for (unsigned position = 0; position < 2; position++) {
+                        CHECK(setenv("AFXDP_NF_SPIN_INDEX", position ? "0" : "1", 1) == 0);
+                        host_init(&host, "simple_forward", false, ADAPTER_FORWARD_TO_NF, 4, pool);
+                        cycles[position] = rte_rdtsc_precise();
+                        for (unsigned i = 0; i < 100; i++)
+                                (void)adapter_host_process(&host, m);
+                        cycles[position] = rte_rdtsc_precise() - cycles[position];
+                        host_close(&host);
+                }
+                CHECK(unsetenv("AFXDP_NF_SPIN_NS") == 0 && unsetenv("AFXDP_NF_SPIN_INDEX") == 0);
+                rte_pktmbuf_free(m);
+                CHECK(cycles[1] >= rte_get_tsc_hz() / 1000 * 19 / 10);  /* 100 x 20 us, 5% tolerance */
+                CHECK(cycles[0] < rte_get_tsc_hz() / 1000);
+        }
+        PASS("added work waits only at the configured position");
+
         /* Micro-measurement (reported, not asserted): host cost per packet. */
         {
                 struct adapter_host host;
