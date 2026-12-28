@@ -27,18 +27,10 @@ Frame (B) & Copy & Transfer & Copy & Transfer \\
 
 \parhead{Forwarding}
 Transfer carries more 1518-byte packets in both sessions (Table~\ref{tab:copy}).
-The gain is 39\% on 19 December. On 25 December one of five copying trials at
-\res{check-copy-1518-first}\,Mpps failed and the search stepped down by 10\%,
-so the table shows a larger gain. Against \res{check-copy-1518-first}\,Mpps it
-is \res{check-copy-1518-gain-first}\%, and had copying passed just below its lowest failing survey rate it would be
-\res{check-copy-1518-least}\%. When both are overloaded, transfer delivers \res{check-copy-1518-saturated-gain}\% more. At 512\,B transfer leads by 18\% and 5\%. At 128\,B on
-25 December, transfer passes all five trials at
-\res{check-copy-128-first}\,Mpps and copying fails all five, but the 10\% step
-exaggerates the difference. At 256\,B the driver limits both modes (\S\ref{sec:copy-path}), and copying
-delivers 5\% more when saturated. At 64\,B copying is equal or ahead. The 1518-byte
+The gain is 39\% on 19 December. On 25 December it lies between \res{check-copy-1518-least} and 53\%, depending on how
+the search for the copying limit ends (Appendix~\ref{sec:search-effects}). At 512\,B transfer leads by 18\% and 5\%, and at 128\,B by 5\% and 11\%.
+At 256\,B the driver limits both modes (\S\ref{sec:copy-path}), and at 64\,B copying is equal or ahead. The 1518-byte
 gain depends on the rest of the path, and we did not run copying with the redirect-only program.
-Table~\ref{tab:adapter} gives a lower classifier rate for the same day because
-one of five trials at 2.916\,Mpps lost 0.12\% and that search stepped down by 10\%.
 
 \begin{table}[t]
 \centering\small
@@ -61,7 +53,8 @@ Frame (B) & Copy & Transfer & Cache misses & DUT cycles \\
 
 At a common 1.20\,Mpps, transfer roughly halves cache misses per packet at 1024 and
 1518\,B and shortens the p99 RTT (Table~\ref{tab:copy-cost}). Cycles per packet change by
-less than 1\%, since the same cores poll in both modes.
+less than 1\%, since the same cores poll in both modes. The p99 RTT does not always rise with load. For redirect-only \sys at 1518\,B it falls from \res{check-p99-1518-light}\,$\mu$s at 1.31\,Mpps to
+\res{check-p99-1518-heavy} at 4.00, so these differences hold for one load only.
 Appendix~\ref{sec:copy-details} adds frame residence times and other sizes.
 
 \parhead{Scan, encrypt, and monitor}

@@ -30,10 +30,8 @@ and a frame audit and recovery protocol spanning both runtimes.
 \parhead{Mixed environments and DPDK over AF\_XDP}
 MiddleNet routes flows between DPDK and Linux through an SR-IOV NIC
 switch~\cite{middlenet}. \sys transfers shared frames directly between
-native AF\_XDP stages and ONVM secondaries. DPDK's AF\_XDP PMD supplies socket I/O to a DPDK primary.
-DPDK~19.11 documented zero copy between the application mempool and
-UMEM~\cite{dpdk1911}. The PMD has accepted custom XDP programs and shared a UMEM across distinct
-device/queue tuples since at least DPDK~20.11~\cite{dpdk2011afxdp}.
+native AF\_XDP stages and ONVM secondaries. DPDK's AF\_XDP PMD documents zero copy between the application mempool and UMEM since DPDK~19.11~\cite{dpdk1911},
+and custom XDP programs and a UMEM shared across device/queue tuples since at least 20.11~\cite{dpdk2011afxdp}.
 
 
 

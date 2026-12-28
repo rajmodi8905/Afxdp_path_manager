@@ -3,8 +3,7 @@
 
 \parhead{Lessons for measuring AF\_XDP systems}
 Three findings apply beyond \sys. First, a zero-copy socket does not guarantee a
-zero-copy driver. Tests at 64 and 1518\,B, the usual extremes, show no sign of the mlx5 copy
-path, which costs most at 256\,B. Second, when a system can enter a slow state under load, its loss-limited rate measures that state. Comparing rate times delay with the buffer pool helps to expose it. Third,
+zero-copy driver, and tests at the usual extremes of 64 and 1518\,B do not show it. Second, when a system can enter a slow state under load, its loss-limited rate measures that state. Comparing rate times delay with the buffer pool helps to expose it. Third,
 on platforms that poll, cycles per packet mostly count cores. It should be
 reported with the core budget.
 

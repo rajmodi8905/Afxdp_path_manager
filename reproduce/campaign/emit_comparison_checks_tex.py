@@ -149,10 +149,26 @@ def main():
 
     # Fixed 3.0 Mpps trials of the driver-flag experiment that end above the loss limit.
     inline = [row for row in load(args.inline) if (row['system'], row['phase']) == ('xpm-redirect', 'fixed') and row['loss_pct']]
-    disabled = [float(row['loss_pct']) for row in inline if row['flag'] == 'off']
+    disabled = [float(row['loss_pct']) for row in inline if row['flag'] == 'off' and row['frame_bytes'] in ('128', '192', '256')]
     values['check-off-trials'] = str(len(disabled))
     values['check-off-failed'] = str(sum(loss > .1 for loss in disabled))
     values['check-off-loss'] = f'{max(disabled):.2f}'
+
+    # The classifier build against the fused adapter, in both sessions that ran it.
+    behind = []
+    for size in (64, 1024, 1518):
+        latest = [delivered(groups(trials, 'adapter', variant, size)[-1]) for variant in ('xpm-classifier', 'adapter-fused')]
+        first = [float(earlier[f'e2-{variant}-{size}']) for variant in ('xpm-classifier', 'adapter-fused')]
+        behind += [100 * (1 - xpm / adapter) for xpm, adapter in (latest, first)]
+    print('classifier below the fused adapter %', [round(gap, 1) for gap in behind])
+    values['check-classifier-behind-min'], values['check-classifier-behind-max'] = f'{min(behind):.0f}', f'{max(behind):.0f}'
+
+    # Redirect-only p99 RTT at 1518 B, at the common load and at the confirmed rate.
+    delay = {}
+    for row in points:
+        if row['variant'] == 'xpm-redirect' and row['frame_bytes'] == '1518' and row['p99_us'] and float(row['loss_pct']) <= .1:
+            delay.setdefault(int(row['target_pps']), []).append(float(row['p99_us']))
+    values['check-p99-1518-light'], values['check-p99-1518-heavy'] = (f'{median(delay[rate]):.0f}' for rate in (min(delay), max(delay)))
 
     # Recovery by workload, and the packets that arrive during the receive gap.
     recovery = load(args.recovery)

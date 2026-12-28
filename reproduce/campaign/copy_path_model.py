@@ -210,8 +210,11 @@ def main():
     values |= {f'{program}-{size}': f'{rate:.2f}' for (program, size), rate in rates.items()}
     values |= {f'disabled-{size}': f'{median(v):.2f}' for (_, size), v in disabled.items()}
     values['fast-state-256'] = f"{median(disabled['redirect', 256]) / rates['redirect', 256]:.1f}"
-    values['loss-of-capacity'] = f"{100 * (1 - rates['redirect', 256] / fast['redirect']):.0f}"
-    values['loss-of-capacity-128'] = f"{100 * (1 - rates['redirect', 128] / fast['redirect']):.0f}"
+    # Capacity lost to copying: the redirect program against the same size with copying disabled,
+    # and the classifier, which has no such trials, against its own rate at 1024 B.
+    lost = {s: 100 * (1 - rates['redirect', s] / median(disabled['redirect', s])) for s in (128, 192, 256)}
+    values |= {'loss-of-capacity': f'{max(lost.values()):.0f}', 'loss-of-capacity-128': f'{lost[128]:.0f}'}
+    values |= {f'loss-classifier-{s}': f"{100 * (1 - rates['classifier', s] / fast['classifier']):.0f}" for s in (192, 256)}
     wide = [rates['redirect', s] for s in (64, 384, 768, 1024, 1518)]
     values |= {'wide-min': f'{min(wide):.2f}', 'wide-max': f'{max(wide):.2f}'}
     for variant in ADAPTERS:
@@ -246,11 +249,21 @@ def main():
     with args.ingress.open() as stream:
         december = [float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6 for row in csv.DictReader(stream)
                     if row['frame_size_fcs_bytes'] in ('64', '1024') and float(row['steady_loss_pct']) > SATURATED_LOSS_PCT]
+    with args.trials.open() as stream:
+        handoff = {}
+        for row in csv.DictReader(stream):
+            if (row['family'], row['variant']) == ('copy', 'copy') and float(row['loss_pct'] or 0) > SATURATED_LOSS_PCT:
+                handoff.setdefault(int(row['frame_bytes']), []).append(float(row['delivered_mpps']))
+    excess = {s: 100 * (median(v) / predict(model, 'classifier', s) - 1) for s, v in handoff.items() if s != 1518}
+    print('copying handoff, left out of the model:', {s: len(v) for s, v in handoff.items()}, 'against the model %', {s: round(x, 1) for s, x in excess.items()})
+    values |= {'handoff-trials': str(sum(map(len, handoff.values()))), 'handoff-excess': f'{max(map(abs, excess.values())):.0f}'}
     with args.ingress.open() as stream:
-        older = max((float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6, float(row['steady_loss_pct']))
+        older = sorted((float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6, float(row['steady_loss_pct']))
                     for row in csv.DictReader(stream) if row['frame_size_fcs_bytes'] == '128' and float(row['steady_loss_pct']) > SATURATED_LOSS_PCT)
-    print('best overloaded 128-byte trial on 12-13 December', older, 'model', predict(model, 'classifier', 128))
-    values |= {'old-128': f'{older[0]:.2f}', 'old-128-loss': f'{older[1]:.0f}', 'model-128': f"{1 / slope / 2:.2f}",
+    above = [rate for rate, _ in older if rate > predict(model, 'classifier', 128)]
+    print('overloaded 128-byte trials on 12-13 December', older, 'model', predict(model, 'classifier', 128))
+    assert (len(older), len(above)) == (4, 2)
+    values |= {'old-128': f'{above[-1]:.2f}', 'old-128-second': f'{above[0]:.2f}', 'model-128': f"{1 / slope / 2:.2f}",
                'copy-breakeven-ns': f'{round(1000 / max(copied), -1):.0f}'}
     print('saturated copying crossing at 1518 B', copied, ' classifier on 12-13 December', [round(x, 3) for x in december])
     values |= {'crossing-line-ns': f'{1000 / min(copied) / lines(1518):.0f}', 'classifier-old-min': f'{min(december):.2f}',

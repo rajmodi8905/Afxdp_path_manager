@@ -183,6 +183,32 @@ different resolution (\S\ref{sec:adapter}). The artifact lists
 every confirmation trial of the 25 December campaign, including failed
 groups.
 
+\section{Search effects in individual comparisons}
+\label{sec:search-effects}
+\emph{Adapters at 1518\,B, 25 December.} The surveys bracket the limit of \sys to
+\res{check-xpm-1518-bracket}\% and that of the fused adapter to
+\res{check-fused-1518-bracket}\%. Had the adapter passed just below its lowest
+failing rate, the lead of \sys would be \res{check-lead-1518-least}\%.
+
+\emph{Copying at 1518\,B, 25 December.} One of five copying trials at
+\res{check-copy-1518-first}\,Mpps failed and the search stepped down by 10\%, which gives the 53\% of Table~\ref{tab:copy}.
+Against \res{check-copy-1518-first}\,Mpps the gain is \res{check-copy-1518-gain-first}\%, and had copying passed just below its lowest failing survey rate it would be
+\res{check-copy-1518-least}\%. Transfer was never overloaded in this campaign. In the adapter campaign of the same day, the same chain
+saturates \res{check-copy-1518-saturated-gain}\% above the saturated rate of copying.
+
+\emph{Copying at 128\,B, 25 December.} Transfer passes all five trials at
+\res{check-copy-128-first}\,Mpps and copying fails all five. The 10\% step then
+exaggerates the difference. When saturated, the two are within 1\%.
+
+\emph{Classifier at 1518\,B, 25 December.} Table~\ref{tab:adapter} gives a lower rate than Table~\ref{tab:copy} because
+one of five trials at \res{check-classifier-1518-first}\,Mpps lost 0.12\% and that search stepped down by 10\%.
+
+\emph{One ONVM NF at 64\,B, 26 December.} The rate of ONVM over the repaired PMD follows a 10\%
+back-off from \res{check-pmd-64-first}\,Mpps, where
+\res{check-pmd-64-failed} of five trials lost up to \res{check-pmd-64-loss}\%.
+Against that rate \sys is \res{check-pmd-64-gap}\% slower. The 1024-byte \sys rate in the kernel-bypass comparison of \S\ref{sec:flash} follows a 10\% back-off after one failed trial at
+\res{r3-onvm-pmd-1nf-onvm-1024}\,Mpps.
+
 \section{AF\_XDP PMD of DPDK 24.11}
 \label{sec:modern-pmd}
 We also ran the forwarder of Table~\ref{tab:hardware-reference} over the AF\_XDP PMD in
