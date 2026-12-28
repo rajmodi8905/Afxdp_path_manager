@@ -35,7 +35,9 @@ stages that passed:
 failed its qualification because one adapter process took more than 10 s to exit
 after all its traffic had been counted. Such a trial is now repeated for every
 system and stays in the records. The unit `xpm-r6-chain` (`~/xpm-r6`) runs last:
-the router chain, and `scan-depth` if `xpm-r5-scan` did not complete it.
+the router chain, and `scan-depth` if `xpm-r5-scan` did not complete it. The unit
+`xpm-r7-chain` (`~/xpm-r7`) follows with `adapter-crash-new-id`, `capacity-by-cost`
+and `capacity-by-size` (`capacity-predictions.json`).
 
 Dropped on purpose: the 1518 B part of `adapter-session-3` and
 `adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,

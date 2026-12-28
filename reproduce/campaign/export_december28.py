@@ -19,7 +19,7 @@ from audit_generator_cpus import LIMIT, stolen
 
 LOSS_LIMIT = .1
 STAGES = ('same-program-onvm-1nf', 'same-program-onvm-4nf', 'same-program-native-1nf', 'copy-states', 'program-cost',
-          'nf-cost', 'scan-depth', 'real-chain-nf_router', 'real-chain-aes_encrypt')
+          'nf-cost', 'scan-depth', 'capacity-by-cost', 'capacity-by-size', 'real-chain-nf_router', 'real-chain-aes_encrypt')
 FIELDS = ('experiment', 'kernel', 'system', 'phase', 'frame_bytes', 'added_ns', 'scan_bytes', 'group', 'target_pps', 'seconds', 'trial',
           'state', 'offered_mpps', 'delivered_mpps', 'loss_pct', 'passed', 'confirmed_group', 'p50_us', 'p99_us',
           'cycles_per_packet', 'cache_misses_per_packet', 'generator_kernel_share', 'run', 'summary_sha256')
@@ -71,7 +71,7 @@ def stage_rows(root, stage, kernel):
     groups = {}
     for row in rows:
         if row['phase'] == 'confirmation' and row['state'] == 'valid':
-            groups.setdefault((row['system'], row['frame_bytes']), {}).setdefault(row['group'], []).append(row)
+            groups.setdefault((row['system'], row['frame_bytes'], row['added_ns'], row['scan_bytes']), {}).setdefault(row['group'], []).append(row)
     for attempts in groups.values():
         last = attempts[max(attempts)]
         sound = len(last) == 5 and all(row['passed'] == 1 and (row['generator_kernel_share'] or 0) <= LIMIT for row in last)
