@@ -50,6 +50,7 @@ def main():
     parser.add_argument('--earlier', type=Path, required=True, help='benchmark-update-values.csv')
     parser.add_argument('--references', type=Path, required=True, help='review3-reference-trials.csv')
     parser.add_argument('--inline', type=Path, required=True, help='egress-inline-trials.csv')
+    parser.add_argument('--sessions', type=Path, required=True, help='adapter-session-trials.csv')
     parser.add_argument('--recovery', type=Path, required=True, help='revision-recovery.csv')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
@@ -154,12 +155,20 @@ def main():
     values['check-off-failed'] = str(sum(loss > .1 for loss in disabled))
     values['check-off-loss'] = f'{max(disabled):.2f}'
 
-    # The classifier build against the fused adapter, in both sessions that ran it.
+    # The classifier build against the fused adapter, in every session that ran it.
+    with args.sessions.open() as stream:
+        later = [row for row in csv.DictReader(stream) if row['session'] not in ('17-18 Dec', '19 Dec')]
     behind = []
     for size in (64, 1024, 1518):
         latest = [delivered(groups(trials, 'adapter', variant, size)[-1]) for variant in ('xpm-classifier', 'adapter-fused')]
         first = [float(earlier[f'e2-{variant}-{size}']) for variant in ('xpm-classifier', 'adapter-fused')]
         behind += [100 * (1 - xpm / adapter) for xpm, adapter in (latest, first)]
+        for session in dict.fromkeys(row['session'] for row in later):
+            pair = [[float(row['delivered_mpps']) for row in later if row['session'] == session
+                     and row['variant'] == variant and int(row['frame_bytes']) == size
+                     and row['confirmed_group'] == '1'] for variant in ('xpm-classifier', 'adapter-fused')]
+            if all(pair):
+                behind.append(100 * (1 - median(pair[0]) / median(pair[1])))
     print('classifier below the fused adapter %', [round(gap, 1) for gap in behind])
     values['check-classifier-behind-min'], values['check-classifier-behind-max'] = f'{min(behind):.0f}', f'{max(behind):.0f}'
 

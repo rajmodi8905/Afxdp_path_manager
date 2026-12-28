@@ -108,9 +108,11 @@ def main():
     later = [label for label in dict.fromkeys(r['session'] for r in history) if label not in ('17-18 Dec', '19 Dec')]
     for key, label in zip('defg', later):
         sessions[key] = [r for r in history if r['session'] == label]
-    values, leads = {}, {size: [] for size in SIZES}
+    values, leads, rates = {}, {size: [] for size in SIZES}, {size: [] for size in SIZES}
     for key, rows in sessions.items():
         for size in SIZES:
+            if not any(int(r['frame_bytes']) == size for r in rows):
+                continue   # the host stopped before this size
             xpm = confirmed(rows, 'xpm-redirect', size)
             for name in ADAPTERS:
                 values[f'sess-{key}-{name}-{size}'] = f'{confirmed(rows, name, size):.2f}'
@@ -118,10 +120,17 @@ def main():
             values[f'sess-{key}-xpm-{size}'] = f'{xpm:.2f}'
             values[f'sess-{key}-adapter-{size}'] = f'{best:.2f}'
             leads[size].append(100 * (xpm / best - 1))
+            rates[size].append((xpm, best))
+            if key in 'defg':
+                values[f'sess-{key}-classifier-{size}'] = f"{confirmed(rows, 'xpm-classifier', size):.2f}"
             values[f'sess-{key}-lead-{size}'] = f'{100 * (xpm / best - 1):+.1f}'.replace('+', '$+$')
     values['sess-count'] = str(len(sessions))
     for size, lead in leads.items():
         values[f'sess-wins-{size}'] = str(sum(value > 0 for value in lead))
+        values[f'sess-of-{size}'] = str(len(lead))
+        for index, name in enumerate(('xpm', 'adapter')):
+            both = [pair[index] for pair in rates[size]]
+            values[f'sess-range-{name}-{size}'] = f'{min(both):.2f}--{max(both):.2f}'
         values[f'sess-median-{size}'] = f'{median(lead):+.1f}'.replace('+', '$+$')
     # The lowest survey rate that failed bounds the 19 December search at 64 B.
     failing = min((r for r in sessions['b'] if r['phase'] == 'survey' and r['passed'] == '0'),

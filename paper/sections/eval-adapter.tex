@@ -44,33 +44,31 @@ rates of 4.2--4.3\,Mpps for the adapters and 4.5--4.6\,Mpps for \sys. Overloaded
 
 \begin{table}[t]
 \centering\small
-\caption{Redirect-only \sys and the faster adapter layout in each
-session (PDR, Mpps). The last column of each group is the \sys rate
-relative to that adapter.}
+\caption{Lead of redirect-only \sys over the faster adapter layout in every
+session, as \% of confirmed PDR, and the range of the confirmed rates (Mpps). The 17--18 December systems ran separately, the others interleaved.
+A host crash ended session 27B before 1518\,B.}
 \label{tab:sessions}
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}rrrrrrrrrr@{}}
+\begin{tabular}{@{}rrrrrrcc@{}}
 \toprule
- & \multicolumn{3}{c}{17--18 Dec, separate} & \multicolumn{3}{c}{19 Dec, interleaved} & \multicolumn{3}{c}{25 Dec, interleaved} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
-Frame (B) & \sys & Adapter & \% & \sys & Adapter & \% & \sys & Adapter & \% \\
+ & \multicolumn{5}{c}{Lead (\%), session in December} & \multicolumn{2}{c}{PDR over sessions} \\
+\cmidrule(lr){2-6}\cmidrule(l){7-8}
+Frame (B) & 17--18 & 19 & 25 & 27A & 27B & \sys & Adapter \\
 \midrule
-64   & \res{sess-a-xpm-64} & \res{sess-a-adapter-64} & \res{sess-a-lead-64} & \res{sess-b-xpm-64} & \res{sess-b-adapter-64} & \res{sess-b-lead-64} & \res{sess-c-xpm-64} & \res{sess-c-adapter-64} & \res{sess-c-lead-64} \\
-128  & \res{sess-a-xpm-128} & \res{sess-a-adapter-128} & \res{sess-a-lead-128} & \res{sess-b-xpm-128} & \res{sess-b-adapter-128} & \res{sess-b-lead-128} & \res{sess-c-xpm-128} & \res{sess-c-adapter-128} & \res{sess-c-lead-128} \\
-1024 & \res{sess-a-xpm-1024} & \res{sess-a-adapter-1024} & \res{sess-a-lead-1024} & \res{sess-b-xpm-1024} & \res{sess-b-adapter-1024} & \res{sess-b-lead-1024} & \res{sess-c-xpm-1024} & \res{sess-c-adapter-1024} & \res{sess-c-lead-1024} \\
-1518 & \res{sess-a-xpm-1518} & \res{sess-a-adapter-1518} & \res{sess-a-lead-1518} & \res{sess-b-xpm-1518} & \res{sess-b-adapter-1518} & \res{sess-b-lead-1518} & \res{sess-c-xpm-1518} & \res{sess-c-adapter-1518} & \res{sess-c-lead-1518} \\
+64 & \res{sess-a-lead-64} & \res{sess-b-lead-64} & \res{sess-c-lead-64} & \res{sess-d-lead-64} & \res{sess-e-lead-64} & \res{sess-range-xpm-64} & \res{sess-range-adapter-64} \\
+128 & \res{sess-a-lead-128} & \res{sess-b-lead-128} & \res{sess-c-lead-128} & \res{sess-d-lead-128} & \res{sess-e-lead-128} & \res{sess-range-xpm-128} & \res{sess-range-adapter-128} \\
+1024 & \res{sess-a-lead-1024} & \res{sess-b-lead-1024} & \res{sess-c-lead-1024} & \res{sess-d-lead-1024} & \res{sess-e-lead-1024} & \res{sess-range-xpm-1024} & \res{sess-range-adapter-1024} \\
+1518 & \res{sess-a-lead-1518} & \res{sess-b-lead-1518} & \res{sess-c-lead-1518} & \res{sess-d-lead-1518} & \textemdash{} & \res{sess-range-xpm-1518} & \res{sess-range-adapter-1518} \\
 \bottomrule
 \end{tabular}
 \end{table} The
 dedicated adapter's low 1518-byte PDR reflects losses of 0.35--0.67\% at 3.00\,Mpps, not
 its capacity.
 
-The lead is not general. Table~\ref{tab:sessions} adds two earlier sessions.
-\sys confirms more at 1518\,B in all three, although finer search explains part of the last lead (Appendix~\ref{sec:search-effects}). At the other sizes it leads in
-two and trails on 19 December, when one failed 5\,s trial set its low 64-byte rate. A fixed-rate replay on 20 December gave mixed
-results (Appendix~\ref{sec:all-sessions}). The 128-byte lead may come from the driver's copy path (\S\ref{sec:copy-path}) and not from the design.
-With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in both sessions that ran it.
-We conclude that redirect-only \sys and the adapters have similar loss-limited rates, and that a host pays for the classifier's packet inspection.
+Table~\ref{tab:sessions} covers every session. \sys leads in all \res{sess-of-1518} at 1518\,B, by a median of \res{sess-median-1518}\%, of which finer search explains a part (Appendix~\ref{sec:search-effects}).
+At the other sizes it leads in \res{sess-wins-64} of \res{sess-of-64}. On 19 December it trails at all three, and one failed 5\,s trial set its low 64-byte rate. A fixed-rate replay on 20 December gave mixed
+results (Appendix~\ref{sec:all-sessions}). At 1024\,B the median lead is only \res{sess-median-1024}\%, and at 128\,B the lead may come from the driver's copy path (\S\ref{sec:copy-path}) and not from the design.
+With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in all four sessions that ran it.
+We conclude that redirect-only \sys matches the adapters' loss-limited rate and usually exceeds it by a few percent, and that a host pays for the classifier's packet inspection.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the

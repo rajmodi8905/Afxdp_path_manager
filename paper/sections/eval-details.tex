@@ -121,7 +121,7 @@ throughput under NIC-local placement. Remote-worker runs give lower rates.}
 \section{Adapter sessions}
 \label{sec:all-sessions}
 Table~\ref{tab:all-sessions} gives every confirmed rate behind Table~\ref{tab:sessions}, plus the
-classifier. The first session did not run the classifier. On 19 December its 128-byte rate here
+classifier. The first session did not run the classifier. Session 27B began on the night of 27 December, stopped, and resumed after session 27A. An attempt on 26 December ended after six minutes, before any confirmation. On 19 December its 128-byte rate here
 is 18\% below the rate that Table~\ref{tab:copy} gives for the same chain on the same day. We have not explained this difference.
 
 At 64\,B on 19 December, a single 5\,s trial at
@@ -162,6 +162,15 @@ Session & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys c
  & 128 & \res{sess-c-adapter-dedicated-128} & \res{sess-c-adapter-fused-128} & \res{sess-c-xpm-128} & \res{compact-xpm-classifier-128} \\
  & 1024 & \res{sess-c-adapter-dedicated-1024} & \res{sess-c-adapter-fused-1024} & \res{sess-c-xpm-1024} & \res{compact-xpm-classifier-1024} \\
  & 1518 & \res{sess-c-adapter-dedicated-1518} & \res{sess-c-adapter-fused-1518} & \res{sess-c-xpm-1518} & \res{compact-xpm-classifier-1518} \\
+\addlinespace
+27 Dec A & 64 & \res{sess-d-adapter-dedicated-64} & \res{sess-d-adapter-fused-64} & \res{sess-d-xpm-64} & \res{sess-d-classifier-64} \\
+ & 128 & \res{sess-d-adapter-dedicated-128} & \res{sess-d-adapter-fused-128} & \res{sess-d-xpm-128} & \res{sess-d-classifier-128} \\
+ & 1024 & \res{sess-d-adapter-dedicated-1024} & \res{sess-d-adapter-fused-1024} & \res{sess-d-xpm-1024} & \res{sess-d-classifier-1024} \\
+ & 1518 & \res{sess-d-adapter-dedicated-1518} & \res{sess-d-adapter-fused-1518} & \res{sess-d-xpm-1518} & \res{sess-d-classifier-1518} \\
+\addlinespace
+27 Dec B & 64 & \res{sess-e-adapter-dedicated-64} & \res{sess-e-adapter-fused-64} & \res{sess-e-xpm-64} & \res{sess-e-classifier-64} \\
+ & 128 & \res{sess-e-adapter-dedicated-128} & \res{sess-e-adapter-fused-128} & \res{sess-e-xpm-128} & \res{sess-e-classifier-128} \\
+ & 1024 & \res{sess-e-adapter-dedicated-1024} & \res{sess-e-adapter-fused-1024} & \res{sess-e-xpm-1024} & \res{sess-e-classifier-1024} \\
 \bottomrule
 \end{tabular}
 \end{table}
