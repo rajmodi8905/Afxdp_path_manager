@@ -57,7 +57,13 @@ def without_instance(command):
     return command[:position] + command[position + 2:]
 
 
-def crash(directory, service, finished, record, new_instance=False):
+def on_core(command, core):
+    """The same command on another core. The first -l is the EAL core list."""
+    position = command.index(b'-l')
+    return command[:position + 1] + [str(core).encode()] + command[position + 2:]
+
+
+def crash(directory, service, finished, record, new_instance=False, spare_core=None):
     try:
         while not (directory / 'generator/start').exists():
             if finished.wait(.02):
@@ -69,8 +75,10 @@ def crash(directory, service, finished, record, new_instance=False):
         command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')[:-1]
         if new_instance:
             command = without_instance(command)
+        if spare_core is not None:
+            command = on_core(command, spare_core)
         environment = dict(entry.split(b'=', 1) for entry in Path(f'/proc/{pid}/environ').read_bytes().split(b'\0') if b'=' in entry)
-        folder, cpus = os.readlink(f'/proc/{pid}/cwd'), sorted(os.sched_getaffinity(pid))
+        folder, cpus = os.readlink(f'/proc/{pid}/cwd'), sorted(os.sched_getaffinity(pid) if spare_core is None else {spare_core})
         handle = os.pidfd_open(pid)
         record.update(pid=pid, service=service, kill_realtime_ns=time.time_ns(), command=[part.decode() for part in command])
         signal.pidfd_send_signal(handle, signal.SIGKILL)
@@ -120,6 +128,7 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--repetitions', type=int, default=3)
     parser.add_argument('--new-instance', action='store_true', help='restart the failed NF under a new instance ID')
+    parser.add_argument('--spare-core', type=int, help='restart the failed NF on this core, which the manager also manages')
     parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
@@ -129,13 +138,19 @@ def main():
     environment = {'BENCH_IMPLEMENTATION_ROOT': str(HARNESS), 'ONVM_AFXDP_BUILD_ROOT': str(args.baseline),
                    'BENCH_ONVM_AFXDP_PMD': 'fixed', 'BENCH_REQUIRE_ZERO_COPY_AUDIT': '0', 'BENCH_RX_SERIES': '1',
                    'BENCH_RX_SERIES_INTERVAL_MS': '10', 'BENCH_EXPECTED_NF_EXIT': '1'}
+    if args.spare_core is not None:
+        used = {core for mode in ('dedicated', 'fused') for core in plan(mode)['roles'].values()}
+        if args.spare_core in used:
+            parser.error('the spare core already has a role')
+        environment['BENCH_ADAPTER_SPARE_CORE'] = str(args.spare_core)
     trials = [(case, repeat) for case in CASES for repeat in range(1, args.repetitions + 1)]
     random.Random(20261228).shuffle(trials)
     if args.qualify_only:
         trials = [(CASES[0], 1)]
     with hardware_lock():
         run = Repeating(args.output, args.inputs, args.profile, {
-            'experiment': 'adapter-crash', 'replacement_instance': 'new' if args.new_instance else 'same', 'rate_pps': RATE_PPS, 'frame_bytes': 64, 'seconds': SECONDS,
+            'experiment': 'adapter-crash', 'replacement_instance': 'new' if args.new_instance else 'same',
+            'replacement_core': args.spare_core, 'rate_pps': RATE_PPS, 'frame_bytes': 64, 'seconds': SECONDS,
             'kill_after_seconds': KILL_AFTER_S, 'signal': 'SIGKILL', 'restart_after_ms': 100, 'cases': CASES,
             'adapter_build': evidence, 'placements': {mode: plan(mode) for mode in ('dedicated', 'fused')}})
         run.freeze(Path(evidence['nf']), Path(__file__).resolve())
@@ -144,7 +159,7 @@ def main():
             label = f'crash-{mode}-nf{service}'
             directory = args.output / f'{len(run.rows) + 1:03d}-{label}-b64-{RATE_PPS}-r{repeat}'
             finished, record = threading.Event(), {}
-            injector = threading.Thread(target=crash, args=(directory, service, finished, record, args.new_instance), daemon=True)
+            injector = threading.Thread(target=crash, args=(directory, service, finished, record, args.new_instance, args.spare_core), daemon=True)
             injector.start()
             variant = plan(mode)['variant']
             try:

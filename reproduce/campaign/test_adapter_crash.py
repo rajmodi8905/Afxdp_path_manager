@@ -45,6 +45,11 @@ class Report(unittest.TestCase):
         self.assertEqual(crash.without_instance(command),
                          [b'nf', b'-l', b'26', b'-n', b'4', b'--no-pci', b'--', b'-r', b'3', b'-m', b'--', b'--native', b'x'])
 
+    def test_spare_core_changes_only_the_eal_core(self):
+        command = [b'nf', b'-l', b'26', b'-n', b'4', b'--', b'-r', b'3', b'-m', b'--', b'-l', b'9']
+        self.assertEqual(crash.on_core(command, 29),
+                         [b'nf', b'-l', b'29', b'-n', b'4', b'--', b'-r', b'3', b'-m', b'--', b'-l', b'9'])
+
     def test_recovery(self):
         result = self.report(300)
         self.assertAlmostEqual(result['delivered_share_last_10s'], 1, places=3)

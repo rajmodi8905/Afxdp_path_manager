@@ -30,6 +30,7 @@ stages that passed:
 | `scan-depth` | The same sweep with a real scanner that reads 64 to 1472 bytes | `scan-depth-predictions.json` |
 | `real-chain-router`, `real-chain-aes` | XPM and both adapters on chains of real NFs | N3 in `nf-cost-predictions.json` |
 | `adapter-crash` | What does killing an NF do to an adapter chain? | none |
+| `adapter-crash-new-id`, `adapter-crash-new-core` | The same with a new instance ID, and with a free core as well | none; `adapter-crash-predictions.json` |
 
 `scan-depth` was added after `xpm-r5-chain` had been queued. `real-chain-router`
 failed its qualification because one adapter process took more than 10 s to exit
@@ -41,6 +42,13 @@ and `capacity-by-size` (`capacity-predictions.json`). `real-chain-aes` stopped a
 trial 89, after its 1518-byte part, because an adapter process was slow to exit.
 The unit `xpm-r8-chain` measures its 64-byte part (`real-chain-aes-64`) in the
 harness of `~/xpm-r7`.
+
+Router chain and `scan-depth`: complete in `~/xpm-r6` on 28 December (their first
+qualification failed on one stray non-IPv4 frame, which the audit now allows).
+`adapter-crash-new-id`: complete, and in all nine trials the manager refused the
+replacement with "Requested core is busy". The unit `xpm-r10-chain` (`~/xpm-r10`)
+therefore runs `adapter-crash-new-core`, which also gives the replacement a free
+core (`adapter-crash-predictions.json`). `xpm-r9-chain` finds nothing left to run.
 
 Dropped on purpose: the 1518 B part of `adapter-session-3` and
 `adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,
