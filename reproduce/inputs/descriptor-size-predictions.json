@@ -1,0 +1,28 @@
+{
+ "registered": "2026-12-29, before any trial of this experiment, and after the size trials of copy-states (28 December), which refuted the 64-byte line form",
+ "question": "Is the rate of the copying state set by how many frames the driver packs into one transmit descriptor?",
+ "source": "Linux 6.8, drivers/net/ethernet/mellanox/mlx5/core/en/xdp.h and xdp.c: a multi-packet descriptor holds at most 60 segments of 16 bytes, 2 of them for its header. A copied frame of S bytes (with FCS) takes ceil(S/16). The driver closes the descriptor when fewer than 16 segments remain, or after the 64 frames of one transmit poll.",
+ "model": "n(S) = floor(42/ceil(S/16)) + 1 frames fill a descriptor, and F(S) = 64/ceil(64/n(S)) is the average over a poll. While copying, the NIC completes a fixed number of descriptors per second, so X(S) = d*F(S) for S <= 256.",
+ "calibration": "d = 0.5427 descriptors per microsecond, the median over the 12 trials of 28 December at 160, 192, 224 and 256 bytes. One constant. In those trials it was the same at all four sizes within 2%.",
+ "estimator": "A trial can spend its first part sending in place. Rate while copying = copied frames / (10 s - in-place frames / in-place rate), with the in-place rate from the 1024-byte trials of the same session. Frames per descriptor = copied frames / (descriptors - in-place frames / 32). Trials that copy less than half of their frames are left out.",
+ "setup": "Redirect-only O2A forwarding chain, 4.3 Mpps offered, 10 s, three trials per size, driver copying enabled. The fused adapter at 224 and 232 bytes.",
+ "predictions": [
+  {
+   "id": "P1",
+   "expect": "at 128, 144, 176, 208, 232 and 240 bytes the median frames per descriptor is within 3% of F(S): 5.82, 4.92, 4.00, 4.00, 2.91, 2.91"
+  },
+  {
+   "id": "P2",
+   "expect": "the median rate while copying is within 5% of d*F(S) at 144, 176, 208, 232 and 240 bytes (2.67, 2.17, 2.17, 1.58, 1.58 Mpps) and within 10% at 128 bytes (3.16 Mpps, where the trials of 25 December were about 5% slower)"
+  },
+  {
+   "id": "P3",
+   "expect": "the rate falls by 20 to 35% from 224 to 232 bytes and changes by at most 5% from 176 to 224 bytes. A time per 64-byte line, per 16-byte segment or per byte gives no such step"
+  },
+  {
+   "id": "P4",
+   "expect": "the fused adapter shows the same step from 224 to 232 bytes (20 to 35%) and the same packing within 3%"
+  }
+ ],
+ "refuted_if": "a median misses its bound, or fewer than two usable trials remain at a size"
+}

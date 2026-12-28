@@ -198,6 +198,11 @@ copy_states() {
         --generator "$new_generator" --implementation "$source_root" \
         --predictions "$harness/reproduce/inputs/copy-state-predictions.json" "${extra[@]}"
 }
+descriptor_sizes() {
+    in_harness "$campaign/run_descriptor_sizes.py" --output "$results/descriptor-sizes" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/descriptor-size-predictions.json" "${extra[@]}"
+}
 program_cost() {
     in_harness "$campaign/run_program_cost.py" --output "$results/program-cost" --inputs "$binaries" --profile "$paired" \
         --baseline "$adapter_build" --implementation "$source_root" \
@@ -251,6 +256,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-modern32 modern 32 --qualify-only
     run_stage qualify-copy-states copy_states
     run_stage qualify-program-cost program_cost
+    run_stage qualify-descriptor-sizes descriptor_sizes
     run_stage qualify-nf-cost nf_cost
     run_stage qualify-real-chain-router real_chain nf_router
     run_stage qualify-real-chain-aes real_chain aes_encrypt
@@ -280,6 +286,7 @@ else
     run_stage adapter-session-4-no-inline adapter_without_copy
     run_stage copy-states copy_states
     run_stage program-cost program_cost
+    run_stage descriptor-sizes descriptor_sizes
     run_stage nf-cost nf_cost
     run_stage scan-depth scan_depth
     run_stage real-chain-router real_chain nf_router

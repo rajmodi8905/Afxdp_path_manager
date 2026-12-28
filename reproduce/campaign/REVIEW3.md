@@ -25,6 +25,7 @@ stages that passed:
 | Stage | Question | Registered outcomes |
 |---|---|---|
 | `copy-states` | Does the slow state end after one buffer pool of backlog? Is the cost per 64 B line? | `copy-state-predictions.json` |
+| `descriptor-sizes` | Do frames per transmit descriptor set the rate of the copying state? | `descriptor-size-predictions.json` |
 | `program-cost` | What does the classifier cost a mixed chain on `-163`? | `program-cost-predictions.json` |
 | `nf-cost` | Up to which NF cost does transfer beat copying? | `nf-cost-predictions.json` |
 | `scan-depth` | The same sweep with a real scanner that reads 64 to 1472 bytes | `scan-depth-predictions.json` |
@@ -49,6 +50,12 @@ qualification failed on one stray non-IPv4 frame, which the audit now allows).
 replacement with "Requested core is busy". The unit `xpm-r10-chain` (`~/xpm-r10`)
 therefore runs `adapter-crash-new-core`, which also gives the replacement a free
 core (`adapter-crash-predictions.json`). `xpm-r9-chain` finds nothing left to run.
+
+The size trials of `copy-states` refuted the 64-byte line form. Their transmit
+counters show why: while copying, the NIC completes a fixed number of
+descriptors per second, and the driver packs 3 to 7 copied frames into each
+(`score_descriptor_sizes.py`). `xpm-r11-chain` (`~/xpm-r11`) tests this on new
+sizes and on the fused adapter (`descriptor-size-predictions.json`).
 
 Dropped on purpose: the 1518 B part of `adapter-session-3` and
 `adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,
