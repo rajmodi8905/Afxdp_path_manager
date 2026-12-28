@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
-"""Score the registered predictions N1-N3, R1-R3 and K1-K2 from december28-trials.csv."""
+"""Score the registered predictions N1-N3, R1-R3, K1-K2, L1-L3 and Z1-Z2 from december28-trials.csv."""
 import argparse
 import csv
 from pathlib import Path
@@ -61,6 +61,49 @@ def score(rows):
         gaps = {size: 100 * (1 - slow[size] / program['xpm-redirect', size, 0]) for size in slow}
         results['K1'] = min(slow.values()) >= 3.6, {size: round(value, 3) for size, value in slow.items()}
         results['K2'] = max(gaps.values()) <= 10, {size: round(gap, 1) for size, gap in gaps.items()}
+    results |= capacity(rows)
+    return results
+
+
+def confirmed_rates(rows, experiment, setting):
+    groups = {}
+    for row in rows:
+        if row['experiment'] == experiment and row['confirmed_group'] == '1':
+            groups.setdefault((row['system'], int(row[setting] or 0)), []).append(float(row['delivered_mpps']))
+    return {key: median(values) for key, values in groups.items()}
+
+
+def capacity(rows):
+    """L1-L3 and Z1-Z2. A cell in which a system has no confirmed rate leaves the prediction open."""
+    results = {}
+    overload = {(system, work): rate for (system, _, work), rate in saturated(rows, 'nf-cost').items()}
+    adapters = ('adapter-dedicated', 'adapter-fused')
+
+    def verdict(name, found, holds):
+        if found and all(value is not None for value in found.values()):
+            results[name] = holds(found), {key: round(value, 1) for key, value in found.items()}
+
+    def ratio(one, two):
+        return 100 * (one / two - 1) if one and two else None
+
+    cost = confirmed_rates(rows, 'capacity-by-cost', 'added_ns')
+    works = sorted({work for _, work in cost})
+    if {200, 400, 600} <= set(works):
+        verdict('L1', {work: ratio(cost.get(('transfer', work)), overload.get(('transfer', work))) for work in (200, 400, 600)},
+                lambda found: min(found.values()) >= -10)
+        verdict('L2', {(system, work): ratio(cost.get((system, work)), overload.get((system, work))) for system in adapters for work in (200, 400, 600)},
+                lambda found: min(found.values()) >= 5)
+        verdict('L3', {(system, work): ratio(cost.get(('transfer', work)), cost.get((system, work))) for system in adapters for work in works},
+                lambda found: min(found.values()) >= 0)
+    size = confirmed_rates(rows, 'capacity-by-size', 'frame_bytes')
+    if {64, 512, 1024} <= {frame for _, frame in size}:
+        verdict('Z1', {frame: ratio(size.get(('transfer', frame)), size.get(('copy', frame))) for frame in (64, 512, 1024)},
+                lambda found: found[1024] >= 40 and found[512] >= 10 and abs(found[64]) <= 10)
+        # 1518 bytes was measured in capacity-by-cost without added work
+        full = {system: size.get((system, 1518)) or cost.get((system, 0)) for system in ('transfer',) + adapters}
+        verdict('Z2', {(system, frame): ratio(full['transfer'], full[system]) if frame == 1518
+                       else ratio(size.get(('transfer', frame)), size.get((system, frame))) for system in adapters for frame in (64, 512, 1024, 1518)},
+                lambda found: min(found.values()) >= 0)
     return results
 
 

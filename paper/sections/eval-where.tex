@@ -74,7 +74,7 @@ Recovery takes about 0.1 seconds at 0.80 X and close to a second at 0.95 X.}
 \end{figure}
 
 \parhead{Leaving the slow state}
-On 28 December we lowered the load within a trial, with three outcomes registered in advance. A 2\,s overload at 4.3\,Mpps precedes
+On 28 December we lowered the load within a trial, after registering three outcomes (Appendix~\ref{sec:registered}). A 2\,s overload at 4.3\,Mpps precedes
 8\,s at a fixed share of the slow rate $X$ of that session (\res{cs-192} and \res{cs-256}\,Mpps at 192 and 256\,B). Below $X$ the chain
 first serves a backlog. In \res{cs-served-trials} of 12 trials it holds
 \res{cs-served-min}--\res{cs-served-max} packets, within 2\% of one buffer pool (Figure~\ref{fig:recovery}), and the last trial
@@ -86,8 +86,8 @@ trials at 1.05 or 1.10\,$X$ enter the slow state within \res{cs-collapse-max}\,s
 The third outcome held, and two failed in part. Serving the backlog takes \res{cs-192-80-drain}, \res{cs-192-90-drain}, and \res{cs-192-95-drain}\,ms at
 0.80, 0.90, and 0.95\,$X$, not $N/(X-\lambda)$, which gives \res{cs-192-80-drain-model}, \res{cs-192-90-drain-model}, and \res{cs-192-95-drain-model}.
 The slow state also delivers less in these trials than the $X$ we measured before them, by more than the registered 3\% (\res{cs-192-105-tail-min}--\res{cs-192-110-tail-max} against \res{cs-192}\,Mpps at 192\,B, and
-\res{cs-256-110-tail-min}--\res{cs-256-110-tail-max} against \res{cs-256} at 256\,B). This lengthens recovery most when the load is close to $X$. An operator should therefore expect recovery only
-well below the slow rate.
+\res{cs-256-110-tail-min}--\res{cs-256-110-tail-max} against \res{cs-256} at 256\,B). This lengthens recovery most when the load is close to $X$, so an operator should expect recovery only
+well below it.
 
 \begin{figure}[t]
 \centering

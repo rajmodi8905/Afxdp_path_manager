@@ -2,7 +2,7 @@
 import unittest
 
 from export_december28 import split
-from score_nf_cost import score
+from score_nf_cost import capacity, score
 
 
 def rows(experiment, system, rate, size=1518, added='', phase='saturated', confirmed='', depth=''):
@@ -56,6 +56,31 @@ class Score(unittest.TestCase):
         self.assertEqual(split('copy-states', 'sizes-on'), ('xpm-redirect-copy-on', 'sizes'))
         self.assertEqual(split('copy-states', 'qualification'), ('xpm-redirect-copy-qualification', 'qualification'))
         self.assertEqual(split('program-cost', 'xpm-classifier-saturated'), ('xpm-classifier', 'saturated'))
+
+
+class Capacity(unittest.TestCase):
+    def cells(self, adapter_at_400=2.6, with_copy=True):
+        trials = []
+        for work, transfer, overloaded in ((200, 4.0, 4.2), (400, 2.3, 2.3), (600, 1.6, 1.6)):
+            trials += rows('nf-cost', 'transfer', overloaded, added=work)
+            trials += rows('capacity-by-cost', 'transfer', transfer, added=work, phase='confirmation', confirmed='1')
+            for system in ('adapter-dedicated', 'adapter-fused'):
+                trials += rows('nf-cost', system, 1.0, added=work)
+                rate = adapter_at_400 if work == 400 else 1.5
+                trials += rows('capacity-by-cost', system, rate, added=work, phase='confirmation', confirmed='1')
+        for size, transfer, copy in ((64, 4.0, 3.9), (512, 4.0, 3.5), (1024, 4.0, 2.7)):
+            trials += rows('capacity-by-size', 'transfer', transfer, size, phase='confirmation', confirmed='1')
+            if with_copy:
+                trials += rows('capacity-by-size', 'copy', copy, size, phase='confirmation', confirmed='1')
+        return capacity(trials)
+
+    def test_verdicts(self):
+        found = self.cells(adapter_at_400=2.2)
+        self.assertEqual({name: holds for name, (holds, _) in found.items()}, {'L1': True, 'L2': True, 'L3': True, 'Z1': True})
+        self.assertFalse(self.cells()['L3'][0])
+
+    def test_missing_rate_leaves_the_comparison_open(self):
+        self.assertNotIn('Z1', self.cells(with_copy=False))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,44 @@
+\section{Registered outcomes of 28 and 29 December}
+\label{sec:registered}
+
+We wrote down the expected outcomes of each new experiment before its first trial and committed them to the artifact. Table~\ref{tab:registered} lists all of them,
+including the ones that failed. Each expectation has the bound that we registered. We did not register the restarts in Section~\ref{sec:adapter} that reuse the
+instance ID or change only the ID.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Every expectation registered on 28 and 29 December, with its result. $X$ is the slow rate, $N$ the pool size, and $W$ the added NF work.}
+\label{tab:registered}
+\begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
+\toprule
+Expectation & Measured & Outcome \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Driver copy path (\S\ref{sec:copy-path})}} \\
+100, 160, 224\,B within 10\% of Equation~\ref{eq:copy-state} & $+$\res{cs-100-over-line}, $+$\res{cs-160-over-line}, $+$\res{cs-224-over-line}\% & Failed \\
+320\,B within 5\% of the rate at 1024\,B & \res{cs-320} against \res{cs-1024}\,Mpps & Held \\
+Below $X$, backlog $N$ within 10\%, served in $N/(X-\lambda)$ within 20\% & Backlog within 2\% in \res{cs-served-trials} of 12 trials, time 1.5--3.5 times the expected & Failed \\
+Above $X$, no recovery in 8\,s, rate within 3\% of $X$ & No recovery in \res{cs-stay-trials} of \res{cs-stay-trials} trials, rate 1--8\% below $X$ & Failed \\
+Without copying, at most 0.1\% loss 100\,ms after overload & At most \res{cs-off-loss}\% & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Cost of the classifier (\S\ref{sec:adapter})}} \\
+At least 3.6\,Mpps at 64 and 1024\,B & 4.14 and 4.14\,Mpps & Held \\
+At most 10\% below the redirect program & 1.7 and 2.2\% below & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Added NF work (\S\ref{sec:crossing})}} \\
+Both handoffs within 7\% of the model at each $W$ & Transfer within \res{d28-N1-transfer-300}\%, copying misses by 7.7\% at 600\,ns & Failed \\
+Within 5\% of each other from 800\,ns on & \res{d28-N2-800}\% at 800\,ns, \res{d28-N2-1200}\% at 1200\,ns & Failed \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Real NFs (\S\ref{sec:crossing})}} \\
+Router chain, 1518\,B: transfer confirms 10\% more than copying & 1.8\% less & Failed \\
+Scan of 64\,B: transfer delivers 25\% more than copying & \res{d28-R1-64}\% more & Held \\
+Copying keeps its rate until the scanner is slower, within 7\% & 21--22\% less at 256 and 512\,B, 18.5\% at 1472\,B & Failed \\
+Full scan: transfer delivers 10\% less than with 64\,B & 52\% less & Held \\
+\bottomrule
+\end{tabular}
+\end{table}
+% PENDING rows: capacity L1-L3 and Z1-Z2, adapter-crash C1-C2, descriptor-sizes P1-P4.
+
+\parhead{Excluded trials}
+We drop a trial when the generator could not offer its rate or a process did not stop in time after the traffic had ended, for every system alike. Such trials
+were repeated once where the runner allowed it.
+% PENDING: number of excluded trials per system, from the state files, once all stages have ended.
