@@ -211,7 +211,10 @@ class WorkloadTests(unittest.TestCase):
                 workload_logs(self.raw, mode, second='nf_router', dropped=334)
                 self.assertEqual([], self.audit(mode)[0], mode)
             path = self.raw / 'nf2.log'
-            path.write_text(path.read_text().replace('NF dropped: 0', 'NF dropped: 7'))
+            clean = path.read_text()
+            path.write_text(clean.replace('NF dropped: 0', 'NF dropped: 1'))   # a stray frame of the switch
+            self.assertEqual([], self.audit('fused')[0])
+            path.write_text(clean.replace('NF dropped: 0', 'NF dropped: 17'))
             self.assertIn('adapter: NF2 dropped packets by action', self.audit('fused')[0])
         self.assertTrue(any('NF2 is not aes_encrypt' in e for e in self.audit('fused')[0]))
         route = Path(plan('fused', workload=True, second='nf_router')['nfs'][1]['args'][1])
