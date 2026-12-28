@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "7663d4cf",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 2,
+  "scores": {"C1": 2.5, "C2": 3.0, "C3": 3.5, "C4": 2.5, "C5": 3.0, "C6": 2.5, "C7": 3.0},
+  "evidence": {
+    "C1": "§1 argues the need with one hypothetical operator and one citation. On the motivating scan-encrypt-monitor chain transfer gives no gain (§6.2, Table 6) and the adapters were not run. Recovery was exercised on that chain (§6.6).",
+    "C2": "Unmodified-source ONVM NFs and native NFs share frames with a crash sweep over both (§3.2, §3.4), which no compared system offers. The parts are known (CNDP, §8), and so are the driver effect and its workaround ([15], [23], §6.3.1).",
+    "C3": "Explicit states and two invariants (§3.2, Fig. 3), 20 hardware kills with balanced audits and 5,000 fixture attempts (§6.6). Tested at 64 B and 0.5-1.0 Mpps, O2A only for mixed chains, with a shutdown-only audit.",
+    "C4": "Table 9 compares XPM's classifier with redirect baselines, and both orders reversed between campaigns (§6.4). Unexplained drop of about 20% between kernel builds. All mixed-chain comparisons use a shared interrupt core that §6.3.2 shows to be poor. One host and NIC family. All disclosed.",
+    "C5": "Copy-path cause confirmed by one extra byte and by the driver flag (Table 7). Eq. 3 was fitted after the data with an unexplained constant and four informative checks. The registered interrupt model loses to a constant (Table 13).",
+    "C6": "The abstract's first paragraph and Fig. 5 are clear to an outsider. Two messages compete, §6.1, §6.2 and §6.4 require tracking dates, builds, programs and search rules, and App. J leaves a same-day 18% conflict unexplained.",
+    "C7": "Failed groups, negative results and contradicting sessions are reported (Tables 3 and 13, App. J and K). The artifact is only planned, with no location (§5)."
+  },
+  "caps": [],
+  "desk_failures": ["D5: the PDF says what the planned artifact contains but not where it will be released (§5)"]
+}

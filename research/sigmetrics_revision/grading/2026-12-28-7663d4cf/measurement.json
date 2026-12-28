@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "7663d4cf",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Sections 1 and 6.2, Table 6: need is argued, and the motivating scan-encrypt-monitor chain gains no capacity; recovery is shown on it in Section 6.6",
+    "C2": "Sections 3.2, 3.4 and 8: new combination of pinned mbufs, shared UMEM and cross-runtime recovery; the driver copy and its workaround were already public [15, 23]",
+    "C3": "Sections 3.2 to 3.4 and 6.6, Table 11: precise ownership protocol, 20 of 20 audits balance; only fail-stop of an ONVM NF at moderate load is tested",
+    "C4": "Table 9 and Section 6.4: unmatched XDP programs and an order that reversed between campaigns, both disclosed; Tables 2 to 4 repeat the adapter and copying comparisons",
+    "C5": "Table 7 and Section 6.3.1: registered intervention confirms the driver-copy cause; Equation 3 was fitted after the data, and Table 13 shows registered predictions losing to a constant",
+    "C6": "Abstract, Table 1 and Section 6: exact but dense, with two kernels, two XDP programs and many sessions to keep apart",
+    "C7": "Section 5, Table 13 and data/: the 25 to 27 December tables recompute from trial data and failures are reported; older campaigns are summary values only and the artifact is planned"
+  },
+  "caps": [],
+  "desk_failures": ["D5: Section 5 describes a planned artifact package and gives no hosting location"]
+}

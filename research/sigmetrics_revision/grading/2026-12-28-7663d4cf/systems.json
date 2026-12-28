@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "7663d4cf",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.5, "C4": 2.5, "C5": 3.0, "C6": 3.0, "C7": 3.5},
+  "evidence": {
+    "C1": "Sec. 6.2 and Table 6: no capacity gain on the chain that matches the motivating example, and the adapters were not run on it. Need is argued in Sec. 1-2, not shown.",
+    "C2": "Sec. 1 and 8: shared UMEM, per-frame headers and home-pool return are in CNDP. New parts are the crossing to ONVM secondary processes and the cross-runtime frame audit (Sec. 3.4). The mlx5 copy path and its workaround were public [15, 23].",
+    "C3": "Sec. 3.2-3.4, Figure 3, Table 11: precise states and invariants, 20 live kills with zero unaccounted frames, 5,000 fixture trials. Moderate load and 64 B only.",
+    "C4": "Tables 2, 4, 9, 17 and Sec. 6.4: claims hold as worded, but programs are unmatched in Table 9, the ONVM order reversed between campaigns, the mlx5 PMD mixed chain was not built, and Table 8 shows the shared interrupt layout costs more than any design difference.",
+    "C5": "Sec. 6.3.1, Table 7, Figure 5: cause confirmed by intervention (flag off, 256 against 257 B). Equation 3 works in a limited range with cause of c open. Table 13: the interrupt model loses to a constant.",
+    "C6": "Two XDP programs, two kernels and several layouts. Same-day rates for one chain differ (2.417 against 2.953 Mpps at 128 B, Tables 17 and 4). Sec. 5 and Appendix J disagree on the 55% session shift.",
+    "C7": "Hashed trial-level data and failed predictions are reported (Table 13, Appendix J). The artifact is planned only (Sec. 5), and Tables 5 and 8, Figures 6 and 9 and the 12-15 December campaigns lack trial-level data in data/."
+  },
+  "caps": [],
+  "desk_failures": []
+}
