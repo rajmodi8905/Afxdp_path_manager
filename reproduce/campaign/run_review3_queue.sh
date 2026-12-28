@@ -208,10 +208,12 @@ nf_cost() {
         --baseline "$adapter_build" --implementation "$source_root" \
         --predictions "$harness/reproduce/inputs/nf-cost-predictions.json" "${extra[@]}"
 }
+# real_chain NF [RESULT_NAME] [EXTRA...]
 real_chain() {
-    in_harness "$campaign/run_adapter_workload.py" --second "$1" --output "$results/real-chain-$1" --inputs "$binaries" \
+    local second=$1 name=${2:-real-chain-$1}; shift; shift || true
+    in_harness "$campaign/run_adapter_workload.py" --second "$second" --output "$results/$name" --inputs "$binaries" \
         --profile "$paired" --baseline "$adapter_build" --implementation "$source_root" \
-        --manager "$binaries/onvm_mgr_combined" "${extra[@]}"
+        --manager "$binaries/onvm_mgr_combined" "$@" "${extra[@]}"
 }
 scan_depth() {
     in_harness "$campaign/run_scan_depth.py" --output "$results/scan-depth" --inputs "$binaries" --profile "$paired" \
@@ -248,6 +250,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-nf-cost nf_cost
     run_stage qualify-real-chain-router real_chain nf_router
     run_stage qualify-real-chain-aes real_chain aes_encrypt
+    run_stage qualify-real-chain-aes-64 real_chain aes_encrypt real-chain-aes-64 --sizes 64
     run_stage qualify-adapter-crash adapter_crash
     run_stage qualify-scan-depth scan_depth
     run_stage qualify-adapter-crash-new-id adapter_crash_new_id
@@ -277,6 +280,8 @@ else
     run_stage real-chain-router real_chain nf_router
     run_stage adapter-crash adapter_crash
     run_stage real-chain-aes real_chain aes_encrypt
+    # The first run ended after its 1518-byte part: an adapter process was slow to exit.
+    run_stage real-chain-aes-64 real_chain aes_encrypt real-chain-aes-64 --sizes 64
     run_stage adapter-crash-new-id adapter_crash_new_id
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
