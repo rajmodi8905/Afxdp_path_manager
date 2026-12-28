@@ -2,6 +2,57 @@
 
 These runs close the hardware gaps listed in PR #4. All times are IST.
 
+## State on 28 December (read this first)
+
+amma lost power on 27 December and booted into Linux `6.8.0-163` on 28 December
+at 10:59. Every earlier result is from `-138` or `-149`. Results of different
+kernels are never pooled, and no earlier experiment is repeated on `-163`.
+
+| Item | Location |
+|---|---|
+| Running queue | unit `xpm-r4-queue`, `~/xpm-r4`, harness at `055909de` |
+| Its stages | `same-program-onvm-1nf`, `same-program-onvm-4nf`, `same-program-native-1nf` |
+| Next, starts by itself | unit `xpm-r5-chain`, `~/xpm-r5`, branch `xpm-adapter-real-chain` |
+| Status | `~/xpm-r4/status.tsv`, `~/xpm-r5/chain.tsv`, `~/xpm-r5/status.tsv` |
+| Results | `<work dir>/harness/bench/results/review3/` |
+| Last start of a trial | 30 December, 02:00 (root access ends at 05:15) |
+
+`xpm-r5-chain` runs `chain_new_experiments.sh`. It waits for `xpm-r4-queue`,
+clones the branch, builds the generator, the router and the adapter
+(`~/xpm-r5/prepare.log`), qualifies each new stage at low load, and runs the
+stages that passed:
+
+| Stage | Question | Registered outcomes |
+|---|---|---|
+| `copy-states` | Does the slow state end after one buffer pool of backlog? Is the cost per 64 B line? | `copy-state-predictions.json` |
+| `program-cost` | What does the classifier cost a mixed chain on `-163`? | `program-cost-predictions.json` |
+| `nf-cost` | Up to which NF cost does transfer beat copying? | `nf-cost-predictions.json` |
+| `scan-depth` | The same sweep with a real scanner that reads 64 to 1472 bytes | `scan-depth-predictions.json` |
+| `real-chain-router`, `real-chain-aes` | XPM and both adapters on chains of real NFs | N3 in `nf-cost-predictions.json` |
+| `adapter-crash` | What does killing an NF do to an adapter chain? | none |
+
+`scan-depth` was added after `xpm-r5-chain` had been queued, so it runs last, in
+the unit `xpm-r5-scan`.
+
+Dropped on purpose: the 1518 B part of `adapter-session-3` and
+`adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,
+because the host stopped twice while they ran.
+
+After the queue: read each stage's audits, then
+`export_december28.py`, `score_copy_states.py`, `score_nf_cost.py`,
+`emit_december28_tex.py` and `plot_december28.py`. Check that usb3 is back to
+`auto` and `xdp_tx_mpwqe` is on, and stop `xpm-r4-heartbeat`. Report every
+outcome, including refuted predictions.
+
+Early sign, one size and one boot: with one ONVM NF at 1024 B, the classifier
+that saturated at 3.3-3.4 Mpps on `-149` now reaches 4.8-4.9, with the same
+manager binary and XDP object. The cause is unknown. The generator binary also
+differs between the two runs.
+
+# Until 27 December
+
+The rest of this file describes the earlier queue on kernel `-149`.
+
 ## Where things are on amma
 
 | Item | Location |
@@ -159,3 +210,30 @@ as `*.stopped-<time>`. Report the interruption with the results.
 4. Update the adapter-session table, the reference table, the ONVM and FLASH
    comparisons, and the discussion of the 128-256 B drop. Report the outcome of
    every registered prediction, including any that fail.
+
+## The scan, encrypt and monitor chain on the adapters
+
+Not run yet. The code is on branch `xpm-adapter-real-chain` and has only passed
+NIC-free Python tests. The `flow_monitor` part of the C code compiles with stub
+headers on macOS and gives the expected counts. The DPDK host has not been
+compiled yet.
+
+`e5_adapter_dedicated` and `e5_adapter_fused` run the unmodified upstream
+`payload_scan` and `aes_encrypt`, built from the stock OpenNetVM tree, and then
+XPM's `flow_monitor` inside an adapter process. The fused adapter puts both
+monitors in one process. It does not fuse them into `aes_encrypt`, because that
+NF stays unmodified. Steps on amma:
+
+1. Clone the branch to a new directory. Do not change the 25 December tree.
+2. Give the clone its own copy of the stock build
+   (`bench/.build/onvm_af_xdp`), because the build record is written there.
+3. Run `bench/baselines/onvm_native_adapter/build.sh` as the normal user. It
+   runs 13 checks without a NIC, including the `flow_monitor` records, and
+   checks that both upstream NFs match the sources that XPM runs.
+4. Run `reproduce/campaign/run_adapter_workload.py --qualify-only` as root,
+   read `adapter-audit.json` and `e5-accounting.json` of each trial, and then
+   run it without that option.
+
+It should need three to four hours for the two sizes, estimated from the trial count. The encryptor limits this chain,
+so similar rates for all systems are the likely outcome. Report the result in
+Section 6.2 whatever it is.

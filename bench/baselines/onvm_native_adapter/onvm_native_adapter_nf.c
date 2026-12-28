@@ -6,10 +6,13 @@
  *
  *   onvm_native_adapter_nf <EAL> -- -r SERVICE -n INSTANCE -- \
  *       --native TYPE[,TYPE...] [--onvm-hop] \
- *       (--next-service N | --out-port P) [--pool-sample-ms MS]
+ *       (--next-service N | --out-port P) [--pool-sample-ms MS] \
+ *       [--first-position N]
  *
  * --onvm-hop first runs the stock benchmark NF's own ONVM hop (fused
  * variant: native stages fused into the preceding ONVM NF).
+ * --first-position numbers the first native stage in the whole chain, so that
+ * the flow_monitor records of separate processes stay distinguishable.
  * --pool-sample-ms samples packet-pool occupancy from the NF's idle loop
  * callback (ONVM user_actions) and prints a summary at exit.
  */
@@ -33,6 +36,7 @@
 
 static struct adapter_host host;
 static char native_spec[512];
+static unsigned first_position;
 
 static struct {
         uint64_t interval_cycles;
@@ -53,6 +57,7 @@ parse_app_args(int argc, char **argv) {
             {"next-service", required_argument, NULL, 'n'},
             {"out-port", required_argument, NULL, 'o'},
             {"pool-sample-ms", required_argument, NULL, 's'},
+            {"first-position", required_argument, NULL, 'p'},
             {NULL, 0, NULL, 0},
         };
         int option;
@@ -73,6 +78,10 @@ parse_app_args(int argc, char **argv) {
                 } else if (option == 's') {
                         sample_ms = strtoul(optarg, NULL, 10);
                         if (sample_ms == 0 || sample_ms > 10000)
+                                return -1;
+                } else if (option == 'p') {
+                        first_position = strtoul(optarg, NULL, 10);
+                        if (first_position >= ADAPTER_MAX_STAGES)
                                 return -1;
                 } else {
                         return -1;
@@ -97,14 +106,14 @@ open_stages(void) {
                 fprintf(stderr, "packet pool is not one registrable region\n");
                 return -1;
         }
-        if (xpm_native_register_builtin() != 0)
+        if (xpm_native_register_builtin(base) != 0)
                 return -1;
         strcpy(spec, native_spec);
         for (token = strtok_r(spec, ",", &saveptr); token; token = strtok_r(NULL, ",", &saveptr)) {
                 if (host.stage_count == ADAPTER_MAX_STAGES)
                         return -1;
                 host.stages[host.stage_count] =
-                        xpm_native_stage_open(token, (uint16_t)host.stage_count, base, length);
+                        xpm_native_stage_open(token, (uint16_t)(first_position + host.stage_count), base, length);
                 if (!host.stages[host.stage_count]) {
                         fprintf(stderr, "unknown or failed XPM native NF type: %s\n", token);
                         return -1;
@@ -226,7 +235,7 @@ main(int argc, char **argv) {
         argv += offset;
         if (parse_app_args(argc, argv) != 0 || open_stages() != 0) {
                 fprintf(stderr, "usage: -- --native TYPE[,TYPE...] [--onvm-hop] "
-                                "(--next-service N | --out-port P) [--pool-sample-ms MS]\n");
+                                "(--next-service N | --out-port P) [--pool-sample-ms MS] [--first-position N]\n");
                 onvm_nflib_stop(ctx);
                 return 64;
         }

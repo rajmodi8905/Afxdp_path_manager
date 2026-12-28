@@ -42,6 +42,10 @@ struct config {
     struct rte_ether_addr source,destination,final_source;
     unsigned frame_size,duration,warmup,path,final_path,hops,queues,flows;
     double rate;
+    /* Opt-in lead-in: the warmup and the first lead_ms of the measurement use
+     * lead_rate. The rest is paced so that the mean over the measurement is rate. */
+    double lead_rate;
+    unsigned lead_ms;
     bool recirculate, preserve_mac;
     /* P5 (opt-in): promiscuous 0=all ports (historical), 1=rx port only, 2=none;
      * IPv4/UDP traffic mode with per-flow payload policy (E5). */
@@ -132,9 +136,14 @@ static void read_payload(const char *path,uint8_t *buffer) {
     size_t n=fread(buffer,1,payload_length+1,file);fclose(file);
     if(n!=payload_length)rte_exit(EXIT_FAILURE,"payload %s has %zu bytes, frame needs %u\n",path,n,payload_length);
 }
+/* Rate after the lead-in, from the requested mean. */
+static double settled_rate(void) {
+    double lead_s=cfg.lead_ms/1000.0;
+    return (cfg.rate*cfg.duration-cfg.lead_rate*lead_s)/(cfg.duration-lead_s);
+}
 static int parse_args(int argc,char **argv) {
     enum {TX=1000,RX,OUT,SRC,DST,FINAL,RATE,FRAME,DURATION,WARMUP,PATH,FPATH,HOPS,RECIRC,QUEUES,FLOWS,SERIES,SERIES_MS,
-          PROMISC,IPV4,PAYLOAD,BPAYLOAD,EPAYLOAD,BLOCKED,TXCORES,RXCORES,PRESERVE_MAC};
+          PROMISC,IPV4,PAYLOAD,BPAYLOAD,EPAYLOAD,BLOCKED,TXCORES,RXCORES,PRESERVE_MAC,LEAD_RATE,LEAD_MS};
     const struct option options[]={
         {"tx-device",1,0,TX},{"rx-device",1,0,RX},{"output",1,0,OUT},
         {"source",1,0,SRC},{"destination",1,0,DST},{"final-source",1,0,FINAL},
@@ -145,7 +154,8 @@ static int parse_args(int argc,char **argv) {
         {"rx-series",1,0,SERIES},{"rx-series-interval-ms",1,0,SERIES_MS},
         {"promiscuous",1,0,PROMISC},{"ipv4-udp",0,0,IPV4},{"payload",1,0,PAYLOAD},
         {"blocked-payload",1,0,BPAYLOAD},{"expected-payload",1,0,EPAYLOAD},{"blocked-flows",1,0,BLOCKED},
-        {"tx-cores",1,0,TXCORES},{"rx-cores",1,0,RXCORES},{0,0,0,0}};
+        {"tx-cores",1,0,TXCORES},{"rx-cores",1,0,RXCORES},
+        {"lead-rate-pps",1,0,LEAD_RATE},{"lead-ms",1,0,LEAD_MS},{0,0,0,0}};
     bool src=false,dst=false,final=false;optind=1;int c;
     while ((c=getopt_long(argc,argv,"",options,NULL))!=-1) switch(c) {
     case TX:cfg.tx_device=optarg;break;case RX:cfg.rx_device=optarg;break;
@@ -168,6 +178,8 @@ static int parse_args(int argc,char **argv) {
     case BPAYLOAD:cfg.blocked_payload_file=optarg;break;case EPAYLOAD:cfg.expected_payload_file=optarg;break;
     case BLOCKED:cfg.blocked_spec=optarg;break;
     case TXCORES:cfg.tx_core_spec=optarg;break;case RXCORES:cfg.rx_core_spec=optarg;break;
+    case LEAD_MS:cfg.lead_ms=integer(optarg);break;
+    case LEAD_RATE:{char *end;cfg.lead_rate=strtod(optarg,&end);if(!*optarg||*end||!isfinite(cfg.lead_rate)||cfg.lead_rate<=0)return -1;break;}
     case RATE:{char *end;cfg.rate=strtod(optarg,&end);if(!*optarg||*end||!isfinite(cfg.rate))return -1;break;}
     default:return -1;
     }
@@ -178,6 +190,11 @@ static int parse_args(int argc,char **argv) {
        cfg.frame_size<64||cfg.frame_size>1518||!cfg.duration||cfg.duration>300||cfg.warmup>60||
        cfg.rate<=0||cfg.rate>1e11/((cfg.frame_size+20)*8)||cfg.path>65535||cfg.final_path>65535||cfg.hops>65535)
         return -1;
+    if(cfg.lead_rate>0||cfg.lead_ms){
+        double lead_s=cfg.lead_ms/1000.0;
+        if(cfg.lead_rate<=0||!cfg.lead_ms||lead_s>=cfg.duration||cfg.lead_rate>1e11/((cfg.frame_size+20)*8)||
+           settled_rate()<=0||settled_rate()>1e11/((cfg.frame_size+20)*8))return -1;
+    }
     if(series.interval_ms&&(!series.path||series.interval_ms<10||series.interval_ms>1000))return -1;
     if(cfg.ipv4_udp){
         /* All three payloads are required; blocked flows are optional. */
@@ -268,7 +285,18 @@ static uint64_t physical_tx(void) {
 }
 static void transmit_phase(struct worker *w,unsigned phase,uint64_t start,uint64_t end) {
     uint64_t accepted=0;unsigned cursor=0;
-    long double rate=(long double)cfg.rate*w->flow_count/cfg.flows;
+    long double share=(long double)w->flow_count/cfg.flows,rate=cfg.rate*share;
+    /* Packets due by time t are rate*t+shift. The lead-in has its own line. */
+    long double lead_rate=0,shift=0;uint64_t lead_cycles=0;
+    if(cfg.lead_ms) {
+        lead_rate=cfg.lead_rate*share;
+        if(!phase)rate=lead_rate;
+        else {
+            lead_cycles=(uint64_t)((long double)cfg.lead_ms*hz/1000);
+            rate=settled_rate()*share;
+            shift=(lead_rate-rate)*lead_cycles/hz;
+        }
+    }
     bool notified=false;
     while(!stopping) {
         uint64_t now=rte_get_timer_cycles();
@@ -277,7 +305,8 @@ static void transmit_phase(struct worker *w,unsigned phase,uint64_t start,uint64
             if(!notified&&now>=end){atomic_fetch_add(&warmup_ready,1);notified=true;}
             if(atomic_load(&measurement_requested))break;
         } else if(now>=end)break;
-        uint64_t due=(uint64_t)((long double)(now-start)*rate/hz);
+        uint64_t due=now-start<lead_cycles?(uint64_t)((long double)(now-start)*lead_rate/hz):
+            (uint64_t)((long double)(now-start)*rate/hz+shift);
         if(due<=accepted){rte_pause();continue;}
 #ifdef BENCH_GEN_MIN_BURST
         if(due-accepted<BENCH_GEN_MIN_BURST){rte_pause();continue;}
@@ -507,7 +536,9 @@ int main(int argc,char **argv) {
     run_nonce=e5_run_nonce(run_id);
     if(cfg.ipv4_udp){read_payload(cfg.payload_file,payload_plain);read_payload(cfg.blocked_payload_file,payload_blocked);
         read_payload(cfg.expected_payload_file,payload_expected);}
-    sequence_limit=(uint64_t)ceil(cfg.rate/cfg.flows*(cfg.duration+cfg.warmup+32))+4096;
+    double fastest=cfg.lead_rate>cfg.rate?cfg.lead_rate:cfg.rate;
+    if(cfg.lead_ms&&settled_rate()>fastest)fastest=settled_rate();
+    sequence_limit=(uint64_t)ceil(fastest/cfg.flows*(cfg.duration+cfg.warmup+32))+4096;
     sample_stride=(uint64_t)ceil(cfg.rate*cfg.duration/(MAX_SAMPLES/2));if(!sample_stride)sample_stride=1;
     samples_per_flow=MAX_SAMPLES/cfg.flows;
     size_t bytes=(size_t)((sequence_limit+7)/8);

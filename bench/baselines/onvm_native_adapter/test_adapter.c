@@ -153,11 +153,12 @@ main(int argc, char **argv) {
 
         snprintf(prefix, sizeof(prefix), "--file-prefix=p4_adapter_test_%d", (int)getpid());
         CHECK(rte_eal_init((int)(sizeof(eal) / sizeof(eal[0])) - 1, eal) >= 0);
-        CHECK(xpm_native_register_builtin() == 0);
-        CHECK(xpm_native_register_builtin() == 0);  /* idempotent */
-        CHECK(test_probe_register() == 0);
         pool = page_pool("MProc_pktmbuf_pool", 1024);
         foreign = page_pool("foreign_pool", 64);
+        CHECK(adapter_pool_region(pool, &base, &length) == 0);
+        CHECK(xpm_native_register_builtin(base) == 0);
+        CHECK(xpm_native_register_builtin(base) == 0);  /* idempotent */
+        CHECK(test_probe_register() == 0);
 
         /* 1. Region: the AF_XDP PMD's UMEM over this pool. */
         CHECK(adapter_pool_region(pool, &base, &length) == 0);
@@ -369,6 +370,53 @@ main(int argc, char **argv) {
         }
         CHECK(rte_mempool_avail_count(pool) == avail_before);
         PASS("packet pool conserved: the adapter allocates and frees no mbuf");
+
+        /* 13. Two fused flow_monitor stages count three IPv4/UDP frames of two
+         * flows and one other frame, and forward them unchanged. Each stage
+         * prints its record on close; build.sh checks both records. */
+        {
+                struct adapter_host host;
+                uint8_t before[1514];
+                host_init(&host, "flow_monitor,flow_monitor", false, ADAPTER_FORWARD_TO_NF, 4, pool);
+                for (unsigned i = 0; i < 4; i++) {
+                        struct rte_mbuf *m = bench_packet(pool, 1514, i < 3 ? 0x0800 : 0x0806, 0, 0, 0);
+                        uint8_t *data = rte_pktmbuf_mtod(m, uint8_t *);
+                        data[14] = 0x45;                      /* IPv4, 20-byte header */
+                        data[14 + 9] = 17;                    /* UDP */
+                        memset(data + 14 + 12, 1, 12);        /* addresses, ports */
+                        data[14 + 20] = (uint8_t)(i == 2);    /* a second flow */
+                        memcpy(before, data, sizeof(before));
+                        CHECK(adapter_host_process(&host, m) == ADAPTER_DECISION_TO_NF);
+                        CHECK(memcmp(before, data, sizeof(before)) == 0);
+                        rte_pktmbuf_free(m);
+                }
+                CHECK(host.to_nf == 4 && host.native_drops == 0 && adapter_host_hop_failures(&host) == 0);
+                host_close(&host);
+        }
+        CHECK(rte_mempool_avail_count(pool) == avail_before);
+        PASS("flow_monitor stages: frames unchanged, records printed on close");
+
+        /* 14. Added work: only the native NF at the configured position waits. */
+        {
+                struct adapter_host host;
+                struct rte_mbuf *m = bench_packet(pool, 64, 0x0800, 0, 0, 0);
+                uint64_t cycles[2];
+                CHECK(setenv("AFXDP_NF_SPIN_NS", "20000", 1) == 0);
+                for (unsigned position = 0; position < 2; position++) {
+                        CHECK(setenv("AFXDP_NF_SPIN_INDEX", position ? "0" : "1", 1) == 0);
+                        host_init(&host, "simple_forward", false, ADAPTER_FORWARD_TO_NF, 4, pool);
+                        cycles[position] = rte_rdtsc_precise();
+                        for (unsigned i = 0; i < 100; i++)
+                                (void)adapter_host_process(&host, m);
+                        cycles[position] = rte_rdtsc_precise() - cycles[position];
+                        host_close(&host);
+                }
+                CHECK(unsetenv("AFXDP_NF_SPIN_NS") == 0 && unsetenv("AFXDP_NF_SPIN_INDEX") == 0);
+                rte_pktmbuf_free(m);
+                CHECK(cycles[1] >= rte_get_tsc_hz() / 1000 * 19 / 10);  /* 100 x 20 us, 5% tolerance */
+                CHECK(cycles[0] < rte_get_tsc_hz() / 1000);
+        }
+        PASS("added work waits only at the configured position");
 
         /* Micro-measurement (reported, not asserted): host cost per packet. */
         {

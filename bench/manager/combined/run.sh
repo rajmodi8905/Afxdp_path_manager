@@ -133,10 +133,18 @@ if [[ $e5 == 1 ]]; then
         || { echo 'invalid BENCH_E5_SIGNATURE' >&2; exit 64; }
     if [[ $e5_throughput == 1 ]]; then variant=e5_throughput_o2a; else variant+=_e5_upstream_nfs; fi
     e5_generator=e5-af-packet-ipv4-udp-probe
-    export AFXDP_ONVM_NF_BINARIES="1=$e5_nfs/payload_scan/payload_scan.sh,2=$e5_nfs/aes_encrypt/aes_encrypt.sh"
+    # The second NF is aes_encrypt, or nf_router for a chain without an expensive NF.
+    e5_second=${BENCH_E5_SECOND_NF:-aes_encrypt}
+    case $e5_second in
+        aes_encrypt) e5_second_args="-d 3" ;;
+        nf_router) [[ $e5_throughput == 1 ]] || { echo 'nf_router needs BENCH_E5_THROUGHPUT=1' >&2; exit 64; }
+                   e5_second_args="-f $e5_nfs/nf_router/route.conf" ;;
+        *) echo 'BENCH_E5_SECOND_NF must be aes_encrypt or nf_router' >&2; exit 64 ;;
+    esac
+    export AFXDP_ONVM_NF_BINARIES="1=$e5_nfs/payload_scan/payload_scan.sh,2=$e5_nfs/$e5_second/$e5_second.sh"
     # The manager passes -d only to non-last stages; the o2a crossing
     # overrides the last stage's TONF target.
-    export AFXDP_ONVM_NF_ARGS_1="-i -s $e5_signature" AFXDP_ONVM_NF_ARGS_2="-d 3"
+    export AFXDP_ONVM_NF_ARGS_1="-i -s $e5_signature" AFXDP_ONVM_NF_ARGS_2="$e5_second_args"
 fi
 bench_validate_state_dir "$state_dir"
 mkdir -p "$state_dir" "$output/raw" "$output/probe"
@@ -151,7 +159,7 @@ for artifact in "$manager" "$bpf_obj" \
 done
 if [[ $e5 == 1 ]]; then
     for artifact in "$e5_nfs/payload_scan/build/payload_scan" \
-                    "$e5_nfs/aes_encrypt/build/aes_encrypt"; do
+                    "$e5_nfs/$e5_second/build/$e5_second"; do
         [[ -x $artifact ]] || {
             echo "missing E5 NF: $artifact; build examples/upstream as the repository user" >&2
             exit 1

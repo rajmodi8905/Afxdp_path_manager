@@ -9,14 +9,15 @@ when the fixed-txpath diagnostic PMD build ran, no copied TX mbuf.
 """
 
 import json
+import os
 from pathlib import Path
 import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from adapter_plan import plan, MODES
+from adapter_plan import plan, MODES, WORKLOAD_MODES
 
-VARIANT_MODES = {variant: mode for mode, variant in MODES.items()}
+VARIANT_MODES = {variant: mode for modes in (MODES, WORKLOAD_MODES) for mode, variant in modes.items()}
 FINAL = re.compile(r'AMMA_NF_FINAL mode=(next|out) destination=(\d+) packets=(\d+) '
                    r'benchmark_packets=(\d+) hop_failures=(\d+)')
 
@@ -34,10 +35,32 @@ def json_lines(path):
     return records, text
 
 
-def audit_nf(nf, raw, delivered, errors):
+def audit_upstream_nf(nf, text, delivered, errors):
+    """Exit summary of an unmodified upstream NF (stock onvm_nflib)."""
+    number = nf['service']
+    fields = {}
+    for key, label in (('tag', 'NF tag'), ('service', 'NF service ID'), ('received', 'RX total'),
+                       ('to_nf', 'NF sent to NF'), ('dropped', 'NF dropped')):
+        found = re.findall(rf'^{label}:\s*(\S+)\s*$', text, re.M)
+        fields[key] = found[-1] if found else None
+    if fields['tag'] != {'nf_router': 'router'}.get(nf['binary'], nf['binary']) or fields['service'] != str(number):
+        errors.append(f'adapter: NF{number} is not {nf["binary"]}, or its exit summary is absent')
+        return {'service': number}
+    counts = {key: int(fields[key]) if (fields[key] or '').isdigit() else -1
+              for key in ('received', 'to_nf', 'dropped')}
+    if min(counts['received'], counts['to_nf']) < delivered:
+        errors.append(f'adapter: NF{number} packet coverage failed')
+    if nf['binary'] != 'payload_scan' and counts['dropped'] != 0:
+        errors.append(f'adapter: NF{number} dropped packets by action')
+    return {'service': number, 'binary': nf['binary'], 'core': nf['core'], **counts}
+
+
+def audit_nf(nf, raw, delivered, errors, workload=False):
     number = nf['service']
     records, text = json_lines(raw / f'nf{number}.log')
     args = nf['args']
+    if nf['binary'] in ('payload_scan', 'aes_encrypt', 'nf_router'):
+        return audit_upstream_nf(nf, text, delivered, errors)
     mode = 'next' if '--next-service' in args else 'out'
     destination = int(args[args.index('--next-service' if mode == 'next' else '--out-port') + 1])
     finals = FINAL.findall(text)
@@ -47,7 +70,8 @@ def audit_nf(nf, raw, delivered, errors):
     f_mode, f_destination, packets, benchmark, failures = finals[0]
     if f_mode != mode or int(f_destination) != destination:
         errors.append(f'adapter: NF{number} wrong forwarding step')
-    if min(int(packets), int(benchmark)) < delivered or int(failures) != 0:
+    # IPv4/UDP frames carry no benchmark hop field, so only packets are counted.
+    if min(int(packets), int(packets if workload else benchmark)) < delivered or int(failures) != 0:
         errors.append(f'adapter: NF{number} packet/hop coverage failed')
     stage = {'service': number, 'binary': nf['binary'], 'core': nf['core'], 'mode': mode,
              'destination': destination, 'packets': int(packets), 'benchmark_packets': int(benchmark),
@@ -66,10 +90,12 @@ def audit_nf(nf, raw, delivered, errors):
     for field in ('onvm_hop_failures', 'unsupported_mbuf', 'foreign_pool'):
         if host.get(field) != 0:
             errors.append(f'adapter: NF{number} {field}')
-    for position, (entry, kind) in enumerate(zip(host.get('stages', []), types)):
+    first = int(args[args.index('--first-position') + 1]) if '--first-position' in args else 0
+    for position, (entry, kind) in enumerate(zip(host.get('stages', []), types), first):
         if entry.get('type') != kind or entry.get('position') != position:
             errors.append(f'adapter: NF{number} stage {position} identity differs')
-        if min(entry.get('packets', 0), entry.get('benchmark_packets', 0)) < delivered:
+        covered = entry.get('packets', 0) if workload else min(entry.get('packets', 0), entry.get('benchmark_packets', 0))
+        if covered < delivered:
             errors.append(f'adapter: NF{number} stage {position} coverage failed')
         if entry.get('hop_failures') != 0 or entry.get('outside_umem') != 0:
             errors.append(f'adapter: NF{number} stage {position} hop/UMEM failure')
@@ -86,7 +112,8 @@ def audit_nf(nf, raw, delivered, errors):
 def audit_records(records, raw, variant, delivered, frame_size=None):
     if variant not in VARIANT_MODES:
         raise ValueError('not an adapter variant: ' + variant)
-    placement = plan(VARIANT_MODES[variant])
+    workload = variant in WORKLOAD_MODES.values()
+    placement = plan(VARIANT_MODES[variant], workload, second=os.environ.get('BENCH_E5_SECOND_NF', 'aes_encrypt'))
     raw = Path(raw)
     errors = []
     ports = [r for r in records if r.get('baseline_port_configuration')]
@@ -113,7 +140,7 @@ def audit_records(records, raw, variant, delivered, frame_size=None):
             errors.append('adapter: NIC XSK zero-copy/health inactive')
         if any(record.get(key) != 0 for key in ('rx_invalid_descs', 'tx_invalid_descs')):
             errors.append('adapter: invalid XSK descriptors')
-    stages = [audit_nf(nf, raw, delivered, errors) for nf in placement['nfs']]
+    stages = [audit_nf(nf, raw, delivered, errors, workload) for nf in placement['nfs']]
     tx_path = [r for r in records if r.get('af_xdp_pmd_tx_path') is True]
     tx_zero_copy = 'not instrumented (timing build)'
     if tx_path:

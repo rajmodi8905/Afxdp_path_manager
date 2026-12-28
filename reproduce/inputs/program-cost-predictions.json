@@ -1,0 +1,11 @@
+{
+  "registered": "2026-12-28, before any trial of this experiment, and after the first 1024-byte survey trials of the single-kind ONVM chain on kernel 6.8.0-163. In those, the classifier no longer trailed the redirect-only program.",
+  "question": "The saturated classifier rate of the mixed chain fell from 3.79-3.82 Mpps on kernel 6.8.0-138 to 3.06-3.08 on 6.8.0-149, with the same XDP object. Does it recover on 6.8.0-163?",
+  "setup": "Four forwarding stages, O2A, 64, 1024, and 1518 bytes, 4.6 Mpps offered, median of three 10 s trials. The manager and XDP object have the hashes of the 25-27 December campaigns.",
+  "predictions": [
+    {"id": "K1", "expect": "the classifier delivers at least 3.6 Mpps at 64 and 1024 bytes"},
+    {"id": "K2", "expect": "the classifier is at most 10% below the redirect-only program at 64 and 1024 bytes. On 6.8.0-149 it was about 25% below."}
+  ],
+  "refuted_if": "a median misses its bound. Then the drop is not a property of build 149 alone.",
+  "limit": "One boot of build 163. A change between kernels is an association: a reboot also changes memory placement."
+}

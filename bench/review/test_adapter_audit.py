@@ -2,16 +2,20 @@
 
 import ast
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import adapter_audit
-from adapter_plan import plan, xpm_roles
+from adapter_plan import plan, xpm_roles, WORKLOAD_MODES
+sys.path.insert(0, str(ROOT / 'bench/p5'))
+import accounting
 
 DELIVERED = 1000
 
@@ -38,7 +42,8 @@ def nf_log(nf, packets=DELIVERED + 5, hop_failures=0, foreign=0):
     lines = []
     if nf['binary'] == 'onvm_native_adapter_nf':
         types = args[args.index('--native') + 1].split(',')
-        stages = [{'type': kind, 'position': i, 'packets': packets, 'benchmark_packets': packets,
+        first = int(args[args.index('--first-position') + 1]) if '--first-position' in args else 0
+        stages = [{'type': kind, 'position': first + i, 'packets': packets, 'benchmark_packets': packets,
                    'hop_failures': hop_failures, 'outside_umem': 0, 'drop': 0, 'next': packets, 'tonf': 0,
                    'out': 0} for i, kind in enumerate(types)]
         lines.append(json.dumps({'xpm_adapter_nf': True, 'service': nf['service'], 'mode': mode,
@@ -52,6 +57,34 @@ def nf_log(nf, packets=DELIVERED + 5, hop_failures=0, foreign=0):
     lines.append(f'AMMA_NF_FINAL mode={mode} destination={destination} packets={packets} '
                  f'benchmark_packets={packets} hop_failures={hop_failures}')
     return '\n'.join(lines) + '\n'
+
+
+def upstream_log(nf, received=DELIVERED + 300, forwarded=DELIVERED + 5, dropped=0, tag=None):
+    return ('\x1b[2J\x1b[1;1HNF Activity summary\n' + '-' * 20 + f'\nNF tag: {tag or nf["binary"].replace("nf_router", "router")}\n'
+            f'NF instance ID: {nf["service"]}\nNF service ID: {nf["service"]}\nNF assigned core: {nf["core"]}\n'
+            f'RX total: {received}\nRX total dropped: 0\nNF sent out: 0\nNF sent to NF: {forwarded}\n'
+            f'NF dropped: {dropped}\nNF next: 0\n')
+
+
+def workload_logs(raw, mode, second='aes_encrypt', **scan):
+    """Logs of one clean scan, encrypt and monitor point on the adapter."""
+    for nf in plan(mode, workload=True, second=second)['nfs']:
+        path = raw / f"nf{nf['service']}.log"
+        if nf['binary'] != 'onvm_native_adapter_nf':
+            path.write_text(upstream_log(nf, **(scan if nf['service'] == 1 else {'received': DELIVERED + 5})))
+            continue
+        lines, monitors = [], []
+        for line in nf_log(nf).splitlines():
+            entry = json.loads(line) if line.startswith('{') else None
+            if entry and entry.get('xpm_adapter_nf'):
+                for stage in entry['stages']:
+                    stage.update(benchmark_packets=0)
+                    monitors.append(json.dumps({'native_monitor': stage['position'], 'nf_id': stage['position'],
+                                                'packets': DELIVERED + 5, 'ipv4_l4_packets': DELIVERED + 5,
+                                                'table_overflow': 0, 'flow_packet_sum': DELIVERED + 5}))
+                line = json.dumps(entry)
+            lines.append(line.replace(f'benchmark_packets={DELIVERED + 5}', 'benchmark_packets=0'))
+        path.write_text('\n'.join(lines + monitors) + '\n')
 
 
 class AdapterAuditTests(unittest.TestCase):
@@ -129,6 +162,71 @@ class AdapterAuditTests(unittest.TestCase):
         self.assertIn('adapter: ports did not register one shared UMEM pool', errors)
 
 
+class WorkloadTests(unittest.TestCase):
+    """The scan, encrypt and monitor chain on the adapter."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.raw = Path(directory.name)
+
+    def audit(self, mode):
+        return adapter_audit.audit_records(port_records(), self.raw, WORKLOAD_MODES[mode], DELIVERED, 1518)
+
+    def test_plan_keeps_the_forwarding_cores_and_xpm_nf_order(self):
+        for mode in WORKLOAD_MODES:
+            workload = plan(mode, workload=True)
+            self.assertEqual(['payload_scan', 'aes_encrypt'], [nf['binary'] for nf in workload['nfs'][:2]])
+            self.assertEqual([30, 31], workload['nf_cores'][:2])
+            self.assertTrue(set(workload['nf_cores']) <= {26, 27, 30, 31})
+            self.assertEqual(0, workload['hops'])
+            native = [kind for nf in workload['nfs'][2:] for kind in nf['args'][1].split(',')]
+            self.assertEqual(['flow_monitor'] * 2, native)
+            self.assertEqual(plan(mode)['variant'], {'dedicated': 'onvm_native_adapter',
+                                                     'fused': 'onvm_native_adapter_fused'}[mode])
+
+    def test_clean_points_pass_and_reconcile_the_filter(self):
+        result = {'traffic_mode': 'ipv4-udp', 'offered_packets': 1200, 'received_packets': 900,
+                  'blocked_offered_packets': 300, 'blocked_delivered_packets': 0,
+                  'warmup_offered_packets': 134, 'warmup_received_packets': 100,
+                  'warmup_blocked_offered_packets': 34, 'warmup_blocked_delivered_packets': 0}
+        for mode in WORKLOAD_MODES:
+            workload_logs(self.raw, mode, dropped=334)
+            errors, evidence = self.audit(mode)
+            self.assertEqual([], errors, mode)
+            self.assertEqual(334, evidence['nf_stages'][0]['dropped'])
+            drops, errors = accounting.payload_scan_drops(self.raw, 'nf1.log')
+            self.assertEqual((334, []), (drops, errors))
+            monitors = [r for path in sorted(self.raw.glob('nf[0-9].log'))
+                        for r in adapter_audit.json_lines(path)[0] if 'native_monitor' in r]
+            report = accounting.e5_accounting(result, drops, monitors, 2)
+            self.assertEqual([], report['errors'], mode)
+            self.assertEqual(0, report['figures']['unintended_loss_packets'])
+            for path in self.raw.glob('*.log'):
+                path.unlink()
+
+    def test_router_chain_uses_the_same_checks(self):
+        with mock.patch.dict(os.environ, {'BENCH_E5_SECOND_NF': 'nf_router'}):
+            for mode in WORKLOAD_MODES:
+                workload_logs(self.raw, mode, second='nf_router', dropped=334)
+                self.assertEqual([], self.audit(mode)[0], mode)
+            path = self.raw / 'nf2.log'
+            path.write_text(path.read_text().replace('NF dropped: 0', 'NF dropped: 7'))
+            self.assertIn('adapter: NF2 dropped packets by action', self.audit('fused')[0])
+        self.assertTrue(any('NF2 is not aes_encrypt' in e for e in self.audit('fused')[0]))
+        route = Path(plan('fused', workload=True, second='nf_router')['nfs'][1]['args'][1])
+        self.assertEqual(['LIST_SIZE 3', '0.0.0.1 3'], [route.read_text().splitlines()[i] for i in (0, -1)])
+
+    def test_wrong_nf_missing_summary_and_lost_coverage_are_reported(self):
+        workload_logs(self.raw, 'dedicated', tag='simple_forward')
+        self.assertTrue(any('is not payload_scan' in e for e in self.audit('dedicated')[0]))
+        workload_logs(self.raw, 'dedicated', forwarded=DELIVERED - 1)
+        self.assertIn('adapter: NF1 packet coverage failed', self.audit('dedicated')[0])
+        workload_logs(self.raw, 'dedicated')
+        (self.raw / 'nf2.log').write_text('killed\n')
+        self.assertTrue(any('NF2 is not aes_encrypt' in e for e in self.audit('dedicated')[0]))
+
+
 class HarnessRegistrationTests(unittest.TestCase):
     """The variants are wired into the point runner, measurement and steering."""
 
@@ -148,10 +246,21 @@ class HarnessRegistrationTests(unittest.TestCase):
             self.assertEqual('baselines/onvm_native_adapter/run.sh', runners[variant])
         self.assertEqual(len({v[3] for v in variants.values()}), len(variants))  # path ids unique
 
+    def test_workload_variants_share_the_xpm_workload_topology(self):
+        variants = self.literal('bench/paper/measure_point.py', 'VARIANTS')
+        modes = self.literal('bench/paper/run_point.py', 'ADAPTER_MODES')
+        runners = self.literal('bench/paper/run_point.py', 'EXTRA_RUNNERS')
+        for mode, variant in WORKLOAD_MODES.items():
+            path_id = plan(mode, workload=True)['path_id']
+            self.assertEqual(variants['e5_throughput_o2a'][:3], variants[variant][:3])
+            self.assertEqual((path_id, path_id, 0), variants[variant][3:])
+            self.assertEqual(mode, modes[variant])
+            self.assertEqual('baselines/onvm_native_adapter/run.sh', runners[variant])
+
     def test_both_ports_steered_like_o2a(self):
         sys.path.insert(0, str(ROOT / 'bench/capacity'))
         from capacity_support import steered_roles
-        for variant in ('onvm_native_adapter', 'onvm_native_adapter_fused'):
+        for variant in ('onvm_native_adapter', 'onvm_native_adapter_fused', *WORKLOAD_MODES.values()):
             self.assertEqual(steered_roles('zero_copy_ipc_o2a'), steered_roles(variant))
 
 
