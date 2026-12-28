@@ -159,6 +159,9 @@ def main():
         # initialized PMD that attached XDP and failed before readiness.
         for role in ('DUT_DPDK', 'DUT_AF_XDP'):
             command(['bash', common / 'xdp.sh', 'mark-owned', state, config[role]])
+        # A core that the manager may assign to a replacement NF. No NF starts on it.
+        spare = os.environ.get('BENCH_ADAPTER_SPARE_CORE')
+        nf_mask = hex(int(placement['nf_mask'], 16) | (1 << int(spare) if spare else 0))
         port_args = ['--no-pci',
                      '--vdev=net_af_xdp0,iface=' + config['DUT_DPDK'] + ',start_queue=0,queue_count=1',
                      '--vdev=net_af_xdp1,iface=' + config['DUT_AF_XDP'] + ',start_queue=0,queue_count=1']
@@ -166,7 +169,7 @@ def main():
                          '-l', placement['manager_lcores'], '-n', '4', '--master-lcore',
                          placement['manager_master_core'], *port_args, '--proc-type=primary',
                          '--file-prefix=' + prefix, '--huge-dir=' + str(huge), '--socket-mem=0,0,0,1024',
-                         '--base-virtaddr=0x7f000000000', '--', '-p', '3', '-n', placement['nf_mask'],
+                         '--base-virtaddr=0x7f000000000', '--', '-p', '3', '-n', nf_mask,
                          '-s', 'stdout', '-z', '1', '-v', '3'], output / 'raw/manager.log', 'adapter-primary')
         (output / 'raw/manager.pid').write_text(str(primary.pid) + '\n')
         wait_text(primary, output / 'raw/manager.log', lambda text: 'Finished Process Init.' in text, 'primary')

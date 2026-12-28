@@ -1,0 +1,17 @@
+{
+  "registered": "2026-12-29, after adapter-crash and adapter-crash-new-id and before any trial of adapter-crash-new-core",
+  "question": "Does an adapter chain recover when the replacement NF gets a new instance ID and a core that the manager considers free?",
+  "why_added": "In adapter-crash the manager refused the replacement because the dead NF still held its ID. In adapter-crash-new-id it refused it because the dead NF still held its core. Neither shows what happens once a replacement is admitted.",
+  "setup": "As adapter-crash: 64-byte O2A forwarding at 1 Mpps, SIGKILL after 9 s, the same NF command 100 ms later, here without a fixed instance ID and on CPU 29, which is part of the manager's NF core mask and otherwise unused.",
+  "predictions": [
+    {
+      "id": "C1",
+      "expect": "the manager admits the replacement in every trial"
+    },
+    {
+      "id": "C2",
+      "expect": "delivery stays at 0 for the rest of the trial. The manager does not notice the kill, so the service has two instances. It chooses by packet hash modulo the number of instances, and the AF_XDP driver does not set a hash, so every packet goes to the first instance, which is the dead one"
+    }
+  ],
+  "refuted_if": "C1: a replacement is refused. C2: any trial delivers more than 1% of the offered packets in its last 10 s"
+}

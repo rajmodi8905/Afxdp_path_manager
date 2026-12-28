@@ -132,7 +132,7 @@ def main():
     if args.csv:
         fields = ['part', 'frame_bytes', 'flag', 'lead', 'share', 'repeat', 'lead_pps', 'tested_pps', 'slow_pps', 'mean_pps',
                   'offered_mpps', 'rx_mpps', 'loss_pct', 'served_backlog', 'drain_ms', 'collapse_ms', 'first_100ms_mpps',
-                  'tail_mpps', 'tail_offered_mpps', 'loss_after_100ms_pct', 'xmit', 'inlnw']
+                  'tail_mpps', 'tail_offered_mpps', 'loss_after_100ms_pct', 'xmit', 'inlnw', 'mpwqe', 'full']
         with args.csv.open('w', newline='') as stream:
             writer = csv.DictWriter(stream, fields, extrasaction='ignore', lineterminator='\n')
             writer.writeheader()
