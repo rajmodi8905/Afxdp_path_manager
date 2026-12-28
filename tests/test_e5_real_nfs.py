@@ -31,6 +31,8 @@ VENDORED_SHA256 = {
         "b7ed7d84ee04655f0d6f729b0b6921d916b0056830511c280ae1bfedbaa29704",
     "aes_encrypt/aes.h":
         "331b30c84dfd006c5a38f649a078d8f1bcb193ccac9ae52826608e6109fc6065",
+    "nf_router/nf_router.c":
+        "fbbae3d082b31e55ad0c88e24543f5b916d5921ad890cce3808690151d788850",
 }
 
 GEN_MAC = "02:00:00:00:00:01"   # generator TX source == generator RX interface
@@ -490,7 +492,7 @@ class LauncherTest(unittest.TestCase):
 
     def test_vendored_launchers_are_executable(self):
         for relative in ("onvm_nf_exec.sh", "payload_scan/payload_scan.sh",
-                         "aes_encrypt/aes_encrypt.sh"):
+                         "aes_encrypt/aes_encrypt.sh", "nf_router/nf_router.sh"):
             mode = (UPSTREAM / relative).stat().st_mode
             self.assertTrue(mode & stat.S_IXUSR, relative)
         self.assertIn('"$here/build/aes_encrypt"',
@@ -536,7 +538,7 @@ class UpstreamBuildTest(unittest.TestCase):
         env.setdefault("RTE_SDK", str(ROOT / "dpdk"))
         env.setdefault("RTE_TARGET", "x86_64-native-linuxapp-gcc")
         with tempfile.TemporaryDirectory() as tmp:
-            for nf in ("payload_scan", "aes_encrypt"):
+            for nf in ("payload_scan", "aes_encrypt", "nf_router"):
                 out = Path(tmp) / nf
                 done = subprocess.run(
                     ["make", "-C", str(UPSTREAM / nf), f"O={out}",

@@ -9,6 +9,7 @@ when the fixed-txpath diagnostic PMD build ran, no copied TX mbuf.
 """
 
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -42,14 +43,14 @@ def audit_upstream_nf(nf, text, delivered, errors):
                        ('to_nf', 'NF sent to NF'), ('dropped', 'NF dropped')):
         found = re.findall(rf'^{label}:\s*(\S+)\s*$', text, re.M)
         fields[key] = found[-1] if found else None
-    if fields['tag'] != nf['binary'] or fields['service'] != str(number):
+    if fields['tag'] != {'nf_router': 'router'}.get(nf['binary'], nf['binary']) or fields['service'] != str(number):
         errors.append(f'adapter: NF{number} is not {nf["binary"]}, or its exit summary is absent')
         return {'service': number}
     counts = {key: int(fields[key]) if (fields[key] or '').isdigit() else -1
               for key in ('received', 'to_nf', 'dropped')}
     if min(counts['received'], counts['to_nf']) < delivered:
         errors.append(f'adapter: NF{number} packet coverage failed')
-    if nf['binary'] == 'aes_encrypt' and counts['dropped'] != 0:
+    if nf['binary'] != 'payload_scan' and counts['dropped'] != 0:
         errors.append(f'adapter: NF{number} dropped packets by action')
     return {'service': number, 'binary': nf['binary'], 'core': nf['core'], **counts}
 
@@ -58,7 +59,7 @@ def audit_nf(nf, raw, delivered, errors, workload=False):
     number = nf['service']
     records, text = json_lines(raw / f'nf{number}.log')
     args = nf['args']
-    if nf['binary'] in ('payload_scan', 'aes_encrypt'):
+    if nf['binary'] in ('payload_scan', 'aes_encrypt', 'nf_router'):
         return audit_upstream_nf(nf, text, delivered, errors)
     mode = 'next' if '--next-service' in args else 'out'
     destination = int(args[args.index('--next-service' if mode == 'next' else '--out-port') + 1])
@@ -112,7 +113,7 @@ def audit_records(records, raw, variant, delivered, frame_size=None):
     if variant not in VARIANT_MODES:
         raise ValueError('not an adapter variant: ' + variant)
     workload = variant in WORKLOAD_MODES.values()
-    placement = plan(VARIANT_MODES[variant], workload)
+    placement = plan(VARIANT_MODES[variant], workload, second=os.environ.get('BENCH_E5_SECOND_NF', 'aes_encrypt'))
     raw = Path(raw)
     errors = []
     ports = [r for r in records if r.get('baseline_port_configuration')]

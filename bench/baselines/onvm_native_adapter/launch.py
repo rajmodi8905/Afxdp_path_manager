@@ -26,7 +26,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'bench/common'))
 from metadata import parse_env
 sys.path.insert(0, str(ROOT / 'bench/review'))
-from adapter_plan import plan, MODES, WORKLOAD_SIGNATURE
+from adapter_plan import plan, MODES, WORKLOAD_SECOND, WORKLOAD_SIGNATURE
 sys.path.insert(0, str(ROOT / 'bench/baselines/onvm_af_xdp'))
 import pmd_build
 sys.path.insert(0, str(HERE))
@@ -73,7 +73,10 @@ def main():
     signature = os.environ.get('BENCH_E5_SIGNATURE', WORKLOAD_SIGNATURE)
     if not re.fullmatch(r'[!-~]{1,23}', signature):
         parser.error('invalid BENCH_E5_SIGNATURE')
-    placement = plan(mode, workload == '1', signature)
+    second = os.environ.get('BENCH_E5_SECOND_NF', 'aes_encrypt')
+    if second not in WORKLOAD_SECOND:
+        parser.error('BENCH_E5_SECOND_NF must be aes_encrypt or nf_router')
+    placement = plan(mode, workload == '1', signature, second)
     variant = placement['variant']
     config = parse_env(Path(os.environ['BENCH_CONFIG']))
     if config['DUT_BENCH_CPUS'] != placement['dut_cpus'] or config['GEN_BENCH_CPUS'] != placement['generator_cpus']:
@@ -181,7 +184,7 @@ def main():
             wait_text(child, output / f'raw/nf{number}.log', lambda text: 'Finished Process Init.' in text,
                       f'NF{number}')
         wait_text(primary, output / 'raw/manager.log',
-                  lambda text: all(re.search(r',(?:amma_l2fwd|xpm_adapter|payload_scan|aes_encrypt),[0-9]+,' + str(nf['service']) + ',', text)
+                  lambda text: all(re.search(r',(?:amma_l2fwd|xpm_adapter|payload_scan|aes_encrypt|router),[0-9]+,' + str(nf['service']) + ',', text)
                                    for nf in placement['nfs']), 'registered services')
         with (output / 'raw/processes-ready.txt').open('w') as file:
             command(['ps', '-e', '-o', 'pid=,ppid=,comm=,args='], stdout=file)

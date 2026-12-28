@@ -19,7 +19,7 @@ REPO = HERE.parents[2]
 RECORD = 'native-adapter-build-manifest.json'
 NF = HERE / 'build/onvm_native_adapter_nf'
 # Upstream NFs of the scan, encrypt and monitor workload, built from the stock tree.
-UPSTREAM_NFS = {name: HERE / f'build/{name}-stock' for name in ('payload_scan', 'aes_encrypt')}
+UPSTREAM_NFS = {name: HERE / f'build/{name}-stock' for name in ('payload_scan', 'aes_encrypt', 'nf_router')}
 # XPM sources compiled into the adapter unmodified, and the adapter's own.
 XPM_SOURCES = ['onvm/onvm_mgr/afxdp/onvm_afxdp_nf_registry.c', 'onvm/onvm_mgr/afxdp/onvm_afxdp_nf_registry.h',
                'onvm/onvm_mgr/afxdp/nfs/afxdp_simple_forward.c', 'onvm/onvm_mgr/afxdp/nfs/afxdp_simple_forward.h',

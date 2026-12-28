@@ -2,10 +2,12 @@
 
 import ast
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -58,15 +60,15 @@ def nf_log(nf, packets=DELIVERED + 5, hop_failures=0, foreign=0):
 
 
 def upstream_log(nf, received=DELIVERED + 300, forwarded=DELIVERED + 5, dropped=0, tag=None):
-    return ('\x1b[2J\x1b[1;1HNF Activity summary\n' + '-' * 20 + f'\nNF tag: {tag or nf["binary"]}\n'
+    return ('\x1b[2J\x1b[1;1HNF Activity summary\n' + '-' * 20 + f'\nNF tag: {tag or nf["binary"].replace("nf_router", "router")}\n'
             f'NF instance ID: {nf["service"]}\nNF service ID: {nf["service"]}\nNF assigned core: {nf["core"]}\n'
             f'RX total: {received}\nRX total dropped: 0\nNF sent out: 0\nNF sent to NF: {forwarded}\n'
             f'NF dropped: {dropped}\nNF next: 0\n')
 
 
-def workload_logs(raw, mode, **scan):
+def workload_logs(raw, mode, second='aes_encrypt', **scan):
     """Logs of one clean scan, encrypt and monitor point on the adapter."""
-    for nf in plan(mode, workload=True)['nfs']:
+    for nf in plan(mode, workload=True, second=second)['nfs']:
         path = raw / f"nf{nf['service']}.log"
         if nf['binary'] != 'onvm_native_adapter_nf':
             path.write_text(upstream_log(nf, **(scan if nf['service'] == 1 else {'received': DELIVERED + 5})))
@@ -202,6 +204,18 @@ class WorkloadTests(unittest.TestCase):
             self.assertEqual(0, report['figures']['unintended_loss_packets'])
             for path in self.raw.glob('*.log'):
                 path.unlink()
+
+    def test_router_chain_uses_the_same_checks(self):
+        with mock.patch.dict(os.environ, {'BENCH_E5_SECOND_NF': 'nf_router'}):
+            for mode in WORKLOAD_MODES:
+                workload_logs(self.raw, mode, second='nf_router', dropped=334)
+                self.assertEqual([], self.audit(mode)[0], mode)
+            path = self.raw / 'nf2.log'
+            path.write_text(path.read_text().replace('NF dropped: 0', 'NF dropped: 7'))
+            self.assertIn('adapter: NF2 dropped packets by action', self.audit('fused')[0])
+        self.assertTrue(any('NF2 is not aes_encrypt' in e for e in self.audit('fused')[0]))
+        route = Path(plan('fused', workload=True, second='nf_router')['nfs'][1]['args'][1])
+        self.assertEqual(['LIST_SIZE 3', '0.0.0.1 3'], [route.read_text().splitlines()[i] for i in (0, -1)])
 
     def test_wrong_nf_missing_summary_and_lost_coverage_are_reported(self):
         workload_logs(self.raw, 'dedicated', tag='simple_forward')

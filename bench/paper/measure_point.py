@@ -243,7 +243,8 @@ def generator_mode_arguments(environment, variant, raw, frame_size):
         extra += e5_traffic.prepare_generator_files(
             Path(raw) / "e5-traffic", frame_size,
             environment.get("BENCH_E5_SIGNATURE", "E5-BLOCK"),
-            environment.get("BENCH_E5_BLOCKED_FLOWS", e5_traffic.DEFAULT_BLOCKED_FLOWS))
+            environment.get("BENCH_E5_BLOCKED_FLOWS", e5_traffic.DEFAULT_BLOCKED_FLOWS),
+            second=environment.get("BENCH_E5_SECOND_NF", "aes_encrypt"))
     return extra
 
 

@@ -18,6 +18,7 @@ is unused. The master stays on NUMA node 3 with the PMD memory and NF
 memzones. The dedicated adapter has six busy-polling workers and the
 fused adapter has four, within the same CPU budget.
 """
+from pathlib import Path
 
 DUT_CPUS = '23-31'
 GEN_CPUS = '1-22'
@@ -36,11 +37,15 @@ WORKLOAD_NATIVE_TYPE = 'flow_monitor'
 WORKLOAD_SIGNATURE = 'E5-BLOCK'
 
 
-def workload_nfs(mode, signature):
+WORKLOAD_SECOND = {'aes_encrypt': ['-d', '3'],
+                   'nf_router': ['-f', str(Path(__file__).resolve().parents[2] / 'examples/upstream/nf_router/route.conf')]}
+
+
+def workload_nfs(mode, signature, second):
     monitor = {'binary': 'onvm_native_adapter_nf', 'service': 3, 'core': 26}
     nfs = [{'service': 1, 'core': 30, 'binary': 'payload_scan', 'role': 'onvm-1',
             'args': ['-d', '2', '-i', '-s', signature]},
-           {'service': 2, 'core': 31, 'binary': 'aes_encrypt', 'role': 'onvm-2', 'args': ['-d', '3']}]
+           {'service': 2, 'core': 31, 'binary': second, 'role': 'onvm-2', 'args': WORKLOAD_SECOND[second]}]
     last = ['--out-port', '1', '--pool-sample-ms', '10']
     if mode == 'fused':
         return nfs + [dict(monitor, role='native-1+native-2',
@@ -51,7 +56,7 @@ def workload_nfs(mode, signature):
              args=['--native', WORKLOAD_NATIVE_TYPE, '--first-position', '1', *last])]
 
 
-def plan(mode, workload=False, signature=WORKLOAD_SIGNATURE):
+def plan(mode, workload=False, signature=WORKLOAD_SIGNATURE, second='aes_encrypt'):
     if mode not in MODES:
         raise ValueError('adapter mode must be dedicated or fused')
     nfs = [
@@ -76,7 +81,7 @@ def plan(mode, workload=False, signature=WORKLOAD_SIGNATURE):
                       '--pool-sample-ms', '10'], 'role': 'onvm-2+native-1+native-2'},
         ]
     if workload:
-        nfs = workload_nfs(mode, signature)
+        nfs = workload_nfs(mode, signature, second)
     cores = [nf['core'] for nf in nfs]
     roles = {'manager': 24, 'tx': 25, 'rx': 28, 'irq': IRQ_CPU}
     roles.update({nf['role']: nf['core'] for nf in nfs})

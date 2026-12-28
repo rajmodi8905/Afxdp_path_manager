@@ -41,7 +41,8 @@ finish() {
 trap finish EXIT
 
 repos=("$harness" "$source_root" "$sdk")
-for base in "$source_root/bench/.build/onvm_af_xdp" "$source_root/bench/.build/onvm_af_xdp/pmd/fixed"; do
+adapter_build="$harness/bench/.build/onvm_af_xdp"   # copy with the adapter of this branch
+for base in {"$source_root/bench/.build/onvm_af_xdp","$adapter_build"}{,/pmd/fixed}; do
     repos+=("$base/upstream" "$base/upstream/dpdk")
 done
 export GIT_CONFIG_COUNT="${#repos[@]}"
@@ -122,7 +123,7 @@ results="$harness/bench/results/review3$suffix"
 mkdir -p "$source_results" "$results"
 # The mixed-chain launcher takes its NFs from the harness tree. Use the ones
 # built with the 25 December manager.
-for nf in simple_forward bridge; do ln -sfn "$source_root/examples/$nf/build" "$harness/examples/$nf/build"; done
+for nf in simple_forward bridge upstream/payload_scan upstream/aes_encrypt; do ln -sfn "$source_root/examples/$nf/build" "$harness/examples/$nf/build"; done
 [[ -e $harness/bench/baselines/open_netvm/build ]] ||
     ln -s "$source_root/bench/baselines/open_netvm/build" "$harness/bench/baselines/open_netvm/build"
 cd "$work"
@@ -190,6 +191,28 @@ adapter_without_copy() {
     return "$rc"
 }
 
+# Experiments of 28 December. prepare_new_experiments.sh builds their binaries.
+new_generator="$harness/bench/generator/capacitygen/build/bench_capacitygen"
+copy_states() {
+    in_harness "$campaign/run_copy_states.py" --output "$results/copy-states" --inputs "$binaries" --profile "$paired" \
+        --generator "$new_generator" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/copy-state-predictions.json" "${extra[@]}"
+}
+nf_cost() {
+    in_harness "$campaign/run_nf_cost.py" --output "$results/nf-cost" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/nf-cost-predictions.json" "${extra[@]}"
+}
+real_chain() {
+    in_harness "$campaign/run_adapter_workload.py" --second "$1" --output "$results/real-chain-$1" --inputs "$binaries" \
+        --profile "$paired" --baseline "$adapter_build" --implementation "$source_root" \
+        --manager "$binaries/onvm_mgr_combined" "${extra[@]}"
+}
+adapter_crash() {
+    in_harness "$campaign/run_adapter_crash.py" --output "$results/adapter-crash" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" "${extra[@]}"
+}
+
 note "started kernel=$(uname -r)"
 if [[ $mode == run ]]; then printf 'on\n' >"$usb_power"; sleep 5; fi
 if [[ $mode == qualify ]]; then
@@ -198,6 +221,11 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-flash flash
     run_stage qualify-modern0 modern 0 --sizes 64 --fixed-rate-pps 500000
     run_stage qualify-modern32 modern 32 --qualify-only
+    run_stage qualify-copy-states copy_states
+    run_stage qualify-nf-cost nf_cost
+    run_stage qualify-real-chain-router real_chain nf_router
+    run_stage qualify-real-chain-aes real_chain aes_encrypt
+    run_stage qualify-adapter-crash adapter_crash
 else
     run_stage adapter-session-2 adapter 2
     run_stage egress-inline inline_copy
@@ -215,5 +243,10 @@ else
     run_stage same-program-onvm-4nf same_program onvm-4nf
     run_stage same-program-native-1nf same_program native-1nf
     run_stage adapter-session-4-no-inline adapter_without_copy
+    run_stage copy-states copy_states
+    run_stage nf-cost nf_cost
+    run_stage real-chain-router real_chain nf_router
+    run_stage adapter-crash adapter_crash
+    run_stage real-chain-aes real_chain aes_encrypt
 fi
 stage=all; note complete

@@ -110,6 +110,7 @@ def main():
     for name in ('output', 'inputs', 'profile', 'baseline'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--repetitions', type=int, default=3)
+    parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
     for signum in (signal.SIGINT, signal.SIGTERM):
@@ -120,6 +121,8 @@ def main():
                    'BENCH_RX_SERIES_INTERVAL_MS': '10', 'BENCH_EXPECTED_NF_EXIT': '1'}
     trials = [(case, repeat) for case in CASES for repeat in range(1, args.repetitions + 1)]
     random.Random(20261228).shuffle(trials)
+    if args.qualify_only:
+        trials = [(CASES[0], 1)]
     with hardware_lock():
         run = Repeating(args.output, args.inputs, args.profile, {
             'experiment': 'adapter-crash', 'rate_pps': RATE_PPS, 'frame_bytes': 64, 'seconds': SECONDS,

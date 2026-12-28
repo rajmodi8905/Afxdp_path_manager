@@ -56,10 +56,10 @@ for position in 0 1; do
     grep -q "^{\"native_monitor\":$position,\"nf_id\":$position,\"packets\":4,\"bytes\":6056,\"ipv4_l4_packets\":3,\"other_packets\":1,\"flows\":2,\"table_overflow\":0,\"flow_packet_sum\":3," "$test_log" \
         || { echo "flow_monitor record $position is missing or wrong" >&2; exit 1; }
 done
-# The scan and encrypt NFs of the mixed workload, from the pinned stock tree and
+# The scan, encrypt and router NFs of the mixed workloads, from the pinned stock tree and
 # linked with its own ONVM library. O= keeps that checkout clean.
 upstream_nfs=()
-for nf_name in payload_scan aes_encrypt; do
+for nf_name in payload_scan aes_encrypt nf_router; do
     for source in "$repo_dir/examples/upstream/$nf_name"/*.[ch]; do
         cmp -s "$source" "$upstream/examples/$nf_name/${source##*/}" \
             || { echo "$nf_name differs from the NF that XPM runs: ${source##*/}" >&2; exit 1; }
