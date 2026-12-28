@@ -30,7 +30,7 @@ these sizes (Table~\ref{tab:adapter}). When saturated, \texttt{xdpsock} delivers
 \res{sat-bare-min}--\res{sat-bare-max}\,Mpps and \sys
 \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% less. \texttt{xdpsock} returns
 frames on one port while \sys crosses two, and the sessions are separate. Nor is it a ceiling for
-AF\_XDP. The four-NF ONVM chain of Table~\ref{tab:single-kind} delivers
+AF\_XDP. The four-NF ONVM chain of Table~\ref{tab:single-kind-earlier} delivers
 \res{sat-onvm-xdp-min}\,Mpps when saturated, and \sys's mixed chain \res{sat-onvm-gap}\% less. That chain uses one port and an
 interrupt core next to the NIC. The dedicated adapter runs four forwarding NFs over the same PMD in the mixed-chain layout and
 saturates \res{sat-layout-adapter}\% below it, so the layout alone could account for this gap. At 128\,B, \texttt{xdpsock} is erratic:

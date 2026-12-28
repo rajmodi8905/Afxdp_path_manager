@@ -22,18 +22,19 @@ packet on its queue to user space and is faster. Dates are in December 2026.}
 \midrule
 \ref{sec:adapter} & Adapters, confirmed rates & Redirect, classifier & 149 & 17--19, 25 \\
 \ref{sec:adapter} & Adapters, fixed-rate replay & Redirect & 149 & 20 \\
+\ref{sec:adapter} & Adapters, saturated rates & Redirect, classifier & 163 & 28 \\
 \ref{sec:crossing} & Transfer and copying, confirmed rates & Classifier & 149 & 19, 25 \\
+\ref{sec:crossing} & Added NF work, 1518\,B & Redirect & 163 & 28 \\
 \ref{sec:crossing} & Cost at a common load & Classifier & 138 & 15--16 \\
 \ref{sec:crossing} & Scan, encrypt, and monitor & Classifier & 149 & 20 \\
 \ref{sec:crossing} & Both crossing directions & Classifier & 138 & 16 \\
 \ref{sec:validation} & Driver copy path & Redirect, classifier & 149 & 25--26 \\
+\ref{sec:validation} & Leaving the slow state, new sizes & Redirect & 163 & 28 \\
 \ref{sec:validation} & Loss at the receive queue & Classifier & 138 & 12--13, 16 \\
-\ref{sec:validation} & Receive interrupt, generator batching & Classifier & 138 & 16 \\
 \ref{sec:validation} & Split transmit interrupt & Classifier & 149 & 19 \\
-\ref{sec:validation} & Added NF work & Classifier & 138, 149 & 14, 19 \\
-\ref{sec:flash} & One kind of NF & Classifier & 149 & 25--27 \\
+\ref{sec:flash} & One kind of NF & Redirect, classifier & 163 & 28 \\
+\ref{sec:flash} & Kernel-bypass reference & Classifier & 149 & 25 \\
 \ref{sec:flash} & Forwarding references & None & 149 & 25--26 \\
-\ref{sec:flash} & Chain length & Classifier & 138 & 12--13 \\
 \ref{sec:deployment} & TCP, independent chains & Classifier & 149 & 19 \\
 \ref{sec:failure} & NF failure & Classifier & 149 & 24 \\
 \bottomrule
@@ -51,7 +52,6 @@ packet on its queue to user space and is faster. Dates are in December 2026.}
 \subsection{What limits throughput}
 \label{sec:validation}
 \input{sections/eval-where}
-\input{sections/eval-model}
 
 \subsection{Chains with one kind of NF}
 \label{sec:flash}

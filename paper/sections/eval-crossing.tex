@@ -30,7 +30,7 @@ Transfer carries more 1518-byte packets in both sessions (Table~\ref{tab:copy}).
 The gain is 39\% on 19 December. On 25 December it lies between \res{check-copy-1518-least} and 53\%, depending on how
 the search for the copying limit ends (Appendix~\ref{sec:search-effects}). At 512\,B transfer leads by 18\% and 5\%, and at 128\,B by 5\% and 11\%.
 At 256\,B the driver limits both modes (\S\ref{sec:copy-path}), and at 64\,B copying is equal or ahead. The 1518-byte
-gain depends on the rest of the path, and we did not run copying with the redirect-only program.
+gain depends on the rest of the path. With the redirect program it is about twofold, as shown next.
 
 \begin{table}[t]
 \centering\small
@@ -57,6 +57,8 @@ less than 1\%, since the same cores poll in both modes. The p99 RTT does not alw
 \res{check-p99-1518-heavy} at 4.00, so these differences hold for one load only.
 Appendix~\ref{sec:copy-details} adds frame residence times and other sizes.
 
+\input{sections/eval-cost}
+
 \parhead{Scan, encrypt, and monitor}
 This chain matches our motivating example. Two ONVM NFs scan and
 encrypt IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The encryptor is
@@ -64,32 +66,13 @@ ONVM's example NF, which uses software AES without hardware instructions. The
 receiver verifies the ciphertext and accounts for the quarter of flows selected
 for filtering.
 
-\begin{table}[t]
-\centering\small
-\caption{Matched scan, AES-CTR, and monitor workload. Each mode uses five
-30-second confirmations at no more than 0.1\% unintended loss. Offered
-rates include packets selected for filtering. Payload rate counts the
-verified encrypted payload received at the generator.}
-\label{tab:real-workload}
-\begin{tabular}{@{}rlrrr@{}}
-\toprule
-Frame (B) & Handoff & Offered (kpps) & Delivered (kpps) & Payload (MB/s) \\
-\midrule
-64 & Copy & \res{e6-copy-64-offered} & \res{e6-copy-64-pdr} & \res{e6-copy-64-payload} \\
-64 & Transfer & \res{e6-transfer-64-offered} & \res{e6-transfer-64-pdr} & \res{e6-transfer-64-payload} \\
-1518 & Copy & \res{e6-copy-1518-offered} & \res{e6-copy-1518-pdr} & \res{e6-copy-1518-payload} \\
-1518 & Transfer & \res{e6-transfer-1518-offered} & \res{e6-transfer-1518-pdr} & \res{e6-transfer-1518-payload} \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 Transfer gives no capacity gain here (Table~\ref{tab:real-workload}). The
 confirmed rates are within 1\% at 64\,B and equal at 1518\,B, where both modes
 fail at the next tested rate of 22.66\,kpps. Overloaded trials lose packets
 between the scanner and the encryptor in both modes, ahead of the crossing
-(Appendix~\ref{sec:workload-details}). A saved copy cannot help when a slower stage limits the chain. At 1518\,B the copying chain saturates near 2.0\,Mpps, so by
-Equation~\ref{eq:bottleneck} transfer can raise capacity only if every NF core needs less than about \res{sat-copy-breakeven-ns}\,ns per packet. The encryptor needs over 40\,$\mu$s. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. We did not run the
-adapters on this chain, or measure NFs whose cost lies between forwarding and encryption.
+(Appendix~\ref{sec:workload-details}). The rule above explains this. The encryptor needs over 40\,$\mu$s per 1518-byte packet. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. The adapters gain nothing here either. On 28 December all three designs carried the same
+1518-byte load of 20.9\,kpps without loss and failed together at 23.3\,kpps.
 
 \parhead{Both directions}
 At 1518\,B, the 1500-byte Ethernet MTU, O2A sustains \res{o2a-wire-1518}\,Mpps
@@ -98,9 +81,3 @@ At 1518\,B, the 1500-byte Ethernet MTU, O2A sustains \res{o2a-wire-1518}\,Mpps
 from the earlier kernel. On the later one, the same O2A chain confirms only 2.62--2.90\,Mpps
 (Tables~\ref{tab:adapter} and~\ref{tab:copy}). Chains with one kind of NF show a similar
 drop, which we have not explained (\S\ref{sec:flash}).
-
-
-\parhead{Historical deployment reference}
-The DPDK~20.05 Kernel NIC Interface~\cite{dpdkkni} lets a DPDK application pass
-packets to Linux. On 12--13 December, a KNI route that also recirculates them
-through a peer port into a native chain delivered \res{ll-kni-64}\,Mpps at 64\,B.

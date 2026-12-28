@@ -6,8 +6,8 @@
 (ConnectX-6 Dx, two 100\,GbE ports each, firmware 24.41.1000) serve as the
 device under test (DUT) and traffic generator. Each generator port connects
 directly to one DUT port. The IOMMU uses translated DMA. Campaigns
-through 16 December use Linux \texttt{6.8.0-138} and later ones use
-\texttt{6.8.0-149}. Campaign records identify the manager, NF, generator,
+through 16 December use Linux \texttt{6.8.0-138}, those of 17--27 December \texttt{6.8.0-149}, and those of 28--29 December
+\texttt{6.8.0-163}. We name the last number as the build, and rates of different builds are not comparable. Campaign records identify the manager, NF, generator,
 and XDP builds.
 
 Standalone comparisons use DUT CPUs 24--31 on NUMA node~3. The mixed-chain

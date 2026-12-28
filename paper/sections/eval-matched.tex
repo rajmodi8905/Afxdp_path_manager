@@ -1,27 +1,24 @@
 
-Saturated rates, which need no search, put \sys \res{check-saturated-onvm-min}--\res{check-saturated-onvm-max}\% behind ONVM in all four comparisons. The FLASH gap comes from one session.
-
-Both orders were different on the earlier kernel. On 12--13 December, in separate runs, one \sys NF
-confirmed \res{matched-native-1-64} and \res{matched-native-1-1024}\,Mpps at 64 and 1024\,B against \res{ll-flash-64} and \res{ll-flash-1024} for FLASH.
-On 14--15 December, \sys delivered 3--6\% more than ONVM over the repaired PMD. Since then the \sys rates in Table~\ref{tab:single-kind} have fallen by 20--26\%, while both baselines
-have changed by 10\% or less. The saturated classifier rate of the mixed chain also fell,
-from \res{sat-classifier-old-min}--\res{sat-classifier-old-max} to \res{sat-fast-classifier}--\res{sat-classifier-64}\,Mpps at 64 and 1024\,B,
-so the loss criterion is not the reason, and our code changes do not explain it (Appendix~\ref{sec:revision-check}). Only \sys ran a program that reads each packet. We suspect that program
-on the later kernel, but have not run one build on both kernels.
+\parhead{These orders depend on the kernel}
+The runs above use Linux build 163, in one session. Two days earlier, on build 149, the classifier was \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\% slower than ONVM
+and \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than FLASH (Appendix~\ref{sec:single-kind-earlier}), and on build 138 it was ahead of both.
+The baselines moved by 10\% or less between builds 149 and 163, while the saturated one-NF classifier rate rose from \res{d28-build149-xpm-min}--\res{d28-build149-xpm-max} to \res{d28-build163-xpm-min}--\res{d28-build163-xpm-max}\,Mpps with the same \sys binary and XDP object.
+The mixed chain repeats the pattern. Its saturated classifier rate was \res{sat-classifier-old-min}--\res{sat-classifier-old-max}\,Mpps on
+build 138, \res{sat-fast-classifier}--\res{sat-classifier-64} on 149, and \res{d28-prog-xpm-classifier-64-sat}--\res{d28-prog-xpm-classifier-1024-sat} on 163, where it trails the
+redirect program by only \res{d28-K2-64}--\res{d28-K2-1024}\%. We had registered this recovery before the mixed-chain trials. The slowdown is thus tied to build 149
+and to programs that read the packet, but each build is one or a few boots and we have not found the cause.
+An operator should measure the classifier on the kernel in use.
 
 \parhead{Kernel-bypass reference}
-On 25 December we ran stock ONVM over its direct mlx5 PMD on the same CPU
+On 25 December, on build 149, we ran stock ONVM over its direct mlx5 PMD on the same CPU
 budget. One NF delivers \res{compact-stock-onvm-1-64} and
 \res{compact-stock-onvm-1-1024}\,Mpps at 64 and 1024\,B,
 \res{compact-stock-ratio-64}$\times$ and
-\res{compact-stock-ratio-1024}$\times$ the \sys rates of
-\res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps. Against the higher 1024-byte \sys rate of Table~\ref{tab:single-kind}, the second ratio is \res{check-bypass-1024-later}$\times$.
-At a common load, the p99 RTT of \sys is \res{check-bypass-p99-xpm-64} against \res{check-bypass-p99-stock-64}\,$\mu$s at 64\,B and
+\res{compact-stock-ratio-1024}$\times$ the \sys classifier rates of that session. At a common load, the p99 RTT of \sys is \res{check-bypass-p99-xpm-64} against \res{check-bypass-p99-stock-64}\,$\mu$s at 64\,B and
 \res{check-bypass-p99-xpm-1024} against \res{check-bypass-p99-stock-1024} at 1024\,B, and it spends
-\res{check-bypass-cycles-min}--\res{check-bypass-cycles-max}\% more cycles per packet.
+\res{check-bypass-cycles-min}--\res{check-bypass-cycles-max}\% more cycles per packet. We did not repeat this on build 163.
+Even the fastest \sys rate of Table~\ref{tab:single-kind} stays below both bypass rates.
 The mlx5 PMD also leaves the Linux driver bound to the NIC~\cite{dpdkmlx5}, so
-the gap is not the cost of keeping that driver. Part of it comes from the
-kernel's XDP path and part from \sys, since ONVM over AF\_XDP lies between the
-two. We did not build a
+the gap is the cost of the kernel's XDP path and of \sys, not of keeping that driver. We did not build a
 mixed chain over the mlx5 PMD. It could outperform every mixed chain we
 measured, at the price of the XDP programs.

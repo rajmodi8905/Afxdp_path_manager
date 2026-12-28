@@ -10,6 +10,7 @@ d28-EXPERIMENT-SYSTEM-SIZE-over-OTHER-pdr, -sat, -load     signed difference in 
 A system without a confirmed rate gets a dash, never an unconfirmed number.
 """
 import argparse
+import csv
 from pathlib import Path
 from statistics import median
 
@@ -67,6 +68,15 @@ def macros(rows):
                     values[f'{label(*key)}-over-{other}-{kind}'] = f'{change:+.1f}'.replace('-', '$-$')
     for (*key, field), found in common.items():
         values[f'{label(*key)}-common-{field}'] = f'{median(found):.0f}' if median(found) >= 100 else f'{median(found):.1f}'
+    # The spread of XPM's confirmed lead over the platform built for each kind of NF.
+    for text, experiments, other in (('onvm', ('onvm1', 'onvm4'), 'onvm-af-xdp'), ('flash', ('native1',), 'flash')):
+        for system in ('xpm-redirect', 'xpm-classifier'):
+            for kind in ('pdr', 'sat'):
+                leads = [100 * (median(found) / median(groups[key[0], other, *key[2:]]) - 1) for key, found in groups.items()
+                         if key[0] in experiments and key[1] == system and key[-1] == kind and (key[0], other, *key[2:]) in groups]
+                if leads:
+                    values |= {f'd28-{text}-lead-{system}-{kind}-min': f'{min(leads):.0f}'.replace('-0', '0').replace('-', '$-$'),
+                               f'd28-{text}-lead-{system}-{kind}-max': f'{max(leads):.0f}', f'd28-{text}-lead-{system}-{kind}-cells': str(len(leads))}
     for name, (holds, detail) in score(rows).items():
         values[f'd28-{name}-holds'] = 'held' if holds else 'failed'
         for item, value in detail.items():
@@ -75,12 +85,28 @@ def macros(rows):
     return values
 
 
+def one_nf_classifier(rows, earlier):
+    """Saturated classifier rate of XPM with one ONVM NF on both later kernels, and of ONVM over AF_XDP."""
+    rate = {('163', name): [float(row['delivered_mpps']) for row in rows if row['experiment'] == 'same-program-onvm-1nf'
+                            and row['system'] == system and row['loss_pct'] and float(row['loss_pct']) > SATURATED_LOSS]
+            for name, system in (('xpm', 'xpm-classifier'), ('onvm', 'onvm-af-xdp'))}
+    rate |= {('149', name): [float(row['delivered_mpps']) for row in earlier if row['stage'] == 'onvm-pmd-1nf'
+                             and row['system'] == system and row['loss_pct'] and float(row['loss_pct']) > SATURATED_LOSS]
+             for name, system in (('xpm', 'onvm'), ('onvm', 'onvm-af-xdp'))}
+    return {f'd28-build{build}-{name}-{end}': f'{pick(found):.1f}' for (build, name), found in rate.items()
+            for end, pick in (('min', min), ('max', max))}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--trials', type=Path, required=True, help='CSV written by export_december28.py')
+    parser.add_argument('--earlier', type=Path, help='review3-reference-trials.csv, the same chains on build 149')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     values = macros(load(args.trials))
+    if args.earlier:
+        with args.trials.open() as now, args.earlier.open() as before:
+            values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))
     args.out.write_text('% Generated from december28-trials.csv.\n' + ''.join(
         f'\\expandafter\\def\\csname res@{key}\\endcsname{{{value}}}\n' for key, value in sorted(values.items())))
 

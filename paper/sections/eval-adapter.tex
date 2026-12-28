@@ -67,8 +67,10 @@ its capacity.
 Table~\ref{tab:sessions} covers every session. \sys leads in all \res{sess-of-1518} at 1518\,B, by a median of \res{sess-median-1518}\%, of which finer search explains a part (Appendix~\ref{sec:search-effects}).
 At the other sizes it leads in \res{sess-wins-64} of \res{sess-of-64}. On 19 December it trails at all three, and one failed 5\,s trial set its low 64-byte rate. A fixed-rate replay on 20 December gave mixed
 results (Appendix~\ref{sec:all-sessions}). At 1024\,B the median lead is only \res{sess-median-1024}\%, and at 128\,B the lead may come from the driver's copy path (\S\ref{sec:copy-path}) and not from the design.
-With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in all four sessions that ran it.
-We conclude that redirect-only \sys matches the adapters' loss-limited rate and usually exceeds it by a few percent, and that a host pays for the classifier's packet inspection.
+With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in all four sessions that ran it, all on build 149.
+On build 163 that penalty is gone. When overloaded at these sizes, the classifier delivers \res{d28-prog-xpm-classifier-1518-sat}--\res{d28-prog-xpm-classifier-1024-sat}\,Mpps, the redirect program
+\res{d28-prog-xpm-redirect-64-sat}--\res{d28-prog-xpm-redirect-1518-sat}, and the adapters \res{d28-prog-adapter-fused-64-sat}--\res{d28-prog-adapter-fused-1518-sat} (\S\ref{sec:matched}).
+We conclude that redirect-only \sys matches the adapters' loss-limited rate and usually exceeds it by a few percent, and that what the classifier costs depends on the kernel.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the

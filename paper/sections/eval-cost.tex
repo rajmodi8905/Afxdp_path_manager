@@ -1,43 +1,29 @@
-% DRAFT, written on 28 December before the data. Not included in the paper yet.
-% Every number is a macro of emit_december28_tex.py. Sentences marked IF state
-% the registered expectation and must be rewritten when the score says failed.
 \parhead{When a saved copy raises capacity}
 By Equation~\ref{eq:bottleneck}, transfer raises capacity only while no NF is slower
-than the crossing copy. We tested this limit with two sweeps at 1518\,B and wrote
-down the expected outcomes before running them. Both use the redirect-only program and
-Linux build 163, so we compare their rates only with each other.
+than the crossing copy. On 28 December we tested this limit at 1518\,B with the redirect program, and registered
+the expected outcomes first. We add a known amount of busy work to the second native NF and offer 4.3\,Mpps.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/xpm-nf-cost.pdf}
-\caption{Delivered rate at 1518\,B and a fixed overload as one NF becomes slower (medians
-of three 10-second trials). Left: busy work in a native NF, offered
-4.3\,Mpps. The lines are the model, set by each mode's rate without added
-work. Right: ONVM's unmodified scanner reads more of each payload, offered
-4.6\,Mpps, of which it filters a quarter. The line is the expected rate with copying.}
-\Description{With little work, transfer delivers more than copying. As the NF
-becomes slower the two curves meet and then fall together.}
+\includegraphics[width=0.86\linewidth]{figures/xpm-nf-cost.pdf}
+\caption{Delivered rate at 1518\,B and 4.3\,Mpps offered as one native NF becomes slower (medians of three
+10-second trials). Lines show the model $\min(X_0, 1/(33\,\mathrm{ns}+W))$ for transfer and copying, where $X_0$ is the rate of each
+without added work.}
+\Description{Without added work, transfer delivers 4.3 and copying 1.6 million packets per second.
+Transfer falls once the added work exceeds 200 nanoseconds and meets copying near 600.}
 \label{fig:nf-cost}
 \end{figure}
 
-The first sweep adds a known amount of work to one native NF
-(Figure~\ref{fig:nf-cost}, left). Without added work, transfer delivers
-\res{d28-nf-transfer-1518-load}\,Mpps and copying \res{d28-nf-copy-1518-load}. The copying
-rate implies that the model's curves meet at \res{d28-N2-crossover-ns}\,ns of added work.
-% IF N1, N2:
-Both modes stay within 7\% of the model at every point, and beyond the crossover their rates agree within 5\%.
+Without added work, transfer confirms a PDR of \res{d28-nf-transfer-1518-pdr}\,Mpps and copying
+\res{d28-nf-copy-1518-pdr}. Under the fixed overload the gap is wider, \res{d28-nf-transfer-1518-load} against
+\res{d28-nf-copy-1518-load}\,Mpps, because the copying chain delivers less the more it is offered. One parameter per mode then predicts
+Figure~\ref{fig:nf-cost}. The NF demand of 33\,ns comes from the earlier 64-byte study (Appendix~\ref{sec:nf-work}). Transfer stays within
+\res{d28-N1-transfer-300}\% of the model at all eight costs. Copying stays within 5\% at seven and misses by 7.7\% at 600\,ns, just past
+our registered limit of 7\%. The curves should meet at \res{d28-N2-crossover-ns}\,ns. Transfer leads by
+\res{d28-N2-400}\% at 400\,ns, \res{d28-N2-600}\% at 600, \res{d28-N2-800}\% at 800, and \res{d28-N2-1200}\% at 1200, where we had expected at most 5\% from
+800\,ns on. So the lead fades as predicted, but more slowly.
 
-The second sweep replaces busy work with a real NF. ONVM's \texttt{payload\_scan} stops
-at the first zero byte, so the traffic decides how much it reads and the binary stays the
-same. A router and two flow monitors follow it (Figure~\ref{fig:nf-cost}, right).
-When the scanner reads 64 bytes, transfer delivers \res{d28-scan-xpm-redirect-1518-d64-load}\,Mpps,
-\res{d28-scan-xpm-redirect-1518-d64-over-xpm-copy-load}\% relative to copying. When it reads all
-1472 bytes, the difference is \res{d28-scan-xpm-redirect-1518-d1472-over-xpm-copy-load}\%.
-% IF R3:
-A full scan reads the same cache lines as the copy, so it costs about as much and hides the copy's cost.
-
-% IF N1, N2, R1, R2 and R3 all hold. Otherwise say which part of the rule survives.
-This gives a rule for choosing a handoff. Transfer raises capacity for NFs that work on headers or on
-a small part of the payload, such as routers, filters and flow monitors. Once an NF
-reads or rewrites whole 1518-byte payloads, copying at the crossing costs no throughput,
-and transfer saves only memory traffic.
+This gives a rule for choosing a handoff. At this frame size, transfer raises capacity when every NF needs less than roughly
+600\,ns per packet, as header-only functions such as routers, filters, and flow monitors do. Above that, copying costs little throughput, and
+transfer saves only memory traffic.
+% PENDING capacity-by-cost: the adapters at 200--600 ns, loss-limited.

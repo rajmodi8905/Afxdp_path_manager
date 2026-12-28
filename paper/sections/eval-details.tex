@@ -18,6 +18,25 @@ while cache misses decrease.
 
 \section{Overload of the scan, encrypt, and monitor chain}
 \label{sec:workload-details}
+
+\begin{table}[t]
+\centering\small
+\caption{Matched scan, AES-CTR, and monitor workload. Each mode uses five
+30-second confirmations at no more than 0.1\% unintended loss. Offered
+rates include packets selected for filtering. Payload rate counts the
+verified encrypted payload received at the generator.}
+\label{tab:real-workload}
+\begin{tabular}{@{}rlrrr@{}}
+\toprule
+Frame (B) & Handoff & Offered (kpps) & Delivered (kpps) & Payload (MB/s) \\
+\midrule
+64 & Copy & \res{e6-copy-64-offered} & \res{e6-copy-64-pdr} & \res{e6-copy-64-payload} \\
+64 & Transfer & \res{e6-transfer-64-offered} & \res{e6-transfer-64-pdr} & \res{e6-transfer-64-payload} \\
+1518 & Copy & \res{e6-copy-1518-offered} & \res{e6-copy-1518-pdr} & \res{e6-copy-1518-payload} \\
+1518 & Transfer & \res{e6-transfer-1518-offered} & \res{e6-transfer-1518-pdr} & \res{e6-transfer-1518-payload} \\
+\bottomrule
+\end{tabular}
+\end{table}
 In all \res{e6-64-overload-count} overloaded 64-byte surveys and all
 \res{e6-1518-overload-count} overloaded 1518-byte surveys, the scanner's
 transmit drops match the encryptor's receive drops, and the encryptor
@@ -89,12 +108,111 @@ track missing packet sequences in runs above the loss threshold.}
 \label{fig:ingress-loss}
 \end{figure}
 
+\section{Interrupt placement and generator batching}
+\label{sec:irq-placement}
+
+\begin{table}[t]
+\centering\small
+\caption{Effect of IRQ placement and generator batching at 128\,B.
+Median loss over three 30\,s repeats. The first three rows are from 16 December (kernel build 138) and the last two from 19 December
+(build 149). Controls differ between sessions, so compare within a row. The batching result did not repeat (see text).}
+\label{tab:ingress}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.22\linewidth}rr@{}}
+\toprule
+Intervention & Mpps & Change & Control (\%) & Changed (\%) \\
+\midrule
+IRQ placement & 3.20 & CPU~23 to RX poller & \res{ingress-irq-separate-moderate-loss} & \res{ingress-irq-rx-moderate-loss} \\
+IRQ placement & 3.50 & CPU~23 to RX poller & \res{ingress-irq-separate-loss} & \res{ingress-irq-rx-loss} \\
+Generator batching & 3.50 & Wait for 16 packets & \res{ingress-regular-loss} & \res{ingress-burst16-loss} \\
+Split egress IRQ & 3.20 & CPU~23 to CPU~22 & \res{e3-shared-3200000-loss} & \res{e3-split-3200000-loss} \\
+Split egress IRQ & 3.50 & CPU~23 to CPU~22 & \res{e3-shared-3500000-loss} & \res{e3-split-3500000-loss} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{Interrupt placement}
+One core serves the receive interrupt of port~1 and the transmit interrupt of
+port~0. Moving the receive interrupt onto its polling core makes loss worse at
+3.50\,Mpps (Table~\ref{tab:ingress}). Giving the transmit interrupt a core of its own
+raises the confirmed classifier rate from \res{e3-shared-64-pdr} to
+\res{e3-split-64-pdr}\,Mpps at 64\,B, from \res{e3-shared-128-pdr} to
+\res{e3-split-128-pdr} at 128\,B, and from \res{e3-shared-1024-pdr} to
+\res{e3-split-1024-pdr} at 1024\,B. The shared 64-byte rate is low in this
+session, and the split layout exceeds four other measurements (\res{check-classifier-64-min}--\res{check-classifier-64-max}\,Mpps) by
+\res{check-split-64-gain-min}--\res{check-split-64-gain-max}\%. The 128-byte gain is smaller than the
+variation between sessions.
+
+\parhead{Generator batching}
+On 16 December, sending packets in groups of 16 removed most of the loss at 3.50\,Mpps, so gaps between arrivals can matter near the limit.
+The result did not repeat. On 19 December, groups of 1 to 32 packets all gave median losses of
+\res{e3-pacing-loss-min}--\res{e3-pacing-loss-max}\% at the same load, which was then far above the limit.
+
+\section{Cost of a copied frame}
+\label{sec:copy-cost}
+
+We have not isolated what takes the time $c$, and since every copied size is a multiple of 64\,B, the data also fit a cost per byte. It does not behave like extra work on the interrupt core.
+A second interrupt core raises the PDR by at least \res{check-split-64-gain-min}\% at 64\,B but by only \res{check-split-128-gain}\% at 128\,B, to \res{e3-split-128-pdr}\,Mpps, just below the copying limit of \res{sat-model-128} (\S\ref{sec:ingress}). If $c$ were such work, its demand would add to that
+of the XDP program by Equation~\ref{eq:bottleneck}, and the classifier chain would deliver \res{sat-shared-core-192} and \res{sat-shared-core-256}\,Mpps at 192 and 256\,B
+instead of \res{sat-classifier-192} and \res{sat-redirect-256}. Nor is it the copy alone. The copies in \sys's own crossing need at most
+\res{sat-crossing-line-ns}\,ns per line at 1518\,B, and a transmit-only test on another mlx5 NIC at most 32\,ns~\cite{xdpissue61}.
+Two explanations remain. The driver may wait for payload that the NIC has just written to memory, and overloaded 192-byte trials do take
+\res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed ones. Or the send queue may be the limit, since a copied frame
+fills about $\lceil S/64\rceil$ of its 64-byte blocks. Changing the queue size could separate the two.
+
+The value of $c$ holds for \sys in these sessions. At 128\,B, two of four saturated classifier trials on the earlier kernel delivered
+\res{sat-old-128-second} and \res{sat-old-128}\,Mpps, above the copying limit, and the split-interrupt runs at 3.50\,Mpps delivered 3.27. The
+dedicated adapter saturates below it at \res{sat-session-adapter-dedicated-128}\,Mpps, perhaps for another reason.
+
+\section{Added NF work at 64 and 1024 bytes}
+\label{sec:nf-work}
+
+\parhead{Service demand depends on load}
+For 64-byte forwarding with two native NFs, TX demand falls from
+\res{dem-tx-10}\,ns per packet at 10\% of PDR to \res{dem-tx-50}\,ns
+at 50\% and \res{dem-tx-90}\,ns at 90\%. Larger batches amortize ring
+checks and wakeups. Using low-load demands in Equation~\ref{eq:bottleneck}
+gives \res{dem-xstar-native}\,Mpps, below the measured
+\res{dem-pdr-native}\,Mpps on that profiling build. Across the profiled chains it
+underestimates confirmed rates by factors of \res{dem-ratio-min} to \res{dem-ratio-max}, because
+a demand measured at one load is not a constant at another.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/xpm-model-predictions.pdf}
+\caption{Delivered PDR as work is added to the second native NF at 64\,B.
+Markers show medians of the confirmed runs and bars show their ranges.
+H1 scales the measured baseline by the relative change predicted from
+low-load demands. H2 and H3 calibrate the rest of the path at $W=0$ and
+use low-load and high-load NF demand, respectively.}
+\Description{Measured throughput stays near the baseline through 200 ns and
+then falls. The high-load prediction tracks the change most closely.}
+\label{fig:model-predictions}
+\end{figure}
+
+\parhead{Induced saturation}
+Figure~\ref{fig:model-predictions} tests the predicted knee by adding 100--400\,ns
+per packet to one NF. PDR stays near its baseline through 200\,ns,
+then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
+and 400\,ns. H1 predicts no change because the low-load estimate keeps the TX thread as the bottleneck. H2 still uses a low-load NF demand of
+\res{t1-dnf-low}\,ns and predicts a bottleneck that starts too early. The maximum errors, relative to the predicted rate, are \res{t1-h1-errmax}\% for H1 and \res{t1-h2-errmax}\% for H2. H3 uses the calibrated baseline and a
+90\%-load NF demand of \res{t1-dnf-sat}\,ns. It places the knee at
+\res{t1-h3-knee}\,ns, between the last unchanged point and the first
+decrease, and predicts the measured rates within \res{t1-h3-errmax}\%.
+
+Past the knee most of the demand is the imposed work, so the experiment mainly tests
+where the knee lies. In a held-out 1024-byte test, we calibrate only the unperturbed
+PDR and keep the 64-byte NF demands fixed. At 250 and 400\,ns, H3 predicts
+\res{m1-250-h3} and \res{m1-400-h3}\,Mpps, against measured rates of
+\res{m1-250-rate} and \res{m1-400-rate}\,Mpps. The absolute errors are
+\res{m1-250-h3-error}\% and \res{m1-400-h3-error}\%. A constant baseline
+prediction also fits the 250\,ns point, but overestimates the rate
+at 400\,ns. This validation covers imposed NF saturation only.
+
 \section{Chain length}
 \label{sec:chain-length}
 With eight NIC-local CPUs, going from one to four native NFs drops the 64-byte
 PDR from \res{matched-native-1-64} to \res{matched-native-4-64}\,Mpps
-(Figure~\ref{fig:chains}). This campaign predates the kernel update, and the one-NF rate in
-Table~\ref{tab:single-kind} is lower. Most of the change occurs from one to two stages, because a one-NF native chain executes inside the RX thread and a longer one adds
+(Figure~\ref{fig:chains}). This campaign ran on build 138. Most of the change occurs from one to two stages, because a one-NF native chain executes inside the RX thread and a longer one adds
 rings and a TX thread. From two to four NFs the PDR changes little, as Equation~\ref{eq:bottleneck} implies when each added NF has its own core.
 
 From one to four native NFs at 64\,B,
@@ -117,6 +235,41 @@ chains with NF workers on another NUMA node. Bars span the five confirmations.}
 throughput under NIC-local placement. Remote-worker runs give lower rates.}
 \label{fig:chains}
 \end{figure}
+
+\section{Earlier sessions with one kind of NF}
+\label{sec:single-kind-earlier}
+
+\begin{table}[t]
+\centering\small
+\caption{Chains with one kind of NF on Linux build 149, 26--27 December (PDR, Mpps). Each row is one session with interleaved confirmations. The programs are not matched: \sys runs its classifier and both baselines run a redirect program. The \% columns give the \sys rate relative to the baseline.}
+\label{tab:single-kind-earlier}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{64\,B} & \multicolumn{3}{c}{1024\,B} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Chain & Baseline & \sys & Baseline & \% & \sys & Baseline & \% \\
+\midrule
+1 native NF & FLASH & \res{r3-flash-native-xpm-native-64} & \res{r3-flash-native-flash-64} & \res{r3-flash-native-64-change} & \res{r3-flash-native-xpm-native-1024} & \res{r3-flash-native-flash-1024} & \res{r3-flash-native-1024-change} \\
+1 ONVM NF & ONVM, repaired PMD & \res{r3-onvm-pmd-1nf-onvm-64} & \res{r3-onvm-pmd-1nf-onvm-af-xdp-64} & \res{r3-onvm-pmd-1nf-64-change} & \res{r3-onvm-pmd-1nf-onvm-1024} & \res{r3-onvm-pmd-1nf-onvm-af-xdp-1024} & \res{r3-onvm-pmd-1nf-1024-change} \\
+4 ONVM NFs & ONVM, repaired PMD & \res{r3-onvm-pmd-4nf-onvm-64} & \res{r3-onvm-pmd-4nf-onvm-af-xdp-64} & \res{r3-onvm-pmd-4nf-64-change} & \res{r3-onvm-pmd-4nf-onvm-1024} & \res{r3-onvm-pmd-4nf-onvm-af-xdp-1024} & \res{r3-onvm-pmd-4nf-1024-change} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:single-kind-earlier} repeats the comparison of Table~\ref{tab:single-kind} on build 149, where \sys ran only its classifier.
+Saturated rates, which need no search, put \sys \res{check-saturated-onvm-min}--\res{check-saturated-onvm-max}\% behind ONVM in all four comparisons.
+
+On build 138 both orders were different. On 12--13 December, in separate runs, one \sys NF
+confirmed \res{matched-native-1-64} and \res{matched-native-1-1024}\,Mpps at 64 and 1024\,B against \res{ll-flash-64} and \res{ll-flash-1024} for FLASH.
+On 14--15 December, \sys delivered 3--6\% more than ONVM over the repaired PMD. The classifier rates in Table~\ref{tab:single-kind-earlier} are 20--26\% lower than those, while both baselines
+changed by 10\% or less. Our code changes do not explain the drop (Appendix~\ref{sec:revision-check}), and the same binary recovers on build 163.
+
+\section{Historical deployment reference}
+\label{sec:kni}
+
+The DPDK~20.05 Kernel NIC Interface~\cite{dpdkkni} lets a DPDK application pass
+packets to Linux. On 12--13 December, a KNI route that also recirculates them
+through a peer port into a native chain delivered \res{ll-kni-64}\,Mpps at 64\,B.
 
 \section{Adapter sessions}
 \label{sec:all-sessions}
