@@ -1,0 +1,22 @@
+{
+  "registered": "2026-12-28, before any trial of this experiment and before any trial of nf-cost or real-chain-router",
+  "question": "Does the crossover of the busy-wait sweep (nf-cost) also hold when the cost comes from a real NF?",
+  "setup": "1518-byte O2A chain of the unmodified payload_scan and nf_router and two native flow monitors, redirect-only program. The scanner reads the first 64, 256, 512, 1024 or all 1472 payload bytes, set by the position of the first NUL in the traffic. A quarter of the flows is filtered by the scanner. Saturated rate: delivered rate at 4.6 Mpps offered, median of three 10 s trials.",
+  "why_added": "While reviewing the design we noticed that a full scan reads every payload line that the crossing copy reads. The scanner may then cost about as much as the copy, and N3 in nf-cost-predictions.json, which expects a gain of at least 10% for that chain, may fail. N3 stays as registered.",
+  "predictions": [
+    {
+      "id": "R1",
+      "expect": "at a depth of 64 bytes, transfer delivers at least 25% more than copying"
+    },
+    {
+      "id": "R2",
+      "expect": "at every depth, copying delivers the smaller of its own rate at 64 bytes and the rate of transfer at that depth, within 7%"
+    },
+    {
+      "id": "R3",
+      "expect": "with a full scan, transfer delivers at least 10% less than at 64 bytes, because the scanner has become the slowest stage"
+    }
+  ],
+  "no_prediction": "Both adapters are reported without a prediction.",
+  "refuted_if": "a median misses its bound"
+}

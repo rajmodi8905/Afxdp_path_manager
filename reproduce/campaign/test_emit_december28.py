@@ -6,7 +6,7 @@ from emit_december28_tex import macros
 
 
 def row(system, rate, loss, confirmed='', phase='confirmation', experiment='same-program-onvm-1nf', added=''):
-    return {'experiment': experiment, 'system': system, 'phase': phase, 'frame_bytes': '1024', 'added_ns': added, 'state': 'valid',
+    return {'experiment': experiment, 'system': system, 'phase': phase, 'frame_bytes': '1024', 'added_ns': added, 'scan_bytes': '', 'state': 'valid',
             'delivered_mpps': str(rate), 'loss_pct': str(loss), 'confirmed_group': confirmed, 'p50_us': '', 'p99_us': '',
             'cycles_per_packet': '', 'cache_misses_per_packet': ''}
 

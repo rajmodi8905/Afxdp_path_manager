@@ -19,11 +19,11 @@ from audit_generator_cpus import LIMIT, stolen
 
 LOSS_LIMIT = .1
 STAGES = ('same-program-onvm-1nf', 'same-program-onvm-4nf', 'same-program-native-1nf', 'copy-states', 'program-cost',
-          'nf-cost', 'real-chain-nf_router', 'real-chain-aes_encrypt')
-FIELDS = ('experiment', 'kernel', 'system', 'phase', 'frame_bytes', 'added_ns', 'group', 'target_pps', 'seconds', 'trial',
+          'nf-cost', 'scan-depth', 'real-chain-nf_router', 'real-chain-aes_encrypt')
+FIELDS = ('experiment', 'kernel', 'system', 'phase', 'frame_bytes', 'added_ns', 'scan_bytes', 'group', 'target_pps', 'seconds', 'trial',
           'state', 'offered_mpps', 'delivered_mpps', 'loss_pct', 'passed', 'confirmed_group', 'p50_us', 'p99_us',
           'cycles_per_packet', 'cache_misses_per_packet', 'generator_kernel_share', 'run', 'summary_sha256')
-PHASE = re.compile(r'(.+?)-(survey|confirm\d+|common-load|saturated|qualification(?:-w\d+)?|w\d+)(?:-try\d+)?')
+PHASE = re.compile(r'(.+?)-(survey|confirm\d+|common-load|saturated|qualification(?:-[wd]\d+)?|[wd]\d+)(?:-try\d+)?')
 
 
 def split(stage, label):
@@ -34,7 +34,7 @@ def split(stage, label):
     match = PHASE.fullmatch(label)
     if not match:
         raise ValueError(f'Unexpected label {label} in {stage}')
-    return match[1], 'saturated' if re.fullmatch(r'w\d+', match[2]) else match[2].split('-w')[0]
+    return match[1], 'saturated' if re.fullmatch(r'[wd]\d+', match[2]) else re.sub(r'-[wd]\d+$', '', match[2])
 
 
 def digest(path):
@@ -57,7 +57,8 @@ def stage_rows(root, stage, kernel):
         needed = [path / 'raw' / name for name in ('paper-cpu-stat-snapshots.json', 'paper-thread-affinity.json')]
         rows.append({
             'experiment': stage, 'kernel': kernel, 'system': system, 'phase': 'confirmation' if group else phase,
-            'frame_bytes': entry['size'], 'added_ns': entry['env'].get('BENCH_NF_SPIN_NS', ''), 'group': group,
+            'frame_bytes': entry['size'], 'added_ns': entry['env'].get('BENCH_NF_SPIN_NS', ''),
+            'scan_bytes': entry['env'].get('BENCH_E5_SCAN_BYTES', ''), 'group': group,
             'target_pps': entry['rate'], 'seconds': entry['duration'], 'trial': entry['repeat'], 'state': entry['status'],
             'offered_mpps': result.get('offered_mpps', ''), 'delivered_mpps': result.get('rx_mpps', ''),
             'loss_pct': '' if loss is None else loss,
@@ -98,7 +99,7 @@ def main():
     groups = {}
     for row in rows:
         if row['confirmed_group'] == 1 or row['phase'] == 'saturated' and row['state'] == 'valid':
-            key = row['experiment'], row['system'], row['frame_bytes'], row['added_ns'], row['phase']
+            key = row['experiment'], row['system'], row['frame_bytes'], row['added_ns'] or row['scan_bytes'], row['phase']
             groups.setdefault(key, []).append(row['delivered_mpps'])
     for key, values in sorted(groups.items(), key=str):
         print(*key, f'{median(values):.3f} ({min(values):.3f}-{max(values):.3f})', len(values))

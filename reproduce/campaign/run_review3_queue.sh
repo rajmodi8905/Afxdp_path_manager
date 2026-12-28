@@ -213,6 +213,11 @@ real_chain() {
         --profile "$paired" --baseline "$adapter_build" --implementation "$source_root" \
         --manager "$binaries/onvm_mgr_combined" "${extra[@]}"
 }
+scan_depth() {
+    in_harness "$campaign/run_scan_depth.py" --output "$results/scan-depth" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --manager "$binaries/onvm_mgr_combined" \
+        --predictions "$harness/reproduce/inputs/scan-depth-predictions.json" "${extra[@]}"
+}
 adapter_crash() {
     in_harness "$campaign/run_adapter_crash.py" --output "$results/adapter-crash" --inputs "$binaries" --profile "$paired" \
         --baseline "$adapter_build" "${extra[@]}"
@@ -232,6 +237,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-real-chain-router real_chain nf_router
     run_stage qualify-real-chain-aes real_chain aes_encrypt
     run_stage qualify-adapter-crash adapter_crash
+    run_stage qualify-scan-depth scan_depth
 else
     run_stage adapter-session-2 adapter 2
     run_stage egress-inline inline_copy
@@ -252,6 +258,7 @@ else
     run_stage copy-states copy_states
     run_stage program-cost program_cost
     run_stage nf-cost nf_cost
+    run_stage scan-depth scan_depth
     run_stage real-chain-router real_chain nf_router
     run_stage adapter-crash adapter_crash
     run_stage real-chain-aes real_chain aes_encrypt

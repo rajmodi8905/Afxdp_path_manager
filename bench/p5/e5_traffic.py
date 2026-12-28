@@ -13,6 +13,10 @@ payload with one precomputed ciphertext:
             i.e. what aes_encrypt writes over the whole UDP payload. With
             nf_router as the second NF the payload must arrive unchanged.
 
+strstr() stops at the first NUL, so the position of that NUL sets how many
+payload bytes the unmodified payload_scan reads. scan_bytes moves it forward
+(BENCH_E5_SCAN_BYTES); by default the whole payload is scanned.
+
 The AES implementation is e5_check's independent one (checked against FIPS-197,
 SP 800-38A and the vendored aes.c by tests/test_e5_real_nfs.py).
 """
@@ -43,13 +47,17 @@ def parse_blocked(spec: str, flows: int = 56) -> list[int]:
     return sorted(values)
 
 
-def payloads(frame_size: int, signature: str, second: str = "aes_encrypt") -> dict[str, bytes]:
+def payloads(frame_size: int, signature: str, second: str = "aes_encrypt",
+             scan_bytes: int | None = None) -> dict[str, bytes]:
     raw = e5_check.validate_signature(signature, frame_size)
     length = e5_check.payload_length(frame_size)
     body = (FILLER * (length // len(FILLER) + 1))[:length - 1]
-    plain = body + b"\0"
-    offset = (length - 1 - len(raw)) // 2
-    blocked = body[:offset] + raw + body[offset + len(raw):] + b"\0"
+    scanned = length if scan_bytes is None else scan_bytes
+    if not len(raw) < scanned <= length:
+        raise ValueError(f"scan depth must be {len(raw) + 1}..{length} bytes: {scanned}")
+    plain = body[:scanned - 1] + b"\0" + body[scanned:] + (b"\0" if scanned < length else b"")
+    offset = (scanned - 1 - len(raw)) // 2
+    blocked = plain[:offset] + raw + plain[offset + len(raw):]
     if second == "nf_router":
         keystream = bytes(length)
     elif second != "aes_encrypt":
@@ -66,19 +74,21 @@ def payloads(frame_size: int, signature: str, second: str = "aes_encrypt") -> di
 
 def prepare_generator_files(directory: Path, frame_size: int, signature: str,
                             blocked_spec: str = DEFAULT_BLOCKED_FLOWS,
-                            flows: int = 56, second: str = "aes_encrypt") -> list[str]:
+                            flows: int = 56, second: str = "aes_encrypt",
+                            scan_bytes: int | None = None) -> list[str]:
     """Write the three payload files and a manifest; return capacitygen options."""
     blocked = parse_blocked(blocked_spec, flows)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     files = {}
-    for name, data in payloads(frame_size, signature, second).items():
+    for name, data in payloads(frame_size, signature, second, scan_bytes).items():
         path = directory / f"{name}.bin"
         path.write_bytes(data)
         files[name] = {"path": str(path), "bytes": len(data),
                        "sha256": hashlib.sha256(data).hexdigest()}
     manifest = {"schema": "p5-e5-throughput-traffic/1", "frame_size": frame_size,
                 "signature": signature, "blocked_flows": blocked, "flows": flows,
+                "scan_bytes": scan_bytes or e5_check.payload_length(frame_size),
                 "aes_key": e5_check.UPSTREAM_AES_KEY.hex(), "aes_iv": e5_check.UPSTREAM_AES_IV.hex(),
                 "chain": [{"service": 1, "nf": "payload_scan", "args": f"-i -s {signature}"},
                           {"service": 2, "nf": second,

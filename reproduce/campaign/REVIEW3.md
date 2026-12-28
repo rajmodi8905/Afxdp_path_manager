@@ -27,8 +27,12 @@ stages that passed:
 | `copy-states` | Does the slow state end after one buffer pool of backlog? Is the cost per 64 B line? | `copy-state-predictions.json` |
 | `program-cost` | What does the classifier cost a mixed chain on `-163`? | `program-cost-predictions.json` |
 | `nf-cost` | Up to which NF cost does transfer beat copying? | `nf-cost-predictions.json` |
+| `scan-depth` | The same sweep with a real scanner that reads 64 to 1472 bytes | `scan-depth-predictions.json` |
 | `real-chain-router`, `real-chain-aes` | XPM and both adapters on chains of real NFs | N3 in `nf-cost-predictions.json` |
 | `adapter-crash` | What does killing an NF do to an adapter chain? | none |
+
+`scan-depth` was added after `xpm-r5-chain` had been queued, so it runs last, in
+the unit `xpm-r5-scan`.
 
 Dropped on purpose: the 1518 B part of `adapter-session-3` and
 `adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,

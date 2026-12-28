@@ -5,8 +5,8 @@ from export_december28 import split
 from score_nf_cost import score
 
 
-def rows(experiment, system, rate, size=1518, added='', phase='saturated', confirmed=''):
-    return [{'experiment': experiment, 'system': system, 'frame_bytes': str(size), 'added_ns': str(added), 'phase': phase,
+def rows(experiment, system, rate, size=1518, added='', phase='saturated', confirmed='', depth=''):
+    return [{'experiment': experiment, 'system': system, 'frame_bytes': str(size), 'added_ns': str(added), 'scan_bytes': str(depth), 'phase': phase,
              'delivered_mpps': str(rate), 'confirmed_group': confirmed, 'state': 'valid'}] * 3
 
 
@@ -36,7 +36,19 @@ class Score(unittest.TestCase):
         self.assertFalse(result['N3'][0])
         self.assertTrue(result['K1'][0] and result['K2'][0])
 
+    def test_scan_depth(self):
+        trials = []
+        for depth, transfer, copy in ((64, 3.0, 2.0), (512, 2.6, 2.02), (1472, 1.8, 1.79)):
+            trials += rows('scan-depth', 'xpm-redirect', transfer, depth=depth) + rows('scan-depth', 'xpm-copy', copy, depth=depth)
+        result = score(trials)
+        self.assertTrue(result['R1'][0] and result['R2'][0] and result['R3'][0])
+        self.assertEqual(result['R1'][1][64], 50.0)
+        slower = [row | {'delivered_mpps': '1.5'} if (row['system'], row['scan_bytes']) == ('xpm-copy', '1472') else row for row in trials]
+        self.assertFalse(score(slower)['R2'][0])
+
     def test_labels(self):
+        self.assertEqual(split('scan-depth', 'xpm-copy-d256'), ('xpm-copy', 'saturated'))
+        self.assertEqual(split('scan-depth', 'adapter-fused-qualification-d1472'), ('adapter-fused', 'qualification'))
         self.assertEqual(split('nf-cost', 'adapter-fused-w300'), ('adapter-fused', 'saturated'))
         self.assertEqual(split('nf-cost', 'copy-qualification-w1200'), ('copy', 'qualification'))
         self.assertEqual(split('nf-cost', 'transfer-confirm1'), ('transfer', 'confirm1'))

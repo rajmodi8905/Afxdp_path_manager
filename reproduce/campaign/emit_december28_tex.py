@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Generate the macros of the experiments of 28 December from december28-trials.csv.
 
+(-wNS follows the size for added work, and -dBYTES for a scan depth.)
 d28-EXPERIMENT-SYSTEM-SIZE[-wNS]-pdr, -pdr-min, -pdr-max   the five confirmed trials
 d28-EXPERIMENT-SYSTEM-SIZE[-wNS]-sat, -sat-min, -sat-max   trials that lose more than 5%
 d28-EXPERIMENT-SYSTEM-SIZE-over-OTHER-pdr, -sat            signed difference in percent
@@ -14,10 +15,11 @@ from statistics import median
 from score_nf_cost import load, score
 
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
-         'program-cost': 'prog', 'nf-cost': 'nf', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes'}
+         'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
 AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 'xpm-classifier'), 'native1': ('flash', 'xpm-classifier'),
            'prog': ('adapter-dedicated', 'adapter-fused', 'xpm-classifier'), 'nf': ('copy', 'adapter-dedicated', 'adapter-fused'),
+           'scan': ('xpm-copy', 'adapter-dedicated', 'adapter-fused'),
            'route': ('xpm-copy', 'adapter-dedicated', 'adapter-fused'), 'aes': ('adapter-dedicated', 'adapter-fused')}
 SATURATED_LOSS = 5
 
@@ -28,7 +30,8 @@ def macros(rows):
         name = SHORT.get(row['experiment'])
         if name is None or row['phase'].startswith('qualification'):
             continue
-        key = name, row['system'], int(row['frame_bytes']), int(row['added_ns'] or 0)
+        setting = f"-w{row['added_ns']}" if int(row['added_ns'] or 0) else f"-d{row['scan_bytes']}" if row['scan_bytes'] else ''
+        key = name, row['system'], int(row['frame_bytes']), setting
         systems.add(key)
         rate = float(row['delivered_mpps'])
         if row['confirmed_group'] == '1':
@@ -41,8 +44,8 @@ def macros(rows):
                     common.setdefault((*key, field), []).append(float(row[column]))
     values = {}
 
-    def label(name, system, size, added):
-        return f'd28-{name}-{system}-{size}' + (f'-w{added}' if added else '')
+    def label(name, system, size, setting):
+        return f'd28-{name}-{system}-{size}{setting}'
     for key in systems:
         for kind in ('pdr', 'sat'):
             found, text = groups.get((*key, kind)), label(*key) + '-' + kind

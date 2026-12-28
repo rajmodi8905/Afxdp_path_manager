@@ -3,6 +3,7 @@
 # Continue an unattended session: chain_new_experiments.sh WORK_DIR BRANCH REPOSITORY_USER
 # Run as root in a transient unit. It waits for WAIT_FOR_UNIT, clones BRANCH and builds as
 # the repository user, runs every short qualification, and then runs the stages that passed.
+# STAGES limits it to the named stages, and SKIP_BUILD=1 uses the binaries that are there.
 # WORK_DIR needs deadline and standalone.env, as for launch_review3_queue.sh.
 set -Eeuo pipefail
 export LC_ALL=C TZ=Asia/Kolkata
@@ -29,14 +30,16 @@ if [[ ! -d $work/harness ]]; then
 fi
 note "harness $(as_user git -C "$work/harness" rev-parse HEAD)"
 queue="$work/harness/reproduce/campaign/run_review3_queue.sh"
-if as_user bash "$work/harness/reproduce/campaign/prepare_new_experiments.sh" "$work" >"$work/prepare.log" 2>&1; then
+if [[ -n ${SKIP_BUILD:-} ]]; then
+    note 'build skipped'
+elif as_user bash "$work/harness/reproduce/campaign/prepare_new_experiments.sh" "$work" >"$work/prepare.log" 2>&1; then
     note 'build complete'
 else
     note 'build incomplete, see prepare.log'
 fi
 # The empty hub usb3 can take a generator CPU while it retries runtime suspend.
 printf 'on\n' >/sys/bus/usb/devices/usb3/power/control
-stages=(copy-states program-cost nf-cost real-chain-router adapter-crash real-chain-aes)
+read -ra stages <<<"${STAGES:-copy-states program-cost nf-cost scan-depth real-chain-router adapter-crash real-chain-aes}"
 bash "$queue" qualify "$work" "${stages[@]/#/qualify-}" || note 'the qualification stopped early'
 passed=()
 for stage in "${stages[@]}"; do

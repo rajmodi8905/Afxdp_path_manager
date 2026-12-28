@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
-"""Score the registered predictions N1-N3 and K1-K2 from december28-trials.csv."""
+"""Score the registered predictions N1-N3, R1-R3 and K1-K2 from december28-trials.csv."""
 import argparse
 import csv
 from pathlib import Path
@@ -14,11 +14,11 @@ def load(path):
         return [row for row in csv.DictReader(stream) if row['state'] == 'valid']
 
 
-def saturated(rows, experiment):
+def saturated(rows, experiment, setting='added_ns'):
     groups = {}
     for row in rows:
         if row['experiment'] == experiment and row['phase'] == 'saturated':
-            groups.setdefault((row['system'], int(row['frame_bytes']), int(row['added_ns'] or 0)), []).append(float(row['delivered_mpps']))
+            groups.setdefault((row['system'], int(row['frame_bytes']), int(row[setting] or 0)), []).append(float(row['delivered_mpps']))
     return {key: median(values) for key, values in groups.items()}
 
 
@@ -44,6 +44,17 @@ def score(rows):
     if {'xpm-redirect', 'xpm-copy'} <= set(confirmed):
         gain = 100 * (median(confirmed['xpm-redirect']) / median(confirmed['xpm-copy']) - 1)
         results['N3'] = gain >= 10, {'gain_pct': round(gain, 1)}
+    scan = {key[::2]: value for key, value in saturated(rows, 'scan-depth', 'scan_bytes').items()}
+    depths = sorted({depth for _, depth in scan})
+    if depths:
+        first, full = depths[0], depths[-1]
+        transfer, copy = ({depth: scan[name, depth] for depth in depths} for name in ('xpm-redirect', 'xpm-copy'))
+        gain = {depth: 100 * (transfer[depth] / copy[depth] - 1) for depth in depths}
+        errors = {depth: 100 * (copy[depth] / min(copy[first], transfer[depth]) - 1) for depth in depths}
+        results['R1'] = gain[first] >= 25, {depth: round(value, 1) for depth, value in gain.items()}
+        results['R2'] = max(map(abs, errors.values())) <= 7, {depth: round(value, 1) for depth, value in errors.items()}
+        drop = 100 * (1 - transfer[full] / transfer[first])
+        results['R3'] = drop >= 10, {'drop_pct': round(drop, 1)}
     program = saturated(rows, 'program-cost')
     if program:
         slow = {size: program['xpm-classifier', size, 0] for size in (64, 1024)}
