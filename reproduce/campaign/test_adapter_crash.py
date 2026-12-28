@@ -40,6 +40,11 @@ class Report(unittest.TestCase):
         self.assertEqual(result['delivered_share_last_10s'], 0)
         self.assertEqual(result['last_delivery_after_kill_ms'], 0)
 
+    def test_new_instance_keeps_the_eal_option(self):
+        command = [b'nf', b'-l', b'26', b'-n', b'4', b'--no-pci', b'--', b'-r', b'3', b'-n', b'3', b'-m', b'--', b'--native', b'x']
+        self.assertEqual(crash.without_instance(command),
+                         [b'nf', b'-l', b'26', b'-n', b'4', b'--no-pci', b'--', b'-r', b'3', b'-m', b'--', b'--native', b'x'])
+
     def test_recovery(self):
         result = self.report(300)
         self.assertAlmostEqual(result['delivered_share_last_10s'], 1, places=3)

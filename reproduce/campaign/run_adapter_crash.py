@@ -50,7 +50,14 @@ def victim(directory, service):
     return found[0]
 
 
-def crash(directory, service, finished, record):
+def without_instance(command):
+    """The NF's command without the fixed instance ID, so that the manager assigns a new one."""
+    split = command.index(b'--') + 1      # EAL has a -n option of its own
+    position = command.index(b'-n', split)
+    return command[:position] + command[position + 2:]
+
+
+def crash(directory, service, finished, record, new_instance=False):
     try:
         while not (directory / 'generator/start').exists():
             if finished.wait(.02):
@@ -60,6 +67,8 @@ def crash(directory, service, finished, record):
         pid = victim(directory, service)
         # taskset and stdbuf replace themselves, so this is the NF's own command.
         command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')[:-1]
+        if new_instance:
+            command = without_instance(command)
         environment = dict(entry.split(b'=', 1) for entry in Path(f'/proc/{pid}/environ').read_bytes().split(b'\0') if b'=' in entry)
         folder, cpus = os.readlink(f'/proc/{pid}/cwd'), sorted(os.sched_getaffinity(pid))
         handle = os.pidfd_open(pid)
@@ -110,6 +119,7 @@ def main():
     for name in ('output', 'inputs', 'profile', 'baseline'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--repetitions', type=int, default=3)
+    parser.add_argument('--new-instance', action='store_true', help='restart the failed NF under a new instance ID')
     parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
@@ -125,7 +135,7 @@ def main():
         trials = [(CASES[0], 1)]
     with hardware_lock():
         run = Repeating(args.output, args.inputs, args.profile, {
-            'experiment': 'adapter-crash', 'rate_pps': RATE_PPS, 'frame_bytes': 64, 'seconds': SECONDS,
+            'experiment': 'adapter-crash', 'replacement_instance': 'new' if args.new_instance else 'same', 'rate_pps': RATE_PPS, 'frame_bytes': 64, 'seconds': SECONDS,
             'kill_after_seconds': KILL_AFTER_S, 'signal': 'SIGKILL', 'restart_after_ms': 100, 'cases': CASES,
             'adapter_build': evidence, 'placements': {mode: plan(mode) for mode in ('dedicated', 'fused')}})
         run.freeze(Path(evidence['nf']), Path(__file__).resolve())
@@ -134,7 +144,7 @@ def main():
             label = f'crash-{mode}-nf{service}'
             directory = args.output / f'{len(run.rows) + 1:03d}-{label}-b64-{RATE_PPS}-r{repeat}'
             finished, record = threading.Event(), {}
-            injector = threading.Thread(target=crash, args=(directory, service, finished, record), daemon=True)
+            injector = threading.Thread(target=crash, args=(directory, service, finished, record, args.new_instance), daemon=True)
             injector.start()
             variant = plan(mode)['variant']
             try:

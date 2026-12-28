@@ -218,6 +218,18 @@ scan_depth() {
         --baseline "$adapter_build" --implementation "$source_root" --manager "$binaries/onvm_mgr_combined" \
         --predictions "$harness/reproduce/inputs/scan-depth-predictions.json" "${extra[@]}"
 }
+capacity() {
+    local name=$1; shift
+    in_harness "$campaign/run_capacity.py" --output "$results/$name" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --cells "$@" \
+        --predictions "$harness/reproduce/inputs/capacity-predictions.json" "${extra[@]}"
+}
+adapter_crash_new_id() {
+    in_harness "$campaign/run_adapter_crash.py" --output "$results/adapter-crash-new-id" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --new-instance "${extra[@]}"
+}
+by_cost=(1518:200 1518:400 1518:600)
+by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
     in_harness "$campaign/run_adapter_crash.py" --output "$results/adapter-crash" --inputs "$binaries" --profile "$paired" \
         --baseline "$adapter_build" "${extra[@]}"
@@ -238,6 +250,9 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-real-chain-aes real_chain aes_encrypt
     run_stage qualify-adapter-crash adapter_crash
     run_stage qualify-scan-depth scan_depth
+    run_stage qualify-adapter-crash-new-id adapter_crash_new_id
+    run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
+    run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
     run_stage adapter-session-2 adapter 2
     run_stage egress-inline inline_copy
@@ -262,5 +277,8 @@ else
     run_stage real-chain-router real_chain nf_router
     run_stage adapter-crash adapter_crash
     run_stage real-chain-aes real_chain aes_encrypt
+    run_stage adapter-crash-new-id adapter_crash_new_id
+    run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
+    run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi
 stage=all; note complete
