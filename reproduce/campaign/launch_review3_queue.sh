@@ -10,4 +10,5 @@ exec sudo systemd-run --unit="${UNIT:-xpm-r3-queue}" --slice=afxdpbench.slice --
     -p KillMode=mixed -p TimeoutStopSec=180 -p "ExecStopPost=$campaign/restore_review3_host.sh" \
     -p "StandardOutput=append:$work/queue.log" -p "StandardError=append:$work/queue.log" \
     -E COMPACT_DEADLINE="$(<"$work/deadline")" -E WAIT_FOR_UNIT="${AFTER:-}" \
+    -E EXPECTED_KERNEL="${EXPECTED_KERNEL:-6.8.0-149-generic}" \
     "$campaign/run_review3_queue.sh" run "$work" "${@:2}"

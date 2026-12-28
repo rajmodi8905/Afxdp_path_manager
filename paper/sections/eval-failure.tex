@@ -1,5 +1,5 @@
-We terminate one ONVM process with SIGTERM or SIGKILL in each of 20 hardware
-trials. The workloads comprise five ONVM-only and five mixed forwarding trials at
+We terminate one ONVM process in each of 20 hardware
+trials, ten with SIGTERM and ten with SIGKILL. The workloads comprise five ONVM-only and five mixed forwarding trials at
 1.0\,Mpps, and ten mixed scan, encrypt, and monitor trials at
 0.50\,Mpps, all at 64\,B. All 15 mixed trials cross from ONVM to native. In every trial the manager restarts the
 NF, receiver traffic resumes, and the shutdown frame audit balances.
@@ -21,18 +21,13 @@ Replacement spawn to ready & \res{rev-c1-restart-to-ready-med} & \res{rev-c1-res
 \end{tabular}
 \end{table}
 
-Against an earlier build on the same 20-trial workload, startup polling reduces the median receive gap
-from \res{c1-gap-med}\,s to \res{rev-c1-gap-med}\,ms
-(Table~\ref{tab:recovery}). Median frame reclamation is \res{c1-reclaim-med}\,ms in the earlier build and \res{rev-c1-reclaim-med}\,ms in this one. The earlier outage came from
-the ONVM library, whose one-second sleeps during NF startup accounted for at least
-\res{nf-library-share-min}\% of the time from detection to observed
-transmit progress after restart. The revision polls the startup states every millisecond.
+The median gap is \res{check-gap-single}\,ms for ONVM-only chains and \res{check-gap-mixed}\,ms for mixed ones.
+Recovery preserves buffers and not traffic, since \res{check-gap-arrivals-min}{,}000--\res{check-gap-arrivals-max}{,}000 packets arrive during a gap. An earlier build had a median gap of \res{c1-gap-med}\,s on the same trials, mostly from
+one-second sleeps in the ONVM library during NF startup. The revision polls every millisecond instead (Table~\ref{tab:recovery}).
 
 The deferred-drop library, which lets the manager find frames that a killed NF was dropping, costs at most \res{c1-control-abs-cycle} of roughly 16{,}200 cycles per
 packet in eight matched controls, and both builds forward at similar rates
-(Appendix~\ref{sec:revision-check}).
-
-A local fail-stop fixture exercises the deferred-drop library with
+(Appendix~\ref{sec:revision-check}). A local fail-stop fixture exercises it with
 real DPDK rings and a model of manager recovery. It reproduces the leak in the older drop path. With deferred drops it records zero failures in 5{,}000 randomized attempts, of which 4{,}741
 kill an NF mid-run. Recovery from arbitrary writes, a failed manager or native NF, which share one
 process, or interruption inside a shared allocator remains outside

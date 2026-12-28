@@ -10,8 +10,8 @@ zero-copy transmission at 64 and 1518\,B.
 \centering\small
 \caption{Adapter comparison on 25 December (Mpps). PDR is the median of five
 passing 30-second confirmations. At a rate marked $\dagger$, a first group
-passed four of five trials and a second group passed all five. Saturated rates are medians of the two to seven trials that lost more than 5\%, and the dash marks a size without such trials. The last row gives thousand DUT cycles per delivered packet at a common offered
-rate of \res{compact-common-1518}\,Mpps and 1518\,B.}
+passed four of five trials and a second group all five. Saturated rates are medians of two to seven trials (dash: none). The last row gives thousand DUT cycles per delivered packet at
+\res{compact-common-1518}\,Mpps offered.}
 \label{tab:adapter}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -40,7 +40,7 @@ when overloaded. At 64, 1024, and 1518\,B, \sys then delivers
 \res{sat-lead-fused-min}--\res{sat-lead-fused-max}\% more than the fused
 adapter and \res{sat-lead-dedicated-min}--\res{sat-lead-dedicated-max}\% more
 than the dedicated one. These cells hold two 5-second trials each, all from one session, at offered
-rates of 4.2--4.3\,Mpps for the adapters and 4.5--4.6\,Mpps for \sys.
+rates of 4.2--4.3\,Mpps for the adapters and 4.5--4.6\,Mpps for \sys. Overloaded rates can still rise slightly with the offered rate, which may explain part of this lead.
 
 \begin{table}[t]
 \centering\small
@@ -66,14 +66,11 @@ dedicated adapter's low 1518-byte PDR reflects losses of 0.35--0.67\% at 3.00\,M
 its capacity.
 
 The lead is not general. Table~\ref{tab:sessions} adds two earlier sessions.
-\sys confirms more at 1518\,B in all three, but at the other sizes it leads in
-two and trails on 19 December. Part of the 1518-byte lead on 25 December is
-search effort. The surveys bracket the limit of \sys to
-\res{check-xpm-1518-bracket}\% and that of the fused adapter to
-\res{check-fused-1518-bracket}\%. Had the adapter passed just below its lowest
-failing rate, the lead would be \res{check-lead-1518-least}\%. One failed 5\,s trial set the low 64-byte rate of 19 December, and a fixed-rate replay on 20 December gave mixed
-results (Appendix~\ref{sec:all-sessions}). We conclude that the designs have similar loss-limited
-rates and do not claim a general throughput advantage.
+\sys confirms more at 1518\,B in all three, although finer search explains part of the last lead (Appendix~\ref{sec:search-effects}). At the other sizes it leads in
+two and trails on 19 December, when one failed 5\,s trial set its low 64-byte rate. A fixed-rate replay on 20 December gave mixed
+results (Appendix~\ref{sec:all-sessions}). The 128-byte lead may come from the driver's copy path (\S\ref{sec:copy-path}) and not from the design.
+With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in both sessions that ran it.
+We conclude that redirect-only \sys and the adapters have similar loss-limited rates, and that a host pays for the classifier's packet inspection.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the

@@ -6,16 +6,13 @@ For 64-byte forwarding with two native NFs, TX demand falls from
 at 50\% and \res{dem-tx-90}\,ns at 90\%. Larger batches amortize ring
 checks and wakeups. Using low-load demands in Equation~\ref{eq:bottleneck}
 gives \res{dem-xstar-native}\,Mpps, below the measured
-\res{dem-pdr-native}\,Mpps on that profiling build. The same procedure
-underestimates confirmed rates across the profiled chains by factors from
-\res{dem-ratio-min} to \res{dem-ratio-max}. The violation comes from treating
-measurements at one load as constants at another. At 90\% of PDR the
-native chain's largest measured useful-work share is \res{util-max-90}\%,
-and the inferred bound is \res{xstar-90}\,Mpps.
+\res{dem-pdr-native}\,Mpps on that profiling build. Across the profiled chains it
+underestimates confirmed rates by factors of \res{dem-ratio-min} to \res{dem-ratio-max}, because
+a demand measured at one load is not a constant at another.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.7\linewidth]{figures/xpm-model-predictions.pdf}
+\includegraphics[width=0.62\linewidth]{figures/xpm-model-predictions.pdf}
 \caption{Delivered PDR as work is added to the second native NF at 64\,B.
 Markers show medians of the confirmed runs and bars show their ranges.
 H1 scales the measured baseline by the relative change predicted from
@@ -30,9 +27,8 @@ then falls. The high-load prediction tracks the change most closely.}
 Figure~\ref{fig:model-predictions} tests the predicted knee by adding 100--400\,ns
 per packet to one NF. PDR stays near its baseline through 200\,ns,
 then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
-and 400\,ns. H1 predicts no change because the low-load estimate keeps the TX thread as the bottleneck. H2 changes the estimate for the
-rest of the pipeline but still uses a low-load NF demand of
-\res{t1-dnf-low}\,ns. It predicts an NF bottleneck that starts too early. The maximum errors, relative to the predicted rate, are \res{t1-h1-errmax}\% for H1 and \res{t1-h2-errmax}\% for H2. H3 uses the calibrated baseline and a
+and 400\,ns. H1 predicts no change because the low-load estimate keeps the TX thread as the bottleneck. H2 still uses a low-load NF demand of
+\res{t1-dnf-low}\,ns and predicts a bottleneck that starts too early. The maximum errors, relative to the predicted rate, are \res{t1-h1-errmax}\% for H1 and \res{t1-h2-errmax}\% for H2. H3 uses the calibrated baseline and a
 90\%-load NF demand of \res{t1-dnf-sat}\,ns. It places the knee at
 \res{t1-h3-knee}\,ns, between the last unchanged point and the first
 decrease, and predicts the measured rates within \res{t1-h3-errmax}\%.

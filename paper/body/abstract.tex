@@ -1,27 +1,27 @@
-Operators who chain network functions (NFs) on one Linux host may want to
-combine two kinds. OpenNetVM runs each NF as a process on the DPDK packet library.
-AF\_XDP is a Linux socket type that delivers packets to user space while the
-network card keeps its kernel driver. The two use different packet descriptors and
-buffer pools. A chain that keeps both must copy packets or track who owns each
-buffer, where it returns, and who reclaims it when an NF fails. We present XDP Path
-Manager (\sys), which lets compatible OpenNetVM NFs, rebuilt from unmodified source,
-share packet buffers with native AF\_XDP NFs written to its in-process interface, on a
-stock Linux kernel. \sys binds every buffer to a permanent DPDK descriptor and a home
-pool, transfers ownership instead of payload, and reclaims the buffers of a failed
-OpenNetVM NF.
+Operators who chain network functions (NFs) on one Linux host may want to combine two kinds.
+OpenNetVM runs each NF as a process on the DPDK packet library. AF\_XDP sockets
+deliver packets to user space while the network card keeps its kernel driver. The two use different packet
+descriptors and buffer pools, so a chain that keeps both must copy packets or track who owns each
+buffer and who reclaims it when an NF fails. XDP Path Manager (\sys) lets compatible OpenNetVM NFs,
+rebuilt from unmodified source, share packet buffers with native NFs written to its in-process AF\_XDP
+interface, on a stock Linux kernel. It transfers ownership instead of payload.
 
-% Rounded by hand: the copying gain (Table 4), the single-kind ranges (Section 6.4), and the bypass range (Section 6.4).
-We measure what this sharing costs and what limits it, on one host with one queue per
-port and one core serving both ports' interrupts. When NFs only forward, most loss occurs at the NIC receive
-queue, before any NF sees the packet. With a redirect-only XDP program, the chain saturates at
-\res{sat-wide-min}--\res{sat-wide-max} million packets per second at 64\,bytes and from 384 to 1518\,bytes. Frames of 192 and 256\,bytes
-meet a second limit. When transmissions back up, the mlx5 NIC driver copies these frames instead of sending them in
-place, and in our overload trials \sys loses up to \res{sat-loss-of-capacity}\% of its capacity. Disabling the copying avoids the loss.
+% Rounded by hand: the copying gain (Appendix, search effects), the single-kind gaps (Table 9), and the bypass range (Section 6.4).
+We ask what limits such a chain on one host, with one queue per port and one core serving both ports'
+interrupts. When NFs only forward, most loss occurs at the NIC receive queue, before any NF sees the packet.
+With the faster of \sys's two XDP programs, the chain saturates at about 4.1 million packets per second at most
+frame sizes. Frames of 128 to 256 bytes meet a second limit. When transmissions back up, the mlx5 NIC driver copies
+these frames instead of sending them in place, which costs this chain
+\res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% of its saturated rate. Tests at 64 and 1518 bytes do not
+reveal the loss, and disabling the copying avoids it.
 
-Sharing pays off only in some chains. When NFs only forward, transferring ownership carries at least 38\% more
-1518-byte packets than copying in both sessions, but no more when encryption limits the chain. An
-adapter that runs the native functions inside an OpenNetVM process uses about half the CPU cycles at the same load, because
-fewer cores poll, and neither design leads in loss-limited rate at every size and session. On chains with one kind of NF, where \sys ran its slower XDP program, it is 10--12\% slower than FLASH and
-16--29\% slower than OpenNetVM over AF\_XDP in our latest sessions, though 3--6\% faster than the latter in an earlier campaign. OpenNetVM over the NIC's
-own DPDK driver is 1.7--2.1$\times$ as fast with one NF. In 20 trials that terminate an OpenNetVM NF at
-moderate load, \sys accounts for every buffer, with a median delivery gap of \res{rev-c1-gap-med}\,ms.
+Sharing pays off only in some chains. With the slower program, which inspects packets, transferring ownership
+carries \res{check-copy-1518-least}--53\% more 1518-byte packets than copying when NFs only forward, and no more
+when encryption limits the chain. An adapter that runs the native functions inside OpenNetVM needs about half the CPU cycles
+at the same load. Its loss-limited rate is similar to that of \sys with the faster program, and \sys with the
+slower one is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% below it at
+three of four sizes. In our latest tests, which reverse earlier ones, \sys with the slower program also trails FLASH and OpenNetVM
+over AF\_XDP by 10--29\% on chains of their own kind. OpenNetVM over the NIC's own DPDK driver is
+1.7--2.1$\times$ as fast with one NF. In 20 trials that terminate an OpenNetVM NF at moderate load, \sys accounts
+for every buffer, with median delivery gaps of \res{check-gap-single}\,ms in OpenNetVM-only chains and
+\res{check-gap-mixed}\,ms in mixed ones.

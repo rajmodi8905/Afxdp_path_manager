@@ -34,7 +34,8 @@ Before changing the flag, we registered six outcomes for redirect-only \sys, and
 all six held. Three of them, with the default flag, repeat what earlier trials had shown. The one-byte
 change and the disabled flag at two sizes were new. By default the driver copies nearly all 192- and 256-byte frames
 at 3.0\,Mpps offered, and \sys loses 29\% and 48\% (Table~\ref{tab:inline}).
-Adding one byte or disabling the flag avoids both losses. The path is not specific to \sys: \texttt{xdpsock}, a
+Adding one byte or disabling the flag avoids both losses. Even then the loss limit is not sharp. At 128 to 256\,B, \res{check-off-failed} of
+\res{check-off-trials} trials at 3.0\,Mpps lose more than 0.1\%, up to \res{check-off-loss}\%, although the searches confirm higher rates. The path is not specific to \sys: \texttt{xdpsock}, a
 forwarder without NFs, copies and drops packets in two of three trials at 192\,B and one of three at 256\,B.
 
 \parhead{Copying persists at 192 and 256\,B}
@@ -57,15 +58,15 @@ and that arrivals are dropped for lack of buffers. Little's law needs the mean d
 
 This resembles a metastable failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state
 that its own load sustains, but overload does not always lead there. At 256\,B and 3.0\,Mpps, \texttt{xdpsock} delivers the full load in two trials and
-1.73\,Mpps in the third. At 128\,B, copying lowers the overloaded rate of \sys from \res{sat-disabled-128} to \res{sat-redirect-128}\,Mpps, but the
+1.73\,Mpps in the third. At 128\,B, copying lowers the saturated rate of \sys from \res{sat-disabled-128} to \res{sat-redirect-128}\,Mpps, but the
 send queue is full at most \res{sat-full-128-max} times per 100 frames, and trials near the limit copy only 3--22\% of frames. The pool
 argument therefore does not cover 128\,B. We did not sample the queues or lower the load within a trial.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.86\linewidth]{figures/xpm-copy-path.pdf}
+\includegraphics[width=0.8\linewidth]{figures/xpm-copy-path.pdf}
 \caption{Saturated rate of \sys by frame size. Markers are medians of all trials
-that lose more than 5\%, and lines are Equation~\ref{eq:copy-state}. The three filled markers calibrate the model and the open ones check it. Markers of the two programs are
+that lose more than 5\%, and lines are Equation~\ref{eq:copy-state}. The three filled markers calibrate the model and the open ones check it. Crosses show the redirect program with copying disabled. Markers are
 offset slightly where they coincide.}
 \Description{Delivered rate is flat at 4.1 million packets per second for the
 redirect program and 3.1 for the classifier at 64 bytes and from 384 to 1518
@@ -79,23 +80,27 @@ Figure~\ref{fig:copy-path} compares Equation~\ref{eq:copy-state} with the
 \res{sat-trials} saturated trials of 25--26 December. The 1024-byte rates give
 $R_p$ for the two programs, and the 256-byte redirect rate gives
 $c=\res{sat-line-ns}$\,ns. The other \res{sat-heldout} combinations of
-size and program lie within \res{sat-model-max}\% of the model. We wrote the model
-after acquiring these trials, so this is a check on unused data and not a prediction. Only
+size and program lie within \res{sat-model-max}\% of the model. We wrote it
+after acquiring these trials, and dropped a fixed time per packet that an earlier version fitted to the 128-byte rate. This is a check, not a prediction.
+We leave out \res{sat-handoff-trials} saturated trials of the copying handoff, which exceed the model by up to \res{sat-handoff-excess}\% below 1518\,B. Only
 \res{sat-copy-tests} of the \res{sat-heldout} test the copying term. At the other nine the
 model equals a constant rate per program, which misses the \res{sat-copy-tests} by
-38--\res{sat-constant-max}\%. The dip starts above 64\,B because copying every 64-byte frame would still
+38--\res{sat-constant-max}\%. Against the same size with copying disabled, the redirect program loses \res{sat-loss-of-capacity-128}\% of its rate at 128\,B and \res{sat-loss-of-capacity}\% at 256\,B.
+The slower classifier loses nothing at 128\,B and \res{sat-loss-classifier-256}\% at 256\,B against its own 1024-byte rate. The dip starts above 64\,B because copying every 64-byte frame would still
 sustain \res{sat-capacity-64}\,Mpps, more than the rest of the path.
 
-We have not isolated what takes the time $c$. The copies in \sys's own crossing need at most
-\res{sat-crossing-line-ns}\,ns per line at 1518\,B, and a transmit-only test on another mlx5 NIC reaches 7.8\,Mpps at
-256\,B, at most 32\,ns per line~\cite{xdpissue61}. That test resends prepared frames, while a chain copies payload that the
-NIC has just written. A likely cost is therefore reading this payload from memory. In line with that, overloaded 192-byte trials take
-\res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed trials at nearly the same rate.
+We have not isolated what takes the time $c$, and since every copied size is a multiple of 64\,B, the data also fit a cost per byte. It does not behave like extra work on the interrupt core.
+A second interrupt core raises the PDR by at least \res{check-split-64-gain-min}\% at 64\,B but by only \res{check-split-128-gain}\% at 128\,B, to \res{e3-split-128-pdr}\,Mpps, just below the copying limit of \res{sat-model-128} (\S\ref{sec:ingress}). If $c$ were such work, its demand would add to that
+of the XDP program by Equation~\ref{eq:bottleneck}, and the classifier chain would deliver \res{sat-shared-core-192} and \res{sat-shared-core-256}\,Mpps at 192 and 256\,B
+instead of \res{sat-classifier-192} and \res{sat-redirect-256}. Nor is it the copy alone. The copies in \sys's own crossing need at most
+\res{sat-crossing-line-ns}\,ns per line at 1518\,B, and a transmit-only test on another mlx5 NIC at most 32\,ns~\cite{xdpissue61}.
+Two explanations remain. The driver may wait for payload that the NIC has just written to memory, and overloaded 192-byte trials do take
+\res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed ones. Or the send queue may be the limit, since a copied frame
+fills about $\lceil S/64\rceil$ of its 64-byte blocks. Changing the queue size could separate the two.
 
-The value holds for \sys in these sessions. On 12--13 December, on the earlier kernel, one classifier trial delivered
-\res{sat-old-128}\,Mpps at 128\,B under \res{sat-old-128-loss}\% loss, above the copying limit of \res{sat-model-128}. The
-dedicated adapter saturates at \res{sat-session-adapter-dedicated-128}\,Mpps there. Our registration notes that
-archived 128-byte trials of \sys and the adapters copied under 20\% of frames, so copying may not explain the adapter's rate.
+The value of $c$ holds for \sys in these sessions. At 128\,B, two of four saturated classifier trials on the earlier kernel delivered
+\res{sat-old-128-second} and \res{sat-old-128}\,Mpps, above the copying limit, and the split-interrupt runs at 3.50\,Mpps delivered 3.27. The
+dedicated adapter saturates below it at \res{sat-session-adapter-dedicated-128}\,Mpps, perhaps for another reason.
 
 The loss-limited rate of redirect-only \sys follows the slow state. With the default flag it lies at
 \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated rate, although at 256\,B the fast state is
@@ -125,8 +130,8 @@ counter matches the missing packets in the median but not in every run
 \begin{table}[t]
 \centering\small
 \caption{Effect of IRQ placement and generator batching at 128\,B.
-Median loss over three 30\,s repeats per condition. The first three rows are from 16 December on kernel build 138 and the last two from 19 December on
-build 149. Controls at one load differ between sessions, so compare within a row. The last two rows use the same CPU budget in both layouts.}
+Median loss over three 30\,s repeats. The first three rows are from 16 December (kernel build 138) and the last two from 19 December
+(build 149). Controls differ between sessions, so compare within a row. The batching result did not repeat (see text).}
 \label{tab:ingress}
 \begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.22\linewidth}rr@{}}
 \toprule
@@ -149,11 +154,15 @@ raises the confirmed classifier rate from \res{e3-shared-64-pdr} to
 \res{e3-split-64-pdr}\,Mpps at 64\,B, from \res{e3-shared-128-pdr} to
 \res{e3-split-128-pdr} at 128\,B, and from \res{e3-shared-1024-pdr} to
 \res{e3-split-1024-pdr} at 1024\,B. The shared 64-byte rate is low in this
-session. Four other measurements give
-\res{check-classifier-64-min}--\res{check-classifier-64-max}\,Mpps, which the
-split layout exceeds by
+session, and the split layout exceeds four other measurements (\res{check-classifier-64-min}--\res{check-classifier-64-max}\,Mpps) by
 \res{check-split-64-gain-min}--\res{check-split-64-gain-max}\%. The 128-byte gain is smaller than the
-variation between sessions. All other mixed-chain results use the shared layout, for the adapters too.
+variation between sessions. All other mixed-chain results use the shared layout, for the adapters too, so
+they do not show the best placement. The shared core is also on a different NUMA node from the NIC.
+
+\parhead{Generator batching}
+On 16 December, sending packets in groups of 16 removed most of the loss at 3.50\,Mpps, so gaps between arrivals can matter near the limit.
+The result did not repeat. On 19 December, groups of 1 to 32 packets all gave median losses of
+\res{e3-pacing-loss-min}--\res{e3-pacing-loss-max}\% at the same load, which was then far above the limit.
 
 
 A model that adds the two interrupt demands does not transfer across frame sizes. Appendix~\ref{sec:irq-predictions} reports its registered predictions, including the failed ones.

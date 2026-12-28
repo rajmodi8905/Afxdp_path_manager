@@ -128,7 +128,7 @@ def backlog(points, inline, model, values):
         'pool-load-min': f'{min(x[2] for x in slow):.2f}', 'pool-load-max': f'{max(x[2] for x in slow):.2f}',
         'pool-fast-share': f'{100 * max(x for x, *_ in quick) / POOL_FRAMES:.0f}', 'pool-fast-p99-max': f'{max(x[1] for x in quick):.1f}',
         'full-min': f'{min(large):.0f}', 'full-max': f'{max(large):.0f}', 'full-128-max': f'{max(small):.1f}',
-        'shared-core-256': f"{1 / (1 / fast['classifier'] - 1 / fast['redirect'] + slope * lines(256)):.2f}"}
+        **{f'shared-core-{s}': f"{1 / (1 / fast['classifier'] - 1 / fast['redirect'] + slope * lines(s)):.2f}" for s in (192, 256)}}
 
 
 def plot(path, cells, disabled, model):
@@ -210,7 +210,11 @@ def main():
     values |= {f'{program}-{size}': f'{rate:.2f}' for (program, size), rate in rates.items()}
     values |= {f'disabled-{size}': f'{median(v):.2f}' for (_, size), v in disabled.items()}
     values['fast-state-256'] = f"{median(disabled['redirect', 256]) / rates['redirect', 256]:.1f}"
-    values['loss-of-capacity'] = f"{100 * (1 - rates['redirect', 256] / fast['redirect']):.0f}"
+    # Capacity lost to copying: the redirect program against the same size with copying disabled,
+    # and the classifier, which has no such trials, against its own rate at 1024 B.
+    lost = {s: 100 * (1 - rates['redirect', s] / median(disabled['redirect', s])) for s in (128, 192, 256)}
+    values |= {'loss-of-capacity': f'{max(lost.values()):.0f}', 'loss-of-capacity-128': f'{lost[128]:.0f}'}
+    values |= {f'loss-classifier-{s}': f"{100 * (1 - rates['classifier', s] / fast['classifier']):.0f}" for s in (192, 256)}
     wide = [rates['redirect', s] for s in (64, 384, 768, 1024, 1518)]
     values |= {'wide-min': f'{min(wide):.2f}', 'wide-max': f'{max(wide):.2f}'}
     for variant in ADAPTERS:
@@ -245,11 +249,21 @@ def main():
     with args.ingress.open() as stream:
         december = [float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6 for row in csv.DictReader(stream)
                     if row['frame_size_fcs_bytes'] in ('64', '1024') and float(row['steady_loss_pct']) > SATURATED_LOSS_PCT]
+    with args.trials.open() as stream:
+        handoff = {}
+        for row in csv.DictReader(stream):
+            if (row['family'], row['variant']) == ('copy', 'copy') and float(row['loss_pct'] or 0) > SATURATED_LOSS_PCT:
+                handoff.setdefault(int(row['frame_bytes']), []).append(float(row['delivered_mpps']))
+    excess = {s: 100 * (median(v) / predict(model, 'classifier', s) - 1) for s, v in handoff.items() if s != 1518}
+    print('copying handoff, left out of the model:', {s: len(v) for s, v in handoff.items()}, 'against the model %', {s: round(x, 1) for s, x in excess.items()})
+    values |= {'handoff-trials': str(sum(map(len, handoff.values()))), 'handoff-excess': f'{max(map(abs, excess.values())):.0f}'}
     with args.ingress.open() as stream:
-        older = max((float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6, float(row['steady_loss_pct']))
+        older = sorted((float(row['offered_pps']) * (1 - float(row['steady_loss_pct']) / 100) / 1e6, float(row['steady_loss_pct']))
                     for row in csv.DictReader(stream) if row['frame_size_fcs_bytes'] == '128' and float(row['steady_loss_pct']) > SATURATED_LOSS_PCT)
-    print('best overloaded 128-byte trial on 12-13 December', older, 'model', predict(model, 'classifier', 128))
-    values |= {'old-128': f'{older[0]:.2f}', 'old-128-loss': f'{older[1]:.0f}', 'model-128': f"{1 / slope / 2:.2f}",
+    above = [rate for rate, _ in older if rate > predict(model, 'classifier', 128)]
+    print('overloaded 128-byte trials on 12-13 December', older, 'model', predict(model, 'classifier', 128))
+    assert (len(older), len(above)) == (4, 2)
+    values |= {'old-128': f'{above[-1]:.2f}', 'old-128-second': f'{above[0]:.2f}', 'model-128': f"{1 / slope / 2:.2f}",
                'copy-breakeven-ns': f'{round(1000 / max(copied), -1):.0f}'}
     print('saturated copying crossing at 1518 B', copied, ' classifier on 12-13 December', [round(x, 3) for x in december])
     values |= {'crossing-line-ns': f'{1000 / min(copied) / lines(1518):.0f}', 'classifier-old-min': f'{min(december):.2f}',
@@ -265,6 +279,12 @@ def main():
     values |= {'onvm-xdp-min': f"{min(median(single['onvm-af-xdp', s]) for s in behind):.1f}", 'onvm-gap': f'{max(behind.values()):.0f}',
                'xdpsock-128-min': f"{min(single['xdpsock-128', 128]):.2f}", 'xdpsock-128-max': f"{max(single['xdpsock-128', 128]):.2f}"}
     assert f'{min(behind.values()):.0f}' == values['onvm-gap']
+    # The dedicated adapter also runs four forwarding processes over the repaired PMD, but across two ports.
+    layout = [100 * (1 - median(variants['adapter-dedicated', s]) / median(single['onvm-af-xdp', s])) for s in behind]
+    own = [100 * (1 - rates['classifier', s] / median(single['onvm', s])) for s in behind]
+    print('two-port layout against one port %: adapter', [round(x, 1) for x in layout], 'classifier', [round(x, 1) for x in own])
+    assert len({f'{x:.0f}' for x in layout}) == 1
+    values |= {'layout-adapter': f'{layout[0]:.0f}', 'layout-xpm-min': f'{min(own):.0f}', 'layout-xpm-max': f'{max(own):.0f}'}
     if args.tex:
         text = ['% Generated by copy_path_model.py.']
         text += [rf'\expandafter\def\csname res@sat-{key}\endcsname{{{value}}}' for key, value in sorted(values.items())]
