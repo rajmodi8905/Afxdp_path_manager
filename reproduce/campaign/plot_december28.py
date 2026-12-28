@@ -24,21 +24,33 @@ def style(axis, xlabel, ylabel):
 
 
 def nf_cost(plt, trials, out):
+    """Left: busy work of a known length. Right: a real scanner that reads more of the payload."""
+    figure, (left, right) = plt.subplots(1, 2, figsize=(5.4, 2.2), layout='constrained', sharey=True)
     rate = saturated(trials, 'nf-cost')
     works = sorted({key[2] for key in rate})
-    figure, axis = plt.subplots(figsize=(5.4, 2.05), layout='constrained')
-    for name, label, color, marker in SYSTEMS:
-        if name in ('transfer', 'copy'):
-            grid = range(0, max(works) + 1, 5)
-            axis.plot(grid, [min(rate[name, 1518, 0], 1000 / (DEMAND_NS + w)) for w in grid], color=color, linewidth=1.1, zorder=1)
-        axis.scatter(works, [rate[name, 1518, w] for w in works], s=24, marker=marker, zorder=3, linewidth=1.2, label=label,
-                     **({'color': color} if marker == 'x' else {'facecolor': 'white', 'edgecolor': color}))
+    grid = range(0, max(works) + 1, 5)
+    scan = {key[::2]: value for key, value in saturated(trials, 'scan-depth', 'scan_bytes').items()}
+    depths = sorted({depth for _, depth in scan})
     crossover = 1000 / rate['copy', 1518, 0] - DEMAND_NS
-    axis.axvline(crossover, color='#888888', linewidth=.8, linestyle=':')
-    axis.annotate(f'copy cost, {crossover:.0f} ns', (crossover, .12), xytext=(4, 0), textcoords='offset points', fontsize=8)
-    axis.set(ylim=(0, None), xlim=(-25, max(works) + 25), xticks=[w for w in works if w != 500])
-    style(axis, 'Work added to one native NF (ns per packet)', 'Delivered (Mpps)')
-    axis.legend(frameon=False, fontsize=8, ncols=2, loc='upper right', handletextpad=.3, columnspacing=1.2)
+    left.axvline(crossover, color='#888888', linewidth=.8, linestyle=':')
+    left.annotate(f'copy cost,\n{crossover:.0f} ns', (crossover, .12), xytext=(4, 0), textcoords='offset points', fontsize=7.5)
+    for name, label, color, marker in SYSTEMS:
+        points = {'s': 22, 'marker': marker, 'zorder': 3, 'linewidth': 1.1,
+                  **({'color': color} if marker == 'x' else {'facecolor': 'white', 'edgecolor': color})}
+        real = {'transfer': 'xpm-redirect', 'copy': 'xpm-copy'}.get(name, name)
+        left.scatter(works, [rate[name, 1518, w] for w in works], label=label, **points)
+        right.scatter(depths, [scan[real, depth] for depth in depths], **points)
+        if name in ('transfer', 'copy'):
+            left.plot(grid, [min(rate[name, 1518, 0], 1000 / (DEMAND_NS + w)) for w in grid], color=color, linewidth=1.1, zorder=1)
+    # The registered expectation for copying: its own rate, or that of transfer once the scanner is slower.
+    right.plot(depths, [min(scan['xpm-copy', depths[0]], scan['xpm-redirect', depth]) for depth in depths],
+               color='#555555', linewidth=1.1, zorder=1)
+    left.set(ylim=(0, None), xlim=(-40, max(works) + 40), xticks=range(0, max(works) + 1, 400))
+    right.set(xlim=(0, max(depths) + 64), xticks=[depth for depth in depths if depth != 64])
+    style(left, 'Added work in one NF (ns per packet)', 'Delivered (Mpps)')
+    style(right, 'Payload bytes that the scanner reads', '')
+    figure.legend(*left.get_legend_handles_labels(), frameon=False, fontsize=8, ncols=4, loc='outside upper center',
+                  handletextpad=.3, columnspacing=1.2)
     figure.savefig(out, metadata={'CreationDate': None})
 
 

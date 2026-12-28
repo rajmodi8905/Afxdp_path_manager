@@ -5,7 +5,8 @@
 (-wNS follows the size for added work, and -dBYTES for a scan depth.)
 d28-EXPERIMENT-SYSTEM-SIZE[-wNS]-pdr, -pdr-min, -pdr-max   the five confirmed trials
 d28-EXPERIMENT-SYSTEM-SIZE[-wNS]-sat, -sat-min, -sat-max   trials that lose more than 5%
-d28-EXPERIMENT-SYSTEM-SIZE-over-OTHER-pdr, -sat            signed difference in percent
+d28-EXPERIMENT-SYSTEM-SIZE[-wNS]-load, -load-min, -load-max   trials at the fixed high rate of a sweep, whatever they lose
+d28-EXPERIMENT-SYSTEM-SIZE-over-OTHER-pdr, -sat, -load     signed difference in percent
 A system without a confirmed rate gets a dash, never an unconfirmed number.
 """
 import argparse
@@ -38,6 +39,8 @@ def macros(rows):
             groups.setdefault((*key, 'pdr'), []).append(rate)
         if float(row['loss_pct']) > SATURATED_LOSS:
             groups.setdefault((*key, 'sat'), []).append(rate)
+        if row['phase'] == 'saturated':
+            groups.setdefault((*key, 'load'), []).append(rate)
         if row['phase'] == 'common-load':
             for field, column in (('p50', 'p50_us'), ('p99', 'p99_us'), ('cycles', 'cycles_per_packet'), ('misses', 'cache_misses_per_packet')):
                 if row[column]:
@@ -47,7 +50,7 @@ def macros(rows):
     def label(name, system, size, setting):
         return f'd28-{name}-{system}-{size}{setting}'
     for key in systems:
-        for kind in ('pdr', 'sat'):
+        for kind in ('pdr', 'sat', 'load'):
             found, text = groups.get((*key, kind)), label(*key) + '-' + kind
             if kind == 'pdr' and found and len(found) != 5:
                 raise ValueError(f'Incomplete confirmation: {key}')
@@ -55,7 +58,7 @@ def macros(rows):
             if found:
                 values |= {f'{text}-min': f'{min(found):.3f}', f'{text}-max': f'{max(found):.3f}', f'{text}-n': str(len(found))}
         for other in AGAINST[key[0]]:
-            for kind in ('pdr', 'sat'):
+            for kind in ('pdr', 'sat', 'load'):
                 ours, theirs = groups.get((*key, kind)), groups.get((key[0], other, *key[2:], kind))
                 if ours and theirs and other != key[1]:
                     change = 100 * (median(ours) / median(theirs) - 1)
