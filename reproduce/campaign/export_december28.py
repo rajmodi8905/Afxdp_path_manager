@@ -9,6 +9,7 @@ trials of run_copy_states.py have their own export, score_copy_states.py --csv.
 """
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -36,7 +37,11 @@ def split(stage, label):
     return match[1], 'saturated' if re.fullmatch(r'w\d+', match[2]) else match[2].split('-w')[0]
 
 
-def stage_rows(root, stage, kernel, digest):
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def stage_rows(root, stage, kernel):
     rows = []
     for entry in json.loads((root / stage / 'runs.json').read_text()):
         if entry['status'] == 'running':
@@ -76,7 +81,6 @@ def stage_rows(root, stage, kernel, digest):
 
 
 def main():
-    from interleaved import ndr
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--root', type=Path, action='append', required=True, help='bench/results/review3 of a harness clone')
     parser.add_argument('--kernel', required=True)
@@ -86,7 +90,7 @@ def main():
     for root in args.root:
         for stage in STAGES:
             if (root / stage / 'runs.json').is_file():
-                rows += stage_rows(root, stage, args.kernel, ndr.digest)
+                rows += stage_rows(root, stage, args.kernel)
     with args.out.open('w', newline='') as stream:
         writer = csv.DictWriter(stream, FIELDS, lineterminator='\n')
         writer.writeheader()
