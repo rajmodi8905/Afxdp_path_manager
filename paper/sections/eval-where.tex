@@ -116,12 +116,13 @@ model equals a constant rate per program, which misses the \res{sat-copy-tests} 
 The slower classifier loses nothing at 128\,B and \res{sat-loss-classifier-256}\% at 256\,B against its own 1024-byte rate. The dip starts above 64\,B because copying every 64-byte frame would still
 sustain \res{sat-capacity-64}\,Mpps, more than the rest of the path.
 
-\parhead{Three new sizes refute the line model}
+\parhead{The cost is per descriptor}
 On 28 December we registered Equation~\ref{eq:copy-state} for sizes that are not multiples of 64\,B. It fails there. At 100, 160, and 224\,B the
-chain delivers \res{cs-100-over-line}, \res{cs-160-over-line}, and \res{cs-224-over-line}\% more than predicted. A time proportional to the frame's bytes comes within
-\res{cs-160-from-byte}\% at the first two and misses by \res{cs-224-from-byte}\% at 224\,B, where the driver copies only 72--93\% of the frames. The other registered
-size, 320\,B, shows no drop, as expected. Equation~\ref{eq:copy-state} thus describes the multiples of 64\,B that we measured first, and is a lower bound between them.
-Appendix~\ref{sec:copy-cost} discusses what takes the time.
+chain delivers \res{cs-100-over-line}, \res{cs-160-over-line}, and \res{cs-224-over-line}\% more than predicted, while 320\,B shows no drop, as expected.
+The transmit counters explain the misses. The driver packs copied frames into a descriptor until fewer than 16 of its 60 segments of 16\,B are left. It holds
+\res{cs-frames-160} frames at 160\,B, \res{cs-frames-192} at 192 and 224\,B, and \res{cs-frames-256} at 256\,B, and at all four sizes one descriptor takes
+\res{cs-desc-us-min}--\res{cs-desc-us-max}\,\textmu s. Equation~\ref{eq:copy-state} fits multiples of 64\,B because they pack 6, 4, and 3 frames, in inverse proportion to their lines.
+We found this rule after the trials (Appendix~\ref{sec:copy-cost}). % PENDING descriptor-sizes: registered test at 128-240 B and on the fused adapter
 
 The loss-limited rate of redirect-only \sys follows the slow state. With the default flag it lies at
 \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated rate, although at 256\,B the fast state is

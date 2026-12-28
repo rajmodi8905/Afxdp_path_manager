@@ -10,6 +10,8 @@ import csv
 from pathlib import Path
 from statistics import median
 
+import score_descriptor_sizes as descriptors
+
 POOL_FRAMES = 32768
 
 
@@ -28,6 +30,12 @@ def macros(trials, series):
         by_line, by_byte = min(fast, 1 / (line * -(-size // 64))), min(fast, 256 / size * middle[256])
         values |= {f'cs-{size}-over-line': f'{100 * (middle[size] / by_line - 1):.0f}',
                    f'cs-{size}-from-byte': f'{abs(100 * (middle[size] / by_byte - 1)):.0f}'}
+    sizes = [dict(row, frame_bytes=int(row['frame_bytes'])) for row in trials if row['part'] == 'sizes']
+    copied = descriptors.medians(sizes)
+    per_us = [copied[size]['descriptors_mps'] for size in (160, 192, 224, 256)]
+    values |= {'cs-desc-us': f'{1 / descriptors.calibrate(sizes):.2f}', 'cs-desc-us-min': f'{1 / max(per_us):.2f}',
+               'cs-desc-us-max': f'{1 / min(per_us):.2f}'}
+    values |= {f'cs-frames-{size}': f"{copied[size]['frames']:.1f}" for size in (160, 192, 224, 256)}
     # Extra packets one second after the overload, before any later loss.
     after = {}
     for row in series:

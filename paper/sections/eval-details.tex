@@ -155,16 +155,20 @@ The result did not repeat. On 19 December, groups of 1 to 32 packets all gave me
 \section{Cost of a copied frame}
 \label{sec:copy-cost}
 
-We have not isolated what takes the time $c$, and since every copied size is a multiple of 64\,B, the data also fit a cost per byte. It does not behave like extra work on the interrupt core.
-A second interrupt core raises the PDR by at least \res{check-split-64-gain-min}\% at 64\,B but by only \res{check-split-128-gain}\% at 128\,B, to \res{e3-split-128-pdr}\,Mpps, just below the copying limit of \res{sat-model-128} (\S\ref{sec:ingress}). If $c$ were such work, its demand would add to that
+A copied frame of $S$ bytes takes $\lceil S/16\rceil$ segments of a multi-packet descriptor. The driver reserves 2 of the 60 segments for a header, closes the descriptor when fewer than
+16 are left, and sends at most 64 frames per poll. This gives an average of 5.8, 4.9, 4, 4, and 2.9 frames per descriptor at 128, 160, 192, 224, and 256\,B, and the counters agree within 3\% at each size on 25 and 28 December.
+On 28 December the rates follow from one constant, \res{cs-desc-us}\,\textmu s per descriptor. The trials of 25 December, on the earlier kernel, give 1.88 to 1.96\,\textmu s.
+
+We have not isolated what takes this time. It does not behave like extra work on the interrupt core.
+A second interrupt core raises the PDR by at least \res{check-split-64-gain-min}\% at 64\,B but by only \res{check-split-128-gain}\% at 128\,B, to \res{e3-split-128-pdr}\,Mpps, just below the copying limit of \res{sat-model-128} (\S\ref{sec:ingress}). If copying were such work, its demand would add to that
 of the XDP program by Equation~\ref{eq:bottleneck}, and the classifier chain would deliver \res{sat-shared-core-192} and \res{sat-shared-core-256}\,Mpps at 192 and 256\,B
 instead of \res{sat-classifier-192} and \res{sat-redirect-256}. Nor is it the copy alone. The copies in \sys's own crossing need at most
 \res{sat-crossing-line-ns}\,ns per line at 1518\,B, and a transmit-only test on another mlx5 NIC at most 32\,ns~\cite{xdpissue61}.
 Two explanations remain. The driver may wait for payload that the NIC has just written to memory, and overloaded 192-byte trials do take
-\res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed ones. Or the send queue may be the limit, since a copied frame
-fills about $\lceil S/64\rceil$ of its 64-byte blocks. Changing the queue size could separate the two.
+\res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed ones. Or the NIC may be the limit, if it needs a fixed time for a descriptor
+that carries data. The constant time per descriptor and the full send queue favor this.
 
-The value of $c$ holds for \sys in these sessions. At 128\,B, two of four saturated classifier trials on the earlier kernel delivered
+The time holds for \sys in these sessions. At 128\,B, two of four saturated classifier trials on the earlier kernel delivered
 \res{sat-old-128-second} and \res{sat-old-128}\,Mpps, above the copying limit, and the split-interrupt runs at 3.50\,Mpps delivered 3.27. The
 dedicated adapter saturates below it at \res{sat-session-adapter-dedicated-128}\,Mpps, perhaps for another reason.
 
