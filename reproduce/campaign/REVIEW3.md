@@ -37,7 +37,10 @@ after all its traffic had been counted. Such a trial is now repeated for every
 system and stays in the records. The unit `xpm-r6-chain` (`~/xpm-r6`) runs last:
 the router chain, and `scan-depth` if `xpm-r5-scan` did not complete it. The unit
 `xpm-r7-chain` (`~/xpm-r7`) follows with `adapter-crash-new-id`, `capacity-by-cost`
-and `capacity-by-size` (`capacity-predictions.json`).
+and `capacity-by-size` (`capacity-predictions.json`). `real-chain-aes` stopped at
+trial 89, after its 1518-byte part, because an adapter process was slow to exit.
+The unit `xpm-r8-chain` measures its 64-byte part (`real-chain-aes-64`) in the
+harness of `~/xpm-r7`.
 
 Dropped on purpose: the 1518 B part of `adapter-session-3` and
 `adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,
