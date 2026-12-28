@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+"""Figures of the 28 December experiments: NF cost, and recovery after an overload."""
+import argparse
+import csv
+from pathlib import Path
+
+from score_nf_cost import DEMAND_NS, load, saturated
+
+SYSTEMS = (('transfer', 'XPM, transfer', '#0072b2', 'o'), ('copy', 'XPM, copying', '#555555', 'D'),
+           ('adapter-fused', 'Fused adapter', '#d55e00', '^'), ('adapter-dedicated', 'Dedicated adapter', '#aa4499', 'x'))
+# Offered rate after the overload as a share of the slow rate, ordered, so one hue.
+SHARES = (('0.8', '#9ecae1', .85), ('0.9', '#4292c6', .5), ('0.95', '#08519c', .45))   # share, color, label height
+POOL_FRAMES = 32768
+
+
+def style(axis, xlabel, ylabel):
+    axis.set_xlabel(xlabel, fontsize=8.5)
+    axis.set_ylabel(ylabel, fontsize=8.5)
+    axis.tick_params(labelsize=8)
+    axis.grid(alpha=.2)
+    for side in ('top', 'right'):
+        axis.spines[side].set_visible(False)
+
+
+def nf_cost(plt, trials, out):
+    rate = saturated(trials, 'nf-cost')
+    works = sorted({key[2] for key in rate})
+    figure, axis = plt.subplots(figsize=(5.4, 2.05), layout='constrained')
+    for name, label, color, marker in SYSTEMS:
+        if name in ('transfer', 'copy'):
+            grid = range(0, max(works) + 1, 5)
+            axis.plot(grid, [min(rate[name, 1518, 0], 1000 / (DEMAND_NS + w)) for w in grid], color=color, linewidth=1.1, zorder=1)
+        axis.scatter(works, [rate[name, 1518, w] for w in works], s=24, marker=marker, zorder=3, linewidth=1.2, label=label,
+                     **({'color': color} if marker == 'x' else {'facecolor': 'white', 'edgecolor': color}))
+    crossover = 1000 / rate['copy', 1518, 0] - DEMAND_NS
+    axis.axvline(crossover, color='#888888', linewidth=.8, linestyle=':')
+    axis.annotate(f'copy cost, {crossover:.0f} ns', (crossover, .12), xytext=(4, 0), textcoords='offset points', fontsize=8)
+    axis.set(ylim=(0, None), xlim=(-25, max(works) + 25), xticks=[w for w in works if w != 500])
+    style(axis, 'Work added to one native NF (ns per packet)', 'Delivered (Mpps)')
+    axis.legend(frameon=False, fontsize=8, ncols=2, loc='upper right', handletextpad=.3, columnspacing=1.2)
+    figure.savefig(out, metadata={'CreationDate': None})
+
+
+def recovery(plt, series, out):
+    figure, axis = plt.subplots(figsize=(5.4, 1.95), layout='constrained')
+    for share, color, height in SHARES:
+        chosen = [row for row in series if (row['frame_bytes'], row['flag'], row['lead'], row['share']) == ('192', 'on', 'overload', share)]
+        spare = (int(chosen[0]['slow_pps']) - int(chosen[0]['tested_pps'])) / 1000   # packets per ms
+        end = POOL_FRAMES / spare
+        axis.plot([0, end, 500], [0, POOL_FRAMES / 1000, POOL_FRAMES / 1000], color='#888888', linewidth=.8, linestyle='--', zorder=1)
+        for repeat in sorted({row['repeat'] for row in chosen}):
+            trial = [row for row in chosen if row['repeat'] == repeat and int(row['time_ms']) <= 500]
+            axis.plot([int(row['time_ms']) for row in trial], [int(row['extra_packets']) / 1000 for row in trial],
+                      color=color, linewidth=1.3, alpha=.8, zorder=2)
+        axis.annotate(f'{float(share):.2f} X', (height * end, height * POOL_FRAMES / 1000), xytext=(5, -7), textcoords='offset points', fontsize=8)
+    axis.annotate('one buffer pool', (500, POOL_FRAMES / 1000), xytext=(0, 6), textcoords='offset points', fontsize=8, ha='right')
+    axis.set(ylim=(0, 40), xlim=(0, 500))
+    style(axis, 'Time after the overload ends (ms)', 'Backlog served\n(thousand packets)')
+    figure.savefig(out, metadata={'CreationDate': None})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--trials', type=Path, required=True, help='december28-trials.csv')
+    parser.add_argument('--series', type=Path, required=True, help='copy-state-series.csv')
+    parser.add_argument('--nf-cost', type=Path)
+    parser.add_argument('--recovery', type=Path)
+    args = parser.parse_args()
+    import matplotlib
+    matplotlib.use('Agg')
+    matplotlib.rcParams['pdf.fonttype'] = 42
+    import matplotlib.pyplot as plt
+    if args.nf_cost:
+        nf_cost(plt, load(args.trials), args.nf_cost)
+    if args.recovery:
+        with args.series.open() as stream:
+            recovery(plt, list(csv.DictReader(stream)), args.recovery)
+
+
+if __name__ == '__main__':
+    main()

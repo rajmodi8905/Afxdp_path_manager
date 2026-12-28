@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Score the registered copy-state predictions from the raw trials.
 
-  score_copy_states.py RESULTS_DIR [--csv trials.csv]
+  score_copy_states.py RESULTS_DIR [--csv trials.csv] [--series series.csv]
 RESULTS_DIR is the output of run_copy_states.py. With --csv it also writes one
-row per trial, including the backlog served after the lead-in.
+row per trial, including the backlog served after the lead-in. --series writes
+the packets delivered beyond the tested rate in the first second after the
+lead-in, every 10 ms.
 """
 import argparse
 import csv
@@ -70,6 +72,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('results', type=Path)
     parser.add_argument('--csv', type=Path)
+    parser.add_argument('--series', type=Path)
     args = parser.parse_args()
     trials = json.loads((args.results / 'trials.json').read_text())
     sizes = {}
@@ -88,12 +91,16 @@ def main():
         print(f'S1 {size} B: measured {rate[size]:.3f}, line {line:.3f} ({error:+.1f}%), byte {byte:.3f}, closer to line: {closer}')
     print('S1', 'holds' if good else 'REFUTED')
     print(f'S2 320 B: {rate[320]:.3f} vs R {fast:.3f}', 'holds' if abs(rate[320] / fast - 1) <= .05 else 'REFUTED')
-    groups = {}
+    groups, bins = {}, []
     for row in trials:
         if row['part'] != 'dynamics':
             continue
         points = series(args.results / 'points' / Path(row['path']).name if (args.results / 'points').is_dir() else row['path'])
         row.update(recovery(points, row['tested_pps']))
+        base = at(points, LEAD_S, 2)
+        bins += [{**{key: row[key] for key in ('frame_bytes', 'flag', 'lead', 'share', 'repeat', 'tested_pps', 'slow_pps')},
+                  'time_ms': 10 * n, 'extra_packets': round(at(points, LEAD_S + .01 * n, 2) - base - row['tested_pps'] * .01 * n)}
+                 for n in range(0, 101)]
         if row['lead'] == 'gentle':
             row['collapse_ms'] = collapse_ms(points, row['tested_pps'], row['slow_pps'])
         groups.setdefault((row['frame_bytes'], row['flag'], row['lead'], row['share']), []).append(row)
@@ -117,6 +124,11 @@ def main():
         print(text)
     for name, holds in verdict.items():
         print(name, 'holds' if holds else 'REFUTED')
+    if args.series and bins:
+        with args.series.open('w', newline='') as stream:
+            writer = csv.DictWriter(stream, list(bins[0]), lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(bins)
     if args.csv:
         fields = ['part', 'frame_bytes', 'flag', 'lead', 'share', 'repeat', 'lead_pps', 'tested_pps', 'slow_pps', 'mean_pps',
                   'offered_mpps', 'rx_mpps', 'loss_pct', 'served_backlog', 'drain_ms', 'collapse_ms', 'first_100ms_mpps',
