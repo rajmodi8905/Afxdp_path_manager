@@ -566,6 +566,9 @@ def main():
             for pid in args.stop_pid:
                 state = proc_stat(pid)
                 if state is None or state["state"] == "Z":
+                    # Crash trials keep measuring. The trial still ends as failed.
+                    if os.environ.get("BENCH_EXPECTED_NF_EXIT") == "1":
+                        continue
                     raise RuntimeError(f"DUT PID {pid} exited during measurement")
             time.sleep(0.002)
         perf_control("disable")
