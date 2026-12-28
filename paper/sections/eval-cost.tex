@@ -5,12 +5,13 @@ the expected outcomes first. We add a known amount of busy work to the second na
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.86\linewidth]{figures/xpm-nf-cost.pdf}
-\caption{Delivered rate at 1518\,B and 4.3\,Mpps offered as one native NF becomes slower (medians of three
-10-second trials). Lines show the model $\min(X_0, 1/(33\,\mathrm{ns}+W))$ for transfer and copying, where $X_0$ is the rate of each
-without added work.}
-\Description{Without added work, transfer delivers 4.3 and copying 1.6 million packets per second.
-Transfer falls once the added work exceeds 200 nanoseconds and meets copying near 600.}
+\includegraphics[width=0.94\linewidth]{figures/xpm-nf-cost.pdf}
+\caption{Overloaded 1518-byte chains as one NF becomes slower (medians of three 10-second trials). Left: busy work in a native NF
+at 4.3\,Mpps offered. Lines show $\min(X_0, 1/(33\,\mathrm{ns}+W))$, where $X_0$ is the rate without added work. Right: a real scanner at 4.6\,Mpps offered. The line shows
+what we expected of copying.}
+\Description{Left: without added work, transfer delivers 4.3 and copying 1.6 million packets per second.
+Transfer falls once the added work exceeds 200 nanoseconds and meets copying near 600. Right: transfer falls from 3.2 to 1.6 as the scanner reads
+64 to 1472 bytes, while copying stays between 1.2 and 1.5.}
 \label{fig:nf-cost}
 \end{figure}
 
@@ -23,7 +24,21 @@ our registered limit of 7\%. The curves should meet at \res{d28-N2-crossover-ns}
 \res{d28-N2-400}\% at 400\,ns, \res{d28-N2-600}\% at 600, \res{d28-N2-800}\% at 800, and \res{d28-N2-1200}\% at 1200, where we had expected at most 5\% from
 800\,ns on. So the lead fades as predicted, but more slowly.
 
-This gives a rule for choosing a handoff. At this frame size, transfer raises capacity when every NF needs less than roughly
-600\,ns per packet, as header-only functions such as routers, filters, and flow monitors do. Above that, copying costs little throughput, and
-transfer saves only memory traffic.
+\parhead{Real NFs}
+The unmodified ONVM payload scanner and IPv4 router now precede two native flow monitors. The traffic determines how
+far the scanner reads, and it filters a quarter of the flows, so rates count the packets that should pass. When it reads the
+first 64 payload bytes of a 1518-byte frame, transfer confirms \res{d28-scan-xpm-redirect-1518-d64-pdr}\,Mpps against
+\res{d28-scan-xpm-copy-1518-d64-pdr} with copying and \res{d28-scan-adapter-fused-1518-d64-pdr}--\res{d28-scan-adapter-dedicated-1518-d64-pdr} for the adapters. Under
+overload, the lead over copying falls from \res{d28-R1-64}\% at this depth to \res{d28-R1-512}\% at 512 bytes and
+\res{d28-R1-1024}--\res{d28-R1-1472}\% from 1024 on (Figure~\ref{fig:nf-cost}, right), as the scanner becomes the slowest stage. Copying does not keep its
+rate until then, as we had expected. It already delivers 21--22\% less at 256 and 512 bytes, so a longer scan also slows the copy. We have not isolated why.
+
+A full scan reads every payload byte, as the copy does, and the gain at the loss limit disappears. Transfer confirms \res{d28-route-xpm-redirect-1518-pdr}\,Mpps and copying
+\res{d28-route-xpm-copy-1518-pdr}, which refutes our registered expectation of at least 10\%. At 64\,B both confirm \res{d28-route-xpm-redirect-64-pdr}\,Mpps, 15\% more than
+either adapter (\res{d28-route-adapter-fused-64-pdr}). With ONVM's software AES encryptor in place of the router, which needs over 40\,$\mu$s per 1518-byte packet, neither the
+handoff nor the design matters. Transfer and copying confirm equal rates (Appendix~\ref{sec:workload-details}), and on 28 December \sys and both adapters carried 20.9\,kpps
+without loss in every valid trial and failed together at 23.3.
+
+This gives a rule for choosing a handoff. At 1518\,B, transfer raises capacity when every NF needs less than roughly 600\,ns per packet, as routers, filters, flow monitors, and
+scanners of packet headers do. For NFs that process whole payloads, copying costs little throughput, and transfer saves only memory traffic.
 % PENDING capacity-by-cost: the adapters at 200--600 ns, loss-limited.

@@ -1,27 +1,21 @@
 Operators who chain network functions (NFs) on one Linux host may want to combine two kinds.
 OpenNetVM runs each NF as a process on the DPDK packet library. AF\_XDP sockets
 deliver packets to user space while the network card keeps its kernel driver. The two use different packet
-descriptors and buffer pools, so a chain that keeps both must copy packets or track who owns each
+descriptors and buffer pools, so a mixed chain must copy packets or track who owns each
 buffer and who reclaims it when an NF fails. XDP Path Manager (\sys) lets compatible OpenNetVM NFs,
 rebuilt from unmodified source, share packet buffers with native NFs written to its in-process AF\_XDP
 interface, on a stock Linux kernel. It transfers ownership instead of payload.
 
-% Rounded by hand: the copying gain (Appendix, search effects), the single-kind gaps (Table 9), and the bypass range (Section 6.4).
-We ask what limits such a chain on one host, with one queue per port and one core serving both ports'
-interrupts. When NFs only forward, most loss occurs at the NIC receive queue, before any NF sees the packet.
-With the faster of \sys's two XDP programs, the chain saturates at about 4.1 million packets per second at most
-frame sizes. Frames of 128 to 256 bytes meet a second limit. When transmissions back up, the mlx5 NIC driver copies
-these frames instead of sending them in place, which costs this chain
-\res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% of its saturated rate. Tests at 64 and 1518 bytes do not
-reveal the loss, and disabling the copying avoids it.
-
-Sharing pays off only in some chains. With the slower program, which inspects packets, transferring ownership
-carries \res{check-copy-1518-least}--53\% more 1518-byte packets than copying when NFs only forward, and no more
-when encryption limits the chain. An adapter that runs the native functions inside OpenNetVM needs about half the CPU cycles
-at the same load. Its loss-limited rate is similar to that of \sys with the faster program, and \sys with the
-slower one is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% below it at
-three of four sizes. In our latest tests, which reverse earlier ones, \sys with the slower program also trails FLASH and OpenNetVM
-over AF\_XDP by 10--29\% on chains of their own kind. OpenNetVM over the NIC's own DPDK driver is
-1.7--2.1$\times$ as fast with one NF. In 20 trials that terminate an OpenNetVM NF at moderate load, \sys accounts
-for every buffer, with median delivery gaps of \res{check-gap-single}\,ms in OpenNetVM-only chains and
+% Rounded by hand: twice (3.99 against 2.00 Mpps), two thirds (3.03 against 1.81), and the single-kind and bypass ranges (Section 6.4).
+We ask what limits such a chain on one host with one queue per port. First, a zero-copy driver can still copy.
+When transmissions back up, the mlx5 driver copies frames of 128 to 256 bytes, which costs the chain
+\res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% of its saturated rate. The slow state outlasts the overload until a backlog as
+large as one buffer pool has drained, and tests at 64 and 1518 bytes do not reveal it. Second, avoiding a copy pays
+only while the copy is the slowest stage. A simple bottleneck model places that boundary near 600\,ns of NF work per 1518-byte packet. Well below
+it, transfer sustains twice the rate of copying in a forwarding chain and two thirds more in a chain whose scanner reads only the start of each payload. When an NF
+processes whole payloads, the gain disappears. Third, the second runtime costs CPU time more than speed. With an XDP program that only
+redirects packets, \sys sustains rates similar to those of adapters that run the native functions inside OpenNetVM. On one kind of NF
+it leads FLASH and OpenNetVM over AF\_XDP by 6--25\% on our latest kernel. With a program that inspects packets, these orders change
+with the kernel build. An adapter needs about half the CPU cycles, and OpenNetVM over the NIC's own DPDK driver is 1.7--2.1$\times$ as fast.
+In 20 trials that terminate an OpenNetVM NF, \sys accounts for every buffer and restores delivery, with median gaps of \res{check-gap-single}\,ms in OpenNetVM-only chains and
 \res{check-gap-mixed}\,ms in mixed ones.

@@ -36,23 +36,23 @@ We then ask what limits a mixed chain and what the second runtime costs. Four
 findings stand out.
 \begin{itemize}
 \item \emph{A zero-copy driver can still copy, and the usual tests miss it.} When transmissions back up, the mlx5 driver copies frames of up to 256\,B into its send
-queue. With the faster of its two XDP programs, this costs \sys \res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256\,B, and nothing at 64 or 1518\,B. The workaround is known~\cite{xdpissue61}. We show that at 192 and 256\,B the
-state lasts under overload and sets the rate that a loss-limited test reports. At 192\,B, throughput times
-delay equals one port's buffer pool, so the backlog holds every buffer it can (\S\ref{sec:copy-path}).
+queue. This costs \sys \res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256\,B, and nothing at 64 or 1518\,B. The workaround is known~\cite{xdpissue61}. We show that the
+state outlasts the overload that caused it, because a backlog as large as one port's buffer pool must drain first, and that it sets the rate that a loss-limited test reports (\S\ref{sec:copy-path}).
 \item \emph{Otherwise the kernel path sets the rate, not the shared buffers.} Two ONVM and two
 native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
 at 64\,B and from 384 to 1518\,B, \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
-without NFs and \res{sat-onvm-gap}\% below a one-port ONVM chain, both measured separately. Loss occurs mostly at the NIC receive queue, before any NF sees the packet. An XDP program that does not inspect packets raises the rate by about \res{sat-program-gain}\%, and a second interrupt core raises the 64-byte rate by at least \res{check-split-64-gain-min}\% (\S\ref{sec:validation}, \S\ref{sec:flash}).
-\item \emph{Avoiding a copy helps only when the copy is the bottleneck.}
-Transfer carries \res{check-copy-1518-least}--53\% more 1518-byte packets than copying when NFs only
-forward. On a chain that scans, encrypts, and monitors packets, encryption limits the rate and transfer adds no capacity. It can help only if every NF needs less than about \res{sat-copy-breakeven-ns}\,ns per 1518-byte packet (\S\ref{sec:crossing}).
-\item \emph{The price is CPU time.} \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of an adapter that fuses the native functions into one ONVM process.
-With the faster program, neither leads in loss-limited rate at every size and session, and with the slower one \sys trails at most sizes (\S\ref{sec:adapter}). With NFs of one kind and the slower
-program, \sys is \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than FLASH~\cite{flash} and about a quarter slower than ONVM over AF\_XDP
-in our latest sessions. It led both in earlier campaigns. ONVM on the NIC's DPDK driver is 1.7--2.1$\times$ as fast (\S\ref{sec:flash}).
+without NFs, measured separately. Loss occurs mostly at the NIC receive queue, before any NF sees the packet (\S\ref{sec:validation}).
+\item \emph{Avoiding a copy pays only while the copy is the slowest stage.}
+At 1518\,B, transfer sustains \res{d28-nf-transfer-1518-pdr}\,Mpps against \res{d28-nf-copy-1518-pdr} for copying when NFs only forward. A bottleneck model with one measured rate per mode
+predicts how the gain shrinks as an NF becomes slower, and places its end near \res{d28-N2-crossover-ns}\,ns of work per packet. Chains with a real scanner agree. They gain two thirds when it reads 64 bytes of
+each payload and nothing at the loss limit when it reads all of it (\S\ref{sec:crossing}).
+\item \emph{The price is CPU time more than speed.} \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of an adapter that fuses the native functions into one ONVM process.
+With the faster of its two XDP programs, it matches the adapters' loss-limited rate or leads by a few percent in most sessions (\S\ref{sec:adapter}). On chains of one kind, it leads ONVM over AF\_XDP by
+\res{d28-onvm-lead-xpm-redirect-pdr-min}--\res{d28-onvm-lead-xpm-redirect-pdr-max}\% and FLASH~\cite{flash} by \res{d28-flash-lead-xpm-redirect-pdr-min}--\res{d28-flash-lead-xpm-redirect-pdr-max}\% on our latest kernel. With the program that inspects packets, it trailed both on the previous
+kernel build. ONVM on the NIC's DPDK driver is 1.7--2.1$\times$ as fast (\S\ref{sec:flash}).
 \end{itemize}
 
-\sys is therefore not a faster way to forward packets. It is useful when existing ONVM NFs
+\sys is therefore not the fastest way to forward packets. It is useful when existing ONVM NFs
 and native functions must share a chain, and a failed ONVM NF must not cost the chain its
 buffers. We make three contributions.
 \begin{itemize}

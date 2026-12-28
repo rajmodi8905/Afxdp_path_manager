@@ -59,21 +59,6 @@ Appendix~\ref{sec:copy-details} adds frame residence times and other sizes.
 
 \input{sections/eval-cost}
 
-\parhead{Scan, encrypt, and monitor}
-This chain matches our motivating example. Two ONVM NFs scan and
-encrypt IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The encryptor is
-ONVM's example NF, which uses software AES without hardware instructions. The
-receiver verifies the ciphertext and accounts for the quarter of flows selected
-for filtering.
-
-
-Transfer gives no capacity gain here (Table~\ref{tab:real-workload}). The
-confirmed rates are within 1\% at 64\,B and equal at 1518\,B, where both modes
-fail at the next tested rate of 22.66\,kpps. Overloaded trials lose packets
-between the scanner and the encryptor in both modes, ahead of the crossing
-(Appendix~\ref{sec:workload-details}). The rule above explains this. The encryptor needs over 40\,$\mu$s per 1518-byte packet. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%. The adapters gain nothing here either. On 28 December all three designs carried the same
-1518-byte load of 20.9\,kpps without loss and failed together at 23.3\,kpps.
-
 \parhead{Both directions}
 At 1518\,B, the 1500-byte Ethernet MTU, O2A sustains \res{o2a-wire-1518}\,Mpps
 (\res{o2a-wire-1518-gbps}\,Gb/s) and A2O, with the native NFs first, sustains

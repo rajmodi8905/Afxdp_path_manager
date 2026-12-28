@@ -83,8 +83,10 @@ and the fused adapter
 \parhead{What the second runtime adds}
 The designs differ in what a failure costs. The stock ONVM manager under both
 adapters drains an NF's rings when the NF sends a stop message, and has no
-check for a process that was killed. We establish this from its source and did not kill
-an adapter NF. \sys detects the exit, reclaims the NF's frames, and restarts it
+check for a process that was killed. On 28 December we killed one process of either adapter, 18 times in all, at 1.0\,Mpps, and started the same command again after 100\,ms.
+Delivery never resumed. The manager still counted the dead NF and refused its replacement, because the instance ID was in use or, with a new ID, because the core was.
+% PENDING adapter-crash-new-core
+\sys detects the exit, reclaims the NF's frames, and restarts it
 (\S\ref{sec:failure}). The same protocol could be added to an adapter. In the
 other direction, a native function that crashes stops one ONVM process in the
 adapters but stops the manager in \sys, because native NFs run in its process.

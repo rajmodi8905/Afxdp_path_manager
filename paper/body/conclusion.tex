@@ -4,7 +4,6 @@
 \sys lets in-process AF\_XDP functions and compatible ONVM NFs share packet
 buffers on a stock kernel, returns every buffer to its home pool, and recovers the
 buffers of a failed ONVM NF. The shared buffers do not set the rate. The kernel's receive path does, with the XDP program and the interrupt layout as the main levers, and at 128 to 256\,B so does a NIC driver that copies frames when transmissions back up. Ownership
-transfer beats copying when NFs only forward large frames, not when
-encryption is the bottleneck. A fused adapter reaches similar rates with
-half the cycles, and platforms built for one
-kind of NF were faster in our latest tests. \sys fits hosts that need native functions and existing ONVM NFs, with supervised recovery, in one chain.
+transfer doubles the rate of copying when NFs only forward large frames, and stops helping once an NF costs as much as the copy.
+A fused adapter reaches similar rates with
+about half the cycles, and kernel bypass is faster still. \sys fits hosts that need native functions and existing ONVM NFs, with supervised recovery, in one chain.

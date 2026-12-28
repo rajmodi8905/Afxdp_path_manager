@@ -16,8 +16,13 @@ p99 changes are \res{e5-256-p99-change} and
 \res{e5-512-p99-change}\,$\mu$s. At 512\,B, the p99 increases
 while cache misses decrease.
 
-\section{Overload of the scan, encrypt, and monitor chain}
+\section{The scan, encrypt, and monitor chain}
 \label{sec:workload-details}
+
+Two ONVM NFs scan and encrypt IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The encryptor is
+ONVM's example NF, which uses software AES without hardware instructions. The receiver verifies the ciphertext and accounts for the quarter of flows selected
+for filtering. The confirmed rates of transfer and copying are within 1\% at 64\,B and equal at 1518\,B, where both modes
+fail at the next tested rate of 22.66\,kpps (Table~\ref{tab:real-workload}). At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%.
 
 \begin{table}[t]
 \centering\small
