@@ -67,8 +67,15 @@ class Repeating(BoundedSeries):
             count = len(self.rows)
             try:
                 return super().point(*args, **kwargs)
-            except (ndr.SourceCensored, ndr.StopRequested):
+            except ndr.StopRequested:
                 raise
+            except ndr.SourceCensored:
+                # All traffic was sent and counted, but a process did not exit in time.
+                # The row keeps its state and evidence, for every system alike.
+                if attempt == ATTEMPTS - 1 or self.rows[-1].get('evidence_file') != 'shutdown-rejection.json':
+                    raise
+                print(ndr.now(), 'REPEAT', 'A process did not stop in time', flush=True)
+                time.sleep(20)
             except Exception:
                 reason = self.unrelated(started) if len(self.rows) > count else None
                 if reason is None or attempt == ATTEMPTS - 1:
