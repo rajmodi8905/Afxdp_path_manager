@@ -264,6 +264,13 @@ xpm_layout_rest() {
         --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
         --predictions "$harness/reproduce/inputs/xpm-layout-predictions.json" "${extra[@]}"
 }
+# An OpenNetVM crash ended the second half too. The adapter test below covers 64 B, so two sizes are left.
+xpm_layout_sizes() {
+    in_harness "$campaign/run_xpm_layout.py" --output "$results/xpm-layout-sizes" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --sizes 1024 512 \
+        --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/xpm-layout-predictions.json" "${extra[@]}"
+}
 # The same search over core layouts for both adapters, then all three in their best layout.
 adapter_layout() {
     in_harness "$campaign/run_adapter_layout.py" --output "$results/adapter-layout" --inputs "$binaries" --profile "$paired" \
@@ -302,6 +309,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-local-irq local_irq
     run_stage qualify-xpm-layout xpm_layout
     run_stage qualify-xpm-layout-rest xpm_layout_rest
+    run_stage qualify-xpm-layout-sizes xpm_layout_sizes
     run_stage qualify-adapter-layout adapter_layout
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
@@ -340,6 +348,7 @@ else
     run_stage local-irq local_irq
     run_stage xpm-layout xpm_layout
     run_stage xpm-layout-rest xpm_layout_rest
+    run_stage xpm-layout-sizes xpm_layout_sizes
     run_stage adapter-layout adapter_layout
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"

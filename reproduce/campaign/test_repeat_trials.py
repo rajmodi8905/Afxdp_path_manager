@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """A shutdown that takes too long repeats the trial. Any other rejection does not."""
 import ast
+import json
 from pathlib import Path
+import re
+import tempfile
 import types
 import unittest
 
@@ -46,6 +49,23 @@ class Repeat(unittest.TestCase):
         run = build(['shutdown-rejection.json'] * 5)
         self.assertRaises(Censored, run.point)
         self.assertEqual(len(run.rows), 4)
+
+    def test_a_manager_fault_is_recognized_in_both_reports_of_it(self):
+        """The monitor reports the exit with its status when the fault comes late in the trial."""
+        for ending, expected in (('exited during measurement', True), ('exited with status 139', True), ('exited with status 1', False)):
+            run = build([])
+            scope = type(run).unrelated.__globals__
+            fault = 'kernel: lcore-slave-28[1641363]: segfault at 44 ip 0 sp 0 error 6 in onvm_mgr[594668d16000+91f000]'
+            scope.update(Path=Path, json=json, re=re, NO_HUGEPAGES='never',
+                         subprocess=types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(stdout=fault)))
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory)
+                (path / 'raw').mkdir()
+                (path / 'point.log').write_text(f'RuntimeError: DUT PID 1641357 {ending}\n')
+                (path / 'cleanup-followup.json').write_text('[{"status": "removed"}]')
+                (path / 'raw/paper-thread-affinity.json').write_text('{"dut": [{"pid": 1641357, "tid": 1641363}]}')
+                run.rows.append({'path': directory})
+                self.assertEqual(run.unrelated('now') is not None, expected, ending)
 
     def test_other_rejections_are_final(self):
         run = build(['source-rejection.json', None])

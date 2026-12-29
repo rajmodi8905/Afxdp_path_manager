@@ -49,7 +49,8 @@ class Repeating(BoundedSeries):
             return 'Generator hugepages unavailable; no traffic was sent'
         # OpenNetVM processes 65535 packets when the DPDK 20.05 AF_XDP driver
         # returns -1, and faults. See crash_retry.py.
-        exited = re.search(r'DUT PID (\d+) exited during measurement', log)
+        # The status is known when the fault comes in the last second of a trial.
+        exited = re.search(r'DUT PID (\d+) exited (?:during measurement|with status 139)', log)
         affinity = path / 'raw/paper-thread-affinity.json'
         if exited and affinity.is_file():
             manager = int(exited[1])
