@@ -237,6 +237,41 @@ def tuned(rows):
     return values
 
 
+def best_layouts(rows):
+    """The registered outcomes V1-V4: added work and real NFs with every system in its best core layout."""
+    systems = 'transfer', 'copy', 'adapter-dedicated', 'adapter-fused'
+    # (frame size, added ns, scanned bytes) -> cell. The 64-byte cell always runs the real NFs.
+    cells = {('1518', '0', ''): 'w0', ('1518', '200', ''): 'w200', ('1518', '', '64'): 'd64', ('1518', '', '1472'): 'd1472', ('64', '', ''): 'real64'}
+    found = {}
+    for row in rows:
+        if row['experiment'] == 'best-layouts' and row['state'] == 'valid' and row['system'] in systems:
+            cell = cells.get((row['frame_bytes'], row['added_ns'], row['scan_bytes'])) or ('w0' if row['frame_bytes'] == '1518' else 'real64')
+            if row['phase'] in ('overload', 'saturated', 'fixed') and row['target_pps'] == '6000000':
+                found.setdefault((cell, row['system'], 'load'), []).append(float(row['delivered_mpps']))
+            elif row['confirmed_group'] == '1':
+                found.setdefault((cell, row['system'], 'pdr'), []).append(float(row['delivered_mpps']))
+    middle = {key: median(rates) for key, rates in found.items()}
+    values = {f'd28-bl-{cell}-{system}-{kind}': f'{rate:.2f}' for (cell, system, kind), rate in middle.items()}
+
+    def lead(cell, kind, others):
+        rates = [middle.get((cell, system, kind)) for system in ('transfer', *others)]
+        return None if None in rates else 100 * (rates[0] / max(rates[1:]) - 1)
+
+    over_adapters = {cell: lead(cell, 'load', systems[2:]) for cell in ('w0', 'w200', 'd64', 'd1472', 'real64')}
+    over_copy = {cell: lead(cell, 'load', systems[1:2]) for cell in over_adapters}
+    confirmed = lead('d64', 'pdr', systems[2:])
+    for name, leads in (('adapters', over_adapters), ('copy', over_copy)):
+        values |= {f'd28-bl-{cell}-over-{name}': f'{gap:.0f}'.replace('-', '$-$') for cell, gap in leads.items() if gap is not None}
+    if None not in over_adapters.values():
+        verdicts = {'V1': min(over_adapters.values()) >= 0, 'V2': over_copy['w0'] >= 60 and over_copy['d64'] >= 40, 'V3': over_adapters['d1472'] <= 15}
+        if confirmed is not None:
+            values['d28-bl-d64-pdr-over-adapters'] = f'{confirmed:.0f}'.replace('-', '$-$')
+            verdicts['V4'] = confirmed >= 0
+        values |= {f'd28-bl-{name}': 'Held' if held else 'Failed' for name, held in verdicts.items()}
+        values |= {'d28-bl-adapters-min': f'{min(over_adapters.values()):.0f}'.replace('-', '$-$'), 'd28-bl-adapters-max': f'{max(over_adapters.values()):.0f}'}
+    return values
+
+
 def exclusions(rows):
     """Trials dropped because the generator or the shutdown failed, by system."""
     names = {'transfer': 'xpm', 'copy': 'xpm', 'xpm-redirect': 'xpm', 'xpm-classifier': 'xpm', 'xpm-copy': 'xpm',
@@ -267,7 +302,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     with args.trials.open() as stream:
-        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | adapter_choice(load(args.trials)) | tuned(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
+        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | adapter_choice(load(args.trials)) | tuned(load(args.trials)) | best_layouts(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))
