@@ -12,8 +12,11 @@ size, in random order. The rule, fixed before the first trial: take the layout
 with the highest geometric mean of its median delivered rates at 64 and 1518 B.
 Part 2 compares that layout with both adapters in new loss-limited searches.
 Part 1 is only for the choice and is never quoted as a lead over the adapters.
+
+--choice continues part 2 with the layout that an earlier part 1 chose.
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import platform
@@ -68,6 +71,7 @@ def main():
     for name in ('output', 'inputs', 'profile', 'baseline', 'implementation', 'predictions'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--sizes', type=int, nargs='+', default=[1518, 64, 1024, 512])
+    parser.add_argument('--choice', type=Path, help='choice.json of a finished part 1, to run only part 2')
     parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
@@ -76,12 +80,14 @@ def main():
     evidence = build_record.verify(args.baseline)
     systems = conditions(args.implementation, args.baseline)
     variant, remote = systems['xpm-remote']
-    layouts = {moved: (variant, remote | layout(moved)) for moved in HOME}
+    chosen = json.loads(args.choice.read_text())['moved_worker'] if args.choice else None
+    layouts = {moved: (variant, remote | layout(moved)) for moved in ([chosen] if chosen else HOME)}
     adapters = {name: systems[name] for name in ('dedicated-local', 'fused-local')}
     with hardware_lock():
         run = Repeating(args.output, args.inputs, args.profile, {
             'experiment': 'xpm-layout', 'kernel': platform.release(), 'sizes': args.sizes, 'pdr_loss_pct': .1, 'one_queue': True,
             'overload_pps': OVERLOAD, 'adapter_build': evidence, 'systems': layouts | adapters,
+            'choice_sha256': ndr.digest(args.choice) if args.choice else None,
             'predictions_sha256': ndr.digest(args.predictions)})
         run.freeze(args.predictions, Path(evidence['nf']), Path(__file__).resolve())
         for name, (variant, environment) in (layouts | adapters).items():
@@ -98,9 +104,9 @@ def main():
                     raise RuntimeError(f'{label} did not start in its layout: {missing}')
         if args.qualify_only:
             return
-        rng = random.Random('xpm-layout')
+        rng = random.Random('xpm-layout-' + '-'.join(map(str, args.sizes)) if chosen else 'xpm-layout')
         rows = []
-        for repeat in range(1, 4):
+        for repeat in range(1, 1 if chosen else 4):
             trials = [(moved, size) for moved in layouts for size in SELECTION_SIZES]
             rng.shuffle(trials)
             for moved, size in trials:
@@ -110,8 +116,10 @@ def main():
                 except ndr.SourceCensored:
                     continue
                 rows.append((moved, size, result['rx_mpps']))
-        best, scores = choose(rows)
-        ndr.save(args.output / 'choice.json', {'moved_worker': best, 'geometric_mean_mpps': scores, 'trials': rows})
+        best = chosen
+        if not chosen:
+            best, scores = choose(rows)
+            ndr.save(args.output / 'choice.json', {'moved_worker': best, 'geometric_mean_mpps': scores, 'trials': rows})
         contest = {'xpm-best': layouts[best]} | adapters
         for size in args.sizes:
             order = list(contest)

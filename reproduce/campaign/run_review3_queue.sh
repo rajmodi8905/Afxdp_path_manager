@@ -257,6 +257,13 @@ xpm_layout() {
         --baseline "$adapter_build" --implementation "$source_root" \
         --predictions "$harness/reproduce/inputs/xpm-layout-predictions.json" "${extra[@]}"
 }
+# Part 2 at the sizes that were left when /run filled up on 29 December, with the layout chosen before.
+xpm_layout_rest() {
+    in_harness "$campaign/run_xpm_layout.py" --output "$results/xpm-layout-rest" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --sizes 64 1024 512 \
+        --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/xpm-layout-predictions.json" "${extra[@]}"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -288,6 +295,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-matched-crash matched_crash
     run_stage qualify-local-irq local_irq
     run_stage qualify-xpm-layout xpm_layout
+    run_stage qualify-xpm-layout-rest xpm_layout_rest
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -324,6 +332,7 @@ else
     run_stage matched-crash matched_crash
     run_stage local-irq local_irq
     run_stage xpm-layout xpm_layout
+    run_stage xpm-layout-rest xpm_layout_rest
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi
