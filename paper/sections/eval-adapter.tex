@@ -8,35 +8,35 @@ zero-copy transmission at 64 and 1518\,B.
 
 \begin{table}[t]
 \centering\small
-\caption{PDR of the O2A chain in one session on build 163 (Mpps, 28--29 December, redirect program). The four designs alternate within each
-row, and each entry is the median of five passing 30-second trials. From the rate in the last column on, every trial of both adapters lost more than 0.1\%.}
+\caption{PDR of the O2A chain on build 163 (Mpps, 28--29 December, redirect program). Work is added to one native NF. The designs alternate within each
+row, separately for the two interrupt placements, and each entry is the median of five passing 30-second trials. From the rate in ``fail from'' on, every trial of both adapters lost more than 0.1\%.}
 \label{tab:adapter}
-\begin{tabular}{@{}rrrrrrr@{}}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
 \toprule
- & Added NF & \multicolumn{2}{c}{Adapter} & \multicolumn{2}{c}{\sys} & Adapters \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Frame (B) & work (ns) & Dedicated & Fused & Transfer & Copy & fail from \\
+ & & \multicolumn{5}{c}{Interrupts on the remote CPU 23} & \multicolumn{3}{c}{On the NIC's node} \\
+\cmidrule(lr){3-7}\cmidrule(l){8-10}
+ & Work & \multicolumn{2}{c}{Adapter} & \multicolumn{2}{c}{\sys} & Adapters & \multicolumn{2}{c}{Adapter} & \\
+Frame (B) & (ns) & Ded. & Fused & Transfer & Copy & fail from & Ded. & Fused & \sys \\
 \midrule
-64 & 0 & \res{d28-caps-adapter-dedicated-64-pdr} & \res{d28-caps-adapter-fused-64-pdr} & \res{d28-caps-transfer-64-pdr} & \res{d28-caps-copy-64-pdr} & \res{d28-caps-adapters-64-fail} \\
-128 & 0 & \res{d28-caps-adapter-dedicated-128-pdr} & \res{d28-caps-adapter-fused-128-pdr} & \res{d28-caps-transfer-128-pdr} & \res{d28-caps-copy-128-pdr} & \res{d28-caps-adapters-128-fail} \\
-256 & 0 & \res{d28-caps-adapter-dedicated-256-pdr} & \res{d28-caps-adapter-fused-256-pdr} & \res{d28-caps-transfer-256-pdr} & \res{d28-caps-copy-256-pdr} & \res{d28-caps-adapters-256-fail} \\
-512 & 0 & \res{d28-caps-adapter-dedicated-512-pdr} & \res{d28-caps-adapter-fused-512-pdr} & \res{d28-caps-transfer-512-pdr} & \res{d28-caps-copy-512-pdr} & \res{d28-caps-adapters-512-fail} \\
-1024 & 0 & \res{d28-caps-adapter-dedicated-1024-pdr} & \res{d28-caps-adapter-fused-1024-pdr} & \res{d28-caps-transfer-1024-pdr} & \res{d28-caps-copy-1024-pdr} & \res{d28-caps-adapters-1024-fail} \\
-1518 & 0 & \res{d28-caps-adapter-dedicated-1518-pdr} & \res{d28-caps-adapter-fused-1518-pdr} & \res{d28-caps-transfer-1518-pdr} & \res{d28-caps-copy-1518-pdr} & \res{d28-caps-adapters-1518-fail} \\
+64 & 0 & \res{d28-caps-adapter-dedicated-64-pdr} & \res{d28-caps-adapter-fused-64-pdr} & \res{d28-caps-transfer-64-pdr} & \res{d28-caps-copy-64-pdr} & \res{d28-caps-adapters-64-fail} & \res{d28-irq-dedicated-local-64-pdr} & \res{d28-irq-fused-local-64-pdr} & \res{d28-irq-xpm-local-64-pdr} \\
+128 & 0 & \res{d28-caps-adapter-dedicated-128-pdr} & \res{d28-caps-adapter-fused-128-pdr} & \res{d28-caps-transfer-128-pdr} & \res{d28-caps-copy-128-pdr} & \res{d28-caps-adapters-128-fail} & & & \\
+256 & 0 & \res{d28-caps-adapter-dedicated-256-pdr} & \res{d28-caps-adapter-fused-256-pdr} & \res{d28-caps-transfer-256-pdr} & \res{d28-caps-copy-256-pdr} & \res{d28-caps-adapters-256-fail} & & & \\
+512 & 0 & \res{d28-caps-adapter-dedicated-512-pdr} & \res{d28-caps-adapter-fused-512-pdr} & \res{d28-caps-transfer-512-pdr} & \res{d28-caps-copy-512-pdr} & \res{d28-caps-adapters-512-fail} & & & \\
+1024 & 0 & \res{d28-caps-adapter-dedicated-1024-pdr} & \res{d28-caps-adapter-fused-1024-pdr} & \res{d28-caps-transfer-1024-pdr} & \res{d28-caps-copy-1024-pdr} & \res{d28-caps-adapters-1024-fail} & & & \\
+1518 & 0 & \res{d28-caps-adapter-dedicated-1518-pdr} & \res{d28-caps-adapter-fused-1518-pdr} & \res{d28-caps-transfer-1518-pdr} & \res{d28-caps-copy-1518-pdr} & \res{d28-caps-adapters-1518-fail} & \res{d28-irq-dedicated-local-1518-pdr} & \res{d28-irq-fused-local-1518-pdr} & \res{d28-irq-xpm-local-1518-pdr} \\
 \addlinespace
-1518 & 200 & \res{d28-capw-adapter-dedicated-1518-w200-pdr} & \res{d28-capw-adapter-fused-1518-w200-pdr} & \res{d28-capw-transfer-1518-w200-pdr} & \res{d28-capw-copy-1518-w200-pdr} & \res{d28-capw-adapters-1518-w200-fail} \\
-1518 & 400 & \res{d28-capw-adapter-dedicated-1518-w400-pdr} & \res{d28-capw-adapter-fused-1518-w400-pdr} & \res{d28-capw-transfer-1518-w400-pdr} & \res{d28-capw-copy-1518-w400-pdr} & \res{d28-capw-adapters-1518-w400-fail} \\
-1518 & 600 & \res{d28-capw-adapter-dedicated-1518-w600-pdr} & \res{d28-capw-adapter-fused-1518-w600-pdr} & \res{d28-capw-transfer-1518-w600-pdr} & \res{d28-capw-copy-1518-w600-pdr} & \res{d28-capw-adapters-1518-w600-fail} \\
+1518 & 200 & \res{d28-capw-adapter-dedicated-1518-w200-pdr} & \res{d28-capw-adapter-fused-1518-w200-pdr} & \res{d28-capw-transfer-1518-w200-pdr} & \res{d28-capw-copy-1518-w200-pdr} & \res{d28-capw-adapters-1518-w200-fail} & & & \\
+1518 & 400 & \res{d28-capw-adapter-dedicated-1518-w400-pdr} & \res{d28-capw-adapter-fused-1518-w400-pdr} & \res{d28-capw-transfer-1518-w400-pdr} & \res{d28-capw-copy-1518-w400-pdr} & \res{d28-capw-adapters-1518-w400-fail} & & & \\
+1518 & 600 & \res{d28-capw-adapter-dedicated-1518-w600-pdr} & \res{d28-capw-adapter-fused-1518-w600-pdr} & \res{d28-capw-transfer-1518-w600-pdr} & \res{d28-capw-copy-1518-w600-pdr} & \res{d28-capw-adapters-1518-w600-fail} & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \parhead{Throughput}
-At 64, 512, 1024, and 1518\,B, \sys confirms \res{d28-caps-transfer-1518-pdr}\,Mpps and both adapters
-\res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). A PDR depends on where the search ends, so the lead of 8--9\% is not exact, and equal rates at four sizes are one search step and not four measurements. But \sys passes
+With the shared interrupt core of the other experiments, at 64, 512, 1024, and 1518\,B, \sys confirms \res{d28-caps-transfer-1518-pdr}\,Mpps and both adapters
+\res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). Equal rates at four sizes are one search step and not four measurements, but \sys passes
 rates at which every adapter trial fails, and therefore leads by at least \res{d28-caps-least}\%. When saturated it leads by \res{d28-prog-lead-sat-min}--\res{d28-prog-lead-sat-max}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
-\res{d28-capw-lead-min}--\res{d28-capw-lead-max}\%, or \res{d28-capw-first-min}--\res{d28-capw-first-max}\% without the 10\% steps that three adapter searches took after one or two failed trials, and at least \res{d28-capw-least}\%. We had registered that \sys would not trail in any of these cells. Overload exaggerates the difference. With 200\,ns of added work, the
-adapters then deliver 28--31\% less than they confirm, and \sys no less. At 256\,B the driver limits every design (\S\ref{sec:copy-path}), and
+\res{d28-capw-lead-min}--\res{d28-capw-lead-max}\% (\res{d28-capw-first-min}--\res{d28-capw-first-max}\% without the 10\% steps of three adapter searches), and at least \res{d28-capw-least}\%. At 256\,B the driver limits every design (\S\ref{sec:copy-path}), and
 at 128\,B its effect varies between trials.
 
 \begin{table}[t]
@@ -59,12 +59,16 @@ Frame (B) & 17--18 & 19 & 25 & 27A & 27B & 28 & \sys & Adapter \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:sessions} covers every session. \sys leads in all \res{sess-of-1518} at 1518\,B, by a median of \res{sess-median-1518}\%, of which finer search explains a part (Appendix~\ref{sec:search-effects}).
-At the other sizes it leads in \res{sess-wins-64} of \res{sess-of-64}. On 19 December it trails at all three, and one failed 5\,s trial set its low 64-byte rate. A fixed-rate replay on 20 December gave mixed
-results (Appendix~\ref{sec:all-sessions}). At 1024\,B the median lead is only \res{sess-median-1024}\%.
-With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in all four sessions that ran it, all on build 149.
-On build 163 that penalty is gone, and the saturated classifier delivers more than both adapters (\S\ref{sec:matched}).
-We conclude that redirect-only \sys usually leads the adapters by a few percent, and by more when a native NF does some work.
+Table~\ref{tab:sessions} covers every session with this placement. \sys leads in all \res{sess-of-1518} at 1518\,B, by a median of \res{sess-median-1518}\%, of which finer search explains a part (Appendix~\ref{sec:search-effects}).
+At the other sizes it leads in \res{sess-wins-64} of \res{sess-of-64}, at 1024\,B by a median of only \res{sess-median-1024}\%. A fixed-rate replay on 20 December gave mixed results (Appendix~\ref{sec:all-sessions}).
+With its classifier, \sys was \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter on build 149, and is not slower on build 163 (\S\ref{sec:matched}).
+
+\parhead{Interrupts next to the NIC}
+All these runs put the interrupts of both ports on CPU~23, the one CPU of the budget on another NUMA node than the NIC. The adapters leave CPU~29 idle, on the NIC's node. With the
+interrupts there, they saturate 11--16\% higher. Every \sys worker handles packets, so one must move to CPU~23 instead, and \sys gains only 4\%.
+In these layouts both adapters lead \sys by 2--3\% when saturated, and at 1518\,B the fused adapter confirms
+\res{d28-irq-fused-local-1518-pdr}\,Mpps against \res{d28-irq-xpm-local-1518-pdr}. At 64\,B \sys confirms \res{d28-irq-xpm-local-64-pdr}\,Mpps, and the best adapter layout \res{d28-irq-dedicated-remote-64-pdr}.
+The leads over the adapters in Section~\ref{sec:crossing} hold for the shared placement only. We conclude that the designs forward within a few percent of each other, and that the placement decides the order.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the

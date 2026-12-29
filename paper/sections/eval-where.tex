@@ -143,15 +143,11 @@ native-ring, and socket drop counters stay at zero, so these packets are lost be
 At high load, \sys still has thousands of
 frames waiting in the Fill ring and over 22{,}000 free frames at 64 and 1024\,B. This is consistent with the kernel being late in moving buffers to the NIC, not with \sys running out of them
 as in the copying state. Changing only the XDP program supports this: on the later kernel the redirect program raises the saturated 1024-byte rate by
-\res{sat-program-gain}\%. At
-128\,B and 3.50\,Mpps the pool does run empty briefly, in
-\res{ingress-knee-pool-pct}\% of the out-of-buffer events. In later trials the
+\res{sat-program-gain}\%. In later trials the
 counter matches the missing packets in the median but not in every run
 (minimum ratio \res{e3-ingress-low-ratio}).
 
 \parhead{Interrupt placement}
 One core serves the receive interrupt of port~1 and the transmit interrupt of port~0. Giving the transmit interrupt a core of its own
 raises the confirmed 64-byte rate by at least \res{check-split-64-gain-min}\%, to \res{e3-split-64-pdr}\,Mpps with the classifier, while moving the receive interrupt onto its polling core makes loss
-worse (Appendix~\ref{sec:irq-placement}). All other mixed-chain results use the shared layout, for the adapters too, so
-they do not show the best placement. The shared core is also on a different NUMA node from the NIC. A model that adds the two interrupt demands
-fails across frame sizes (Appendix~\ref{sec:irq-predictions}).
+worse (Appendices~\ref{sec:irq-predictions} and~\ref{sec:irq-placement}). All other mixed-chain results use one shared core, for the adapters too, and Section~\ref{sec:adapter} moves it to the NIC's NUMA node.

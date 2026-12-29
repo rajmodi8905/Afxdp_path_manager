@@ -5,5 +5,5 @@
 buffers on a stock kernel, returns every buffer to its home pool, and recovers the
 buffers of a failed ONVM NF. The shared buffers do not set the rate. The kernel's receive path does, with the XDP program and the interrupt layout as the main levers, and at 128 to 256\,B so does a NIC driver that copies frames when transmissions back up. Ownership
 transfer doubles the rate of copying when NFs only forward large frames, and stops helping once an NF costs as much as the copy.
-\sys usually forwards a few percent more than a fused adapter, which needs
+\sys and a fused adapter forward within a few percent of each other, in an order that the interrupt placement decides. The adapter needs
 about half the cycles, and kernel bypass is faster still. \sys fits hosts that need both kinds of NF, with supervised recovery, in one chain.

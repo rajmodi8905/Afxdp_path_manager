@@ -3,24 +3,6 @@ trials, ten with SIGTERM and ten with SIGKILL. The workloads comprise five ONVM-
 1.0\,Mpps, and ten mixed scan, encrypt, and monitor trials at
 0.50\,Mpps, all at 64\,B. All 15 mixed trials cross from ONVM to native. In every trial the manager restarts the
 NF, receiver traffic resumes, and the shutdown frame audit balances.
-
-\begin{table}[t]
-\centering\small
-\caption{Recovery timing for the revised build on 24 December.
-Medians and ranges over 20 hardware fail-stop trials.}
-\label{tab:recovery}
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Interval & Median (ms) & Range (ms) \\
-\midrule
-Receive gap & \res{rev-c1-gap-med} & \res{rev-c1-gap-min}--\res{rev-c1-gap-max} \\
-Signal to replacement's first packet & \res{rev-c1-kill-to-first-packet-med} & \res{rev-c1-kill-to-first-packet-min}--\res{rev-c1-kill-to-first-packet-max} \\
-Frame reclamation & \res{rev-c1-reclaim-med} & \res{rev-c1-reclaim-min}--\res{rev-c1-reclaim-max} \\
-Replacement spawn to ready & \res{rev-c1-restart-to-ready-med} & \res{rev-c1-restart-to-ready-min}--\res{rev-c1-restart-to-ready-max} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 The median gap is \res{check-gap-single}\,ms for ONVM-only chains and \res{check-gap-mixed}\,ms for mixed ones.
 Recovery preserves buffers and not traffic, since \res{check-gap-arrivals-min}{,}000--\res{check-gap-arrivals-max}{,}000 packets arrive during a gap. Our build of the ONVM library polls every millisecond where
 the stock one sleeps for a second (Table~\ref{tab:recovery}).

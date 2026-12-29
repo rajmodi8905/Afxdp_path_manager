@@ -424,6 +424,10 @@ groups.
 
 \section{Search effects in individual comparisons}
 \label{sec:search-effects}
+\emph{Adapters with added NF work, 28 December.} The adapters lose more under overload than the model explains. From 200 to 800\,ns, the loaded NF takes \res{d28-extra-adapter-min}--\res{d28-extra-adapter-max}\,ns per packet beyond the added work in both layouts,
+against \res{d28-extra-transfer-min}--\res{d28-extra-transfer-max}\,ns in \sys from 300\,ns on. We have not isolated this cost.
+With 200\,ns of added work they deliver 28--31\% less in overload than they confirm, and \sys no less.
+
 \emph{Adapters at 1518\,B, 25 December.} The surveys bracket the limit of \sys to
 \res{check-xpm-1518-bracket}\% and that of the fused adapter to
 \res{check-fused-1518-bracket}\%. Had the adapter passed just below its lowest

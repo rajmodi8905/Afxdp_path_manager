@@ -54,3 +54,20 @@ that size.
 \parhead{NEXT action}
 An ONVM-only check of the NEXT action at 100\,kpps delivered all 2{,}499{,}955
 packets in order with clean ownership audits.
+
+\begin{table}[ht]
+\centering\small
+\caption{Recovery timing for the revised build on 24 December.
+Medians and ranges over 20 hardware fail-stop trials.}
+\label{tab:recovery}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Interval & Median (ms) & Range (ms) \\
+\midrule
+Receive gap & \res{rev-c1-gap-med} & \res{rev-c1-gap-min}--\res{rev-c1-gap-max} \\
+Signal to replacement's first packet & \res{rev-c1-kill-to-first-packet-med} & \res{rev-c1-kill-to-first-packet-min}--\res{rev-c1-kill-to-first-packet-max} \\
+Frame reclamation & \res{rev-c1-reclaim-med} & \res{rev-c1-reclaim-min}--\res{rev-c1-reclaim-max} \\
+Replacement spawn to ready & \res{rev-c1-restart-to-ready-med} & \res{rev-c1-restart-to-ready-min}--\res{rev-c1-restart-to-ready-max} \\
+\bottomrule
+\end{tabular}
+\end{table}
