@@ -151,6 +151,7 @@ python3 campaign/plot_adapter_loss.py --trials inputs/confirmation-trials.csv \
   --out ../paper/figures/xpm-adapter-loss-curves.pdf
 python3 campaign/emit_december28_tex.py --trials inputs/december28-trials.csv \
   --earlier inputs/review3-reference-trials.csv --out ../paper/generated/december28.tex
+python3 campaign/emit_matched_crash_tex.py --trials inputs/december29-matched-crash.json --out ../paper/generated/matched-crash.tex
 python3 campaign/emit_copy_state_tex.py --trials inputs/december28-copy-states.csv \
   --series inputs/december28-copy-series.csv --descriptors inputs/december29-descriptor-sizes.csv \
   --tested inputs/december29-descriptor-blocks.csv --out ../paper/generated/copy-states.tex

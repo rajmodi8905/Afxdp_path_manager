@@ -2,8 +2,8 @@
 \label{sec:registered}
 
 We wrote down the expected outcomes of each new experiment before its first trial and committed them to the artifact. Table~\ref{tab:registered} lists all of them,
-including the ones that failed. Each expectation has the bound that we registered. We did not register the restarts in Section~\ref{sec:adapter} that reuse the
-instance ID or change only the ID.
+including the ones that failed. Each expectation has the bound that we registered. We did not register 18 earlier SIGKILL trials of both adapters, whose replacement reused the
+instance ID or changed only the ID. Delivery never resumed in them.
 
 \begin{table}[ht]
 \centering\footnotesize
@@ -48,12 +48,23 @@ Transfer confirms no less than either adapter at these $W$ & \res{d28-capw-lead-
 Transfer against copying: 40\% more at 1024\,B, 10\% at 512, within 10\% at 64 & \res{d28-Z1-1024}, \res{d28-Z1-512}, and \res{d28-Z1-64}\% more & Held \\
 Transfer confirms no less than either adapter at 64, 512, 1024, 1518\,B & 8--9\% more & Held \\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Killed adapter process, new ID and spare core (\S\ref{sec:adapter})}} \\
+\multicolumn{3}{@{}l}{\emph{Killed adapter process without a watchdog, new ID and spare core}} \\
 The manager accepts the replacement & 9 of 9 trials & Held \\
 Delivery stays at zero & 9 of 9 trials & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Matched crash of the first ONVM NF (\S\ref{sec:adapter})}} \\
+\sys resumes in 10 of 10 trials, median gap 80--200\,ms, audits balanced & \res{mc-xpm-resumed} of \res{mc-xpm-of}, \res{mc-xpm-gap}\,ms, all balanced & \res{mc-M1} \\
+Stock adapter, SIGTERM: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-stock-term-resumed} of \res{mc-stock-term-of}, \res{mc-stock-term-gap-s}\,s & \res{mc-M2} \\
+Stock adapter, SIGKILL: resumes in 0 of 5 & \res{mc-stock-kill-resumed} of \res{mc-stock-kill-of} & \res{mc-M3} \\
+Adapter with watchdog, SIGKILL: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-supervised-resumed} of \res{mc-supervised-of}, \res{mc-supervised-gap-s}\,s & \res{mc-M4} \\
+Pool within 512 buffers of its earlier use after the adapter resumes, at least 8000 more in use otherwise & Within 10, and at least \res{mc-stock-kill-held-min} more & \res{mc-M5} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\parhead{Timing of the matched crash}
+All signals came 9\,s after the traffic started, so they hit nearly the same phase of the stock manager's one-second poll, and it cleaned up 0.7--0.8\,s after the signal
+in every trial. At another phase the gap of the adapter can differ by up to a second. The watchdog saw each exit within 5\,ms.
 
 \parhead{Excluded trials}
 We drop a trial when the generator could not offer its rate or a process did not stop in time after the traffic had ended, for every system alike. Such trials

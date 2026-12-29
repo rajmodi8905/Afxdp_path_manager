@@ -52,12 +52,14 @@ cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-referen
     --tested "$here/inputs/december29-descriptor-blocks.csv" --out "$scratch/copy-states.tex"
 "$python" -B "$here/campaign/emit_december28_tex.py" --trials "$here/inputs/december28-trials.csv" \
     --earlier "$here/inputs/review3-reference-trials.csv" --out "$scratch/december28.tex"
-for table in confirmation-trials adapter-sessions irq-model-scores egress-inline copy-path-model review3 comparison-checks copy-states december28; do
+"$python" -B "$here/campaign/emit_matched_crash_tex.py" --trials "$here/inputs/december29-matched-crash.json" --out "$scratch/matched-crash.tex"
+for table in confirmation-trials adapter-sessions irq-model-scores egress-inline copy-path-model review3 comparison-checks copy-states december28 matched-crash; do
     cmp "$scratch/$table.tex" "$here/../paper/generated/$table.tex"
 done
 cmp "$scratch/irq-model-scores.csv" "$here/inputs/irq-model-scores.csv"
 "$python" -B "$here/campaign/test_cross_session_e2.py"
 "$python" -B "$here/campaign/test_crash_retry.py"
+"$python" -B "$here/campaign/test_emit_matched_crash.py"
 for test in score_copy_states score_descriptor_sizes score_nf_cost adapter_crash emit_december28 repeat_trials; do
     "$python" -B "$here/campaign/test_$test.py"
 done

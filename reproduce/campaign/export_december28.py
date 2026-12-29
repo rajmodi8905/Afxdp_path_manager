@@ -21,11 +21,11 @@ LOSS_LIMIT = .1
 STAGES = ('same-program-onvm-1nf', 'same-program-onvm-4nf', 'same-program-native-1nf', 'copy-states', 'program-cost',
           'nf-cost', 'scan-depth', 'capacity-by-cost', 'capacity-by-size', 'real-chain-nf_router', 'real-chain-aes_encrypt',
           'real-chain-aes-64',
-          'same-program-onvm-1nf-s2', 'same-program-onvm-4nf-s2', 'same-program-native-1nf-s2')
+          'same-program-onvm-1nf-s2', 'same-program-onvm-4nf-s2', 'same-program-native-1nf-s2', 'local-irq')
 FIELDS = ('experiment', 'kernel', 'system', 'phase', 'frame_bytes', 'added_ns', 'scan_bytes', 'group', 'target_pps', 'seconds', 'trial',
           'state', 'offered_mpps', 'delivered_mpps', 'loss_pct', 'passed', 'confirmed_group', 'p50_us', 'p99_us',
           'cycles_per_packet', 'cache_misses_per_packet', 'generator_kernel_share', 'run', 'summary_sha256')
-PHASE = re.compile(r'(.+?)-(survey|confirm\d+|common-load|saturated|qualification(?:-[wd]\d+)?|[wd]\d+)(?:-try\d+)?')
+PHASE = re.compile(r'(.+?)-(survey|confirm\d+|common-load|saturated|overload|qualification(?:-[wd]\d+)?|[wd]\d+)(?:-try\d+)?')
 
 
 def split(stage, label):
@@ -36,7 +36,7 @@ def split(stage, label):
     match = PHASE.fullmatch(label)
     if not match:
         raise ValueError(f'Unexpected label {label} in {stage}')
-    return match[1], 'saturated' if re.fullmatch(r'[wd]\d+', match[2]) else re.sub(r'-[wd]\d+$', '', match[2])
+    return match[1], 'saturated' if re.fullmatch(r'[wd]\d+|overload', match[2]) else re.sub(r'-[wd]\d+$', '', match[2])
 
 
 def digest(path):

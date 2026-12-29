@@ -19,7 +19,7 @@ from score_nf_cost import load, score
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
          # The second session of 29 December, in another random order.
          'same-program-onvm-1nf-s2': 'onvm1b', 'same-program-onvm-4nf-s2': 'onvm4b', 'same-program-native-1nf-s2': 'native1b',
-         'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
+         'local-irq': 'irq', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
          'real-chain-aes-64': 'aes', 'capacity-by-cost': 'capw', 'capacity-by-size': 'caps'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
 AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 'xpm-classifier'), 'native1': ('flash', 'xpm-classifier'),
@@ -28,6 +28,8 @@ AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 
            'route': ('xpm-copy', 'adapter-dedicated', 'adapter-fused'), 'aes': ('adapter-dedicated', 'adapter-fused'),
            'capw': ('copy', 'adapter-dedicated', 'adapter-fused'), 'caps': ('copy', 'adapter-dedicated', 'adapter-fused')}
 AGAINST |= {name + 'b': AGAINST[name] for name in ('onvm1', 'onvm4', 'native1')}
+# Every system once with the shared interrupt core remote from the NIC and once on its node.
+AGAINST['irq'] = tuple(f'{system}-{place}' for system in ('xpm', 'dedicated', 'fused') for place in ('remote', 'local'))
 SATURATED_LOSS, LOSS_LIMIT = 5, .1
 
 
@@ -72,7 +74,7 @@ def macros(rows):
     for (*key, field), found in common.items():
         values[f'{label(*key)}-common-{field}'] = f'{median(found):.0f}' if median(found) >= 100 else f'{median(found):.1f}'
     # The spread of XPM's confirmed lead over the platform built for each kind of NF.
-    for text, experiments, other in (('onvm', ('onvm1', 'onvm4'), 'onvm-af-xdp'), ('flash', ('native1',), 'flash')):
+    for text, experiments, other in (('onvm', ('onvm1', 'onvm4', 'onvm1b', 'onvm4b'), 'onvm-af-xdp'), ('flash', ('native1', 'native1b'), 'flash')):
         for system in ('xpm-redirect', 'xpm-classifier'):
             for kind in ('pdr', 'sat'):
                 leads = [100 * (median(found) / median(groups[key[0], other, *key[2:]]) - 1) for key, found in groups.items()
@@ -164,7 +166,7 @@ def exclusions(rows):
 
 def one_nf_classifier(rows, earlier):
     """Saturated classifier rate of XPM with one ONVM NF on both later kernels, and of ONVM over AF_XDP."""
-    rate = {('163', name): [float(row['delivered_mpps']) for row in rows if row['experiment'] == 'same-program-onvm-1nf'
+    rate = {('163', name): [float(row['delivered_mpps']) for row in rows if row['experiment'].startswith('same-program-onvm-1nf')
                             and row['system'] == system and row['loss_pct'] and float(row['loss_pct']) > SATURATED_LOSS]
             for name, system in (('xpm', 'xpm-classifier'), ('onvm', 'onvm-af-xdp'))}
     rate |= {('149', name): [float(row['delivered_mpps']) for row in earlier if row['stage'] == 'onvm-pmd-1nf'

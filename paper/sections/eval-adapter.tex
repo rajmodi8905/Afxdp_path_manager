@@ -72,15 +72,15 @@ cycles of the fused adapter per delivered packet. At each system's own confirmed
 the two is within 2\% at every size. \sys polls on more cores.
 
 \parhead{What the second runtime adds}
-The designs differ in what a failure costs. The stock ONVM manager under both
-adapters drains an NF's rings when the NF sends a stop message, and has no
-check for a process that was killed. We killed one process of either adapter with SIGKILL, 27 times in all, at 1.0\,Mpps, and started a replacement after 100\,ms. A third of the kills hit a process with only an ONVM NF.
-Delivery never resumed. The manager still counts the dead NF. It refused a replacement with the same instance ID, or on the same core. In nine trials with a new ID and a spare core it accepted the replacement, which then
-received no packet, as we had registered. ONVM picks an instance by the packet's hash, which the AF\_XDP driver leaves unset, so the dead instance gets every packet.
-\sys detects the exit, reclaims the NF's frames, and restarts it
-(\S\ref{sec:failure}). The same protocol could be added to an adapter. In the
+The designs differ in what a failure costs. On 29 December we ended the chain's first ONVM process by SIGTERM or SIGKILL at 1.0\,Mpps, in 25 interleaved trials.
+\sys restarts the NF itself. It resumed delivery in all \res{mc-xpm-of} trials after a median of \res{mc-xpm-gap}\,ms (\res{mc-xpm-gap-min}--\res{mc-xpm-gap-max}), with a balanced audit.
+For the dedicated adapter we started a replacement after 100\,ms. The stock ONVM manager cleans up when an NF sends a stop message, and has no
+check for a killed process. After SIGTERM delivery resumed in all \res{mc-stock-term-of} trials, after \res{mc-stock-term-gap-s}\,s. After SIGKILL it never did, and about
+\res{mc-stock-kill-held} buffers stayed in the dead NF's ring. We then added a 142-line watchdog that waits for the exit and sends the stop message.
+With it the adapter resumed in all \res{mc-supervised-of} SIGKILL trials, again after \res{mc-supervised-gap-s}\,s, mostly from one-second polls in ONVM.
+Recovery is thus not unique to \sys, but it is built in and \res{mc-gap-ratio} times faster. In the
 other direction, a native function that crashes stops one ONVM process in the
 adapters but stops the manager in \sys, because native NFs run in its process.
 The fused adapter is the better choice when CPU time matters most and native
 functions can be rewritten over mbufs. \sys fits when they must keep their interface
-and ONVM NFs need recovery.
+or when a failed NF must return quickly.

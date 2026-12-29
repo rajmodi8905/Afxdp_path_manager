@@ -442,6 +442,10 @@ exaggerates the difference. When saturated, the two are within 1\%.
 \emph{Classifier at 1518\,B, 25 December.} Table~\ref{tab:adapter-dec25} gives a lower rate than Table~\ref{tab:copy} because
 one of five trials at \res{check-classifier-1518-first}\,Mpps lost 0.12\% and that search stepped down by 10\%.
 
+\emph{One native NF at 64\,B, 29 December.} One of five trials of \sys with the redirect program at 5.09\,Mpps lost 0.114\%, and the search
+stepped down by 10\%. This gives the 7\% lead over FLASH in Table~\ref{tab:single-kind}. The classifier passed at 4.82\,Mpps in the same session.
+In overload the classifier is less stable. At 1024\,B and 5.47\,Mpps one of its two trials lost 26\% and the other 2\%.
+
 \emph{One ONVM NF at 64\,B, 26 December.} The rate of ONVM over the repaired PMD follows a 10\%
 back-off from \res{check-pmd-64-first}\,Mpps, where
 \res{check-pmd-64-failed} of five trials lost up to \res{check-pmd-64-loss}\%.

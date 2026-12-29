@@ -14,7 +14,7 @@ a whole buffer pool has drained. A model of the driver's packing, fixed in advan
 Transfer doubles the rate of copying when NFs only forward and adds two thirds when a scanner reads the start of
 each payload, but nothing at the loss limit when it reads all of it. Third, the second runtime costs CPU time more than speed. With a redirect-only XDP program,
 \sys sustains 8--9\% more than adapters that run the native functions inside OpenNetVM, at 64 and 512 to 1518 bytes in our latest session, against a median of 2--8\% over all sessions, but needs up to twice their CPU cycles.
-Without a mixed chain, it leads OpenNetVM over AF\_XDP by 6--15\% and a single FLASH forwarder by 12--25\% on our latest kernel. With a program that inspects packets, these orders change
+Without a mixed chain, it leads OpenNetVM over AF\_XDP by 6--15\% and a single FLASH forwarder by 7--25\% on our latest kernel. With a program that inspects packets, these orders change
 with the kernel build, and on an earlier one OpenNetVM on the NIC's own DPDK driver was about twice as fast as \sys.
-When an OpenNetVM NF is terminated, \sys recovers every buffer and resumes delivery in all 20 trials, after a median of \res{check-gap-single}\,ms in OpenNetVM-only and
-\res{check-gap-mixed}\,ms in mixed chains. The stock OpenNetVM manager under the adapters has no such recovery.
+When an OpenNetVM NF is killed, \sys recovers every buffer and resumes delivery after a median of \res{mc-xpm-kill-gap}\,ms. An adapter on the stock OpenNetVM manager never resumes, and
+needs \res{mc-supervised-gap-s}\,s once we add a watchdog.
