@@ -1,0 +1,13 @@
+{
+  "registered": "2026-12-29, before the first trial of run_matched_crash.py",
+  "experiment": "The process with the first ONVM NF ends by SIGTERM or SIGKILL at 1.0 Mpps and 64 B. Five interleaved trials per case: XPM, the dedicated adapter on the stock manager, and the same adapter with nf_supervisor, which sends the stop message that a killed NF cannot send.",
+  "basis": "The stock manager polls its messages once a second, and the stock NF library sleeps for a second while it waits for an ID. XPM polls about every 10 ms and its library every millisecond. A dead instance stays in the stock manager's service table until a stop message arrives.",
+  "predictions": [
+    {"id": "M1", "claim": "XPM resumes delivery in 10 of 10 trials, with a median receive gap of 80 to 200 ms and a balanced frame audit in each."},
+    {"id": "M2", "claim": "The stock adapter resumes delivery after SIGTERM in 5 of 5 trials, with a median receive gap of 1.5 to 4.5 s."},
+    {"id": "M3", "claim": "The stock adapter resumes delivery after SIGKILL in 0 of 5 trials."},
+    {"id": "M4", "claim": "With the supervisor the adapter resumes delivery after SIGKILL in 5 of 5 trials, with a median receive gap of 1.5 to 4.5 s."},
+    {"id": "M5", "claim": "The adapter's packet pool returns to within 512 buffers of its earlier use in M2 and M4, and holds at least 8000 more buffers in M3."}
+  ],
+  "decides": "If M4 holds, detection alone gives an adapter recovery from this failure, and the paper must say that XPM's advantage is the built-in protocol and the shorter gap, not the ability to recover. If M2 fails, the stock manager cannot replace an NF at all in this configuration."
+}

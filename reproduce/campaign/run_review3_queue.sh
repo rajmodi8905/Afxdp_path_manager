@@ -239,6 +239,12 @@ adapter_crash_new_core() {
     in_harness "$campaign/run_adapter_crash.py" --output "$results/adapter-crash-new-core" --inputs "$binaries" --profile "$paired" \
         --baseline "$adapter_build" --new-instance --spare-core 29 "${extra[@]}"
 }
+# The same failure on XPM and on the adapter, with and without a liveness check.
+matched_crash() {
+    in_harness "$campaign/run_matched_crash.py" --output "$results/matched-crash" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/matched-crash-predictions.json" "${extra[@]}"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -267,6 +273,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-scan-depth scan_depth
     run_stage qualify-adapter-crash-new-id adapter_crash_new_id
     run_stage qualify-adapter-crash-new-core adapter_crash_new_core
+    run_stage qualify-matched-crash matched_crash
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -300,6 +307,7 @@ else
     run_stage real-chain-aes-64 real_chain aes_encrypt real-chain-aes-64 --sizes 64
     run_stage adapter-crash-new-id adapter_crash_new_id
     run_stage adapter-crash-new-core adapter_crash_new_core
+    run_stage matched-crash matched_crash
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi
