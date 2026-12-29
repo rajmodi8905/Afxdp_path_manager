@@ -279,5 +279,6 @@ Section 6.2 whatever it is.
   OpenNetVM code. It waits for the NF's exit and sends the stop message that a
   killed NF cannot send.
 - `local-irq` (`run_local_irq.py`): both ports' shared interrupt core on the
-  NIC's NUMA node, for XPM and both adapters. Prepared only. Interrupt layouts
-  were in use before two host freezes, so agree on it before queueing it.
+  NIC's NUMA node, for XPM and both adapters. Queued on 29
+  December after it was agreed. Other interrupt layouts were in use before two
+  host freezes, so agree on any new one first.
