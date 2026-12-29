@@ -284,6 +284,11 @@ best_layouts() {
         --choice "$harness/reproduce/inputs/xpm-layout-choice.json" --adapter-choice "$harness/reproduce/inputs/adapter-layout-choice.json" \
         --predictions "$harness/reproduce/inputs/best-layouts-predictions.json" "${extra[@]}"
 }
+# Why copying stops under overload in XPM's best layout: core layout or offered rate.
+copy_layout() {
+    in_harness "$campaign/run_copy_layout.py" --output "$results/copy-layout" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --choice "$harness/reproduce/inputs/xpm-layout-choice.json"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -359,6 +364,7 @@ else
     run_stage xpm-layout-sizes xpm_layout_sizes
     run_stage adapter-layout adapter_layout
     run_stage best-layouts best_layouts
+    run_stage copy-layout copy_layout
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi
