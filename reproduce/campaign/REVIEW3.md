@@ -286,3 +286,20 @@ Section 6.2 whatever it is.
   ahead of XPM at 1518 B. It moves each XPM worker to the remote CPU in turn,
   picks one layout by a registered rule, and measures that layout against both
   adapters in new trials. Queued on 29 December after it was agreed.
+  It stopped at 20:29 IST in the 64 B search, because 997 `p4_adapter_*` runtime
+  folders of earlier adapter trials had filled `/run`. `runtime_cleanup.py` did
+  not know that prefix; it now removes each folder after its trial. Part 1 and the
+  1518 B comparison were complete and are kept.
+- `xpm-layout-rest`: the same script with `--choice`, for 64 B from the start,
+  1024 B, and 512 B in the layout chosen before. The cut-off 64 B search is
+  exported but not used as a confirmed rate.
+- `adapter-layout` (`run_adapter_layout.py`): the same search over five layouts for
+  each adapter, because XPM had been given eight and the adapters one. Queued on
+  29 December after it was agreed, to start when `xpm-layout-rest` ends.
+  Complete at 23:13 IST. Both adapters keep the layout they had.
+- `xpm-layout-rest` ended at 21:02 IST when the ONVM manager of the dedicated adapter
+  faulted in the DPDK 20.05 AF_XDP driver. The repeat rule now also knows the
+  message for a fault in the last second of a trial. `xpm-layout-sizes` measures
+  the two sizes that were left, 1024 and 512 B.
+- `best-layouts` (`run_best_layouts.py`): added work and real NFs for every system in
+  the layout chosen for it. Agreed on for the night of 30 December.

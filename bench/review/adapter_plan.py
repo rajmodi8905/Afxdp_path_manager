@@ -18,6 +18,7 @@ is unused. The master stays on NUMA node 3 with the PMD memory and NF
 memzones. The dedicated adapter has six busy-polling workers and the
 fused adapter has four, within the same CPU budget.
 """
+import os
 from pathlib import Path
 
 DUT_CPUS = '23-31'
@@ -35,6 +36,16 @@ WORKLOAD_PATH_IDS = {'e5_adapter_dedicated': 23, 'e5_adapter_fused': 24}
 WORKLOAD_XPM_VARIANT = 'e5_throughput_o2a'
 WORKLOAD_NATIVE_TYPE = 'flow_monitor'
 WORKLOAD_SIGNATURE = 'E5-BLOCK'
+
+
+# Layouts with the shared interrupt core on the NIC's NUMA node. CPUs 24-25, 26-27, 28-29
+# and 30-31 share an L3 cache in pairs. Each entry gives the interrupt CPU and the threads
+# that leave their usual CPU (usual -> new). BENCH_ADAPTER_LAYOUT selects one.
+LAYOUTS = {'irq-beside-rx': (29, {}),
+           'irq-beside-tx': (24, {24: 29}),
+           'irq-beside-native': (27, {27: 29}),      # in the fused adapter this pair has no other thread
+           'irq-beside-onvm': (31, {31: 29}),
+           'rx-beside-tx': (29, {24: 28, 25: 24, 28: 25})}
 
 
 WORKLOAD_SECOND = {'aes_encrypt': ['-d', '3'],
@@ -82,16 +93,25 @@ def plan(mode, workload=False, signature=WORKLOAD_SIGNATURE, second='aes_encrypt
         ]
     if workload:
         nfs = workload_nfs(mode, signature, second)
+    layout = os.environ.get('BENCH_ADAPTER_LAYOUT') or None
+    if layout and layout not in LAYOUTS:
+        raise ValueError('BENCH_ADAPTER_LAYOUT must be one of ' + ', '.join(LAYOUTS))
+    irq, moved = LAYOUTS[layout] if layout else (IRQ_CPU, {})
+    manager, tx, rx = (moved.get(cpu, cpu) for cpu in (24, 25, 28))
+    nfs = [dict(nf, core=moved.get(nf['core'], nf['core'])) for nf in nfs]
+    # ONVM gives its TX and then its RX thread the next lcore after the master's, and wraps around.
+    if sorted((tx, rx), key=lambda cpu: (cpu < manager, cpu)) != [tx, rx]:
+        raise ValueError('ONVM would swap the TX and RX threads in this layout')
     cores = [nf['core'] for nf in nfs]
-    roles = {'manager': 24, 'tx': 25, 'rx': 28, 'irq': IRQ_CPU}
+    roles = {'manager': manager, 'tx': tx, 'rx': rx, 'irq': irq}
     roles.update({nf['role']: nf['core'] for nf in nfs})
-    if len(set(cores)) != len(cores) or set(cores) & {24, 25, 28}:
+    if len(set(cores)) != len(cores) or set(cores) & {manager, tx, rx, irq}:
         raise ValueError('adapter roles overlap')
     variant = (WORKLOAD_MODES if workload else MODES)[mode]
     return {'mode': mode, 'variant': variant, 'path_id': {**PATH_IDS, **WORKLOAD_PATH_IDS}[variant],
             'workload': bool(workload), 'onvm_nfs': 2, 'native_functions': 2, 'hops': 0 if workload else 4, 'nf_processes': len(nfs), 'nfs': nfs,
             'nf_cores': cores, 'nf_mask': hex(sum(1 << core for core in cores)),
-            'manager_lcores': '24,25,28', 'manager_master_core': 24, 'roles': roles,
+            'manager_lcores': ','.join(map(str, sorted((manager, tx, rx)))), 'manager_master_core': manager, 'roles': roles,
             'busy_polling_threads': 2 + len(nfs), 'dut_cpus': DUT_CPUS, 'generator_cpus': GEN_CPUS,
             'ports': {'0': 'DUT_DPDK (ingress, net_af_xdp0)', '1': 'DUT_AF_XDP (egress, net_af_xdp1)'}}
 

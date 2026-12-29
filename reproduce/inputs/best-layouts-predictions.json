@@ -1,0 +1,12 @@
+{
+  "registered": "2026-12-30, before the first trial of run_best_layouts.py",
+  "known_before": "The same cells with every system's interrupts on the remote CPU 23 (28 December), where transfer led the better adapter by 6% with forwarding NFs, 66% with 200 ns of added work, 12% with a 64-byte scan and 8% with a full scan when overloaded. Also both layout searches and the forwarding rates in the best layouts at 64 and 1518 B, where XPM led by 7 to 9% when overloaded.",
+  "why_added": "The paper said that the leads over the adapters with added work and real NFs hold for the old interrupt placement only.",
+  "predictions": [
+    {"id": "V1", "claim": "When overloaded, transfer delivers at least as much as the better adapter in all five cells."},
+    {"id": "V2", "claim": "When overloaded at 1518 B, transfer delivers at least 60% more than copying with forwarding NFs and at least 40% more with a 64-byte scan."},
+    {"id": "V3", "claim": "With a full scan, transfer leads the better adapter by at most 15%, because the scanner is the slowest stage."},
+    {"id": "V4", "claim": "With a 64-byte scan, transfer confirms at least as much as the better adapter."}
+  ],
+  "decides": "The outcome replaces the restriction in the paper, whatever it is."
+}

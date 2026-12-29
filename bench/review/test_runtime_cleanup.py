@@ -51,6 +51,15 @@ class RuntimeCleanupTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.clean(prefix='rte')
 
+    def test_adapter_runtime_is_recognized_and_removed(self):
+        (self.point / 'raw/manager.log').write_text('EAL: Multi-process socket /var/run/dpdk/p4_adapter_1604051/mp_socket\n')
+        self.assertIn('p4_adapter_1604051', point_prefixes(self.point, self.results))
+        path = self.prefix('p4_adapter_1604051')
+        self.assertEqual('skipped-active', self.clean('p4_adapter_1604051', active={'p4_adapter_1604051'})['status'])
+        self.assertTrue(path.exists())
+        self.assertEqual('removed', self.clean('p4_adapter_1604051')['status'])
+        self.assertFalse(path.exists())
+
     def test_startup_crash_prefix_requires_exact_benchmark_metadata(self):
         (self.point / 'metadata.json').write_text(json.dumps({'variant': 'dpdk_l2fwd', 'benchmark': 'b1-dpdk'}))
         self.assertEqual({'b1_dpdk_point_'}, set(point_prefixes(self.point, self.results)))

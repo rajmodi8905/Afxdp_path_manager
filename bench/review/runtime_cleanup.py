@@ -17,7 +17,7 @@ import stat
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = Path('/run/dpdk')
-PREFIX = re.compile(r'(?:paper_gen_[0-9]+|b[1-4]_[A-Za-z0-9_]+|matched_onvm_[0-9]+|'
+PREFIX = re.compile(r'(?:paper_gen_[0-9]+|b[1-4]_[A-Za-z0-9_]+|matched_onvm_[0-9]+|p4_adapter_[0-9]+|'
                     r'stage14_(?:native|kni)_[A-Za-z0-9_]+|'
                     r'(?:zc|afxdp|kni|onvm|flash|probe|bench)_[A-Za-z0-9_-]+)\Z')
 SOCKET = re.compile(r'/(?:var/)?run/dpdk/([A-Za-z0-9_-]+)/mp_socket')
