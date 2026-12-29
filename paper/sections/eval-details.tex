@@ -105,6 +105,45 @@ Frame (B) & Offered (kpps) & p99 RTT (\%) & DUT cycles (\%) & Cache misses (\%) 
 \end{tabular}
 \end{table}
 
+\section{Added work and real NFs in the best layouts}
+\label{sec:best-layouts}
+We repeated five cells of Section~\ref{sec:crossing} with every system in the core layout chosen for it in Section~\ref{sec:adapter}, after registering four outcomes
+(Appendix~\ref{sec:registered}). Copying is the same build in the layout chosen for transfer. We searched no layout for copying itself.
+Table~\ref{tab:best-layouts} shows the overloaded rates.
+
+\begin{table}[t]
+\centering\small
+\caption{Overloaded chains in the best layouts, 6.0\,Mpps offered, median Mpps of three 10-second trials. The scanner filters a quarter of the flows, so at most 4.5\,Mpps can pass in the last three rows.}
+\label{tab:best-layouts}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Chain & Transfer & Copying & Dedicated & Fused \\
+\midrule
+1518\,B, forwarding & \res{d28-bl-w0-transfer-load} & $<0.01$ & \res{d28-bl-w0-adapter-dedicated-load} & \res{d28-bl-w0-adapter-fused-load} \\
+1518\,B, forwarding, 200\,ns added & \res{d28-bl-w200-transfer-load} & $<0.01$ & \res{d28-bl-w200-adapter-dedicated-load} & \res{d28-bl-w200-adapter-fused-load} \\
+1518\,B, real NFs, 64\,B scanned & \res{d28-bl-d64-transfer-load} & $<0.01$ & \res{d28-bl-d64-adapter-dedicated-load} & \res{d28-bl-d64-adapter-fused-load} \\
+1518\,B, real NFs, 1472\,B scanned & \res{d28-bl-d1472-transfer-load} & \res{d28-bl-d1472-copy-load} & \res{d28-bl-d1472-adapter-dedicated-load} & \res{d28-bl-d1472-adapter-fused-load} \\
+64\,B, real NFs & \res{d28-bl-real64-transfer-load} & $<0.01$ & \res{d28-bl-real64-adapter-dedicated-load} & \res{d28-bl-real64-adapter-fused-load} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With a 64-byte scan, transfer confirms \res{d28-bl-d64-transfer-pdr}\,Mpps, the dedicated adapter \res{d28-bl-d64-adapter-dedicated-pdr}, and the fused one \res{d28-bl-d64-adapter-fused-pdr}.
+The gap of \res{d28-bl-d64-pdr-over-adapters}\% is partly the search. The dedicated adapter passed \res{d28-bl-d64-dedicated-first-passes} of five trials at \res{d28-bl-d64-dedicated-first-rate}\,Mpps, one lost 0.13\%, and the search stepped back 10\%.
+
+\parhead{Copying nearly stops}
+In four of the five cells, all \res{d28-bl-copy-stopped-trials} copying trials deliver at most \res{d28-bl-copy-stopped-max}\,Mpps. These rates do not measure what a copy costs. In 14 further trials with 1518-byte
+forwarding NFs, planned after we saw this, we varied the layout and the load. In the best layout, copying delivers \res{d28-cl-best-2000}, \res{d28-cl-best-2400}, \res{d28-cl-best-3000}, and
+\res{d28-cl-best-4300}\,Mpps when offered 2.0, 2.4, 3.0, and 4.3\,Mpps, but at most 0.004 at 6.0. In the shared layout it still delivers \res{d28-cl-shared-6000}\,Mpps at 6.0. So the
+stop needs both this layout and more load than 4.3\,Mpps.
+
+The counters of all 14 stopped trials agree on where packets are lost. \sys receives over 65 million packets, but the worker that exports packets from the last ONVM NF to the crossing handles fewer than half a million.
+That NF therefore finds its transmit ring full and drops nearly every packet that reaches it. Meanwhile the receive pool is empty, and refills fail over seven billion times per trial. Why the worker stalls is open. It is the one
+thread that this layout puts on another NUMA node, and it returns buffers to the same free list as the NF that drops packets.
+
+Transfer never stopped. As a slow native NF also fills the crossing, we overloaded transfer in this layout with 400 and 800\,ns of added work, in eight trials at 4.3 and 6.0\,Mpps. It delivers \res{d28-sl-400} and
+\res{d28-sl-800}\,Mpps, within 4\% of the model of Section~\ref{sec:crossing}.
+
 \section{Loss curves of the adapter comparison}
 \label{sec:loss-curves}
 Figure~\ref{fig:adapter-loss} shows the offered loads behind the 25 December

@@ -71,6 +71,12 @@ At 64\,B it confirms 5\% more than the better adapter & \res{d28-tuned-lead-64-p
 Best of five adapter layouts: interrupts next to the receive or transmit thread & Receive thread, for both & Held \\
 Less than 5\% above the layout with interrupts next to the receive thread & The same layout & Held \\
 At 1518\,B, \sys confirms no less than the better adapter & \res{d28-tuned-lead-1518-pdr-max}\% more & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Added work and real NFs in the best layouts, 6.0\,Mpps offered (Appendix~\ref{sec:best-layouts})}} \\
+Transfer delivers no less than the better adapter in all five cells & \res{d28-bl-adapters-min}--\res{d28-bl-adapters-max}\% more & \res{d28-bl-V1} \\
+Transfer delivers 60\% more than copying with forwarding NFs, 40\% with a 64-byte scan & Copying nearly stops in both & \res{d28-bl-V2} \\
+With a full scan, transfer leads the better adapter by at most 15\% & \res{d28-bl-d1472-over-adapters}\% & \res{d28-bl-V3} \\
+With a 64-byte scan, transfer confirms no less than the better adapter & \res{d28-bl-d64-pdr-over-adapters}\% more & \res{d28-bl-V4} \\
 \bottomrule
 \end{tabular}
 \end{table}

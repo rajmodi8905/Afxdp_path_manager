@@ -22,7 +22,7 @@ STAGES = ('same-program-onvm-1nf', 'same-program-onvm-4nf', 'same-program-native
           'nf-cost', 'scan-depth', 'capacity-by-cost', 'capacity-by-size', 'real-chain-nf_router', 'real-chain-aes_encrypt',
           'real-chain-aes-64',
           'same-program-onvm-1nf-s2', 'same-program-onvm-4nf-s2', 'same-program-native-1nf-s2', 'local-irq', 'xpm-layout',
-          'xpm-layout-rest', 'xpm-layout-sizes', 'adapter-layout', 'best-layouts')
+          'xpm-layout-rest', 'xpm-layout-sizes', 'adapter-layout', 'best-layouts', 'copy-layout', 'slow-nf-layout')
 FIELDS = ('experiment', 'kernel', 'system', 'phase', 'frame_bytes', 'added_ns', 'scan_bytes', 'group', 'target_pps', 'seconds', 'trial',
           'state', 'offered_mpps', 'delivered_mpps', 'loss_pct', 'passed', 'confirmed_group', 'p50_us', 'p99_us',
           'cycles_per_packet', 'cache_misses_per_packet', 'generator_kernel_share', 'run', 'summary_sha256')
@@ -34,6 +34,8 @@ def split(stage, label):
     if stage == 'copy-states':
         part, _, flag = label.rpartition('-')
         return f'xpm-redirect-copy-{flag}', part or 'qualification'
+    if stage == 'copy-layout':  # copy-shared or copy-best: the core layout
+        return label, 'fixed'
     match = PHASE.fullmatch(label)
     if not match:
         raise ValueError(f'Unexpected label {label} in {stage}')

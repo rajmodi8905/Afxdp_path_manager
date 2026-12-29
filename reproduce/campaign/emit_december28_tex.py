@@ -34,6 +34,7 @@ AGAINST['alay'] = 'dedicated-best', 'fused-best'
 AGAINST['best'] = 'copy', 'adapter-dedicated', 'adapter-fused'
 AGAINST['irq'] = tuple(f'{system}-{place}' for system in ('xpm', 'dedicated', 'fused') for place in ('remote', 'local'))
 SATURATED_LOSS, LOSS_LIMIT = 5, .1
+STOPPED = .1  # Mpps. An overloaded chain below this has nearly stopped.
 # Two 64-byte searches of 29 December were cut off, by a full /run and by a crash of ONVM. adapter-layout has the complete one.
 CUT_OFF = {('xpm-layout', 64), ('xpm-layout-rest', 64)}
 
@@ -251,7 +252,13 @@ def best_layouts(rows):
             elif row['confirmed_group'] == '1':
                 found.setdefault((cell, row['system'], 'pdr'), []).append(float(row['delivered_mpps']))
     middle = {key: median(rates) for key, rates in found.items()}
-    values = {f'd28-bl-{cell}-{system}-{kind}': f'{rate:.2f}' for (cell, system, kind), rate in middle.items()}
+    first = [row for row in rows if row['experiment'] == 'best-layouts' and row['system'] == 'adapter-dedicated'
+             and row['phase'] == 'confirmation' and row['group'] == '1' and row['state'] == 'valid']
+    values = {}
+    if first:  # the rate that this adapter was first tried at, before the search stepped back 10%
+        values = {'d28-bl-d64-dedicated-first-rate': f"{median(float(row['delivered_mpps']) for row in first):.2f}",
+                  'd28-bl-d64-dedicated-first-passes': str(sum(float(row['loss_pct']) <= LOSS_LIMIT for row in first))}
+    values |= {f'd28-bl-{cell}-{system}-{kind}': f'{rate:.2f}' for (cell, system, kind), rate in middle.items()}
 
     def lead(cell, kind, others):
         rates = [middle.get((cell, system, kind)) for system in ('transfer', *others)]
@@ -259,9 +266,14 @@ def best_layouts(rows):
 
     over_adapters = {cell: lead(cell, 'load', systems[2:]) for cell in ('w0', 'w200', 'd64', 'd1472', 'real64')}
     over_copy = {cell: lead(cell, 'load', systems[1:2]) for cell in over_adapters}
+    # Copying nearly stops in most of these cells, so its rate there is no measure of what a copy costs.
+    stopped = {cell for cell in over_copy if middle.get((cell, 'copy', 'load'), STOPPED) < STOPPED}
+    slow = [rate for cell in stopped for rate in found[cell, 'copy', 'load']]
+    values |= {'d28-bl-copy-stopped-trials': str(len(slow)), 'd28-bl-copy-stopped-max': f'{max(slow):.3f}'} if slow else {}
     confirmed = lead('d64', 'pdr', systems[2:])
     for name, leads in (('adapters', over_adapters), ('copy', over_copy)):
-        values |= {f'd28-bl-{cell}-over-{name}': f'{gap:.0f}'.replace('-', '$-$') for cell, gap in leads.items() if gap is not None}
+        values |= {f'd28-bl-{cell}-over-{name}': f'{gap:.0f}'.replace('-', '$-$') for cell, gap in leads.items()
+                   if gap is not None and not (name == 'copy' and cell in stopped)}
     if None not in over_adapters.values():
         verdicts = {'V1': min(over_adapters.values()) >= 0, 'V2': over_copy['w0'] >= 60 and over_copy['d64'] >= 40, 'V3': over_adapters['d1472'] <= 15}
         if confirmed is not None:
@@ -272,9 +284,21 @@ def best_layouts(rows):
     return values
 
 
+def copy_layout(rows):
+    """Exploratory: overloaded copying by core layout and offered rate, and transfer with a slow native NF in the best layout."""
+    found = {}
+    for row in rows:
+        if row['state'] == 'valid' and row['experiment'] == 'copy-layout':
+            found.setdefault(f"cl-{row['system'].partition('-')[2]}-{int(row['target_pps']) // 1000}", []).append(float(row['delivered_mpps']))
+        elif row['state'] == 'valid' and row['experiment'] == 'slow-nf-layout':
+            found.setdefault(f"sl-{row['added_ns']}", []).append(float(row['delivered_mpps']))
+    return {f'd28-{name}': f'{median(rates):.{3 if max(rates) < STOPPED else 2}f}' for name, rates in found.items()}
+
+
 def exclusions(rows):
     """Trials dropped because the generator or the shutdown failed, by system."""
     names = {'transfer': 'xpm', 'copy': 'xpm', 'xpm-redirect': 'xpm', 'xpm-classifier': 'xpm', 'xpm-copy': 'xpm',
+             'copy-shared': 'xpm', 'copy-best': 'xpm',
              'adapter-dedicated': 'dedicated', 'adapter-fused': 'fused'}
     # The layout tests name the system first: xpm-local, dedicated-remote, moved-onvm-1 (an XPM worker).
     first = {'xpm': 'xpm', 'moved': 'xpm', 'dedicated': 'dedicated', 'fused': 'fused'}
@@ -302,7 +326,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     with args.trials.open() as stream:
-        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | adapter_choice(load(args.trials)) | tuned(load(args.trials)) | best_layouts(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
+        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | adapter_choice(load(args.trials)) | tuned(load(args.trials)) | best_layouts(load(args.trials)) | copy_layout(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))

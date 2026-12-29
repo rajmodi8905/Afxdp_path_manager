@@ -36,13 +36,13 @@ change and the disabled flag at two sizes were new. By default the driver copies
 at 3.0\,Mpps offered, and \sys loses 29\% and 48\% (Table~\ref{tab:inline}).
 Adding one byte or disabling the flag avoids both losses. Even then, \res{check-off-failed} of
 \res{check-off-trials} trials at 3.0\,Mpps lose more than 0.1\%, up to \res{check-off-loss}\%, although the searches confirm higher rates. The path is not specific to \sys: \texttt{xdpsock}, a
-forwarder without NFs, copies and drops packets in two of three trials at 192\,B and one of three at 256\,B.
+forwarder without NFs, copies and drops packets in three of six trials at 192 and 256\,B.
 
 \parhead{Copying persists at 192 and 256\,B}
 In the default rate searches, trials within the loss limit copy at most
 \res{inline-passing-max}\% of frames, and trials above 3\% loss copy at least
 \res{inline-lossy-min}\%. At 256\,B the chain can deliver about 4\,Mpps without
-copying, yet every \sys trial offered 1.61 to 3.00\,Mpps delivers only
+copying, yet at 1.61 to 3.00\,Mpps offered it delivers only
 \res{inline-capped-256-min}--\res{inline-capped-256-max}\,Mpps.
 
 At 192\,B the latency shows where the packets wait. In ten overloaded trials with RTT data, delivered rate times p99 RTT is
@@ -54,7 +54,7 @@ number of frames in the receiving port's pool. The p99 RTT is
 \res{sat-pool-fast-share}\% of the pool. The driver finds its send queue full
 \res{sat-full-min}--\res{sat-full-max} times per 100 frames sent at 192 and
 256\,B, and never in overload with copying disabled. We infer that nearly the whole pool waits behind the send queue
-and that arrivals are dropped for lack of buffers. The p99 gives an upper estimate, since Little's law needs the mean.
+and that arrivals are dropped for lack of buffers. The p99 overestimates, since Little's law needs the mean.
 
 This resembles a metastable failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state
 that its own load sustains, but overload does not always lead there. At 256\,B and 3.0\,Mpps, \texttt{xdpsock} delivers the full load in two trials and
@@ -150,4 +150,4 @@ counter matches the missing packets in the median but not in every run
 \parhead{Interrupt placement}
 One core serves the receive interrupt of port~1 and the transmit interrupt of port~0. Giving the transmit interrupt a core of its own
 raises the confirmed 64-byte rate by at least \res{check-split-64-gain-min}\%, to \res{e3-split-64-pdr}\,Mpps with the classifier, while moving the receive interrupt onto its polling core makes loss
-worse (Appendices~\ref{sec:irq-predictions} and~\ref{sec:irq-placement}). All other mixed-chain results use one shared core, for the adapters too, and Section~\ref{sec:adapter} moves it to the NIC's NUMA node.
+worse (Appendices~\ref{sec:irq-predictions} and~\ref{sec:irq-placement}). All other mixed-chain results use one shared core, for the adapters too, except those in best layouts (Section~\ref{sec:adapter}).
