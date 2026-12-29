@@ -245,6 +245,12 @@ matched_crash() {
         --baseline "$adapter_build" --implementation "$source_root" \
         --predictions "$harness/reproduce/inputs/matched-crash-predictions.json" "${extra[@]}"
 }
+# Both ports' shared interrupt core on the NIC's NUMA node, for every system.
+local_irq() {
+    in_harness "$campaign/run_local_irq.py" --output "$results/local-irq" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/local-irq-predictions.json" "${extra[@]}"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -274,6 +280,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-adapter-crash-new-id adapter_crash_new_id
     run_stage qualify-adapter-crash-new-core adapter_crash_new_core
     run_stage qualify-matched-crash matched_crash
+    run_stage qualify-local-irq local_irq
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -308,6 +315,7 @@ else
     run_stage adapter-crash-new-id adapter_crash_new_id
     run_stage adapter-crash-new-core adapter_crash_new_core
     run_stage matched-crash matched_crash
+    run_stage local-irq local_irq
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi
