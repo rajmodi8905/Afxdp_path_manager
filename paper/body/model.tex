@@ -61,17 +61,16 @@ response after adding work to the NF.
 
 The second extension covers a stage whose demand depends on the driver's state.
 As \S\ref{sec:copy-path} shows, the mlx5 driver can transmit a frame of up to 256\,B in
-place or copy it into the send queue. Let $R_p$ be the saturated rate with XDP program $p$ when frames are sent in place, and let the send queue take a time $c$ per 64-byte cache line of copied frames. Once copying persists, a
-frame of $S$ bytes gives
+place or copy it into a descriptor of its send queue that holds several frames. Let $R_p$ be the saturated rate with XDP program $p$ when frames are sent in place. The driver's code fixes $n(S)$, the mean number of copied frames of $S$ bytes per descriptor (Appendix~\ref{sec:copy-cost}). If the queue completes one descriptor in a time $\tau(S)$, then once copying persists
 \begin{equation}
 \widehat X_p(S)=\begin{cases}
-\min\!\left(R_p,\;\dfrac{1}{c\,\lceil S/64\rceil}\right) & S\le 256,\\[1ex]
+\min\!\left(R_p,\;\dfrac{n(S)}{\tau(S)}\right) & S\le 256,\\[1ex]
 R_p & S>256.
 \end{cases}
 \label{eq:copy-state}
 \end{equation}
-Three measured rates set $R_p$ for two programs and $c$. The model gives a drop only where the copying state is slower than the rest of the path, and
-the same rate for both programs there. It holds at multiples of 64\,B and fails between them, where the driver's packing decides (\S\ref{sec:copy-path}).
+The data need two values of $\tau$, a shorter one when a full descriptor occupies 12 blocks of 64\,B and a longer one when it occupies 13 to 15. The model gives a drop only where the copying state is slower than the rest of the path, and
+the same rate for both programs there. Two simpler versions failed tests that we had registered, and this one then passed (\S\ref{sec:copy-path}).
 
 While copying continues, the backlog also persists. At an offered rate $\lambda>\widehat X_p(S)$ it
 grows until it holds all $N$ frames of the receiving port's pool, and later arrivals find no buffer.

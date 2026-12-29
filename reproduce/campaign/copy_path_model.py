@@ -4,16 +4,19 @@
 
 A trial is saturated when it loses more than 5% of its packets. Three cells set
 the model: the 1024-byte rate of each XDP program, and the 256-byte redirect
-rate, which gives the time per 64-byte cache line while the driver copies.
+rate, which gives the time per transmit descriptor while the driver copies.
 Every other cell is a check. The model was written after the trials were
-acquired, so these checks are unused data, not predictions made in advance. An
-earlier version also fitted a fixed time per packet from the 128-byte rate. The
-script prints how poorly the data determine that term.
+acquired, so these checks are unused data, not predictions made in advance.
+score_descriptor_blocks.py scores the predictions that were registered first.
+At 128, 192 and 256 bytes full descriptors have 13 to 15 blocks, so one time is enough here.
 """
 import argparse
 import csv
 from pathlib import Path
 from statistics import mean, median
+
+import score_descriptor_blocks as blocks
+import score_descriptor_sizes as descriptors
 
 SATURATED_LOSS_PCT = 5
 POOL_FRAMES = 32768  # AFXDP_SLICE_B_FRAMES, the home pool of the receiving port
@@ -72,26 +75,14 @@ def confirmed(trials, inline):
 
 def fit(rates):
     fast = {program: rates[program, 1024] for program in ('redirect', 'classifier')}
-    return fast, 1 / rates['redirect', 256] / lines(256)
-
-
-def fixed_terms(rates):
-    """Fixed time per packet (ns) from each pair of copy-limited rates at different sizes."""
-    cells = [cell for cell in rates if cell[1] in (128, 192, 256) and cell != ('classifier', 128)]
-    terms = []
-    for one in cells:
-        for two in cells:
-            if one[1] < two[1]:
-                slope = (1 / rates[two] - 1 / rates[one]) / (lines(two[1]) - lines(one[1]))
-                terms.append(1000 * (1 / rates[one] - slope * lines(one[1])))
-    return terms
+    return fast, descriptors.frames_per_descriptor(256) / rates['redirect', 256]
 
 
 def predict(model, program, size):
-    fast, slope = model
+    fast, per_descriptor = model
     if size > COPY_LIMIT:
         return fast[program]
-    return min(fast[program], 1 / (slope * lines(size)))
+    return min(fast[program], descriptors.frames_per_descriptor(size) / per_descriptor)
 
 
 def backlog(points, inline, model, values):
@@ -119,7 +110,7 @@ def backlog(points, inline, model, values):
     print('send queue full per 100 frames sent, copying 192/256:', [round(x, 1) for x in large], '128:', [round(x, 2) for x in small])
     extra = [median(misses[name, 'survey']) - median(misses[name, 'pdr']) for name in ('xpm-redirect', 'xpm-classifier')]
     print('extra cache misses per packet, overloaded against confirmed trials at 192 B:', [round(x, 1) for x in extra])
-    fast, slope = model
+    fast, per_descriptor = model
     values |= {
         'extra-misses-min': f'{min(extra):.1f}', 'extra-misses-max': f'{max(extra):.1f}',
         'pool-trials': str(len(slow)), 'pool-min': f'{100 * min(x for x, *_ in slow) / POOL_FRAMES - 100:.1f}',
@@ -128,44 +119,56 @@ def backlog(points, inline, model, values):
         'pool-load-min': f'{min(x[2] for x in slow):.2f}', 'pool-load-max': f'{max(x[2] for x in slow):.2f}',
         'pool-fast-share': f'{100 * max(x for x, *_ in quick) / POOL_FRAMES:.0f}', 'pool-fast-p99-max': f'{max(x[1] for x in quick):.1f}',
         'full-min': f'{min(large):.0f}', 'full-max': f'{max(large):.0f}', 'full-128-max': f'{max(small):.1f}',
-        **{f'shared-core-{s}': f"{1 / (1 / fast['classifier'] - 1 / fast['redirect'] + slope * lines(s)):.2f}" for s in (192, 256)}}
+        **{f'shared-core-{s}': f"{1 / (1 / fast['classifier'] - 1 / fast['redirect'] + per_descriptor / descriptors.frames_per_descriptor(s)):.2f}" for s in (192, 256)}}
 
 
-def plot(path, cells, disabled, model):
+def plot(path, cells, disabled, model, sources):
     import matplotlib
     matplotlib.use('Agg')
     matplotlib.rcParams['pdf.fonttype'] = 42
     import matplotlib.pyplot as plt
-    figure, axis = plt.subplots(figsize=(5.4, 1.95), layout='constrained')
+    figure, (axis, tested) = plt.subplots(1, 2, figsize=(5.5, 1.75), layout='constrained', width_ratios=(1, 1.05))
     sizes = sorted({size for _, size in cells})
     steps = [s for s in range(64, 1519) if s <= 257 or s in sizes]
     for program, color, marker in (('redirect', '#0072b2', 'o'), ('classifier', '#009e73', 's')):
-        axis.plot(steps, [predict(model, program, s) for s in steps], color=color, linewidth=1.2, zorder=1)
+        axis.plot(steps, [predict(model, program, s) for s in steps], color=color, linewidth=1.1, zorder=1)
         for used in (True, False):
             chosen = [s for s in sizes if (program, s) in cells and ((program, s) in CALIBRATION) == used]
             # The programs coincide while the driver copies, so separate their markers slightly.
-            shift = {'redirect': .972, 'classifier': 1.028}[program]
+            shift = {'redirect': .96, 'classifier': 1.04}[program]
             axis.scatter([s * shift if 128 <= s <= COPY_LIMIT else s for s in chosen],
-                         [median(cells[program, s]) for s in chosen], s=26, marker=marker, zorder=3,
-                         facecolor=color if used else 'white', edgecolor=color, linewidth=1.2)
+                         [median(cells[program, s]) for s in chosen], s=18, marker=marker, zorder=3,
+                         facecolor=color if used else 'white', edgecolor=color, linewidth=1)
     chosen = sorted(size for _, size in disabled)
-    axis.scatter(chosen, [median(disabled['redirect', s]) for s in chosen], s=30, marker='x', color='#555555', linewidth=1.3, zorder=3)
-    axis.annotate('redirect', (560, model[0]['redirect']), xytext=(0, 4), textcoords='offset points', fontsize=8, ha='center')
-    axis.annotate('classifier', (700, model[0]['classifier']), xytext=(0, -10), textcoords='offset points', fontsize=8, ha='center')
-    axis.annotate('redirect, copying disabled', (256, 3.98), xytext=(118, 4.62), textcoords='data', fontsize=8,
-                  arrowprops={'arrowstyle': '-', 'color': '#888888', 'linewidth': .7, 'shrinkB': 4})
+    axis.scatter(chosen, [median(disabled['redirect', s]) for s in chosen], s=20, marker='x', color='#555555', linewidth=1.1, zorder=3)
+    axis.annotate('redirect', (620, model[0]['redirect']), xytext=(0, 4), textcoords='offset points', fontsize=7, ha='center')
+    axis.annotate('classifier', (700, model[0]['classifier']), xytext=(0, -9), textcoords='offset points', fontsize=7, ha='center')
+    axis.annotate('copying disabled', (192, 4.05), xytext=(0, 5), textcoords='offset points', fontsize=7, ha='center')
     axis.set_xscale('log', base=2)
-    ticks = [64, 128, 192, 256, 384, 512, 768, 1024, 1518]
-    axis.set_xticks(ticks, [str(t) for t in ticks])
+    axis.set_xticks([64, 128, 256, 512, 1024], ['64', '128', '256', '512', '1024'])
     axis.minorticks_off()
-    axis.set(ylim=(0, 5), yticks=range(6), xlabel='Frame size (B)')
+    axis.set(ylim=(0, 5), yticks=range(6))
     axis.set_ylabel('Delivered (Mpps)')
-    axis.tick_params(labelsize=8)
-    axis.xaxis.label.set_fontsize(8.5)
-    axis.yaxis.label.set_fontsize(8.5)
-    axis.grid(alpha=.2)
-    for side in ('top', 'right'):
-        axis.spines[side].set_visible(False)
+
+    # Right: the rate while the driver copies, against the two descriptor times fixed before the last trials.
+    grid = [s / 4 for s in range(4 * 116, 4 * 256 + 1)]
+    tested.plot(grid, [blocks.predicted(s) for s in grid], color='#333333', linewidth=1, zorder=1)
+    for rows, face in ((sources['known'], '#0072b2'), (sources['tested'], 'white')):
+        found = descriptors.medians(rows)
+        tested.scatter(list(found), [value['rate_mpps'] for value in found.values()], s=20, marker='o', zorder=3,
+                       facecolor=face, edgecolor='#0072b2', linewidth=1.1)
+    found = descriptors.medians(sources['adapter'])
+    tested.scatter(list(found), [value['rate_mpps'] for value in found.values()], s=24, marker='+', color='#d55e00', linewidth=1.2, zorder=4)
+    tested.set(ylim=(1.2, 3.8), yticks=(1.5, 2, 2.5, 3, 3.5), xlim=(114, 260), xticks=(128, 160, 192, 224, 256))
+    tested.set_ylabel('While copying (Mpps)')
+    for one in (axis, tested):
+        one.set_xlabel('Frame size (B)')
+        one.tick_params(labelsize=7.5)
+        one.xaxis.label.set_fontsize(8)
+        one.yaxis.label.set_fontsize(8)
+        one.grid(alpha=.2)
+        for side in ('top', 'right'):
+            one.spines[side].set_visible(False)
     figure.savefig(path, metadata={'CreationDate': None})
 
 
@@ -178,15 +181,15 @@ def main():
     parser.add_argument('--points', type=Path, required=True, help='compact-review-points.csv')
     parser.add_argument('--ingress', type=Path, required=True, help='ingress-figure.csv')
     parser.add_argument('--tex', type=Path)
+    parser.add_argument('--copy-states', type=Path, help='december28-copy-states.csv, for the figure')
+    parser.add_argument('--descriptors', type=Path, nargs=2, help='december29-descriptor-sizes.csv and -blocks.csv, for the figure')
     parser.add_argument('--figure', type=Path)
     args = parser.parse_args()
     cells, disabled, variants = load(args.trials, args.inline)
     rates = {cell: median(values) for cell, values in cells.items()}
     model = fit(rates)
-    fast, slope = model
-    print(f'fast {fast}  copying: {1000 * slope:.0f} ns per 64-byte line')
-    terms = fixed_terms(rates)
-    print(f'a fixed time per packet would be {min(terms):.0f} to {max(terms):.0f} ns, depending on the pair of rates')
+    fast, per_descriptor = model
+    print(f'fast {fast}  copying: {per_descriptor:.3f} us per descriptor')
     errors = {}
     for (program, size), rate in sorted(rates.items()):
         value = predict(model, program, size)
@@ -203,9 +206,9 @@ def main():
     }
     print({key: round(value, 2) for key, value in summary.items()}, 'held out', len(errors), 'of which small', len(small))
     values = {key: f'{value:.0f}' if value >= 10 else f'{value:.1f}' for key, value in summary.items()}
-    values |= {'heldout': str(len(errors)), 'line-ns': f'{1000 * slope:.0f}', 'fixed-min-ns': f'{min(terms):.0f}', 'fixed-max-ns': f'{max(terms):.0f}',
+    values |= {'heldout': str(len(errors)), 'desc-us': f'{per_descriptor:.2f}',
                'copy-tests': str(sum(predict(model, *c) < fast[c[0]] for c in errors)),
-               'capacity-64': f'{1 / slope:.1f}', 'trials': str(sum(map(len, cells.values())))}
+               'capacity-64': f'{descriptors.frames_per_descriptor(64) / per_descriptor:.1f}', 'trials': str(sum(map(len, cells.values())))}
     values |= {f'fast-{program}': f'{rate:.2f}' for program, rate in fast.items()}
     values |= {f'{program}-{size}': f'{rate:.2f}' for (program, size), rate in rates.items()}
     values |= {f'disabled-{size}': f'{median(v):.2f}' for (_, size), v in disabled.items()}
@@ -263,7 +266,7 @@ def main():
     above = [rate for rate, _ in older if rate > predict(model, 'classifier', 128)]
     print('overloaded 128-byte trials on 12-13 December', older, 'model', predict(model, 'classifier', 128))
     assert (len(older), len(above)) == (4, 2)
-    values |= {'old-128': f'{above[-1]:.2f}', 'old-128-second': f'{above[0]:.2f}', 'model-128': f"{1 / slope / 2:.2f}",
+    values |= {'old-128': f'{above[-1]:.2f}', 'old-128-second': f'{above[0]:.2f}', 'model-128': f'{descriptors.frames_per_descriptor(128) / per_descriptor:.2f}',
                'copy-breakeven-ns': f'{round(1000 / max(copied), -1):.0f}'}
     print('saturated copying crossing at 1518 B', copied, ' classifier on 12-13 December', [round(x, 3) for x in december])
     values |= {'crossing-line-ns': f'{1000 / min(copied) / lines(1518):.0f}', 'classifier-old-min': f'{min(december):.2f}',
@@ -290,7 +293,10 @@ def main():
         text += [rf'\expandafter\def\csname res@sat-{key}\endcsname{{{value}}}' for key, value in sorted(values.items())]
         args.tex.write_text('\n'.join(text) + '\n')
     if args.figure:
-        plot(args.figure, cells, disabled, model)
+        first, last = args.descriptors
+        plot(args.figure, cells, disabled, model, {
+            'known': descriptors.sizes(args.copy_states) + descriptors.sizes(first), 'tested': descriptors.sizes(last),
+            'adapter': descriptors.sizes(last, 'adapter-fused')})
 
 
 if __name__ == '__main__':

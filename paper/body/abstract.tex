@@ -10,7 +10,7 @@ interface, on a stock kernel. It transfers ownership instead of payload.
 We ask what limits such a chain with one queue per port. First, a zero-copy driver can still copy.
 When transmissions back up, the mlx5 driver copies small frames, which costs our fastest configuration
 \res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256 bytes. At 192 and 256 bytes this state outlasts the overload until
-a whole buffer pool of packets has drained. Second, avoiding a copy pays only while the copy is the slowest stage, up to about 460\,ns of NF work at 1518 bytes.
+a whole buffer pool has drained. A model of the driver's packing, fixed in advance, predicts its rate within \res{cb-error-max}\% at six new sizes. Second, avoiding a copy pays only while the copy is the slowest stage, up to about 460\,ns of NF work at 1518 bytes.
 Transfer doubles the rate of copying when NFs only forward and adds two thirds when a scanner reads the start of
 each payload, but nothing at the loss limit when it reads all of it. Third, the second runtime costs CPU time more than speed. With a redirect-only XDP program,
 \sys sustains 8--9\% more than adapters that run the native functions inside OpenNetVM, at 64 and 512 to 1518 bytes in our latest session, against a median of 2--8\% over all sessions, but needs up to twice their CPU cycles.

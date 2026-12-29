@@ -144,6 +144,8 @@ python3 campaign/copy_path_model.py --trials inputs/confirmation-trials.csv \
   --inline inputs/egress-inline-trials.csv --references inputs/hardware-reference-points.csv \
   --single-kind inputs/review3-reference-trials.csv --points inputs/compact-review-points.csv \
   --ingress inputs/ingress-figure.csv --tex ../paper/generated/copy-path-model.tex \
+  --copy-states inputs/december28-copy-states.csv \
+  --descriptors inputs/december29-descriptor-sizes.csv inputs/december29-descriptor-blocks.csv \
   --figure ../paper/figures/xpm-copy-path.pdf
 python3 campaign/plot_adapter_loss.py --trials inputs/confirmation-trials.csv \
   --out ../paper/figures/xpm-adapter-loss-curves.pdf
@@ -151,7 +153,7 @@ python3 campaign/emit_december28_tex.py --trials inputs/december28-trials.csv \
   --earlier inputs/review3-reference-trials.csv --out ../paper/generated/december28.tex
 python3 campaign/emit_copy_state_tex.py --trials inputs/december28-copy-states.csv \
   --series inputs/december28-copy-series.csv --descriptors inputs/december29-descriptor-sizes.csv \
-  --out ../paper/generated/copy-states.tex
+  --tested inputs/december29-descriptor-blocks.csv --out ../paper/generated/copy-states.tex
 ```
 
 To rebuild the trial tables from raw records, add `--capture RAW_CAMPAIGN` to the first command, and `--first-adapters`, `--first-redirect` and `--second` with the three earlier raw campaigns to the second.

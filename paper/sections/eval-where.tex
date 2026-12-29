@@ -34,7 +34,7 @@ Before changing the flag, we registered six outcomes for redirect-only \sys, and
 all six held. Three of them, with the default flag, repeat what earlier trials had shown. The one-byte
 change and the disabled flag at two sizes were new. By default the driver copies nearly all 192- and 256-byte frames
 at 3.0\,Mpps offered, and \sys loses 29\% and 48\% (Table~\ref{tab:inline}).
-Adding one byte or disabling the flag avoids both losses. Even then the loss limit is not sharp. At 128 to 256\,B, \res{check-off-failed} of
+Adding one byte or disabling the flag avoids both losses. Even then, \res{check-off-failed} of
 \res{check-off-trials} trials at 3.0\,Mpps lose more than 0.1\%, up to \res{check-off-loss}\%, although the searches confirm higher rates. The path is not specific to \sys: \texttt{xdpsock}, a
 forwarder without NFs, copies and drops packets in two of three trials at 192\,B and one of three at 256\,B.
 
@@ -86,46 +86,43 @@ trials at 1.05 or 1.10\,$X$ enter the slow state within \res{cs-collapse-max}\,s
 The third outcome held, and two failed in part. Serving the backlog takes \res{cs-192-80-drain}, \res{cs-192-90-drain}, and \res{cs-192-95-drain}\,ms at
 0.80, 0.90, and 0.95\,$X$, not $N/(X-\lambda)$, which gives \res{cs-192-80-drain-model}, \res{cs-192-90-drain-model}, and \res{cs-192-95-drain-model}.
 The slow state also delivers less in these trials than the $X$ we measured before them, by more than the registered 3\% (\res{cs-192-105-tail-min}--\res{cs-192-110-tail-max} against \res{cs-192}\,Mpps at 192\,B, and
-\res{cs-256-110-tail-min}--\res{cs-256-110-tail-max} against \res{cs-256} at 256\,B). This lengthens recovery most when the load is close to $X$, so an operator should expect recovery only
-well below it.
+\res{cs-256-110-tail-min}--\res{cs-256-110-tail-max} against \res{cs-256} at 256\,B). An operator should therefore expect recovery only
+well below $X$.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.8\linewidth]{figures/xpm-copy-path.pdf}
-\caption{Saturated rate of \sys by frame size. Markers are medians of all trials
-that lose more than 5\%, and lines are Equation~\ref{eq:copy-state}. The three filled markers calibrate the model and the open ones check it. Crosses show the redirect program with copying disabled. Markers are
-offset slightly where they coincide.}
-\Description{Delivered rate is flat at 4.1 million packets per second for the
+\includegraphics[width=\linewidth]{figures/xpm-copy-path.pdf}
+\caption{Equation~\ref{eq:copy-state} (lines) against measured rates. Left: saturated rate by frame size, medians of all trials of 25--26 December
+that lose more than 5\%. Filled markers calibrate the model. Right: rate of redirect-only \sys while the driver copies, with both values of $\tau$ fixed in advance. Filled markers
+are the sizes known before, open ones the new sizes, and crosses the fused adapter.}
+\Description{Left: the delivered rate is flat at 4.1 million packets per second for the
 redirect program and 3.1 for the classifier at 64 bytes and from 384 to 1518
 bytes. Both programs fall to 3.0, 2.1 and 1.6 at 128, 192 and 256 bytes. With
-copying disabled, the redirect program stays near 4.0 at those sizes.}
+copying disabled, the redirect program stays near 4.0 at those sizes. Right: the rate while copying falls in steps
+from 3.2 at 120 bytes to 1.6 at 256, and all points lie on the steps of the model.}
 \label{fig:copy-path}
 \end{figure}
 
 \parhead{A two-state model}
-Figure~\ref{fig:copy-path} compares Equation~\ref{eq:copy-state} with the
+Figure~\ref{fig:copy-path} (left) compares Equation~\ref{eq:copy-state} with the
 \res{sat-trials} saturated trials of 25--26 December. The 1024-byte rates give
 $R_p$ for the two programs, and the 256-byte redirect rate gives
-$c=\res{sat-line-ns}$\,ns. The other \res{sat-heldout} combinations of
-size and program lie within \res{sat-model-max}\% of the model. We wrote it
-after these trials, so this is a check and not a prediction (Appendix~\ref{sec:copy-cost}).
-Only
-\res{sat-copy-tests} of the \res{sat-heldout} test the copying term. At the other nine the
-model equals a constant rate per program, which misses the \res{sat-copy-tests} by
-38--\res{sat-constant-max}\%. Against the same size with copying disabled, the redirect program loses \res{sat-loss-of-capacity-128}\% of its rate at 128\,B and \res{sat-loss-of-capacity}\% at 256\,B.
-The slower classifier loses nothing at 128\,B and \res{sat-loss-classifier-256}\% at 256\,B against its own 1024-byte rate. The dip starts above 64\,B because copying every 64-byte frame would still
-sustain \res{sat-capacity-64}\,Mpps, more than the rest of the path.
+$\tau=\res{sat-desc-us}$\,\textmu s. The other \res{sat-heldout} combinations of
+size and program lie within \res{sat-model-max}\% of the model, but we wrote it
+after these trials, and only
+\res{sat-copy-tests} test the copying term. Copying costs the redirect program \res{sat-loss-of-capacity-128}\% of its rate at 128\,B and \res{sat-loss-of-capacity}\% at 256\,B. It costs
+the slower classifier nothing at 128\,B and \res{sat-loss-classifier-256}\% at 256\,B. The dip starts above 64\,B because copying every 64-byte frame would still
+sustain at least \res{sat-capacity-64}\,Mpps, more than the rest of the path.
 
-\parhead{The cost is per descriptor}
-On 28 December we registered Equation~\ref{eq:copy-state} for sizes that are not multiples of 64\,B. It fails there. At 100, 160, and 224\,B the
-chain delivers \res{cs-100-over-line}, \res{cs-160-over-line}, and \res{cs-224-over-line}\% more than predicted, while 320\,B shows no drop, as expected.
-The transmit counters show why. The driver packs copied frames into a descriptor until fewer than 16 of its 60 segments of 16\,B are left. It holds
-\res{cs-frames-160} frames at 160\,B, \res{cs-frames-192} at 192 and 224\,B, and \res{cs-frames-256} at 256\,B, and at all four sizes one descriptor takes
-\res{cs-desc-us-min}--\res{cs-desc-us-max}\,\textmu s. Equation~\ref{eq:copy-state} fits multiples of 64\,B because they pack 6, 4, and 3 frames, in inverse proportion to their lines.
+\parhead{Testing the model at new sizes}
+We reached Equation~\ref{eq:copy-state} in three steps and registered each before its trials. A fixed time per 64-byte line of copied data fits multiples of 64\,B, but at 100, 160, and 224\,B the
+chain delivers \res{cs-100-over-line}, \res{cs-160-over-line}, and \res{cs-224-over-line}\% more. The transmit counters show why. The driver packs frames into a descriptor until fewer than 16 of its 60 segments of 16\,B are left, for example
+\res{cs-frames-160} frames at 160\,B and \res{cs-frames-256} at 256\,B. One time per descriptor then held at 128 and 208\,B, while at 176, 232, and 240\,B the chain delivers
+\res{cd-fast-min}--\res{cd-fast-max}\% more. Those three sizes fill 12 blocks and the others 13 to 15, which suggested two times, \res{cd-short-us} and \res{cd-long-us}\,\textmu s.
 
-We then registered this rule for more sizes. The packing held within 1\%, but the single time per descriptor did not. It is right at 128 and 208\,B, while at 176, 232, and 240\,B the chain delivers
-\res{cd-fast-min}--\res{cd-fast-max}\% more. Those three sizes fill 12 blocks of 64\,B and the others 13 to 15, and a descriptor takes \res{cd-short-us}\,\textmu s in the first case and \res{cd-long-us} in the second.
-The fused adapter shows the same two times. The slow rate thus depends on the driver's packing and not on \sys, but we do not know why there are two times (Appendix~\ref{sec:copy-cost}). % PENDING descriptor-blocks B1-B3
+We fixed both and registered the rates at seven more sizes (Figure~\ref{fig:copy-path}, right). The model predicts them within \res{cb-error-max}\% at the six sizes where the driver copied most frames, 120, 168, 200, 216, 236, and 248\,B,
+and within \res{cb-adapter-error-max}\% for the fused adapter at three. At 136\,B, where it expects a faster copying state than at 120, the driver copied only \res{cb-136-share-min}--\res{cb-136-share-max}\% of frames, so that part stays open.
+The slow rate thus depends on the driver's packing and not on \sys. We do not know why there are two times (Appendix~\ref{sec:copy-cost}).
 
 The loss-limited rate of redirect-only \sys follows the slow state. With the default flag it lies at
 \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated rate, although at 256\,B the fast state is

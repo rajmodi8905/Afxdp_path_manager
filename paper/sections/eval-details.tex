@@ -183,19 +183,19 @@ The result did not repeat. On 19 December, groups of 1 to 32 packets all gave me
 \label{sec:copy-cost}
 
 A copied frame of $S$ bytes takes $\lceil S/16\rceil$ segments of a multi-packet descriptor. The driver reserves 2 of the 60 segments for a header, closes the descriptor when fewer than
-16 are left, and sends at most 64 frames per poll. This gives an average of 5.8, 4.9, 4, 4, and 2.9 frames per descriptor at 128, 160, 192, 224, and 256\,B, and the counters agree within 3\% at each size on 25, 28, and 29 December.
+16 are left, and sends at most 64 frames per poll. This gives $n(S)=$ 5.8, 4.9, 4, 4, and 2.9 frames per descriptor at 128, 160, 192, 224, and 256\,B, and the counters agree within 3\% at each size on 25, 28, and 29 December.
 
-The check in \S\ref{sec:copy-path} leaves out \res{sat-handoff-trials} saturated trials of the copying handoff, which exceed Equation~\ref{eq:copy-state} by up to \res{sat-handoff-excess}\% below 1518\,B. An earlier version of the equation also had a fixed time per packet, fitted to the 128-byte rate, which we dropped.
+The check in \S\ref{sec:copy-path} leaves out \res{sat-handoff-trials} saturated trials of the copying handoff, which exceed Equation~\ref{eq:copy-state} by up to \res{sat-handoff-excess}\% below 1518\,B.
 
 The time per descriptor has two values. It is \res{cd-short-us}\,\textmu s (\res{cd-short-min}--\res{cd-short-max}, \res{cd-short-trials} trials) at 176, 232, and 240\,B, where a full descriptor has 46 or 47 segments and occupies 12 blocks of 64\,B, and
 \res{cd-long-us}\,\textmu s (\res{cd-long-min}--\res{cd-long-max}, \res{cd-long-trials} trials) at 128, 160, 192, 208, 224, and 256\,B, where it occupies 13 to 15. The fused adapter takes \res{cd-adapter-232-min}--\res{cd-adapter-232-max}\,\textmu s at 232\,B and
-\res{cd-adapter-224-min}--\res{cd-adapter-224-max} at 224. The trials of 25 December, on the earlier kernel, give 1.88 to 1.96\,\textmu s for the longer descriptors. We noticed the split by blocks after these trials. We leave out trials that copy less than half of their frames, which removes 100 and 144\,B.
+\res{cd-adapter-224-min}--\res{cd-adapter-224-max} at 224. The trials of 25 December, on the earlier kernel, give 1.88 to 1.96\,\textmu s for the longer descriptors. We noticed the split by blocks after these trials. The registered test at new sizes gives \res{cb-short-min}--\res{cb-short-max}\,\textmu s at 168 and 236\,B (\res{cb-short-trials} trials) and \res{cb-long-min}--\res{cb-long-max} at 120, 200, 216, and 248\,B (\res{cb-long-trials} trials). We leave out trials that copy less than half of their frames, which removes 100, 136, and 144\,B. These are the sizes with the fastest copying states, \res{cb-136-model}--\res{cb-100-model}\,Mpps by Equation~\ref{eq:copy-state}, where copying does not persist at 4.3\,Mpps offered. At 120\,B, the driver copied 60--72\% of frames, so the rate while copying excludes the time spent sending in place.
 
 We have not isolated what takes this time. It does not behave like extra work on the interrupt core.
 A second interrupt core raises the PDR by at least \res{check-split-64-gain-min}\% at 64\,B but by only \res{check-split-128-gain}\% at 128\,B, to \res{e3-split-128-pdr}\,Mpps, just below the copying limit of \res{sat-model-128} (\S\ref{sec:ingress}). If copying were such work, its demand would add to that
 of the XDP program by Equation~\ref{eq:bottleneck}, and the classifier chain would deliver \res{sat-shared-core-192} and \res{sat-shared-core-256}\,Mpps at 192 and 256\,B
-instead of \res{sat-classifier-192} and \res{sat-redirect-256}. Nor is it the copy alone. The copies in \sys's own crossing need at most
-\res{sat-crossing-line-ns}\,ns per line at 1518\,B, and a transmit-only test on another mlx5 NIC at most 32\,ns~\cite{xdpissue61}.
+instead of \res{sat-classifier-192} and \res{sat-redirect-256}. Nor is it the copy alone, which would have to take over 120\,ns per block. The copies in \sys's own crossing need at most
+\res{sat-crossing-line-ns}\,ns per 64\,B at 1518\,B, and a transmit-only test on another mlx5 NIC at most 32\,ns~\cite{xdpissue61}.
 Two explanations remain. The driver may wait for payload that the NIC has just written to memory, and overloaded 192-byte trials do take
 \res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed ones. Or the NIC may be the limit, if it needs a fixed time for a descriptor
 that carries data. The full send queue favors this, and so does a time that depends on the descriptor's size in steps and is the same in the adapter.
