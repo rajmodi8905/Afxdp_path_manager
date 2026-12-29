@@ -296,3 +296,10 @@ Section 6.2 whatever it is.
 - `adapter-layout` (`run_adapter_layout.py`): the same search over five layouts for
   each adapter, because XPM had been given eight and the adapters one. Queued on
   29 December after it was agreed, to start when `xpm-layout-rest` ends.
+  Complete at 23:13 IST. Both adapters keep the layout they had.
+- `xpm-layout-rest` ended at 21:02 IST when the ONVM manager of the dedicated adapter
+  faulted in the DPDK 20.05 AF_XDP driver. The repeat rule now also knows the
+  message for a fault in the last second of a trial. `xpm-layout-sizes` measures
+  the two sizes that were left, 1024 and 512 B.
+- `best-layouts` (`run_best_layouts.py`): added work and real NFs for every system in
+  the layout chosen for it. Agreed on for the night of 30 December.

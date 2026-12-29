@@ -277,6 +277,13 @@ adapter_layout() {
         --baseline "$adapter_build" --implementation "$source_root" --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
         --predictions "$harness/reproduce/inputs/adapter-layout-predictions.json" "${extra[@]}"
 }
+# Added work and real NFs with every system in the layout chosen for it.
+best_layouts() {
+    in_harness "$campaign/run_best_layouts.py" --output "$results/best-layouts" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --manager "$binaries/onvm_mgr_combined" \
+        --choice "$harness/reproduce/inputs/xpm-layout-choice.json" --adapter-choice "$harness/reproduce/inputs/adapter-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/best-layouts-predictions.json" "${extra[@]}"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -311,6 +318,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-xpm-layout-rest xpm_layout_rest
     run_stage qualify-xpm-layout-sizes xpm_layout_sizes
     run_stage qualify-adapter-layout adapter_layout
+    run_stage qualify-best-layouts best_layouts
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -350,6 +358,7 @@ else
     run_stage xpm-layout-rest xpm_layout_rest
     run_stage xpm-layout-sizes xpm_layout_sizes
     run_stage adapter-layout adapter_layout
+    run_stage best-layouts best_layouts
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi
