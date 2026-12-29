@@ -28,8 +28,10 @@ the cap for it: "a model of the driver's packing, fixed in advance, predicts its
 3. **The recovery gap is mostly a polling interval.** XPM's library waits in steps of 1 ms and
    the stock one in steps of a second. With the stock interval our earlier build needed 2.07 s,
    about as long as the adapter with the watchdog (2.2 s).
-4. **Table 13 ran off its page**, which hid the outcomes of the layout tests, one of them failed.
-5. Smaller ones: the doubling holds at 1518 B, the 460 ns limit holds at the loss limit, the
+4. **Table 13 ran off its page**, which hid the outcomes of the layout tests, two of which failed.
+5. **One rate had the wrong unit.** The encryption chain delivers 15.7 kpps and not 20.9, which is the
+   offered rate. It is the same for all three systems.
+6. Smaller ones: the doubling holds at 1518 B, the 460 ns limit holds at the loss limit, the
    89 ms of the abstract was not in the body, and XPM polls on 9 cores against 7 and 5.
 
 These need only text and are corrected in the next version. That version has not been scored.
