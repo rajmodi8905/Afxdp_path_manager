@@ -111,6 +111,7 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--group', choices=GROUPS, required=True)
     parser.add_argument('--sizes', type=int, nargs='+', default=[64, 1024])
+    parser.add_argument('--session', type=int, default=1, help='a later session runs in another random order')
     parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
@@ -133,12 +134,12 @@ def main():
         os.environ['BENCH_ONVM_AFXDP_PMD'] = 'fixed'
         conditions['onvm-af-xdp'] = ('upstream_onvm_af_xdp', environment('onvm-af-xdp', length) | {
             'BENCH_REQUIRE_ZERO_COPY_AUDIT': '0'})
-    rng = random.Random(f'same-program-{args.group}')
+    rng = random.Random(f'same-program-{args.group}' + (f'-{args.session}' if args.session > 1 else ''))
     sizes = list(args.sizes)
     rng.shuffle(sizes)
     with hardware_lock():
         run = Repeating(args.output, args.inputs, args.profile, {
-            'experiment': 'same-xdp-program', 'group': args.group, 'plan': chosen, 'sizes': sizes, 'one_queue': True,
+            'experiment': 'same-xdp-program', 'group': args.group, 'session': args.session, 'plan': chosen, 'sizes': sizes, 'one_queue': True,
             'pdr_loss_pct': .1, 'conditions': conditions})
         run.freeze(Path(__file__).resolve(), HARNESS / 'bench/manager/native_only/run.sh',
                    HARNESS / 'bench/manager/onvm_only/run.sh')

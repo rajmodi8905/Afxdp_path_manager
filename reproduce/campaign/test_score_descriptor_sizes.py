@@ -2,6 +2,7 @@
 """The packing rule against the driver's own loop, and the estimator on a trial with a known mix."""
 import unittest
 
+import score_descriptor_blocks as blocks
 import score_descriptor_sizes as score
 
 
@@ -33,6 +34,21 @@ class Packing(unittest.TestCase):
         self.assertAlmostEqual(result['rate_mpps'], 2)
         self.assertAlmostEqual(result['frames'], 4)
         self.assertAlmostEqual(result['descriptors_mps'], .5)
+
+
+class Blocks(unittest.TestCase):
+    def test_a_full_descriptor_has_12_to_15_blocks(self):
+        found = {size: blocks.blocks(size) for size in range(64, 257)}
+        self.assertEqual(set(found.values()), {12, 13, 14, 15})
+        self.assertEqual([size for size in (128, 160, 176, 192, 208, 224, 232, 240, 256) if found[size] == 12], [176, 232, 240])
+
+    def test_a_larger_frame_can_be_faster(self):
+        self.assertGreater(blocks.predicted(136), blocks.predicted(120))
+
+    def test_longer_trials(self):
+        row = {'xmit': 24_000_000, 'inlnw': 16_000_000, 'mpwqe': 4_250_000, 'seconds': '10'}
+        longer = {'xmit': 56_000_000, 'inlnw': 48_000_000, 'mpwqe': 12_250_000, 'seconds': '26'}
+        self.assertAlmostEqual(score.copying(row, 4.0)['rate_mpps'], score.copying(longer, 4.0)['rate_mpps'])
 
 
 if __name__ == '__main__':

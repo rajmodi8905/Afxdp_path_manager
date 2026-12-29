@@ -1,0 +1,23 @@
+{
+ "registered": "2026-12-29, before any trial of this experiment, and after descriptor-sizes of the same day, which refuted one time per descriptor",
+ "question": "Does a descriptor that fills 12 blocks of 64 bytes take less time than one that fills 13 to 15?",
+ "found_after": "descriptor-sizes: a full descriptor took 1.46 to 1.49 us at 176, 232 and 240 bytes and 1.80 to 1.90 us at 128, 160, 192, 208, 224 and 256 bytes. The first three fill 46 or 47 segments of 16 bytes (12 blocks), the others 50 to 58 (13 to 15 blocks). A descriptor closed by the driver because it is full always has 12 to 15 blocks. We do not know why the time steps.",
+ "model": "X(S) = F(S)/t(S) while copying, with F(S) as in descriptor-size-predictions.json, t = 1.471 us if 2 + n(S)*ceil(S/16) <= 48 segments, else 1.846 us. Both constants are medians of the trials of 28 and 29 December and are now fixed.",
+ "setup": "Redirect-only O2A forwarding chain, 4.3 Mpps offered, 30 s so that the chain copies most of the time, three trials per size, driver copying enabled. Fused adapter at 200, 236 and 248 bytes.",
+ "estimator": "as in descriptor-size-predictions.json, with 30 s. Trials that copy less than half of their frames are left out.",
+ "predictions": [
+  {
+   "id": "B1",
+   "expect": "the median rate while copying is within 5% of X(S) at 120, 136, 168, 200, 216, 236 and 248 bytes: 3.15, 3.34, 2.72, 2.17, 2.17, 1.98 and 1.58 Mpps"
+  },
+  {
+   "id": "B2",
+   "expect": "a larger frame can be faster: the rate at 136 bytes is 2 to 10% above the rate at 120 bytes"
+  },
+  {
+   "id": "B3",
+   "expect": "the fused adapter is within 6% of X(S) at 200, 236 and 248 bytes. Its descriptors of 15 blocks took about 4% longer than those of XPM"
+  }
+ ],
+ "refuted_if": "a median misses its bound. A size with fewer than two usable trials leaves its part open and is reported"
+}

@@ -57,6 +57,13 @@ descriptors per second, and the driver packs 3 to 7 copied frames into each
 (`score_descriptor_sizes.py`). `xpm-r11-chain` (`~/xpm-r11`) tests this on new
 sizes and on the fused adapter (`descriptor-size-predictions.json`).
 
+Result of 29 December: the packing rule holds within 1% at every size with usable
+trials, but one time per descriptor fails. A full descriptor takes 1.47 us with 12
+blocks of 64 bytes and 1.85 us with 13 to 15 (`score_descriptor_blocks.py`).
+`xpm-r12-chain` (`~/xpm-r12`) tests that at new sizes (`descriptor-blocks`,
+`descriptor-block-predictions.json`) and then repeats the single-kind comparison
+in a second session (`same-program-*-s2`), in another random order.
+
 Dropped on purpose: the 1518 B part of `adapter-session-3` and
 `adapter-session-4-no-inline`. Never run the split-interrupt or TCP layouts,
 because the host stopped twice while they ran.
