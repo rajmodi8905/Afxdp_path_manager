@@ -12,7 +12,7 @@ When transmissions back up, the mlx5 driver copies small frames. With an XDP pro
 \res{sat-loss-of-capacity-128}--\res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256 bytes. At 192 and 256 bytes this state outlasts the overload until
 a whole buffer pool has drained. A model of the driver's packing, fixed in advance, predicts its rate within \res{cb-error-max}\% at six new sizes. Second, avoiding a copy pays only while the copy is the slowest stage, up to about 460\,ns of NF work at 1518 bytes.
 Transfer doubles the rate of copying when NFs only forward and adds two thirds when a scanner reads the start of
-each payload, but nothing at the loss limit when it reads all of it. Third, the second runtime costs CPU time more than speed. With this program and the best core layout that we found for each system,
+each payload, but nothing at the loss limit when it reads all of it. Third, the second runtime costs CPU time more than speed. With the redirect-only program and the best core layout that we found for each system,
 an overloaded \sys delivers \res{d28-tuned-lead-all-sat-min}--\res{d28-tuned-lead-all-sat-max}\% more than adapters that run the native functions inside OpenNetVM. Within 0.1\% loss it sustains from \res{d28-tuned-behind-max}\% less to \res{d28-tuned-lead-large-pdr-max}\% more at 512 to 1518 bytes.
 It needs up to twice their CPU cycles and every core of the budget.
 Without a mixed chain, it leads OpenNetVM over AF\_XDP by 6--15\% and a single FLASH forwarder by 7--25\% on our latest kernel. With a program that inspects packets, these orders change
