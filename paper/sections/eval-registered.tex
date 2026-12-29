@@ -1,4 +1,4 @@
-\section{Registered outcomes of 28 and 29 December}
+\section{Registered outcomes of 28 to 30 December}
 \label{sec:registered}
 
 We wrote down the expected outcomes of each new experiment before its first trial and committed them to the artifact. Table~\ref{tab:registered} lists all of them,
@@ -7,7 +7,7 @@ instance ID or changed only the ID. Delivery never resumed in them.
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Every expectation registered on 28 and 29 December, with its result. $X$ is the slow rate, $N$ the pool size, and $W$ the added NF work.}
+\caption{Every expectation registered from 28 to 30 December, with its result. $X$ is the slow rate, $N$ the pool size, and $W$ the added NF work.}
 \label{tab:registered}
 \begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
 \toprule
@@ -63,6 +63,14 @@ Pool within 512 buffers of its earlier use after the adapter resumes, at least 8
 Each adapter saturates at least 3\% higher at 64 and 1518\,B & 11--16\% higher & Held \\
 \sys saturates at least 3\% higher at both sizes & \res{d28-irq-xpm-local-64-over-xpm-remote-sat} and \res{d28-irq-xpm-local-1518-over-xpm-remote-sat}\% & Held \\
 In the best layout of each, \sys saturates no lower than the better adapter & \res{d28-irq-xpm-local-64-over-fused-local-sat} and \res{d28-irq-xpm-local-1518-over-fused-local-sat}\% & Failed \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Search for the best core layout (\S\ref{sec:adapter})}} \\
+The best of eight \sys layouts saturates 2\% above the one tried before & \res{d28-lay-choice-over-native-2}\% & Held \\
+At 1518\,B it confirms no more than the better adapter & \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more & Failed \\
+At 64\,B it confirms 5\% more than the better adapter & \res{d28-tuned-lead-64-pdr-max}\% more & Held \\
+Best of five adapter layouts: interrupts next to the receive or transmit thread & Receive thread, for both & Held \\
+Less than 5\% above the layout with interrupts next to the receive thread & The same layout & Held \\
+At 1518\,B, \sys confirms no less than the better adapter & \res{d28-tuned-lead-1518-pdr-max}\% more & Held \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -72,7 +80,7 @@ All signals came 9\,s after the traffic started, so they hit nearly the same pha
 in every trial. At another phase the gap of the adapter can differ by up to a second. The watchdog saw each exit within 5\,ms.
 
 \parhead{Excluded trials}
-We drop a trial when the generator could not offer its rate or a process did not stop in time after the traffic had ended, for every system alike. Such trials
+We drop a trial when the generator could not offer its rate, a process did not stop in time after the traffic had ended, or the ONVM manager crashed in the driver, for every system alike. Such trials
 were repeated once where the runner allowed it. Of \res{d28-trials-all} trials outside the copy-path experiments, this removes \res{d28-excluded-all}: \res{d28-excluded-xpm} of \sys, \res{d28-excluded-dedicated} of the dedicated adapter,
 and \res{d28-excluded-fused} of the fused one. No trial was dropped for its result.
 The adapters lose more trials because ONVM processes sometimes exit slowly. Only one confirmed rate depends on this, that of the fused adapter in the 1518-byte encryption chain, and we do not use it.

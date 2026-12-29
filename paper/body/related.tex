@@ -16,16 +16,13 @@ programmable in-kernel processing and a fast path to user space whose zero-copy
 mode was designed to approach DPDK's packet rates~\cite{afxdplpc}. OVS's AF\_XDP
 data path~\cite{ovsafxdp} shows that kernel-owned NICs can approach DPDK
 performance for switching. FLASH~\cite{flash} chains AF\_XDP NFs that
-share a UMEM. \sys adds compatible ONVM secondary processes.
-Parola et~al.\ compare user-space and in-kernel packet processing for
-edge data centers~\cite{parola-ccr23}, and Castillon du Perron
-et~al.~\cite{afxdpdelays} analyze AF\_XDP latency. VPP provides an
-AF\_XDP device driver~\cite{vpp-afxdp}.
+share a UMEM, without DPDK processes.
+VPP has an AF\_XDP driver~\cite{vpp-afxdp}. Others compare user-space and in-kernel processing at the
+edge~\cite{parola-ccr23} and analyze AF\_XDP latency~\cite{afxdpdelays}.
 CNDP~\cite{cndp} shares UMEM across ports, stores a fixed buffer header
 per frame, and returns buffers to their home pools after TX. CNDP applications
 use its own interfaces and exchange packets with DPDK through memif. \sys
-adds permanent DPDK mbufs for unmodified-source ONVM secondary processes
-and a frame audit and recovery protocol spanning both runtimes.
+adds permanent DPDK mbufs for ONVM secondaries, and an audit and recovery across both runtimes.
 
 \parhead{Mixed environments and DPDK over AF\_XDP}
 MiddleNet routes flows between DPDK and Linux through an SR-IOV NIC
@@ -37,6 +34,4 @@ and custom XDP programs and a UMEM shared across device/queue tuples since at le
 
 \parhead{Performance models of packet processing} Gallenm\"uller
 et~al.~\cite{gallenmuller2015} model packet I/O frameworks by their per-packet
-CPU cycles and validate the model against forwarding measurements, and
-Cai et~al.\ break down where the host network stack spends its
-cycles~\cite{cai-sigcomm21}. We apply the operational laws~\cite{denning1978operational} to pipelines whose stages share cores.  
+CPU cycles, and Cai et~al.\ break down the cycles of the host network stack~\cite{cai-sigcomm21}. We apply the operational laws~\cite{denning1978operational} to pipelines whose stages share cores.  

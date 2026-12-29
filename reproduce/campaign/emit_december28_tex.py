@@ -19,7 +19,7 @@ from score_nf_cost import load, score
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
          # The second session of 29 December, in another random order.
          'same-program-onvm-1nf-s2': 'onvm1b', 'same-program-onvm-4nf-s2': 'onvm4b', 'same-program-native-1nf-s2': 'native1b',
-         'local-irq': 'irq', 'xpm-layout': 'lay', 'xpm-layout-rest': 'lay', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
+         'local-irq': 'irq', 'xpm-layout': 'lay', 'xpm-layout-rest': 'lay', 'xpm-layout-sizes': 'lay', 'adapter-layout': 'alay', 'best-layouts': 'best', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
          'real-chain-aes-64': 'aes', 'capacity-by-cost': 'capw', 'capacity-by-size': 'caps'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
 AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 'xpm-classifier'), 'native1': ('flash', 'xpm-classifier'),
@@ -30,10 +30,12 @@ AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 
 AGAINST |= {name + 'b': AGAINST[name] for name in ('onvm1', 'onvm4', 'native1')}
 # Every system once with the shared interrupt core remote from the NIC and once on its node.
 AGAINST['lay'] = 'dedicated-local', 'fused-local'
+AGAINST['alay'] = 'dedicated-best', 'fused-best'
+AGAINST['best'] = 'copy', 'adapter-dedicated', 'adapter-fused'
 AGAINST['irq'] = tuple(f'{system}-{place}' for system in ('xpm', 'dedicated', 'fused') for place in ('remote', 'local'))
 SATURATED_LOSS, LOSS_LIMIT = 5, .1
-# /run filled up during this search on 29 December. xpm-layout-rest repeats it from the start, and only that search counts.
-CUT_OFF = 'xpm-layout', 64
+# Two 64-byte searches of 29 December were cut off, by a full /run and by a crash of ONVM. adapter-layout has the complete one.
+CUT_OFF = {('xpm-layout', 64), ('xpm-layout-rest', 64)}
 
 
 def macros(rows):
@@ -46,7 +48,7 @@ def macros(rows):
         key = name, row['system'], int(row['frame_bytes']), setting
         systems.add(key)
         rate = float(row['delivered_mpps'])
-        if row['confirmed_group'] == '1' and (row['experiment'], int(row['frame_bytes'])) != CUT_OFF:
+        if row['confirmed_group'] == '1' and (row['experiment'], int(row['frame_bytes'])) not in CUT_OFF:
             groups.setdefault((*key, 'pdr'), []).append(rate)
         if float(row['loss_pct']) > SATURATED_LOSS:
             groups.setdefault((*key, 'sat'), []).append(rate)
@@ -173,6 +175,57 @@ def layout_choice(rows):
         f'd28-lay-mean-{moved}': f'{mean:.3f}' for moved, mean in means.items()}
 
 
+def adapter_choice(rows):
+    """Part 1 of run_adapter_layout.py: how far each adapter's other layouts are below its chosen one."""
+    values, worse = {}, []
+    for mode in ('dedicated', 'fused'):
+        rates = {}
+        for row in rows:
+            system = row['system']
+            if row['experiment'] == 'adapter-layout' and system.startswith(f'{mode}-') and system != f'{mode}-best' and row['phase'] == 'saturated':
+                rates.setdefault(system[len(mode) + 1:], {}).setdefault(int(row['frame_bytes']), []).append(float(row['delivered_mpps']))
+        means = {name: geometric_mean(map(median, sizes.values())) for name, sizes in rates.items() if set(sizes) == {64, 1518}}
+        if not means:
+            return {}
+        best = max(means, key=means.get)
+        worse += [100 * (1 - mean / means[best]) for name, mean in means.items() if name != best]
+        values |= {f'd28-alay-{mode}-choice': best} | {f'd28-alay-{mode}-mean-{name}': f'{mean:.3f}' for name, mean in means.items()}
+    return values | {'d28-alay-worse-min': f'{min(worse):.0f}', 'd28-alay-worse-max': f'{max(worse):.0f}'}
+
+
+def tuned(rows):
+    """XPM against the better adapter with every system in the best layout found for it, over all sessions."""
+    names = {'xpm-layout': ('xpm-best', 'dedicated-local', 'fused-local'), 'xpm-layout-rest': ('xpm-best', 'dedicated-local', 'fused-local'),
+             'xpm-layout-sizes': ('xpm-best', 'dedicated-local', 'fused-local'), 'adapter-layout': ('xpm-best', 'dedicated-best', 'fused-best')}
+    rates = {}
+    for row in rows:
+        if row['experiment'] in names and row['system'] in names[row['experiment']]:
+            key = row['experiment'], int(row['frame_bytes']), names[row['experiment']].index(row['system'])
+            if row['confirmed_group'] == '1' and key[:2] not in CUT_OFF:
+                rates.setdefault((*key, 'pdr'), []).append(float(row['delivered_mpps']))
+            if float(row['loss_pct']) > SATURATED_LOSS:
+                rates.setdefault((*key, 'sat'), []).append(float(row['delivered_mpps']))
+    # A size without a complete search gets a dash.
+    values, leads = {f'd28-tuned-{name}-{size}-pdr': r'\textemdash{}' for name in ('xpm', 'dedicated', 'fused') for size in (64, 512, 1024, 1518)}, {}
+    for kind in ('pdr', 'sat'):
+        for experiment, size in {key[:2] for key in rates if key[-1] == kind}:
+            found = [rates.get((experiment, size, system, kind)) for system in range(3)]
+            if all(found):
+                ours, *theirs = map(median, found)
+                leads.setdefault((kind, size), []).append(100 * (ours / max(theirs) - 1))
+                # The table shows the session in which both adapters were searched, where there is one.
+                if kind == 'pdr' and (experiment == 'adapter-layout' or not any(key[0] == 'adapter-layout' and key[1] == size for key in rates)):
+                    values |= {f'd28-tuned-{name}-{size}-pdr': f'{rate:.3f}' for name, rate in zip(('xpm', 'dedicated', 'fused'), (ours, *theirs))}
+    for kind in ('pdr', 'sat'):
+        groups = {str(size): found for (one, size), found in leads.items() if one == kind}
+        groups['large'] = [lead for size, found in groups.items() if size != '64' for lead in found]
+        groups['all'] = [lead for size, found in groups.items() if size != 'large' for lead in found]
+        for name, found in groups.items():
+            if found:
+                values |= {f'd28-tuned-lead-{name}-{kind}-min': f'{min(found):.0f}'.replace('-', '$-$'), f'd28-tuned-lead-{name}-{kind}-max': f'{max(found):.0f}'.replace('-', '$-$')}
+    return values
+
+
 def exclusions(rows):
     """Trials dropped because the generator or the shutdown failed, by system."""
     names = {'transfer': 'xpm', 'copy': 'xpm', 'xpm-redirect': 'xpm', 'xpm-classifier': 'xpm', 'xpm-copy': 'xpm',
@@ -203,7 +256,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     with args.trials.open() as stream:
-        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
+        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | adapter_choice(load(args.trials)) | tuned(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))

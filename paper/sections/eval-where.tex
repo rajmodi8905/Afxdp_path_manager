@@ -54,13 +54,13 @@ number of frames in the receiving port's pool. The p99 RTT is
 \res{sat-pool-fast-share}\% of the pool. The driver finds its send queue full
 \res{sat-full-min}--\res{sat-full-max} times per 100 frames sent at 192 and
 256\,B, and never in overload with copying disabled. We infer that nearly the whole pool waits behind the send queue
-and that arrivals are dropped for lack of buffers. Little's law needs the mean delay, so the p99 gives an upper estimate.
+and that arrivals are dropped for lack of buffers. The p99 gives an upper estimate, since Little's law needs the mean.
 
 This resembles a metastable failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state
 that its own load sustains, but overload does not always lead there. At 256\,B and 3.0\,Mpps, \texttt{xdpsock} delivers the full load in two trials and
 1.73\,Mpps in the third. At 128\,B, copying lowers the saturated rate of \sys from \res{sat-disabled-128} to \res{sat-redirect-128}\,Mpps, but the
 send queue is full at most \res{sat-full-128-max} times per 100 frames, and trials near the limit copy only 3--22\% of frames. The pool
-argument therefore does not cover 128\,B.
+argument does not cover 128\,B.
 
 \begin{figure}[t]
 \centering
@@ -122,7 +122,7 @@ chain delivers \res{cs-100-over-line}, \res{cs-160-over-line}, and \res{cs-224-o
 
 We fixed both and registered the rates at seven more sizes (Figure~\ref{fig:copy-path}, right). The model predicts them within \res{cb-error-max}\% at the six sizes where the driver copied most frames, 120, 168, 200, 216, 236, and 248\,B,
 and within \res{cb-adapter-error-max}\% for the fused adapter at three. At 136\,B, where it expects a faster copying state than at 120, the driver copied only \res{cb-136-share-min}--\res{cb-136-share-max}\% of frames, so that part stays open.
-The slow rate thus depends on the driver's packing and not on \sys. We do not know why there are two times (Appendix~\ref{sec:copy-cost}).
+The slow rate thus depends on the driver's packing and not on \sys. Why there are two times is open (Appendix~\ref{sec:copy-cost}).
 
 The loss-limited rate of redirect-only \sys follows the slow state. With the default flag it lies at
 \res{sat-ratio-min}--\res{sat-ratio-max}\% of the saturated rate, although at 256\,B the fast state is
