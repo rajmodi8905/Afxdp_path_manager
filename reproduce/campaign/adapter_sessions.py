@@ -92,6 +92,7 @@ def main():
     parser.add_argument('--append', nargs=2, metavar=('SESSION', 'DIR'), help='Raw session to add to --points')
     parser.add_argument('--points', type=Path, required=True)
     parser.add_argument('--latest', type=Path, help='confirmation-trials.csv')
+    parser.add_argument('--december28', type=Path, help='december28-trials.csv, whose size sweep is the last session')
     parser.add_argument('--replay', type=Path, help='redirect-replay-points.csv')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
@@ -106,8 +107,11 @@ def main():
     sessions = {'a': [r for r in history if r['session'] == '17-18 Dec'],
                 'b': [r for r in history if r['session'] == '19 Dec'], 'c': latest}
     later = [label for label in dict.fromkeys(r['session'] for r in history) if label not in ('17-18 Dec', '19 Dec')]
-    for key, label in zip('defg', later):
+    for key, label in zip('de', later, strict=True):
         sessions[key] = [r for r in history if r['session'] == label]
+    if args.december28:
+        sessions['f'] = [dict(r, variant='xpm-redirect' if r['system'] == 'transfer' else r['system']) for r in load(args.december28)
+                         if r['experiment'] == 'capacity-by-size' and r['state'] == 'valid']
     values, leads, rates = {}, {size: [] for size in SIZES}, {size: [] for size in SIZES}
     for key, rows in sessions.items():
         for size in SIZES:
@@ -121,7 +125,7 @@ def main():
             values[f'sess-{key}-adapter-{size}'] = f'{best:.2f}'
             leads[size].append(100 * (xpm / best - 1))
             rates[size].append((xpm, best))
-            if key in 'defg':
+            if key in 'de':
                 values[f'sess-{key}-classifier-{size}'] = f"{confirmed(rows, 'xpm-classifier', size):.2f}"
             values[f'sess-{key}-lead-{size}'] = f'{100 * (xpm / best - 1):+.1f}'.replace('+', '$+$')
     values['sess-count'] = str(len(sessions))

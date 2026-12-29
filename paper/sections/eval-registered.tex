@@ -19,6 +19,10 @@ Expectation & Measured & Outcome \\
 Below $X$, backlog $N$ within 10\%, served in $N/(X-\lambda)$ within 20\% & Backlog within 2\% in \res{cs-served-trials} of 12 trials, time 1.5--3.5 times the expected & Failed \\
 Above $X$, no recovery in 8\,s, rate within 3\% of $X$ & No recovery in \res{cs-stay-trials} of \res{cs-stay-trials} trials, rate 1--8\% below $X$ & Failed \\
 Without copying, at most 0.1\% loss 100\,ms after overload & At most \res{cs-off-loss}\% & Held \\
+Packing rule within 3\% at 128, 144, 176, 208, 232, 240\,B & Within \res{cd-packing-max}\% at five sizes, but no usable trial at 144\,B & Failed \\
+One time per descriptor, rates within 5\% (10\% at 128\,B) & Within \res{cd-slow-max}\% at 128 and 208\,B, \res{cd-fast-min}--\res{cd-fast-max}\% more at 176, 232, 240\,B & Failed \\
+Rate falls 20--35\% from 224 to 232\,B, changes 5\% from 176 to 224\,B & Falls \res{cd-step} and \res{cd-rise}\% & Failed \\
+Fused adapter: the same fall from 224 to 232\,B, packing within 3\% & Falls \res{cd-adapter-step}\%, packing within 0.4\% & Failed \\
 \addlinespace
 \multicolumn{3}{@{}l}{\emph{Cost of the classifier (\S\ref{sec:adapter})}} \\
 At least 3.6\,Mpps at 64 and 1024\,B & 4.14 and 4.14\,Mpps & Held \\
@@ -33,12 +37,24 @@ Router chain, 1518\,B: transfer confirms 10\% more than copying & 1.8\% less & F
 Scan of 64\,B: transfer delivers 25\% more than copying & \res{d28-R1-64}\% more & Held \\
 Copying keeps its rate until the scanner is slower, within 7\% & 21--22\% less at 256 and 512\,B, 18.5\% at 1472\,B & Failed \\
 Full scan: transfer delivers 10\% less than with 64\,B & 52\% less & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Loss-limited rates (\S\ref{sec:adapter}, \S\ref{sec:crossing})}} \\
+Transfer confirms 90\% of its overloaded rate at $W=200$, 400, 600\,ns & 95, 97, 98\% & Held \\
+Each adapter confirms 5\% more than it delivers in overload at these $W$ & 8--44\% more at 200 and 400\,ns, about 2\% at 600 & Failed \\
+Transfer confirms no less than either adapter at these $W$ & \res{d28-capw-lead-min}--\res{d28-capw-lead-max}\% more & Held \\
+Transfer against copying: 40\% more at 1024\,B, 10\% at 512, within 10\% at 64 & \res{d28-Z1-1024}, \res{d28-Z1-512}, and \res{d28-Z1-64}\% more & Held \\
+Transfer confirms no less than either adapter at 64, 512, 1024, 1518\,B & 8--9\% more & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Killed adapter process, new ID and spare core (\S\ref{sec:adapter})}} \\
+The manager accepts the replacement & 9 of 9 trials & Held \\
+Delivery stays at zero & 9 of 9 trials & Held \\
 \bottomrule
 \end{tabular}
 \end{table}
-% PENDING rows: capacity L1-L3 and Z1-Z2, adapter-crash C1-C2, descriptor-sizes P1-P4.
+% PENDING rows: descriptor-blocks B1-B3.
 
 \parhead{Excluded trials}
 We drop a trial when the generator could not offer its rate or a process did not stop in time after the traffic had ended, for every system alike. Such trials
-were repeated once where the runner allowed it.
-% PENDING: number of excluded trials per system, from the state files, once all stages have ended.
+were repeated once where the runner allowed it. Of \res{d28-trials-all} trials outside the copy-path experiments, this removes \res{d28-excluded-all}: \res{d28-excluded-xpm} of \sys, \res{d28-excluded-dedicated} of the dedicated adapter,
+and \res{d28-excluded-fused} of the fused one. No trial was dropped for its result.
+The adapters lose more trials because ONVM processes sometimes exit slowly. Only one confirmed rate depends on this, that of the fused adapter in the 1518-byte encryption chain, and we do not use it.

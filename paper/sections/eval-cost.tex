@@ -20,9 +20,9 @@ Without added work, transfer confirms a PDR of \res{d28-nf-transfer-1518-pdr}\,M
 \res{d28-nf-copy-1518-load}\,Mpps, because the copying chain delivers less the more it is offered. One parameter per mode then predicts
 Figure~\ref{fig:nf-cost}. The NF demand of 33\,ns comes from the earlier 64-byte study (Appendix~\ref{sec:nf-work}). Transfer stays within
 \res{d28-N1-transfer-300}\% of the model at all eight costs. Copying stays within 5\% at seven and misses by 7.7\% at 600\,ns, just past
-our registered limit of 7\%. The curves should meet at \res{d28-N2-crossover-ns}\,ns. Transfer leads by
+our registered limit of 7\%. The curves should meet at \res{d28-N2-crossover-ns}\,ns. Under overload, transfer leads by
 \res{d28-N2-400}\% at 400\,ns, \res{d28-N2-600}\% at 600, \res{d28-N2-800}\% at 800, and \res{d28-N2-1200}\% at 1200, where we had expected at most 5\% from
-800\,ns on. So the lead fades as predicted, but more slowly.
+800\,ns on. So the lead fades as predicted, but more slowly. At the loss limit both confirm the same rate at 600\,ns (Table~\ref{tab:adapter}).
 
 \parhead{Real NFs}
 The unmodified ONVM payload scanner and IPv4 router now precede two native flow monitors. The traffic determines how
@@ -37,8 +37,7 @@ A full scan reads every payload byte, as the copy does, and the gain at the loss
 \res{d28-route-xpm-copy-1518-pdr}, which refutes our registered expectation of at least 10\%. At 64\,B both confirm \res{d28-route-xpm-redirect-64-pdr}\,Mpps, 15\% more than
 either adapter (\res{d28-route-adapter-fused-64-pdr}). With ONVM's software AES encryptor in place of the router, which needs over 40\,$\mu$s per 1518-byte packet, neither the
 handoff nor the design matters. Transfer and copying confirm equal rates (Appendix~\ref{sec:workload-details}), and on 28 December \sys and both adapters carried 20.9\,kpps
-without loss in every valid trial and failed together at 23.3.
+without loss in every valid trial and failed together at 23.3. At 64\,B, where encryption costs less, \sys confirms \res{d28-aes-xpm-redirect-64-pdr}\,Mpps and both adapters \res{d28-aes-adapter-fused-64-pdr}.
 
 This gives a rule for choosing a handoff. At 1518\,B, transfer raises capacity when every NF needs less than roughly 600\,ns per packet, as routers, filters, flow monitors, and
 scanners of packet headers do. For NFs that process whole payloads, copying costs little throughput, and transfer saves only memory traffic.
-% PENDING capacity-by-cost: the adapters at 200--600 ns, loss-limited.

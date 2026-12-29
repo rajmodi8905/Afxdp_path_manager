@@ -4,33 +4,10 @@ handoff. The \emph{copying} crossing allocates a destination frame, copies the
 packet, and returns the source frame at once. Both modes use the same binaries, CPU and
 interrupt placement, and traffic.
 
-\begin{table}[t]
-\centering\small
-\caption{Same-build copying and ownership transfer with the classifier XDP
-program at the confirmed PDR in two sessions (median delivered Mpps over
-five 30-second runs per mode).}
-\label{tab:copy}
-\begin{tabular}{@{}rrrrr@{}}
-\toprule
- & \multicolumn{2}{c}{19 Dec} & \multicolumn{2}{c}{25 Dec} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Frame (B) & Copy & Transfer & Copy & Transfer \\
-\midrule
-64   & \res{e5-copy-64-pdr} & \res{e5-transfer-64-pdr} & \res{compact-copy-64} & \res{compact-transfer-64} \\
-128  & \res{e5-copy-128-pdr} & \res{e5-transfer-128-pdr} & \res{compact-copy-128} & \res{compact-transfer-128} \\
-256  & \res{e5-copy-256-pdr} & \res{e5-transfer-256-pdr} & \res{compact-copy-256} & \res{compact-transfer-256} \\
-512  & \res{e5-copy-512-pdr} & \res{e5-transfer-512-pdr} & \res{compact-copy-512} & \res{compact-transfer-512} \\
-1518 & \res{e5-copy-1518-pdr} & \res{e5-transfer-1518-pdr} & \res{compact-copy-1518} & \res{compact-transfer-1518} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \parhead{Forwarding}
-Transfer carries more 1518-byte packets in both sessions (Table~\ref{tab:copy}).
-The gain is 39\% on 19 December. On 25 December it lies between \res{check-copy-1518-least} and 53\%, depending on how
-the search for the copying limit ends (Appendix~\ref{sec:search-effects}). At 512\,B transfer leads by 18\% and 5\%, and at 128\,B by 5\% and 11\%.
-At 256\,B the driver limits both modes (\S\ref{sec:copy-path}), and at 64\,B copying is equal or ahead. The 1518-byte
-gain depends on the rest of the path. With the redirect program it is about twofold, as shown next.
+Table~\ref{tab:adapter} includes both handoffs. Transfer carries twice as many 1518-byte packets as copying, 65\% more at 1024\,B, and 17\% more at 512\,B, in line with
+the registered bounds. At 64\,B it leads by \res{d28-Z1-64}\%. At 128\,B the two tie, and at 256\,B the driver limits both. The gain depends on the rest of the path. With the slower classifier of build 149, transfer gains
+39--53\% at 1518\,B in two sessions, and copying is equal or ahead at 64\,B (Appendix~\ref{sec:copy-details}).
 
 \begin{table}[t]
 \centering\small
@@ -64,5 +41,5 @@ At 1518\,B, the 1500-byte Ethernet MTU, O2A sustains \res{o2a-wire-1518}\,Mpps
 (\res{o2a-wire-1518-gbps}\,Gb/s) and A2O, with the native NFs first, sustains
 \res{a2o-wire-1518}\,Mpps (\res{a2o-wire-1518-gbps}\,Gb/s). These rates are
 from the earlier kernel. On the later one, the same O2A chain confirms only 2.62--2.90\,Mpps
-(Tables~\ref{tab:adapter} and~\ref{tab:copy}). Chains with one kind of NF show a similar
+(Tables~\ref{tab:copy} and~\ref{tab:adapter-dec25}). Chains with one kind of NF show a similar
 drop, which we have not explained (\S\ref{sec:flash}).

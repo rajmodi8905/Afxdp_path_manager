@@ -1,5 +1,30 @@
 \section{Further copying measurements}
 \label{sec:copy-details}
+With the classifier on build 149, transfer carries more 1518-byte packets in both sessions (Table~\ref{tab:copy}).
+The gain is 39\% on 19 December. On 25 December it lies between \res{check-copy-1518-least} and 53\%, depending on how
+the search for the copying limit ends (Appendix~\ref{sec:search-effects}). At 512\,B transfer leads by 18\% and 5\%, and at 128\,B by 5\% and 11\%. At 64\,B copying is equal or ahead.
+
+\begin{table}[t]
+\centering\small
+\caption{Same-build copying and ownership transfer with the classifier XDP
+program at the confirmed PDR in two sessions (median delivered Mpps over
+five 30-second runs per mode).}
+\label{tab:copy}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{19 Dec} & \multicolumn{2}{c}{25 Dec} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Frame (B) & Copy & Transfer & Copy & Transfer \\
+\midrule
+64   & \res{e5-copy-64-pdr} & \res{e5-transfer-64-pdr} & \res{compact-copy-64} & \res{compact-transfer-64} \\
+128  & \res{e5-copy-128-pdr} & \res{e5-transfer-128-pdr} & \res{compact-copy-128} & \res{compact-transfer-128} \\
+256  & \res{e5-copy-256-pdr} & \res{e5-transfer-256-pdr} & \res{compact-copy-256} & \res{compact-transfer-256} \\
+512  & \res{e5-copy-512-pdr} & \res{e5-transfer-512-pdr} & \res{compact-copy-512} & \res{compact-transfer-512} \\
+1518 & \res{e5-copy-1518-pdr} & \res{e5-transfer-1518-pdr} & \res{compact-copy-1518} & \res{compact-transfer-1518} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 In a separate profiling build at common load, the median sampled
 source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
 with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
@@ -81,7 +106,7 @@ Frame (B) & Offered (kpps) & p99 RTT (\%) & DUT cycles (\%) & Cache misses (\%) 
 \section{Loss curves of the adapter comparison}
 \label{sec:loss-curves}
 Figure~\ref{fig:adapter-loss} shows the offered loads behind the 25 December
-rates in Table~\ref{tab:adapter}.
+rates in Table~\ref{tab:adapter-dec25}.
 
 \begin{figure}[t]
 \centering
@@ -156,8 +181,11 @@ The result did not repeat. On 19 December, groups of 1 to 32 packets all gave me
 \label{sec:copy-cost}
 
 A copied frame of $S$ bytes takes $\lceil S/16\rceil$ segments of a multi-packet descriptor. The driver reserves 2 of the 60 segments for a header, closes the descriptor when fewer than
-16 are left, and sends at most 64 frames per poll. This gives an average of 5.8, 4.9, 4, 4, and 2.9 frames per descriptor at 128, 160, 192, 224, and 256\,B, and the counters agree within 3\% at each size on 25 and 28 December.
-On 28 December the rates follow from one constant, \res{cs-desc-us}\,\textmu s per descriptor. The trials of 25 December, on the earlier kernel, give 1.88 to 1.96\,\textmu s.
+16 are left, and sends at most 64 frames per poll. This gives an average of 5.8, 4.9, 4, 4, and 2.9 frames per descriptor at 128, 160, 192, 224, and 256\,B, and the counters agree within 3\% at each size on 25, 28, and 29 December.
+
+The time per descriptor has two values. It is \res{cd-short-us}\,\textmu s (\res{cd-short-min}--\res{cd-short-max}, \res{cd-short-trials} trials) at 176, 232, and 240\,B, where a full descriptor has 46 or 47 segments and occupies 12 blocks of 64\,B, and
+\res{cd-long-us}\,\textmu s (\res{cd-long-min}--\res{cd-long-max}, \res{cd-long-trials} trials) at 128, 160, 192, 208, 224, and 256\,B, where it occupies 13 to 15. The fused adapter takes \res{cd-adapter-232-min}--\res{cd-adapter-232-max}\,\textmu s at 232\,B and
+\res{cd-adapter-224-min}--\res{cd-adapter-224-max} at 224. The trials of 25 December, on the earlier kernel, give 1.88 to 1.96\,\textmu s for the longer descriptors. We noticed the split by blocks after these trials. We leave out trials that copy less than half of their frames, which removes 100 and 144\,B.
 
 We have not isolated what takes this time. It does not behave like extra work on the interrupt core.
 A second interrupt core raises the PDR by at least \res{check-split-64-gain-min}\% at 64\,B but by only \res{check-split-128-gain}\% at 128\,B, to \res{e3-split-128-pdr}\,Mpps, just below the copying limit of \res{sat-model-128} (\S\ref{sec:ingress}). If copying were such work, its demand would add to that
@@ -166,9 +194,9 @@ instead of \res{sat-classifier-192} and \res{sat-redirect-256}. Nor is it the co
 \res{sat-crossing-line-ns}\,ns per line at 1518\,B, and a transmit-only test on another mlx5 NIC at most 32\,ns~\cite{xdpissue61}.
 Two explanations remain. The driver may wait for payload that the NIC has just written to memory, and overloaded 192-byte trials do take
 \res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed ones. Or the NIC may be the limit, if it needs a fixed time for a descriptor
-that carries data. The constant time per descriptor and the full send queue favor this.
+that carries data. The full send queue favors this, and so does a time that depends on the descriptor's size in steps and is the same in the adapter.
 
-The time holds for \sys in these sessions. At 128\,B, two of four saturated classifier trials on the earlier kernel delivered
+There are exceptions. At 128\,B, two of four saturated classifier trials on the earlier kernel delivered
 \res{sat-old-128-second} and \res{sat-old-128}\,Mpps, above the copying limit, and the split-interrupt runs at 3.50\,Mpps delivered 3.27. The
 dedicated adapter saturates below it at \res{sat-session-adapter-dedicated-128}\,Mpps, perhaps for another reason.
 
@@ -283,7 +311,7 @@ through a peer port into a native chain delivered \res{ll-kni-64}\,Mpps at 64\,B
 \section{Adapter sessions}
 \label{sec:all-sessions}
 Table~\ref{tab:all-sessions} gives every confirmed rate behind Table~\ref{tab:sessions}, plus the
-classifier. The first session did not run the classifier. Session 27B began on the night of 27 December, stopped, and resumed after session 27A. An attempt on 26 December ended after six minutes, before any confirmation. On 19 December its 128-byte rate here
+classifier. The first and the last session did not run the classifier. Session 27B began on the night of 27 December, stopped, and resumed after session 27A. An attempt on 26 December ended after six minutes, before any confirmation. On 19 December its 128-byte rate here
 is 18\% below the rate that Table~\ref{tab:copy} gives for the same chain on the same day. We have not explained this difference.
 
 At 64\,B on 19 December, a single 5\,s trial at
@@ -333,9 +361,45 @@ Session & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys c
 27 Dec B & 64 & \res{sess-e-adapter-dedicated-64} & \res{sess-e-adapter-fused-64} & \res{sess-e-xpm-64} & \res{sess-e-classifier-64} \\
  & 128 & \res{sess-e-adapter-dedicated-128} & \res{sess-e-adapter-fused-128} & \res{sess-e-xpm-128} & \res{sess-e-classifier-128} \\
  & 1024 & \res{sess-e-adapter-dedicated-1024} & \res{sess-e-adapter-fused-1024} & \res{sess-e-xpm-1024} & \res{sess-e-classifier-1024} \\
+\addlinespace
+28 Dec & 64 & \res{sess-f-adapter-dedicated-64} & \res{sess-f-adapter-fused-64} & \res{sess-f-xpm-64} & \textemdash{} \\
+ & 128 & \res{sess-f-adapter-dedicated-128} & \res{sess-f-adapter-fused-128} & \res{sess-f-xpm-128} & \textemdash{} \\
+ & 1024 & \res{sess-f-adapter-dedicated-1024} & \res{sess-f-adapter-fused-1024} & \res{sess-f-xpm-1024} & \textemdash{} \\
+ & 1518 & \res{sess-f-adapter-dedicated-1518} & \res{sess-f-adapter-fused-1518} & \res{sess-f-xpm-1518} & \textemdash{} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Adapter comparison on 25 December, build 149 (Mpps). PDR is the median of five
+passing 30-second confirmations. At a rate marked $\dagger$, a first group
+passed four of five trials and a second group all five. Saturated rates are medians of two to seven trials (dash: none). The last row gives thousand DUT cycles per delivered packet at
+\res{compact-common-1518}\,Mpps offered.}
+\label{tab:adapter-dec25}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
+\midrule
+PDR & 64   & \res{compact-adapter-dedicated-64}\repeated{adapter-dedicated-64} & \res{compact-adapter-fused-64}\repeated{adapter-fused-64} & \res{compact-xpm-redirect-64}\repeated{xpm-redirect-64} & \res{compact-xpm-classifier-64}\repeated{xpm-classifier-64} \\
+ & 128  & \res{compact-adapter-dedicated-128}\repeated{adapter-dedicated-128} & \res{compact-adapter-fused-128}\repeated{adapter-fused-128} & \res{compact-xpm-redirect-128}\repeated{xpm-redirect-128} & \res{compact-xpm-classifier-128}\repeated{xpm-classifier-128} \\
+ & 1024 & \res{compact-adapter-dedicated-1024}\repeated{adapter-dedicated-1024} & \res{compact-adapter-fused-1024}\repeated{adapter-fused-1024} & \res{compact-xpm-redirect-1024}\repeated{xpm-redirect-1024} & \res{compact-xpm-classifier-1024}\repeated{xpm-classifier-1024} \\
+ & 1518 & \res{compact-adapter-dedicated-1518}\repeated{adapter-dedicated-1518} & \res{compact-adapter-fused-1518}\repeated{adapter-fused-1518} & \res{compact-xpm-redirect-1518}\repeated{xpm-redirect-1518} & \res{compact-xpm-classifier-1518}\repeated{xpm-classifier-1518} \\
+\addlinespace
+Saturated & 64 & \res{sat-session-adapter-dedicated-64} & \res{sat-session-adapter-fused-64} & \res{sat-session-xpm-redirect-64} & \res{sat-session-xpm-classifier-64} \\
+ & 128 & \res{sat-session-adapter-dedicated-128} & \res{sat-session-adapter-fused-128} & \res{sat-session-xpm-redirect-128} & \res{sat-session-xpm-classifier-128} \\
+ & 1024 & \res{sat-session-adapter-dedicated-1024} & \res{sat-session-adapter-fused-1024} & \res{sat-session-xpm-redirect-1024} & \res{sat-session-xpm-classifier-1024} \\
+ & 1518 & \res{sat-session-adapter-dedicated-1518} & \res{sat-session-adapter-fused-1518} & \res{sat-session-xpm-redirect-1518} & \res{sat-session-xpm-classifier-1518} \\
+\midrule
+Cycles & 1518 & \res{compact-adapter-dedicated-1518-cycles} & \res{compact-adapter-fused-1518-cycles} & \res{compact-xpm-redirect-1518-cycles} & \res{compact-xpm-classifier-1518-cycles} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:adapter-dec25} adds the overloaded rates of 25 December. At 64, 1024, and 1518\,B, \sys delivers
+\res{sat-lead-fused-min}--\res{sat-lead-fused-max}\% more than the fused adapter and \res{sat-lead-dedicated-min}--\res{sat-lead-dedicated-max}\% more
+than the dedicated one. These cells hold two 5-second trials each, at 4.2--4.3\,Mpps offered for the adapters and 4.5--4.6\,Mpps for \sys. Overloaded rates can still rise slightly with the offered rate, which may explain part of this lead. The
+dedicated adapter's low 1518-byte PDR reflects losses of 0.35--0.67\% at 3.00\,Mpps, not its capacity.
 
 \section{Rate-search rules}
 \label{sec:search-rules}
@@ -371,7 +435,7 @@ saturates \res{check-copy-1518-saturated-gain}\% above the saturated rate of cop
 \res{check-copy-128-first}\,Mpps and copying fails all five. The 10\% step then
 exaggerates the difference. When saturated, the two are within 1\%.
 
-\emph{Classifier at 1518\,B, 25 December.} Table~\ref{tab:adapter} gives a lower rate than Table~\ref{tab:copy} because
+\emph{Classifier at 1518\,B, 25 December.} Table~\ref{tab:adapter-dec25} gives a lower rate than Table~\ref{tab:copy} because
 one of five trials at \res{check-classifier-1518-first}\,Mpps lost 0.12\% and that search stepped down by 10\%.
 
 \emph{One ONVM NF at 64\,B, 26 December.} The rate of ONVM over the repaired PMD follows a 10\%

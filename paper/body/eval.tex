@@ -20,10 +20,11 @@ packet on its queue to user space and is faster. Dates are in December 2026.}
 \toprule
 \S & Experiment & XDP program in \sys & Linux 6.8.0 build & Dates \\
 \midrule
-\ref{sec:adapter} & Adapters, confirmed rates & Redirect, classifier & 149 & 17--19, 25 \\
+\ref{sec:adapter}, \ref{sec:crossing} & Adapters, transfer, and copying & Redirect & 163 & 28--29 \\
+\ref{sec:adapter} & Adapters, earlier sessions & Redirect, classifier & 149 & 17--19, 25, 27 \\
 \ref{sec:adapter} & Adapters, fixed-rate replay & Redirect & 149 & 20 \\
 \ref{sec:adapter} & Adapters, saturated rates & Redirect, classifier & 163 & 28 \\
-\ref{sec:crossing} & Transfer and copying, confirmed rates & Classifier & 149 & 19, 25 \\
+\ref{sec:crossing} & Transfer and copying, earlier & Classifier & 149 & 19, 25 \\
 \ref{sec:crossing} & Added NF work, scanner, router & Redirect & 163 & 28 \\
 \ref{sec:crossing} & Cost at a common load & Classifier & 138 & 15--16 \\
 \ref{sec:crossing} & Scan, encrypt, and monitor & Classifier & 149 & 20 \\
@@ -36,6 +37,7 @@ packet on its queue to user space and is faster. Dates are in December 2026.}
 \ref{sec:flash} & Kernel-bypass reference & Classifier & 149 & 25 \\
 \ref{sec:flash} & Forwarding references & None & 149 & 25--26 \\
 \ref{sec:deployment} & TCP, independent chains & Classifier & 149 & 19 \\
+\ref{sec:adapter} & Killed adapter processes & None & 163 & 28--29 \\
 \ref{sec:failure} & NF failure & Classifier & 149 & 24 \\
 \bottomrule
 \end{tabular}

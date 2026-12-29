@@ -39,8 +39,8 @@ Search rules changed between campaigns (Appendix~\ref{sec:search-rules}). They d
 group, from 5\% to 10\%. Systems within a comparison can therefore end with different
 resolution, and we say where that affects a result.
 
-A PDR is a lower bound for one configuration and session, not a sharp threshold. Between sessions, that of \sys moves by 8\% at 1024 and 1518\,B and by 32\% at 128\,B,
-and one 64-byte search that a failed trial cut short ends 55\% low (Table~\ref{tab:sessions}). We therefore rank two systems by PDR only when the order repeats in every session that compares them, and say so when there is only one. We repeated the copying and adapter comparisons at all sizes. Table~\ref{tab:copy} and Appendix~\ref{sec:all-sessions} report every session.
+A PDR is a lower bound for one configuration and session, not a sharp threshold. Between sessions, that of \sys moves by 9--15\% at 1024 and 1518\,B and by 32\% at 128\,B,
+and one 64-byte search that a failed trial cut short ends 55\% low (Table~\ref{tab:sessions}). We therefore rank two systems by PDR only when the order repeats in every session, or when one passes a rate at which every trial of the other fails, and we name the sessions that disagree or say that there is only one. We repeated the copying and adapter comparisons at all sizes. Table~\ref{tab:copy} and Appendix~\ref{sec:all-sessions} report every session.
 Generator-limited points are censored. Audits check offered rate, packet identity, NIC
 accounting, socket mode, ownership counters, and cleanup. We compare CPU cost and latency directly only at a common offered rate. Other latency
 measurements use fractions of each chain's PDR.

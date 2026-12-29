@@ -28,7 +28,8 @@ cmp "$scratch/compact-review.tex" "$here/../paper/generated/compact-review.tex"
 cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-reference.tex"
 "$python" -B "$here/campaign/confirmation_trials.py" --out "$here/inputs/confirmation-trials.csv" --tex "$scratch/confirmation-trials.tex"
 "$python" -B "$here/campaign/adapter_sessions.py" --points "$here/inputs/adapter-session-trials.csv" \
-    --latest "$here/inputs/confirmation-trials.csv" --replay "$here/inputs/redirect-replay-points.csv" --out "$scratch/adapter-sessions.tex"
+    --latest "$here/inputs/confirmation-trials.csv" --december28 "$here/inputs/december28-trials.csv" \
+    --replay "$here/inputs/redirect-replay-points.csv" --out "$scratch/adapter-sessions.tex"
 "$python" -B "$here/campaign/score_irq_predictions.py" --original "$here/inputs/irq-model-registration.json" \
     --compact "$here/inputs/irq-model-compact-registration.json" --trials "$here/inputs/confirmation-trials.csv" \
     --archive "$here/inputs/adapter-session-trials.csv" --classifier-archive "$here/inputs/benchmark-update-values.csv" \
@@ -46,7 +47,11 @@ cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-referen
     --references "$here/inputs/review3-reference-trials.csv" --inline "$here/inputs/egress-inline-trials.csv" \
     --sessions "$here/inputs/adapter-session-trials.csv" \
     --recovery "$here/inputs/revision-recovery.csv" --out "$scratch/comparison-checks.tex"
-for table in confirmation-trials adapter-sessions irq-model-scores egress-inline copy-path-model review3 comparison-checks; do
+"$python" -B "$here/campaign/emit_copy_state_tex.py" --trials "$here/inputs/december28-copy-states.csv" \
+    --series "$here/inputs/december28-copy-series.csv" --descriptors "$here/inputs/december29-descriptor-sizes.csv" --out "$scratch/copy-states.tex"
+"$python" -B "$here/campaign/emit_december28_tex.py" --trials "$here/inputs/december28-trials.csv" \
+    --earlier "$here/inputs/review3-reference-trials.csv" --out "$scratch/december28.tex"
+for table in confirmation-trials adapter-sessions irq-model-scores egress-inline copy-path-model review3 comparison-checks copy-states december28; do
     cmp "$scratch/$table.tex" "$here/../paper/generated/$table.tex"
 done
 cmp "$scratch/irq-model-scores.csv" "$here/inputs/irq-model-scores.csv"

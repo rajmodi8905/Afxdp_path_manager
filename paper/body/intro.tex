@@ -43,11 +43,11 @@ native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
 at 64\,B and from 384 to 1518\,B, \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
 without NFs, measured separately. Loss occurs mostly at the NIC receive queue, before any NF sees the packet (\S\ref{sec:validation}).
 \item \emph{Avoiding a copy pays only while the copy is the slowest stage.}
-At 1518\,B, transfer sustains \res{d28-nf-transfer-1518-pdr}\,Mpps against \res{d28-nf-copy-1518-pdr} for copying when NFs only forward. A bottleneck model with one measured rate per mode
+At 1518\,B, transfer sustains \res{d28-caps-transfer-1518-pdr}\,Mpps against \res{d28-caps-copy-1518-pdr} for copying when NFs only forward. A bottleneck model with one measured rate per mode
 predicts how the gain shrinks as an NF becomes slower, and places its end near \res{d28-N2-crossover-ns}\,ns of work per packet. Chains with a real scanner agree. They gain two thirds when it reads 64 bytes of
 each payload and nothing at the loss limit when it reads all of it (\S\ref{sec:crossing}).
 \item \emph{The price is CPU time more than speed.} \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of an adapter that fuses the native functions into one ONVM process.
-With the faster of its two XDP programs, it matches the adapters' loss-limited rate or leads by a few percent in most sessions (\S\ref{sec:adapter}). On chains of one kind, it leads ONVM over AF\_XDP by
+With the faster of its two XDP programs, it leads both adapters by 8--9\% at 64 and 512 to 1518\,B on our latest kernel, by more when a native NF does some work, and in most earlier sessions (\S\ref{sec:adapter}). On chains of one kind, it leads ONVM over AF\_XDP by
 \res{d28-onvm-lead-xpm-redirect-pdr-min}--\res{d28-onvm-lead-xpm-redirect-pdr-max}\% and FLASH~\cite{flash} by \res{d28-flash-lead-xpm-redirect-pdr-min}--\res{d28-flash-lead-xpm-redirect-pdr-max}\% on our latest kernel. With the program that inspects packets, it trailed both on the previous
 kernel build. ONVM on the NIC's DPDK driver is 1.7--2.1$\times$ as fast (\S\ref{sec:flash}).
 \end{itemize}

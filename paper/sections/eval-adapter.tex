@@ -8,69 +8,64 @@ zero-copy transmission at 64 and 1518\,B.
 
 \begin{table}[t]
 \centering\small
-\caption{Adapter comparison on 25 December (Mpps). PDR is the median of five
-passing 30-second confirmations. At a rate marked $\dagger$, a first group
-passed four of five trials and a second group all five. Saturated rates are medians of two to seven trials (dash: none). The last row gives thousand DUT cycles per delivered packet at
-\res{compact-common-1518}\,Mpps offered.}
+\caption{PDR of the O2A chain in one session on build 163 (Mpps, 28--29 December, redirect program). The four designs alternate within each
+row, and each entry is the median of five passing 30-second trials. From the rate in the last column on, every trial of both adapters lost more than 0.1\%.}
 \label{tab:adapter}
-\begin{tabular}{@{}lrrrrr@{}}
+\begin{tabular}{@{}rrrrrrr@{}}
 \toprule
- & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
+ & Added NF & \multicolumn{2}{c}{Adapter} & \multicolumn{2}{c}{\sys} & Adapters \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Frame (B) & work (ns) & Dedicated & Fused & Transfer & Copy & fail from \\
 \midrule
-PDR & 64   & \res{compact-adapter-dedicated-64}\repeated{adapter-dedicated-64} & \res{compact-adapter-fused-64}\repeated{adapter-fused-64} & \res{compact-xpm-redirect-64}\repeated{xpm-redirect-64} & \res{compact-xpm-classifier-64}\repeated{xpm-classifier-64} \\
- & 128  & \res{compact-adapter-dedicated-128}\repeated{adapter-dedicated-128} & \res{compact-adapter-fused-128}\repeated{adapter-fused-128} & \res{compact-xpm-redirect-128}\repeated{xpm-redirect-128} & \res{compact-xpm-classifier-128}\repeated{xpm-classifier-128} \\
- & 1024 & \res{compact-adapter-dedicated-1024}\repeated{adapter-dedicated-1024} & \res{compact-adapter-fused-1024}\repeated{adapter-fused-1024} & \res{compact-xpm-redirect-1024}\repeated{xpm-redirect-1024} & \res{compact-xpm-classifier-1024}\repeated{xpm-classifier-1024} \\
- & 1518 & \res{compact-adapter-dedicated-1518}\repeated{adapter-dedicated-1518} & \res{compact-adapter-fused-1518}\repeated{adapter-fused-1518} & \res{compact-xpm-redirect-1518}\repeated{xpm-redirect-1518} & \res{compact-xpm-classifier-1518}\repeated{xpm-classifier-1518} \\
+64 & 0 & \res{d28-caps-adapter-dedicated-64-pdr} & \res{d28-caps-adapter-fused-64-pdr} & \res{d28-caps-transfer-64-pdr} & \res{d28-caps-copy-64-pdr} & \res{d28-caps-adapters-64-fail} \\
+128 & 0 & \res{d28-caps-adapter-dedicated-128-pdr} & \res{d28-caps-adapter-fused-128-pdr} & \res{d28-caps-transfer-128-pdr} & \res{d28-caps-copy-128-pdr} & \res{d28-caps-adapters-128-fail} \\
+256 & 0 & \res{d28-caps-adapter-dedicated-256-pdr} & \res{d28-caps-adapter-fused-256-pdr} & \res{d28-caps-transfer-256-pdr} & \res{d28-caps-copy-256-pdr} & \res{d28-caps-adapters-256-fail} \\
+512 & 0 & \res{d28-caps-adapter-dedicated-512-pdr} & \res{d28-caps-adapter-fused-512-pdr} & \res{d28-caps-transfer-512-pdr} & \res{d28-caps-copy-512-pdr} & \res{d28-caps-adapters-512-fail} \\
+1024 & 0 & \res{d28-caps-adapter-dedicated-1024-pdr} & \res{d28-caps-adapter-fused-1024-pdr} & \res{d28-caps-transfer-1024-pdr} & \res{d28-caps-copy-1024-pdr} & \res{d28-caps-adapters-1024-fail} \\
+1518 & 0 & \res{d28-caps-adapter-dedicated-1518-pdr} & \res{d28-caps-adapter-fused-1518-pdr} & \res{d28-caps-transfer-1518-pdr} & \res{d28-caps-copy-1518-pdr} & \res{d28-caps-adapters-1518-fail} \\
 \addlinespace
-Saturated & 64 & \res{sat-session-adapter-dedicated-64} & \res{sat-session-adapter-fused-64} & \res{sat-session-xpm-redirect-64} & \res{sat-session-xpm-classifier-64} \\
- & 128 & \res{sat-session-adapter-dedicated-128} & \res{sat-session-adapter-fused-128} & \res{sat-session-xpm-redirect-128} & \res{sat-session-xpm-classifier-128} \\
- & 1024 & \res{sat-session-adapter-dedicated-1024} & \res{sat-session-adapter-fused-1024} & \res{sat-session-xpm-redirect-1024} & \res{sat-session-xpm-classifier-1024} \\
- & 1518 & \res{sat-session-adapter-dedicated-1518} & \res{sat-session-adapter-fused-1518} & \res{sat-session-xpm-redirect-1518} & \res{sat-session-xpm-classifier-1518} \\
-\midrule
-Cycles & 1518 & \res{compact-adapter-dedicated-1518-cycles} & \res{compact-adapter-fused-1518-cycles} & \res{compact-xpm-redirect-1518-cycles} & \res{compact-xpm-classifier-1518-cycles} \\
+1518 & 200 & \res{d28-capw-adapter-dedicated-1518-w200-pdr} & \res{d28-capw-adapter-fused-1518-w200-pdr} & \res{d28-capw-transfer-1518-w200-pdr} & \res{d28-capw-copy-1518-w200-pdr} & \res{d28-capw-adapters-1518-w200-fail} \\
+1518 & 400 & \res{d28-capw-adapter-dedicated-1518-w400-pdr} & \res{d28-capw-adapter-fused-1518-w400-pdr} & \res{d28-capw-transfer-1518-w400-pdr} & \res{d28-capw-copy-1518-w400-pdr} & \res{d28-capw-adapters-1518-w400-fail} \\
+1518 & 600 & \res{d28-capw-adapter-dedicated-1518-w600-pdr} & \res{d28-capw-adapter-fused-1518-w600-pdr} & \res{d28-capw-transfer-1518-w600-pdr} & \res{d28-capw-copy-1518-w600-pdr} & \res{d28-capw-adapters-1518-w600-fail} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \parhead{Throughput}
-On 25 December, redirect-only \sys confirms the highest rate at all four sizes
-(Table~\ref{tab:adapter}). A confirmed rate depends on where the search lands
-near the loss limit, so the table also gives the rate each system delivers
-when overloaded. At 64, 1024, and 1518\,B, \sys then delivers
-\res{sat-lead-fused-min}--\res{sat-lead-fused-max}\% more than the fused
-adapter and \res{sat-lead-dedicated-min}--\res{sat-lead-dedicated-max}\% more
-than the dedicated one. These cells hold two 5-second trials each, all from one session, at offered
-rates of 4.2--4.3\,Mpps for the adapters and 4.5--4.6\,Mpps for \sys. Overloaded rates can still rise slightly with the offered rate, which may explain part of this lead.
+At 64, 512, 1024, and 1518\,B, \sys confirms \res{d28-caps-transfer-1518-pdr}\,Mpps and both adapters
+\res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). A PDR depends on where the search ends, so the lead of 8--9\% is not exact. But \sys passes
+rates at which every adapter trial fails, and therefore leads by at least \res{d28-caps-least}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
+\res{d28-capw-lead-min}--\res{d28-capw-lead-max}\%, or \res{d28-capw-first-min}--\res{d28-capw-first-max}\% without the 10\% steps that three adapter searches took after one or two failed trials, and at least \res{d28-capw-least}\%. We had registered that \sys would not trail in any of these cells. Overload exaggerates the difference. With 200\,ns of added work, the
+adapters then deliver 28--31\% less than they confirm, and \sys no less. At 256\,B the driver limits every design (\S\ref{sec:copy-path}), and
+at 128\,B its effect varies between trials.
 
 \begin{table}[t]
 \centering\small
 \caption{Lead of redirect-only \sys over the faster adapter layout in every
-session, as \% of confirmed PDR, and the range of the confirmed rates (Mpps). The 17--18 December systems ran separately, the others interleaved.
+session, as \% of confirmed PDR, and the range of the confirmed rates (Mpps). The last session is on build 163, the others on 149. The 17--18 December systems ran separately, the others interleaved.
 A host crash ended session 27B before 1518\,B.}
 \label{tab:sessions}
-\begin{tabular}{@{}rrrrrrcc@{}}
+\begin{tabular}{@{}rrrrrrrcc@{}}
 \toprule
- & \multicolumn{5}{c}{Lead (\%), session in December} & \multicolumn{2}{c}{PDR over sessions} \\
-\cmidrule(lr){2-6}\cmidrule(l){7-8}
-Frame (B) & 17--18 & 19 & 25 & 27A & 27B & \sys & Adapter \\
+ & \multicolumn{6}{c}{Lead (\%), session in December} & \multicolumn{2}{c}{PDR over sessions} \\
+\cmidrule(lr){2-7}\cmidrule(l){8-9}
+Frame (B) & 17--18 & 19 & 25 & 27A & 27B & 28 & \sys & Adapter \\
 \midrule
-64 & \res{sess-a-lead-64} & \res{sess-b-lead-64} & \res{sess-c-lead-64} & \res{sess-d-lead-64} & \res{sess-e-lead-64} & \res{sess-range-xpm-64} & \res{sess-range-adapter-64} \\
-128 & \res{sess-a-lead-128} & \res{sess-b-lead-128} & \res{sess-c-lead-128} & \res{sess-d-lead-128} & \res{sess-e-lead-128} & \res{sess-range-xpm-128} & \res{sess-range-adapter-128} \\
-1024 & \res{sess-a-lead-1024} & \res{sess-b-lead-1024} & \res{sess-c-lead-1024} & \res{sess-d-lead-1024} & \res{sess-e-lead-1024} & \res{sess-range-xpm-1024} & \res{sess-range-adapter-1024} \\
-1518 & \res{sess-a-lead-1518} & \res{sess-b-lead-1518} & \res{sess-c-lead-1518} & \res{sess-d-lead-1518} & \textemdash{} & \res{sess-range-xpm-1518} & \res{sess-range-adapter-1518} \\
+64 & \res{sess-a-lead-64} & \res{sess-b-lead-64} & \res{sess-c-lead-64} & \res{sess-d-lead-64} & \res{sess-e-lead-64} & \res{sess-f-lead-64} & \res{sess-range-xpm-64} & \res{sess-range-adapter-64} \\
+128 & \res{sess-a-lead-128} & \res{sess-b-lead-128} & \res{sess-c-lead-128} & \res{sess-d-lead-128} & \res{sess-e-lead-128} & \res{sess-f-lead-128} & \res{sess-range-xpm-128} & \res{sess-range-adapter-128} \\
+1024 & \res{sess-a-lead-1024} & \res{sess-b-lead-1024} & \res{sess-c-lead-1024} & \res{sess-d-lead-1024} & \res{sess-e-lead-1024} & \res{sess-f-lead-1024} & \res{sess-range-xpm-1024} & \res{sess-range-adapter-1024} \\
+1518 & \res{sess-a-lead-1518} & \res{sess-b-lead-1518} & \res{sess-c-lead-1518} & \res{sess-d-lead-1518} & \textemdash{} & \res{sess-f-lead-1518} & \res{sess-range-xpm-1518} & \res{sess-range-adapter-1518} \\
 \bottomrule
 \end{tabular}
-\end{table} The
-dedicated adapter's low 1518-byte PDR reflects losses of 0.35--0.67\% at 3.00\,Mpps, not
-its capacity.
+\end{table}
 
 Table~\ref{tab:sessions} covers every session. \sys leads in all \res{sess-of-1518} at 1518\,B, by a median of \res{sess-median-1518}\%, of which finer search explains a part (Appendix~\ref{sec:search-effects}).
 At the other sizes it leads in \res{sess-wins-64} of \res{sess-of-64}. On 19 December it trails at all three, and one failed 5\,s trial set its low 64-byte rate. A fixed-rate replay on 20 December gave mixed
-results (Appendix~\ref{sec:all-sessions}). At 1024\,B the median lead is only \res{sess-median-1024}\%, and at 128\,B the lead may come from the driver's copy path (\S\ref{sec:copy-path}) and not from the design.
+results (Appendix~\ref{sec:all-sessions}). At 1024\,B the median lead is only \res{sess-median-1024}\%.
 With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in all four sessions that ran it, all on build 149.
-On build 163 that penalty is gone. When overloaded at these sizes, the classifier delivers \res{d28-prog-xpm-classifier-1518-sat}--\res{d28-prog-xpm-classifier-1024-sat}\,Mpps, the redirect program
+On build 163 that penalty is gone. When overloaded, the classifier delivers \res{d28-prog-xpm-classifier-1518-sat}--\res{d28-prog-xpm-classifier-1024-sat}\,Mpps, the redirect program
 \res{d28-prog-xpm-redirect-64-sat}--\res{d28-prog-xpm-redirect-1518-sat}, and the adapters \res{d28-prog-adapter-fused-64-sat}--\res{d28-prog-adapter-fused-1518-sat} (\S\ref{sec:matched}).
-We conclude that redirect-only \sys matches the adapters' loss-limited rate and usually exceeds it by a few percent, and that what the classifier costs depends on the kernel.
+We conclude that redirect-only \sys usually exceeds the adapters' loss-limited rate by a few percent, more when a native NF does some work, and that what the classifier costs depends on the kernel.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the
@@ -83,9 +78,9 @@ and the fused adapter
 \parhead{What the second runtime adds}
 The designs differ in what a failure costs. The stock ONVM manager under both
 adapters drains an NF's rings when the NF sends a stop message, and has no
-check for a process that was killed. On 28 December we killed one process of either adapter, 18 times in all, at 1.0\,Mpps, and started the same command again after 100\,ms.
-Delivery never resumed. The manager still counted the dead NF and refused its replacement, because the instance ID was in use or, with a new ID, because the core was.
-% PENDING adapter-crash-new-core
+check for a process that was killed. We killed one process of either adapter, 27 times in all, at 1.0\,Mpps, and started a replacement after 100\,ms.
+Delivery never resumed. The manager still counts the dead NF. It refused a replacement with the same instance ID, or on the same core. In nine trials with a new ID and a spare core it accepted the replacement, which then
+received no packet, as we had registered. ONVM picks an instance by the packet's hash, which the AF\_XDP driver leaves unset, so the dead instance gets every packet.
 \sys detects the exit, reclaims the NF's frames, and restarts it
 (\S\ref{sec:failure}). The same protocol could be added to an adapter. In the
 other direction, a native function that crashes stops one ONVM process in the

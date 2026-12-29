@@ -126,14 +126,14 @@ The forwarding-reference table uses `campaign/emit_hardware_reference_tex.py --p
 
 Do not use the `modern_afxdp_io` results as forwarding capacity. That mode returns frames with unchanged MAC addresses, and above 100 kpps the collector counted only 17-27% of the frames that arrived at the generator. The paper omits it. The MAC-swap modes do not have this problem. `inputs/hardware-reference-stalled.csv` lists 128 reference runs from 26 December that are invalid as measurements of the forwarder: a kernel USB power-management loop held about 96% of the CPU of one generator thread. They stay in the points file, and `--stalled` excludes them. They cover every modern MAC-swap run, the first 128-byte `xdpsock` search and the 1024-byte mlx5 runs. `inputs/review3-reference-trials.csv` holds the repeats on a quiet host, with the modern PMD both with and without busy polling, and `campaign/emit_review3_tex.py` generates their macros. `campaign/audit_generator_cpus.py` finds such runs in raw data.
 
-Five scripts regenerate the manuscript values for the confirmation rule, the adapter sessions, the model scores, the driver copy path and the loss figure from the bundled inputs:
+These scripts regenerate the manuscript values for the confirmation rule, the adapter sessions, the model scores, the driver copy path, the experiments of 28 and 29 December, and the figures from the bundled inputs:
 
 ```sh
 cd reproduce
 python3 campaign/confirmation_trials.py --out inputs/confirmation-trials.csv --tex ../paper/generated/confirmation-trials.tex
 python3 campaign/adapter_sessions.py --points inputs/adapter-session-trials.csv \
   --latest inputs/confirmation-trials.csv --replay inputs/redirect-replay-points.csv \
-  --out ../paper/generated/adapter-sessions.tex
+  --december28 inputs/december28-trials.csv --out ../paper/generated/adapter-sessions.tex
 python3 campaign/score_irq_predictions.py --original inputs/irq-model-registration.json \
   --compact inputs/irq-model-compact-registration.json --trials inputs/confirmation-trials.csv \
   --archive inputs/adapter-session-trials.csv --classifier-archive inputs/benchmark-update-values.csv \
@@ -147,6 +147,11 @@ python3 campaign/copy_path_model.py --trials inputs/confirmation-trials.csv \
   --figure ../paper/figures/xpm-copy-path.pdf
 python3 campaign/plot_adapter_loss.py --trials inputs/confirmation-trials.csv \
   --out ../paper/figures/xpm-adapter-loss-curves.pdf
+python3 campaign/emit_december28_tex.py --trials inputs/december28-trials.csv \
+  --earlier inputs/review3-reference-trials.csv --out ../paper/generated/december28.tex
+python3 campaign/emit_copy_state_tex.py --trials inputs/december28-copy-states.csv \
+  --series inputs/december28-copy-series.csv --descriptors inputs/december29-descriptor-sizes.csv \
+  --out ../paper/generated/copy-states.tex
 ```
 
 To rebuild the trial tables from raw records, add `--capture RAW_CAMPAIGN` to the first command, and `--first-adapters`, `--first-redirect` and `--second` with the three earlier raw campaigns to the second.

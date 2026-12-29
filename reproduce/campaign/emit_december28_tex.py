@@ -25,7 +25,7 @@ AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 
            'scan': ('xpm-copy', 'adapter-dedicated', 'adapter-fused'),
            'route': ('xpm-copy', 'adapter-dedicated', 'adapter-fused'), 'aes': ('adapter-dedicated', 'adapter-fused'),
            'capw': ('copy', 'adapter-dedicated', 'adapter-fused'), 'caps': ('copy', 'adapter-dedicated', 'adapter-fused')}
-SATURATED_LOSS = 5
+SATURATED_LOSS, LOSS_LIMIT = 5, .1
 
 
 def macros(rows):
@@ -85,6 +85,58 @@ def macros(rows):
     return values
 
 
+def failing_from(rows, experiment, system, size, work):
+    """Lowest tested rate from which on every trial of a system lost more than the limit."""
+    trials = {}
+    for row in rows:
+        if (row['experiment'], row['system'], int(row['frame_bytes']), int(row['added_ns'] or 0)) == (experiment, system, size, work) \
+                and not row['phase'].startswith('qualification'):
+            trials.setdefault(int(row['target_pps']), []).append(float(row['loss_pct']) > LOSS_LIMIT)
+    bound = None
+    for rate in sorted(trials, reverse=True):
+        if not all(trials[rate]):
+            break
+        bound = rate
+    return bound
+
+
+def bounds(rows):
+    """What the lead of XPM over both adapters is at least, had each adapter passed just below its failing rates."""
+    values, least = {}, {}
+    cells = {(row['experiment'], int(row['frame_bytes']), int(row['added_ns'] or 0)) for row in rows if row['experiment'].startswith('capacity-by-')}
+    for experiment, size, work in cells:
+        name = f"d28-{SHORT[experiment]}-adapters-{size}" + (f'-w{work}' if work else '')
+        found = {system: [float(row['delivered_mpps']) for row in rows if row['experiment'] == experiment and row['confirmed_group'] == '1'
+                          and row['system'] == system and int(row['frame_bytes']) == size and int(row['added_ns'] or 0) == work]
+                 for system in ('transfer', 'adapter-dedicated', 'adapter-fused')}
+        fail = max(failing_from(rows, experiment, system, size, work) for system in ('adapter-dedicated', 'adapter-fused')) / 1e6
+        values[f'{name}-fail'] = f'{fail:.2f}'
+        ours = median(found['transfer'])
+        leads = [100 * (ours / median(found[system]) - 1) for system in ('adapter-dedicated', 'adapter-fused')]
+        if ours > fail:
+            least.setdefault(SHORT[experiment], []).append((100 * (ours / fail - 1), min(leads), max(leads)))
+    # With added work, some adapter searches stepped down 10% after one or two failed trials. The lead over their first candidate rate:
+    first = []
+    for work in (200, 400, 600):
+        of = [row for row in rows if row['experiment'] == 'capacity-by-cost' and int(row['added_ns'] or 0) == work and row['phase'] == 'confirmation']
+        ours = median(float(row['delivered_mpps']) for row in of if row['system'] == 'transfer' and row['confirmed_group'] == '1')
+        first += [100 * (1e6 * ours / max(int(row['target_pps']) for row in of if row['system'] == system) - 1) for system in ('adapter-dedicated', 'adapter-fused')]
+    values |= {'d28-capw-first-min': f'{min(first):.0f}', 'd28-capw-first-max': f'{max(first):.0f}'}
+    for name, found in least.items():
+        values |= {f'd28-{name}-least': f'{min(one for one, _, _ in found):.1f}', f'd28-{name}-lead-min': f'{min(one for _, one, _ in found):.0f}',
+                   f'd28-{name}-lead-max': f'{max(one for _, _, one in found):.0f}', f'd28-{name}-cells': str(len(found))}
+    return values
+
+
+def exclusions(rows):
+    """Trials dropped because the generator or the shutdown failed, by system."""
+    names = {'transfer': 'xpm', 'copy': 'xpm', 'xpm-redirect': 'xpm', 'xpm-classifier': 'xpm', 'xpm-copy': 'xpm',
+             'adapter-dedicated': 'dedicated', 'adapter-fused': 'fused'}
+    dropped = [names.get(row['system'], 'other') for row in rows if row['state'] != 'valid']
+    return {'d28-excluded-all': str(len(dropped)), 'd28-trials-all': f'{len(rows):,}'.replace(',', '{,}')} | {
+        f'd28-excluded-{name}': str(dropped.count(name)) for name in ('xpm', 'dedicated', 'fused', 'other')}
+
+
 def one_nf_classifier(rows, earlier):
     """Saturated classifier rate of XPM with one ONVM NF on both later kernels, and of ONVM over AF_XDP."""
     rate = {('163', name): [float(row['delivered_mpps']) for row in rows if row['experiment'] == 'same-program-onvm-1nf'
@@ -103,7 +155,8 @@ def main():
     parser.add_argument('--earlier', type=Path, help='review3-reference-trials.csv, the same chains on build 149')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
-    values = macros(load(args.trials))
+    with args.trials.open() as stream:
+        values = macros(load(args.trials)) | bounds(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))
