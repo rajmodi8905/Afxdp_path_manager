@@ -17,6 +17,8 @@ from statistics import median
 from score_nf_cost import load, score
 
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
+         # The second session of 29 December, in another random order.
+         'same-program-onvm-1nf-s2': 'onvm1b', 'same-program-onvm-4nf-s2': 'onvm4b', 'same-program-native-1nf-s2': 'native1b',
          'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
          'real-chain-aes-64': 'aes', 'capacity-by-cost': 'capw', 'capacity-by-size': 'caps'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
@@ -25,6 +27,7 @@ AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 
            'scan': ('xpm-copy', 'adapter-dedicated', 'adapter-fused'),
            'route': ('xpm-copy', 'adapter-dedicated', 'adapter-fused'), 'aes': ('adapter-dedicated', 'adapter-fused'),
            'capw': ('copy', 'adapter-dedicated', 'adapter-fused'), 'caps': ('copy', 'adapter-dedicated', 'adapter-fused')}
+AGAINST |= {name + 'b': AGAINST[name] for name in ('onvm1', 'onvm4', 'native1')}
 SATURATED_LOSS, LOSS_LIMIT = 5, .1
 
 
