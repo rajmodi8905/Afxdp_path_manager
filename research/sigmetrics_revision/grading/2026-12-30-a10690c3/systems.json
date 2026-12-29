@@ -1,0 +1,21 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "a10690c3",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3.5, "C6": 2.5, "C7": 3.5},
+  "evidence": {
+    "C1": "Sec. 1 motivates with scanner + encryptor + flow monitor; Sec. 6.2 finds no benefit for that chain at 1518 B (20.9 kpps for all designs). Need is argued, not shown. A scanner + router + monitors chain does benefit.",
+    "C2": "Sec. 3: permanent pinned mbufs over a shared UMEM for two runtimes is a new combination of known parts (DPDK AF_XDP PMD, CNDP). Driver copy path known [15, 23]; its persistence (Fig. 6) is new.",
+    "C3": "Sec. 3.2-3.4 precise protocol and guard; 30 hardware kills with balanced audits (Table 9, Sec. 6.1), all at 1.0 Mpps or less and 64 B; unexplained worker stall in App. H.",
+    "C4": "Table 3 omits the 29 December local-irq shared-layout session (XPM 3.561 vs 3.724 Mpps at 64 B); recovery baseline unmatched in polling interval (Sec. 6.1, 6.6); one host and NIC; rankings change with kernel build (Sec. 6.4).",
+    "C5": "Table 5 intervention isolates the driver copy path, also in xdpsock and the fused adapter; knee model in Sec. 6.2 and App. M. Held-out sizes repeat calibrated descriptor layouts (App. L); IRQ model does not beat a constant (App. B).",
+    "C6": "Table 13 runs off page 33 and loses rows; the abstract's 89 ms is not in the body; abstract holds more than twenty numbers; three builds, two programs, two layouts, two metrics.",
+    "C7": "Nearly all headline numbers regenerate from the data and failed predictions are reported, but the artifact is 'planned' (Sec. 5), the seven-size trials are not in the supplied data, and one contrary session is not listed."
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract: 89 ms against 2.2 s after a kill omits that XPM polls every 1 to 10 ms while the adapter keeps ONVM's one-second polls (Sec. 6.1, 6.6, matched-crash-predictions.json). Abstract: 'within 1.0% at six new sizes' omits that all six have the same ceil(S/16) segment count, and so the same predicted rate, as sizes already measured (App. L), and that the seventh size, with a new count, gave no usable trial."}
+  ],
+  "desk_failures": ["D5"]
+}

@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "a10690c3",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 3,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 3, "C5": 3.5, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Sec. 1 argues the need ('may want'). Its own scanner-encryptor-monitor chain shows no benefit at 1518 B and +9% over the adapters at 64 B (Sec. 6.2, Table 15). The scanner-router chain does benefit (3.026 vs 1.814 and 2.69 Mpps).",
+    "C2": "Permanent mbufs over a shared UMEM plus cross-runtime reclamation is a new combination (Sec. 1, Sec. 8). The driver copy path and its workaround were known [1, 15, 23]; persistence and packing are new (Sec. 6.3.1).",
+    "C3": "State machine, invariants and guard (Sec. 3.2, Fig. 3); 30 balanced hardware kill trials at no more than 1.0 Mpps (Sec. 6.1, 6.6); native crash is outside the fault model (Sec. 7); copying stall unexplained (App. H).",
+    "C4": "Interleaved, matched, six adapter sessions and layout search (Tables 2, 3, 20), but one host and NIC, orders flip with kernel build (Sec. 6.4), best-layout saturated rates printed for one size only (Table 17), PDR gaps within the search step. Mostly disclosed.",
+    "C5": "Driver effect confirmed by intervention (Table 5) and seen in xdpsock and the fused adapter; IRQ model fails its held-out test (App. B, Table 10); recovery time off by 1.5-3.5x (Table 13); six new sizes share segment counts with calibrated sizes (App. L).",
+    "C6": "Four findings and no single message; mlx5 and XDP not explained; three answers to one question in Sec. 6.1; 89 ms appears only in the abstract; 16.15 vs 20.9 kpps (Table 15, Sec. 6.2); Table 13 runs off page 33.",
+    "C7": "12 failed predictions and excluded trials reported (Table 13, App. E); artifact only planned (Sec. 5); four registered outcomes of App. H not visible in Table 13."
+  },
+  "caps": [],
+  "desk_failures": ["D5: Sec. 5 lists a planned artifact package but not where it will be released"]
+}

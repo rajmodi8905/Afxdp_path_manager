@@ -1,0 +1,21 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "a10690c3",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3.5, "C6": 2.5, "C7": 3},
+  "evidence": {
+    "C1": "Sections 1 and 6.2: need argued by citation; the motivating scan-encrypt-monitor chain gives 20.9 kpps for XPM and both adapters at 1518 B; fused adapter does the job with 5 cores instead of 9",
+    "C2": "Sections 1, 6.3.1 and 8: pinned mbufs plus cross-runtime recovery is a new combination over CNDP; driver copy path and workaround known from refs 15 and 23, persistence of the slow state is new",
+    "C3": "Sections 3.2, 3.4 and 6.6: precise ownership states, guard, 5,000 randomized and 20 hardware kills; crash tests only at 0.5 and 1.0 Mpps, native NF crash stops the manager",
+    "C4": "Table 3 omits the interleaved 29 December session (december28-trials.csv, local-irq: 64 B XPM 3.561 against dedicated adapter 3.723 Mpps); 9 polled cores against 5 and 7; no split-interrupt layout for adapters; one host",
+    "C5": "Section 6.3.1: causal slow-state finding confirmed by intervention and seen in xdpsock and the fused adapter; but Eq. 3 untested in a new packing class, Eq. 4 worse than a constant (Appendix B), Eq. 1 off by 1.6 to 7.5 times (Appendix M)",
+    "C6": "Abstract with about 20 numbers and three kernel conditions; Table 13 cut off at the bottom of page 33; model failures only in Appendices B, M and S",
+    "C7": "Table 13 and Appendix E report failed predictions and exclusions; but Table 3 omits a session, Table 13 is truncated, and the artifact is only planned (Section 5)"
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract: model predicts the driver's rate within 1.0% at six new sizes. Omitted: all six share the 16-byte packing class of a size already used for calibration, so the model returns the value of a known neighbour; the only size in a new class (136 B) gave no usable trial; the rate is an estimate that excludes time spent sending in place (Section 6.3.1, Appendix L)"}
+  ],
+  "desk_failures": ["D5: planned artifact package without a hosting location"]
+}
