@@ -302,4 +302,15 @@ Section 6.2 whatever it is.
   message for a fault in the last second of a trial. `xpm-layout-sizes` measures
   the two sizes that were left, 1024 and 512 B.
 - `best-layouts` (`run_best_layouts.py`): added work and real NFs for every system in
-  the layout chosen for it. Agreed on for the night of 30 December.
+  the layout chosen for it. Agreed on for the night of 30 December. Complete at
+  04:35 IST, all four predictions held. Copying nearly stopped in four of five cells.
+- `copy-layout` (`run_copy_layout.py`): exploratory, planned after that result. At
+  1518 B copying stops only in the best layout and only at 6.0 Mpps offered. In all
+  14 stopped trials the export worker handles under 0.5 million packets, the last
+  ONVM NF drops the rest, and the receive pool is empty. The reason is open.
+- `slow-nf-layout` (`run_slow_nf_layout.py`): exploratory. Transfer does not stop in
+  the same layout with 400 or 800 ns of added work. Complete at 04:53 IST.
+
+The ONVM and adapter baselines leave the DUT ports promiscuous, because their
+AF_XDP driver sets the flag and nothing cleared it. It was set from 28 December,
+13:22 IST, on port 1 and 16:19 on port 0, and cleared on 30 December at 04:47.
