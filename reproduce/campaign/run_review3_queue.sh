@@ -251,6 +251,12 @@ local_irq() {
         --baseline "$adapter_build" --implementation "$source_root" \
         --predictions "$harness/reproduce/inputs/local-irq-predictions.json" "${extra[@]}"
 }
+# The XPM worker that makes room for the local interrupts, then XPM against both adapters.
+xpm_layout() {
+    in_harness "$campaign/run_xpm_layout.py" --output "$results/xpm-layout" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/xpm-layout-predictions.json" "${extra[@]}"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -281,6 +287,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-adapter-crash-new-core adapter_crash_new_core
     run_stage qualify-matched-crash matched_crash
     run_stage qualify-local-irq local_irq
+    run_stage qualify-xpm-layout xpm_layout
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -316,6 +323,7 @@ else
     run_stage adapter-crash-new-core adapter_crash_new_core
     run_stage matched-crash matched_crash
     run_stage local-irq local_irq
+    run_stage xpm-layout xpm_layout
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi

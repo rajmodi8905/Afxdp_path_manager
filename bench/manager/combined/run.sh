@@ -237,6 +237,8 @@ env "${pass_unset[@]}" "${nf_spin_env[@]}" AFXDP_HUGE_DIR="$state_dir/hugetlbfs"
     "${crossing_env[@]}" "${pass_env[@]}" AFXDP_CROSSING_COPY="${BENCH_CROSSING_COPY:-0}" \
     AFXDP_NEED_WAKEUP="${BENCH_NEED_WAKEUP:-0}" \
     AFXDP_MANAGER_CORE="${BENCH_MANAGER_CORE:-23}" \
+    AFXDP_PORT0_RX_CORE="${BENCH_PORT0_RX_CORE:-}" AFXDP_PORT0_TX_CORE="${BENCH_PORT0_TX_CORE:-}" \
+    AFXDP_PORT1_RX_CORE="${BENCH_PORT1_RX_CORE:-}" AFXDP_PORT1_TX_CORE="${BENCH_PORT1_TX_CORE:-}" \
     AFXDP_NATIVE_NF_CORES="${BENCH_NATIVE_NF_CORES:-26,27}" AFXDP_ONVM_NF_CORES="${BENCH_ONVM_NF_CORES:-30,31}" \
     stdbuf -oL -eL "$manager" -l "${BENCH_DUT_LCORES:-23-31}" -n 4 --master-lcore "${BENCH_EAL_MASTER_CORE:-$eal_master}" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
