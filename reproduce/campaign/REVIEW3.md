@@ -282,3 +282,7 @@ Section 6.2 whatever it is.
   NIC's NUMA node, for XPM and both adapters. Queued on 29
   December after it was agreed. Other interrupt layouts were in use before two
   host freezes, so agree on any new one first.
+- `xpm-layout` (`run_xpm_layout.py`): added after `local-irq` showed both adapters
+  ahead of XPM at 1518 B. It moves each XPM worker to the remote CPU in turn,
+  picks one layout by a registered rule, and measures that layout against both
+  adapters in new trials. Queued on 29 December after it was agreed.
