@@ -35,7 +35,7 @@ of the best survey rate. We report the median delivered rate of the passing grou
 delivered rate of trials that lose more than 5\%. It needs no search and varies less, so we use it to judge capacity.
 RFC~9971 describes a search built for trials that disagree near the limit~\cite{rfc9971}. We did not use it.
 
-Search rules changed between campaigns (Appendix~\ref{sec:search-rules}). They differ in resolution, from 1\% to 5\%, or up to 12\% where a bounded search ended early, and in how far they step down after a failing
+Search rules changed between campaigns (Appendix~\ref{sec:search-rules}). They differ in resolution, from 1\% to 6\%, or 11 to 25\% where a bounded search ended early, and in how far they step down after a failing
 group, from 5\% to 10\%. Systems within a comparison can therefore end with different
 resolution, and we say where that affects a result.
 
@@ -53,7 +53,7 @@ queue setup. A source patch makes the AF\_XDP PMD submit TX descriptors before w
 reap available completions. We call the result the \emph{repaired} PMD. Diagnostic variants count direct TX and
 payload-copy fallbacks. The artifact provides the initialization
 adapter and the TX patch series. The single-NF FLASH reference uses
-vanilla FLASH \texttt{5bb8c14} in its single-forwarder, zero-copy mode.
+vanilla FLASH \texttt{5bb8c14} in its single-forwarder, zero-copy mode. We make no claim about FLASH chains.
 We send learning frames before asymmetric runs to prevent unknown-unicast
 flooding by the BlueField switch.
 

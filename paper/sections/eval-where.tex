@@ -108,8 +108,8 @@ Figure~\ref{fig:copy-path} compares Equation~\ref{eq:copy-state} with the
 $R_p$ for the two programs, and the 256-byte redirect rate gives
 $c=\res{sat-line-ns}$\,ns. The other \res{sat-heldout} combinations of
 size and program lie within \res{sat-model-max}\% of the model. We wrote it
-after acquiring these trials, and dropped a fixed time per packet that an earlier version fitted to the 128-byte rate. This is a check, not a prediction.
-We leave out \res{sat-handoff-trials} saturated trials of the copying handoff, which exceed the model by up to \res{sat-handoff-excess}\% below 1518\,B. Only
+after these trials, so this is a check and not a prediction (Appendix~\ref{sec:copy-cost}).
+Only
 \res{sat-copy-tests} of the \res{sat-heldout} test the copying term. At the other nine the
 model equals a constant rate per program, which misses the \res{sat-copy-tests} by
 38--\res{sat-constant-max}\%. Against the same size with copying disabled, the redirect program loses \res{sat-loss-of-capacity-128}\% of its rate at 128\,B and \res{sat-loss-of-capacity}\% at 256\,B.
@@ -148,7 +148,7 @@ frames waiting in the Fill ring and over 22{,}000 free frames at 64 and 1024\,B.
 as in the copying state. Changing only the XDP program supports this: on the later kernel the redirect program raises the saturated 1024-byte rate by
 \res{sat-program-gain}\%. At
 128\,B and 3.50\,Mpps the pool does run empty briefly, in
-\res{ingress-knee-pool-pct}\% of the out-of-buffer events. In a later set of trials the
+\res{ingress-knee-pool-pct}\% of the out-of-buffer events. In later trials the
 counter matches the missing packets in the median but not in every run
 (minimum ratio \res{e3-ingress-low-ratio}).
 
@@ -157,4 +157,4 @@ One core serves the receive interrupt of port~1 and the transmit interrupt of po
 raises the confirmed 64-byte rate by at least \res{check-split-64-gain-min}\%, to \res{e3-split-64-pdr}\,Mpps with the classifier, while moving the receive interrupt onto its polling core makes loss
 worse (Appendix~\ref{sec:irq-placement}). All other mixed-chain results use the shared layout, for the adapters too, so
 they do not show the best placement. The shared core is also on a different NUMA node from the NIC. A model that adds the two interrupt demands
-does not transfer across frame sizes. Appendix~\ref{sec:irq-predictions} reports its registered predictions, including the failed ones.
+fails across frame sizes (Appendix~\ref{sec:irq-predictions}).

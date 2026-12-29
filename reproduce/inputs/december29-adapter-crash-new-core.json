@@ -9,7 +9,7 @@
   "repeat": 3,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": "dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to xpm_adapter directory\n{\"xpm_adapter_nf\":true,\"service\":3,\"mode\":\"next\",\"destination\":4,\"onvm_hop\":false,\"packets\":0,\"onvm_benchmark_packets\":0,\"onvm_hop_failures\":0,\"unsupported_mbuf\":0,\"foreign_pool\":0,\"native_drops\":0,\"to_nf\":0,\"out\":0,\"stages\":[{\"type\":\"simple_forward\",\"position\":0,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\nAMMA_NF_FINAL mode=next destination=4 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": "dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to xpm_adapter directory\n{\"xpm_adapter_nf\":true,\"service\":3,\"mode\":\"next\",\"destination\":4,\"onvm_hop\":false,\"packets\":0,\"onvm_benchmark_packets\":0,\"onvm_hop_failures\":0,\"unsupported_mbuf\":0,\"foreign_pool\":0,\"native_drops\":0,\"to_nf\":0,\"out\":0,\"stages\":[{\"type\":\"simple_forward\",\"position\":0,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\nSITE_NF_FINAL mode=next destination=4 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.984957654,
   "service": 3
  },
@@ -23,7 +23,7 @@
   "repeat": 2,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": "ng Service ID 1\nAPP: Running on core 29\nAPP: Finished Process Init.\nSending NF_READY message to manager...\n\u001b[2J\u001b[1;1HNF Activity summary\n----------------------------------------------------\nNF tag: amma_l2fwd\nNF instance ID: 5\nNF service ID: 1\nNF assigned core: 29\n----------------------------------------------------\nRX total: 0\nRX total dropped: 0\nTX total: 0\nTX total dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to amma_l2fwd directory\nAMMA_NF_FINAL mode=next destination=2 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": "ng Service ID 1\nAPP: Running on core 29\nAPP: Finished Process Init.\nSending NF_READY message to manager...\n\u001b[2J\u001b[1;1HNF Activity summary\n----------------------------------------------------\nNF tag: site_l2fwd\nNF instance ID: 5\nNF service ID: 1\nNF assigned core: 29\n----------------------------------------------------\nRX total: 0\nRX total dropped: 0\nTX total: 0\nTX total dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to site_l2fwd directory\nSITE_NF_FINAL mode=next destination=2 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.986696245,
   "service": 1
  },
@@ -37,7 +37,7 @@
   "repeat": 3,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": "ng Service ID 1\nAPP: Running on core 29\nAPP: Finished Process Init.\nSending NF_READY message to manager...\n\u001b[2J\u001b[1;1HNF Activity summary\n----------------------------------------------------\nNF tag: amma_l2fwd\nNF instance ID: 5\nNF service ID: 1\nNF assigned core: 29\n----------------------------------------------------\nRX total: 0\nRX total dropped: 0\nTX total: 0\nTX total dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to amma_l2fwd directory\nAMMA_NF_FINAL mode=next destination=2 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": "ng Service ID 1\nAPP: Running on core 29\nAPP: Finished Process Init.\nSending NF_READY message to manager...\n\u001b[2J\u001b[1;1HNF Activity summary\n----------------------------------------------------\nNF tag: site_l2fwd\nNF instance ID: 5\nNF service ID: 1\nNF assigned core: 29\n----------------------------------------------------\nRX total: 0\nRX total dropped: 0\nTX total: 0\nTX total dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to site_l2fwd directory\nSITE_NF_FINAL mode=next destination=2 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.992924776,
   "service": 1
  },
@@ -51,7 +51,7 @@
   "repeat": 1,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": "dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to xpm_adapter directory\n{\"xpm_adapter_nf\":true,\"service\":3,\"mode\":\"next\",\"destination\":4,\"onvm_hop\":false,\"packets\":0,\"onvm_benchmark_packets\":0,\"onvm_hop_failures\":0,\"unsupported_mbuf\":0,\"foreign_pool\":0,\"native_drops\":0,\"to_nf\":0,\"out\":0,\"stages\":[{\"type\":\"simple_forward\",\"position\":0,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\nAMMA_NF_FINAL mode=next destination=4 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": "dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to xpm_adapter directory\n{\"xpm_adapter_nf\":true,\"service\":3,\"mode\":\"next\",\"destination\":4,\"onvm_hop\":false,\"packets\":0,\"onvm_benchmark_packets\":0,\"onvm_hop_failures\":0,\"unsupported_mbuf\":0,\"foreign_pool\":0,\"native_drops\":0,\"to_nf\":0,\"out\":0,\"stages\":[{\"type\":\"simple_forward\",\"position\":0,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\nSITE_NF_FINAL mode=next destination=4 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.987991045,
   "service": 3
  },
@@ -65,7 +65,7 @@
   "repeat": 1,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": "ng Service ID 1\nAPP: Running on core 29\nAPP: Finished Process Init.\nSending NF_READY message to manager...\n\u001b[2J\u001b[1;1HNF Activity summary\n----------------------------------------------------\nNF tag: amma_l2fwd\nNF instance ID: 5\nNF service ID: 1\nNF assigned core: 29\n----------------------------------------------------\nRX total: 0\nRX total dropped: 0\nTX total: 0\nTX total dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to amma_l2fwd directory\nAMMA_NF_FINAL mode=next destination=2 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": "ng Service ID 1\nAPP: Running on core 29\nAPP: Finished Process Init.\nSending NF_READY message to manager...\n\u001b[2J\u001b[1;1HNF Activity summary\n----------------------------------------------------\nNF tag: site_l2fwd\nNF instance ID: 5\nNF service ID: 1\nNF assigned core: 29\n----------------------------------------------------\nRX total: 0\nRX total dropped: 0\nTX total: 0\nTX total dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to site_l2fwd directory\nSITE_NF_FINAL mode=next destination=2 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.991575286,
   "service": 1
  },
@@ -79,7 +79,7 @@
   "repeat": 2,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": ":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0},{\"type\":\"simple_forward\",\"position\":1,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\n{\"xpm_adapter_pool\":true,\"service\":2,\"pool_size\":32767,\"samples\":1883,\"interval_ms\":10,\"in_use_min\":18487,\"in_use_max\":18583,\"in_use_mean\":18519.587,\"histogram_buckets\":64,\"histogram\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1883,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}\nAMMA_NF_FINAL mode=out destination=1 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": ":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0},{\"type\":\"simple_forward\",\"position\":1,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\n{\"xpm_adapter_pool\":true,\"service\":2,\"pool_size\":32767,\"samples\":1883,\"interval_ms\":10,\"in_use_min\":18487,\"in_use_max\":18583,\"in_use_mean\":18519.587,\"histogram_buckets\":64,\"histogram\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1883,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}\nSITE_NF_FINAL mode=out destination=1 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.984290653,
   "service": 2
  },
@@ -93,7 +93,7 @@
   "repeat": 2,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": "dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to xpm_adapter directory\n{\"xpm_adapter_nf\":true,\"service\":3,\"mode\":\"next\",\"destination\":4,\"onvm_hop\":false,\"packets\":0,\"onvm_benchmark_packets\":0,\"onvm_hop_failures\":0,\"unsupported_mbuf\":0,\"foreign_pool\":0,\"native_drops\":0,\"to_nf\":0,\"out\":0,\"stages\":[{\"type\":\"simple_forward\",\"position\":0,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\nAMMA_NF_FINAL mode=next destination=4 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": "dropped: 0\nNF sent out: 0\nNF sent to NF: 0\nNF dropped: 0\nNF next: 0\nNF tx buffered: 0\nNF tx returned: 0\n\nCSV file written to xpm_adapter directory\n{\"xpm_adapter_nf\":true,\"service\":3,\"mode\":\"next\",\"destination\":4,\"onvm_hop\":false,\"packets\":0,\"onvm_benchmark_packets\":0,\"onvm_hop_failures\":0,\"unsupported_mbuf\":0,\"foreign_pool\":0,\"native_drops\":0,\"to_nf\":0,\"out\":0,\"stages\":[{\"type\":\"simple_forward\",\"position\":0,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\nSITE_NF_FINAL mode=next destination=4 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.995348078,
   "service": 3
  },
@@ -107,7 +107,7 @@
   "repeat": 3,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": ":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0},{\"type\":\"simple_forward\",\"position\":1,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\n{\"xpm_adapter_pool\":true,\"service\":2,\"pool_size\":32767,\"samples\":1883,\"interval_ms\":10,\"in_use_min\":18487,\"in_use_max\":18551,\"in_use_mean\":18519.645,\"histogram_buckets\":64,\"histogram\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1883,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}\nAMMA_NF_FINAL mode=out destination=1 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": ":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0},{\"type\":\"simple_forward\",\"position\":1,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\n{\"xpm_adapter_pool\":true,\"service\":2,\"pool_size\":32767,\"samples\":1883,\"interval_ms\":10,\"in_use_min\":18487,\"in_use_max\":18551,\"in_use_mean\":18519.645,\"histogram_buckets\":64,\"histogram\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1883,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}\nSITE_NF_FINAL mode=out destination=1 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 20.987253855,
   "service": 2
  },
@@ -121,7 +121,7 @@
   "repeat": 1,
   "replacement_exit_code": 0,
   "replacement_exited_during_trial": false,
-  "replacement_log_tail": ":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0},{\"type\":\"simple_forward\",\"position\":1,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\n{\"xpm_adapter_pool\":true,\"service\":2,\"pool_size\":32767,\"samples\":1889,\"interval_ms\":10,\"in_use_min\":18513,\"in_use_max\":18577,\"in_use_mean\":18545.051,\"histogram_buckets\":64,\"histogram\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1889,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}\nAMMA_NF_FINAL mode=out destination=1 packets=0 benchmark_packets=0 hop_failures=0\n",
+  "replacement_log_tail": ":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0},{\"type\":\"simple_forward\",\"position\":1,\"packets\":0,\"benchmark_packets\":0,\"hop_failures\":0,\"outside_umem\":0,\"drop\":0,\"next\":0,\"tonf\":0,\"out\":0}]}\n{\"xpm_adapter_pool\":true,\"service\":2,\"pool_size\":32767,\"samples\":1889,\"interval_ms\":10,\"in_use_min\":18513,\"in_use_max\":18577,\"in_use_mean\":18545.051,\"histogram_buckets\":64,\"histogram\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1889,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}\nSITE_NF_FINAL mode=out destination=1 packets=0 benchmark_packets=0 hop_failures=0\n",
   "seconds_after_kill": 21.00445115,
   "service": 2
  }

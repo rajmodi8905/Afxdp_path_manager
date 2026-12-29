@@ -25,6 +25,8 @@ Frame (B) & Copy & Transfer & Copy & Transfer \\
 \end{tabular}
 \end{table}
 
+For redirect-only \sys at 1518\,B, the p99 RTT falls from \res{check-p99-1518-light}\,$\mu$s at 1.31\,Mpps to \res{check-p99-1518-heavy} at 4.00.
+
 In a separate profiling build at common load, the median sampled
 source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
 with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
@@ -182,6 +184,8 @@ The result did not repeat. On 19 December, groups of 1 to 32 packets all gave me
 
 A copied frame of $S$ bytes takes $\lceil S/16\rceil$ segments of a multi-packet descriptor. The driver reserves 2 of the 60 segments for a header, closes the descriptor when fewer than
 16 are left, and sends at most 64 frames per poll. This gives an average of 5.8, 4.9, 4, 4, and 2.9 frames per descriptor at 128, 160, 192, 224, and 256\,B, and the counters agree within 3\% at each size on 25, 28, and 29 December.
+
+The check in \S\ref{sec:copy-path} leaves out \res{sat-handoff-trials} saturated trials of the copying handoff, which exceed Equation~\ref{eq:copy-state} by up to \res{sat-handoff-excess}\% below 1518\,B. An earlier version of the equation also had a fixed time per packet, fitted to the 128-byte rate, which we dropped.
 
 The time per descriptor has two values. It is \res{cd-short-us}\,\textmu s (\res{cd-short-min}--\res{cd-short-max}, \res{cd-short-trials} trials) at 176, 232, and 240\,B, where a full descriptor has 46 or 47 segments and occupies 12 blocks of 64\,B, and
 \res{cd-long-us}\,\textmu s (\res{cd-long-min}--\res{cd-long-max}, \res{cd-long-trials} trials) at 128, 160, 192, 208, 224, and 256\,B, where it occupies 13 to 15. The fused adapter takes \res{cd-adapter-232-min}--\res{cd-adapter-232-max}\,\textmu s at 232\,B and

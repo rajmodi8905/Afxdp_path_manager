@@ -16,7 +16,7 @@ Expectation & Measured & Outcome \\
 \multicolumn{3}{@{}l}{\emph{Driver copy path (\S\ref{sec:copy-path})}} \\
 100, 160, 224\,B within 10\% of Equation~\ref{eq:copy-state} & $+$\res{cs-100-over-line}, $+$\res{cs-160-over-line}, $+$\res{cs-224-over-line}\% & Failed \\
 320\,B within 5\% of the rate at 1024\,B & \res{cs-320} against \res{cs-1024}\,Mpps & Held \\
-Below $X$, backlog $N$ within 10\%, served in $N/(X-\lambda)$ within 20\% & Backlog within 2\% in \res{cs-served-trials} of 12 trials, time 1.5--3.5 times the expected & Failed \\
+Below $X$, backlog $N$ within 10\%, served in $N/(X-\lambda)$ within 20\% & Backlog within 2\% in \res{cs-served-trials} of 12 trials, median time 1.5--3.5 times the expected, single trials 1.3--4.4 & Failed \\
 Above $X$, no recovery in 8\,s, rate within 3\% of $X$ & No recovery in \res{cs-stay-trials} of \res{cs-stay-trials} trials, rate 1--8\% below $X$ & Failed \\
 Without copying, at most 0.1\% loss 100\,ms after overload & At most \res{cs-off-loss}\% & Held \\
 Packing rule within 3\% at 128, 144, 176, 208, 232, 240\,B & Within \res{cd-packing-max}\% at five sizes, but no usable trial at 144\,B & Failed \\

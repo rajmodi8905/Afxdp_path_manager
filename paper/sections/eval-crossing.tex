@@ -6,7 +6,7 @@ interrupt placement, and traffic.
 
 \parhead{Forwarding}
 Table~\ref{tab:adapter} includes both handoffs. Transfer carries twice as many 1518-byte packets as copying, 65\% more at 1024\,B, and 17\% more at 512\,B, in line with
-the registered bounds. At 64\,B it leads by \res{d28-Z1-64}\%. At 128\,B the two tie, and at 256\,B the driver limits both. The gain depends on the rest of the path. With the slower classifier of build 149, transfer gains
+the registered bounds. At 128\,B the two tie, and at 256\,B the driver limits both. At 64\,B we do not rank them, because the search for copying jumped from a passing 3.91 to a failing 4.88\,Mpps. The manager's crossing thread copies with \texttt{memcpy}, without prefetching. The gain depends on the rest of the path. With the slower classifier of build 149, transfer gains
 39--53\% at 1518\,B in two sessions, and copying is equal or ahead at 64\,B (Appendix~\ref{sec:copy-details}).
 
 \begin{table}[t]
@@ -30,8 +30,7 @@ Frame (B) & Copy & Transfer & Cache misses & DUT cycles \\
 
 At a common 1.20\,Mpps, transfer roughly halves cache misses per packet at 1024 and
 1518\,B and shortens the p99 RTT (Table~\ref{tab:copy-cost}). Cycles per packet change by
-less than 1\%, since the same cores poll in both modes. The p99 RTT does not always rise with load. For redirect-only \sys at 1518\,B it falls from \res{check-p99-1518-light}\,$\mu$s at 1.31\,Mpps to
-\res{check-p99-1518-heavy} at 4.00, so these differences hold for one load only.
+less than 1\%, since the same cores poll in both modes. The p99 RTT does not always rise with load, so these differences hold for one load only.
 Appendix~\ref{sec:copy-details} adds frame residence times and other sizes.
 
 \input{sections/eval-cost}

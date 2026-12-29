@@ -33,8 +33,8 @@ Frame (B) & work (ns) & Dedicated & Fused & Transfer & Copy & fail from \\
 
 \parhead{Throughput}
 At 64, 512, 1024, and 1518\,B, \sys confirms \res{d28-caps-transfer-1518-pdr}\,Mpps and both adapters
-\res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). A PDR depends on where the search ends, so the lead of 8--9\% is not exact. But \sys passes
-rates at which every adapter trial fails, and therefore leads by at least \res{d28-caps-least}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
+\res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). A PDR depends on where the search ends, so the lead of 8--9\% is not exact, and equal rates at four sizes are one search step and not four measurements. But \sys passes
+rates at which every adapter trial fails, and therefore leads by at least \res{d28-caps-least}\%. When saturated it leads by \res{d28-prog-lead-sat-min}--\res{d28-prog-lead-sat-max}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
 \res{d28-capw-lead-min}--\res{d28-capw-lead-max}\%, or \res{d28-capw-first-min}--\res{d28-capw-first-max}\% without the 10\% steps that three adapter searches took after one or two failed trials, and at least \res{d28-capw-least}\%. We had registered that \sys would not trail in any of these cells. Overload exaggerates the difference. With 200\,ns of added work, the
 adapters then deliver 28--31\% less than they confirm, and \sys no less. At 256\,B the driver limits every design (\S\ref{sec:copy-path}), and
 at 128\,B its effect varies between trials.
@@ -63,22 +63,18 @@ Table~\ref{tab:sessions} covers every session. \sys leads in all \res{sess-of-15
 At the other sizes it leads in \res{sess-wins-64} of \res{sess-of-64}. On 19 December it trails at all three, and one failed 5\,s trial set its low 64-byte rate. A fixed-rate replay on 20 December gave mixed
 results (Appendix~\ref{sec:all-sessions}). At 1024\,B the median lead is only \res{sess-median-1024}\%.
 With its classifier, \sys is \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter at 64, 1024, and 1518\,B in all four sessions that ran it, all on build 149.
-On build 163 that penalty is gone. When overloaded, the classifier delivers \res{d28-prog-xpm-classifier-1518-sat}--\res{d28-prog-xpm-classifier-1024-sat}\,Mpps, the redirect program
-\res{d28-prog-xpm-redirect-64-sat}--\res{d28-prog-xpm-redirect-1518-sat}, and the adapters \res{d28-prog-adapter-fused-64-sat}--\res{d28-prog-adapter-fused-1518-sat} (\S\ref{sec:matched}).
-We conclude that redirect-only \sys usually exceeds the adapters' loss-limited rate by a few percent, more when a native NF does some work, and that what the classifier costs depends on the kernel.
+On build 163 that penalty is gone, and the saturated classifier delivers more than both adapters (\S\ref{sec:matched}).
+We conclude that redirect-only \sys usually leads the adapters by a few percent, and by more when a native NF does some work.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the
 cycles of the fused adapter per delivered packet. At each system's own confirmed rate, the ratio is 1.4--1.7$\times$. The extra cycles buy no latency, since the p99 RTT of
-the two is within 2\% at every size. The difference is the number of cores that poll. At the common rate of each of the four sizes, \sys uses
-\res{check-xpm-cycles-min}--\res{check-xpm-cycles-max} billion cycles per second
-and the fused adapter
-\res{check-fused-cycles-min}--\res{check-fused-cycles-max} billion.
+the two is within 2\% at every size. \sys polls on more cores.
 
 \parhead{What the second runtime adds}
 The designs differ in what a failure costs. The stock ONVM manager under both
 adapters drains an NF's rings when the NF sends a stop message, and has no
-check for a process that was killed. We killed one process of either adapter, 27 times in all, at 1.0\,Mpps, and started a replacement after 100\,ms.
+check for a process that was killed. We killed one process of either adapter with SIGKILL, 27 times in all, at 1.0\,Mpps, and started a replacement after 100\,ms. A third of the kills hit a process with only an ONVM NF.
 Delivery never resumed. The manager still counts the dead NF. It refused a replacement with the same instance ID, or on the same core. In nine trials with a new ID and a spare core it accepted the replacement, which then
 received no packet, as we had registered. ONVM picks an instance by the packet's hash, which the AF\_XDP driver leaves unset, so the dead instance gets every packet.
 \sys detects the exit, reclaims the NF's frames, and restarts it
@@ -86,5 +82,5 @@ received no packet, as we had registered. ONVM picks an instance by the packet's
 other direction, a native function that crashes stops one ONVM process in the
 adapters but stops the manager in \sys, because native NFs run in its process.
 The fused adapter is the better choice when CPU time matters most and native
-functions can be rewritten over mbufs. \sys fits when they must keep their own interface
-and ONVM NFs need supervised recovery.
+functions can be rewritten over mbufs. \sys fits when they must keep their interface
+and ONVM NFs need recovery.

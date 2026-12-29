@@ -128,6 +128,28 @@ def bounds(rows):
     return values
 
 
+def limits(rows, demand_ns=33):
+    """Loss-limited rates against min(X(0), 1/(33 ns + W)), extra time of the loaded NF, and saturated leads."""
+    def rate(experiment, system, size=1518, work=0):
+        return median(float(row['delivered_mpps']) for row in rows if row['experiment'] == experiment and row['confirmed_group'] == '1'
+                      and row['system'] == system and int(row['frame_bytes']) == size and int(row['added_ns'] or 0) == work)
+
+    def saturated(experiment, system, size=1518, work=0):
+        return median(float(row['delivered_mpps']) for row in rows if row['experiment'] == experiment and row['phase'] == 'saturated'
+                      and row['system'] == system and int(row['frame_bytes']) == size and int(row['added_ns'] or 0) == work)
+
+    error = [100 * (rate('capacity-by-cost', mode, work=work) / min(rate('capacity-by-size', mode), 1000 / (demand_ns + work)) - 1)
+             for mode in ('transfer', 'copy') for work in (200, 400, 600)]
+    extra = [1000 / saturated('nf-cost', system, work=work) - work for system in ('adapter-dedicated', 'adapter-fused') for work in (200, 300, 400, 500, 600, 800)]
+    ours = [1000 / saturated('nf-cost', 'transfer', work=work) - work for work in (300, 400, 500, 600, 800)]
+    leads = [100 * (saturated('program-cost', 'xpm-redirect', size) / max(saturated('program-cost', f'adapter-{kind}', size) for kind in ('dedicated', 'fused')) - 1)
+             for size in (64, 1024, 1518)]
+    return {'d28-limit-error': f'{max(map(abs, error)):.1f}', 'd28-limit-crossover-ns': f"{1000 / rate('capacity-by-size', 'copy') - demand_ns:.0f}",
+            'd28-extra-adapter-min': f'{min(extra):.0f}', 'd28-extra-adapter-max': f'{max(extra):.0f}',
+            'd28-extra-transfer-min': f'{min(ours):.0f}', 'd28-extra-transfer-max': f'{max(ours):.0f}',
+            'd28-prog-lead-sat-min': f'{min(leads):.0f}', 'd28-prog-lead-sat-max': f'{max(leads):.0f}'}
+
+
 def exclusions(rows):
     """Trials dropped because the generator or the shutdown failed, by system."""
     names = {'transfer': 'xpm', 'copy': 'xpm', 'xpm-redirect': 'xpm', 'xpm-classifier': 'xpm', 'xpm-copy': 'xpm',
@@ -156,7 +178,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     with args.trials.open() as stream:
-        values = macros(load(args.trials)) | bounds(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
+        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))

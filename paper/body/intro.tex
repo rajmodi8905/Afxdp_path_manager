@@ -44,12 +44,12 @@ at 64\,B and from 384 to 1518\,B, \res{sat-bare-gap-min}--\res{sat-bare-gap-max}
 without NFs, measured separately. Loss occurs mostly at the NIC receive queue, before any NF sees the packet (\S\ref{sec:validation}).
 \item \emph{Avoiding a copy pays only while the copy is the slowest stage.}
 At 1518\,B, transfer sustains \res{d28-caps-transfer-1518-pdr}\,Mpps against \res{d28-caps-copy-1518-pdr} for copying when NFs only forward. A bottleneck model with one measured rate per mode
-predicts how the gain shrinks as an NF becomes slower, and places its end near \res{d28-N2-crossover-ns}\,ns of work per packet. Chains with a real scanner agree. They gain two thirds when it reads 64 bytes of
+predicts how the gain shrinks as an NF becomes slower, and places its end near \res{d28-limit-crossover-ns}\,ns of work per packet at the loss limit. Chains with a real scanner agree. They gain two thirds when it reads 64 bytes of
 each payload and nothing at the loss limit when it reads all of it (\S\ref{sec:crossing}).
 \item \emph{The price is CPU time more than speed.} \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of an adapter that fuses the native functions into one ONVM process.
-With the faster of its two XDP programs, it leads both adapters by 8--9\% at 64 and 512 to 1518\,B on our latest kernel, by more when a native NF does some work, and in most earlier sessions (\S\ref{sec:adapter}). On chains of one kind, it leads ONVM over AF\_XDP by
-\res{d28-onvm-lead-xpm-redirect-pdr-min}--\res{d28-onvm-lead-xpm-redirect-pdr-max}\% and FLASH~\cite{flash} by \res{d28-flash-lead-xpm-redirect-pdr-min}--\res{d28-flash-lead-xpm-redirect-pdr-max}\% on our latest kernel. With the program that inspects packets, it trailed both on the previous
-kernel build. ONVM on the NIC's DPDK driver is 1.7--2.1$\times$ as fast (\S\ref{sec:flash}).
+With the faster of its two XDP programs, it leads both adapters by 8--9\% at 64 and 512 to 1518\,B on our latest kernel, by more when a native NF does some work, and in most earlier sessions (\S\ref{sec:adapter}). Without a mixed chain, it leads ONVM over AF\_XDP by
+\res{d28-onvm-lead-xpm-redirect-pdr-min}--\res{d28-onvm-lead-xpm-redirect-pdr-max}\% and a single FLASH forwarder~\cite{flash} by \res{d28-flash-lead-xpm-redirect-pdr-min}--\res{d28-flash-lead-xpm-redirect-pdr-max}\% on our latest kernel. With the program that inspects packets, it trailed both on the previous
+kernel build. There, ONVM on the NIC's DPDK driver was \res{compact-stock-ratio-1024}--\res{compact-stock-ratio-64}$\times$ as fast as \sys with this program (\S\ref{sec:flash}).
 \end{itemize}
 
 \sys is therefore not the fastest way to forward packets. It is useful when existing ONVM NFs
