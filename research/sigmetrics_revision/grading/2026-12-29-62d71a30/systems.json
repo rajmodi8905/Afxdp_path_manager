@@ -1,0 +1,21 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "62d71a30",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 2.5, "C2": 2.5, "C3": 3.5, "C4": 2.5, "C5": 3.5, "C6": 2.5, "C7": 3.5},
+  "evidence": {
+    "C1": "Need is stated as 'operators may want' (abstract, section 1) with no deployment evidence. In the motivating scan-encrypt-monitor chain at 1518 B, transfer equals copying (Table 15) and XPM equals both adapters (20.9 kpps, section 6.2). A gain over the adapters appears at 64 B (0.648 vs 0.592 Mpps) and with a header-only scan (3.026 vs 2.698).",
+    "C2": "Section 8 credits CNDP with shared UMEM, fixed per-frame headers and home-pool return, and the DPDK AF_XDP PMD with zero-copy mbufs over UMEM. The adapters of section 6.1 already form a zero-copy mixed chain. New: pinned mbuf plus holder on one frame, cross-runtime owner-tag recovery (section 3.4), and the persistence of the known mlx5 copy state (section 6.3.1).",
+    "C3": "Sections 3.2-3.4: explicit states, two invariants, compare-and-swap checks, shutdown audit. 20 of 20 hardware recoveries balance (revision-recovery.csv) and 5,000 fixture attempts pass (section 6.6), but at 0.5-1.0 Mpps and 64 B only, without a proof, and a native NF crash stops the manager.",
+    "C4": "Table 2 (8-9%) is measured in a layout with a remote-NUMA interrupt core that costs an adapter about 15% (section 6.4), while the fused adapter uses about 5 of 9 cores. The crash comparison (section 6.1 against 6.6) uses different faults. The order of Table 6 reverses in Table 18. FLASH is tested with one NF only.",
+    "C5": "Section 6.3.1: flag and one-byte interventions confirm the copy path, and the backlog equals one pool within 2% in 11 of 12 trials. Figure 5 and Appendix L predict the NF knee. Equation 3, the single descriptor time and the interrupt model fail their registered tests (Tables 10 and 13).",
+    "C6": "The abstract holds about 20 numbers from two kernels and two XDP programs. Table 1 is needed to decode each result. Section 6.4 gives 2.1x and 1.9x where the abstract gives 1.7-2.1x. Decisive evidence sits in Appendices K, N, P and R.",
+    "C7": "All headline numbers that I recomputed match the data files. Table 13 lists 12 failed expectations out of 24. The artifact is only 'planned' and has no location (section 5), the victims of the 27 crash trials are not broken down, and the estimator behind Appendix K is not described."
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract: 'When an OpenNetVM NF is terminated, XPM recovers every buffer and resumes delivery in all 20 trials ... The adapters resumed in none of 27.' The abstract omits that the faults differ. 10 of the 20 XPM trials use SIGTERM, which stock OpenNetVM handles with a clean stop, and all 27 adapter trials use SIGKILL. 18 of the 27 kills hit a process that hosts native functions, a fault that would stop XPM's manager. In 18 of 27 the replacement was refused because the harness reused the instance ID or the core. Only 3 of the 27 kill a process that hosts only an ONVM NF and admit a replacement (adapter-crash JSON files, fields hosts and replacement_exited_during_trial)."}
+  ],
+  "desk_failures": ["D5: section 5 describes a 'planned artifact package' but does not say where it will be hosted"]
+}

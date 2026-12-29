@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "62d71a30",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 2,
+  "scores": {"C1": 3.0, "C2": 3.0, "C3": 3.5, "C4": 3.0, "C5": 3.5, "C6": 2.5, "C7": 3.0},
+  "evidence": {
+    "C1": "Section 1 argues the need without a user or trace; in its own scanner-encryptor-monitor example XPM equals both adapters and copying at 1518 B and leads the adapters by 9.5% at 64 B in one session (Section 6.2, Tables 15-16); recovery works in that chain (Section 6.6)",
+    "C2": "Section 8 credits CNDP with shared UMEM, fixed headers and home-pool return, and [15, 23] with the driver copy and workaround; new are permanent mbufs for OpenNetVM processes, cross-runtime recovery, and persistence of the slow driver state (Section 6.3.1)",
+    "C3": "Section 3.2 and Figure 3 give states and invariants; 20 of 20 hardware kills with balanced audit (Table 8) and 5,000 fixture attempts, but only at 64 B and at most 1.0 Mpps, and deferred drops tested against a model of the manager (Section 6.6)",
+    "C4": "Tables 3, 6, 18: the 8-9% lead is one session and the largest of all sessions at three sizes, orders change with an unexplained kernel effect, FLASH is a single NF, no mixed chain over the mlx5 PMD (Section 6.4); all disclosed in the body, one host and NIC",
+    "C5": "Table 5 confirms the driver copy by intervention and xdpsock and the adapter show it too; Equation 2 predicts a new size (Figure 5 left, Appendix L); Equation 3 fails by 23-36% on new sizes (Table 13) and the interrupt model does no better than a constant (Table 10)",
+    "C6": "No single message (driver study and interoperability system); undefined terms in the abstract; same-configuration rates that conflict and are left unexplained (Section 6.2, Section 6.4, Appendix P); 1.7x in the abstract is not in the body",
+    "C7": "Table 13 lists 12 failed of 24 registered expectations and Table 19 every session; the artifact is only planned, with no location (Section 5); graded from the PDF only"
+  },
+  "caps": [],
+  "desk_failures": ["D5: Section 5 lists the contents of a planned artifact package but not where or when it will be released"]
+}

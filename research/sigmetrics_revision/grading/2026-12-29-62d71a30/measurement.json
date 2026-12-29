@@ -1,0 +1,21 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "62d71a30",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 3, "C2": 3, "C3": 3.5, "C4": 2.5, "C5": 3, "C6": 3, "C7": 3.5},
+  "evidence": {
+    "C1": "Abstract and section 1 argue the need without operator evidence. The motivating scan, encrypt and monitor chain gains no rate at 1518 B and 9% over the adapters at 64 B (section 6.2), but it gains recovery (section 6.6).",
+    "C2": "Sections 1 and 8: shared UMEM, fixed headers and home-pool return exist in CNDP. New are pinned mbufs for ONVM secondaries and one ownership and recovery protocol over both runtimes. The mlx5 copy path was known (refs 1, 15, 23); its persistence for one buffer pool is new (section 6.3.1).",
+    "C3": "Sections 3.2 to 3.4 and Figure 3 give precise states, invariants and a grace-period protocol. 20 of 20 kills recovered with zero unaccounted frames (revision-recovery.csv), but only at 0.5 to 1.0 Mpps and 64 B. A native NF crash stops the manager.",
+    "C4": "Table 6: FLASH measured with one NF only. Table 3: 8.5 to 8.6% is the highest session at 64, 1024 and 1518 B, medians 7.5, 2.2 and 7.5%. december28-trials.csv: brackets of 25% (copying, 64 B) and 21% (256 B, three systems) against 'up to 12%' in section 5. Five-trial, interleaved, multi-session design and wide disclosure otherwise.",
+    "C5": "Table 5 and Figure 6: intervention confirms the driver copy path and a backlog of one pool in 11 of 12 trials. Equation 3 misses held-out sizes by 23 to 36%, 12 of 24 registered expectations failed (Table 13), and Equation 2 misses the adapters in Figure 5 by 13 to 36% from 200 ns on, which is not reported.",
+    "C6": "Clear sentences, but results span three kernel builds and about ten dates. Section 4 presents Equation 3 although section 6.3.1 refutes it. The 1.7x of the abstract does not appear in section 6.4, which says 2.1x and 1.9x.",
+    "C7": "Supplied scripts reproduce the model errors and registered outcomes, and Table 13 lists every failure. The PDF only promises an artifact without a location (section 5), and older campaigns are given only as summary values (benchmark-update-values.csv)."
+  },
+  "caps": [
+    {"id": "K3", "evidence": "Abstract: 'On chains of one kind it leads FLASH and OpenNetVM over AF_XDP by 6-25%'. FLASH was measured only as a single forwarder (Table 6, section 5), and no FLASH chain exists in the paper or data. The abstract omits this condition. Appendix M shows that XPM loses about 10% at 64 B from one to four native NFs, mostly at the second NF, which is close to the 12.5% lead."}
+  ],
+  "desk_failures": ["D5"]
+}
