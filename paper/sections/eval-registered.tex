@@ -58,6 +58,11 @@ Stock adapter, SIGTERM: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-stoc
 Stock adapter, SIGKILL: resumes in 0 of 5 & \res{mc-stock-kill-resumed} of \res{mc-stock-kill-of} & \res{mc-M3} \\
 Adapter with watchdog, SIGKILL: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-supervised-resumed} of \res{mc-supervised-of}, \res{mc-supervised-gap-s}\,s & \res{mc-M4} \\
 Pool within 512 buffers of its earlier use after the adapter resumes, at least 8000 more in use otherwise & Within 10, and at least \res{mc-stock-kill-held-min} more & \res{mc-M5} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Shared interrupt core on the NIC's NUMA node (\S\ref{sec:adapter})}} \\
+Each adapter saturates at least 3\% higher at 64 and 1518\,B & 12--15\% higher & Held \\
+\sys saturates at least 3\% higher at both sizes & \res{d28-irq-xpm-local-64-over-xpm-remote-sat} and \res{d28-irq-xpm-local-1518-over-xpm-remote-sat}\% & Held \\
+In the best layout of each, \sys saturates no lower than the better adapter & \res{d28-irq-xpm-local-64-over-fused-local-sat} and \res{d28-irq-xpm-local-1518-over-fused-local-sat}\% & Failed \\
 \bottomrule
 \end{tabular}
 \end{table}

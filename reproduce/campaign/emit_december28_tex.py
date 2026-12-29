@@ -159,7 +159,9 @@ def exclusions(rows):
     """Trials dropped because the generator or the shutdown failed, by system."""
     names = {'transfer': 'xpm', 'copy': 'xpm', 'xpm-redirect': 'xpm', 'xpm-classifier': 'xpm', 'xpm-copy': 'xpm',
              'adapter-dedicated': 'dedicated', 'adapter-fused': 'fused'}
-    dropped = [names.get(row['system'], 'other') for row in rows if row['state'] != 'valid']
+    # The layout tests name the system first: xpm-local, dedicated-remote, moved-onvm-1 (an XPM worker).
+    first = {'xpm': 'xpm', 'moved': 'xpm', 'dedicated': 'dedicated', 'fused': 'fused'}
+    dropped = [names.get(row['system']) or first.get(row['system'].partition('-')[0], 'other') for row in rows if row['state'] != 'valid']
     return {'d28-excluded-all': str(len(dropped)), 'd28-trials-all': f'{len(rows):,}'.replace(',', '{,}')} | {
         f'd28-excluded-{name}': str(dropped.count(name)) for name in ('xpm', 'dedicated', 'fused', 'other')}
 
