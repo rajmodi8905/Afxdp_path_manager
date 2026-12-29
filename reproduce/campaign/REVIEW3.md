@@ -286,3 +286,13 @@ Section 6.2 whatever it is.
   ahead of XPM at 1518 B. It moves each XPM worker to the remote CPU in turn,
   picks one layout by a registered rule, and measures that layout against both
   adapters in new trials. Queued on 29 December after it was agreed.
+  It stopped at 20:29 IST in the 64 B search, because 997 `p4_adapter_*` runtime
+  folders of earlier adapter trials had filled `/run`. `runtime_cleanup.py` did
+  not know that prefix; it now removes each folder after its trial. Part 1 and the
+  1518 B comparison were complete and are kept.
+- `xpm-layout-rest`: the same script with `--choice`, for 64 B from the start,
+  1024 B, and 512 B in the layout chosen before. The cut-off 64 B search is
+  exported but not used as a confirmed rate.
+- `adapter-layout` (`run_adapter_layout.py`): the same search over five layouts for
+  each adapter, because XPM had been given eight and the adapters one. **Not
+  queued. Agree on it first,** because it uses new interrupt placements.
