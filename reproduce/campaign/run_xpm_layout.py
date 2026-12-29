@@ -55,10 +55,10 @@ def core_plan(environment):
             *(f'Core plan: ONVM NF {i}={cpu}' for i, cpu in enumerate(onvm, 1))]
 
 
-def choose(rows):
-    """The registered rule. rows: (moved, frame size, delivered Mpps)."""
+def choose(rows, layouts=HOME):
+    """The registered rule. rows: (layout, frame size, delivered Mpps)."""
     scores = {}
-    for moved in HOME:
+    for moved in layouts:
         medians = [median(rate for name, size, rate in rows if (name, size) == (moved, wanted)) for wanted in SELECTION_SIZES
                    if any((name, size) == (moved, wanted) for name, size, _ in rows)]
         if len(medians) == len(SELECTION_SIZES):

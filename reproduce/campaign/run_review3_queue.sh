@@ -264,6 +264,12 @@ xpm_layout_rest() {
         --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
         --predictions "$harness/reproduce/inputs/xpm-layout-predictions.json" "${extra[@]}"
 }
+# The same search over core layouts for both adapters, then all three in their best layout.
+adapter_layout() {
+    in_harness "$campaign/run_adapter_layout.py" --output "$results/adapter-layout" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/adapter-layout-predictions.json" "${extra[@]}"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -296,6 +302,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-local-irq local_irq
     run_stage qualify-xpm-layout xpm_layout
     run_stage qualify-xpm-layout-rest xpm_layout_rest
+    run_stage qualify-adapter-layout adapter_layout
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -333,6 +340,7 @@ else
     run_stage local-irq local_irq
     run_stage xpm-layout xpm_layout
     run_stage xpm-layout-rest xpm_layout_rest
+    run_stage adapter-layout adapter_layout
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi
