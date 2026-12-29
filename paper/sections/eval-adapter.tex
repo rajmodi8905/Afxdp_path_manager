@@ -67,9 +67,11 @@ All these runs put the interrupts of both ports on CPU~23, the one CPU of the bu
 We therefore picked the best of several layouts by a registered rule, the geometric mean of the saturated rates at 64 and 1518\,B, and measured it in new trials.
 For \sys we moved each of its eight workers to CPU~23 in turn and gave the interrupts its place. Each adapter got five layouts with the interrupts on the NIC's node.
 All three systems do best with the interrupts on CPU~29, which shares an L3 cache with the thread that receives from port~1. The adapters' other layouts are \res{d28-alay-worse-min}--\res{d28-alay-worse-max}\% slower.
-In the best layouts, \sys confirms \res{d28-tuned-xpm-1518-pdr}\,Mpps at 1518\,B, \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more than the better adapter in two sessions, and saturates
-\res{d28-tuned-lead-all-sat-min}--\res{d28-tuned-lead-all-sat-max}\% higher over all sizes. At 64\,B it confirms \res{d28-tuned-lead-64-pdr-max}\% more, because the adapters lose slightly more than 0.1\% well below their saturated rate.
-The choice matters, though. In our first \sys layout, with a native NF on CPU~23, at 1518\,B both adapters passed it by 3--5\%.
+In the best layouts, \sys saturates \res{d28-tuned-lead-all-sat-min}--\res{d28-tuned-lead-all-sat-max}\% above the better adapter at all four sizes, but its confirmed rate is not always higher.
+At 1518\,B it confirms \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more in two sessions, and at 512 and 1024\,B \res{d28-tuned-behind-512}\% and \res{d28-tuned-behind-1024}\% less. There one of five trials at
+\res{d28-tuned-xpm-512-first-rate} and \res{d28-tuned-xpm-1024-first-rate}\,Mpps lost \res{d28-tuned-xpm-512-first-worst} and \res{d28-tuned-xpm-1024-first-worst}\%, and the search stepped back 10\%.
+At 64\,B it confirms \res{d28-tuned-lead-64-pdr-max}\% more, because the adapters lose slightly more than 0.1\% well below their saturated rate.
+In our first \sys layout, with a native NF on CPU~23, both adapters led at 1518\,B by 3--5\%.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the

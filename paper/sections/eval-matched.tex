@@ -6,7 +6,7 @@ The baselines moved by 10\% or less between builds 149 and 163, while the satura
 The mixed chain repeats the pattern. At 64 and 1024\,B, its saturated classifier rate was \res{sat-classifier-old-min}--\res{sat-classifier-old-max}\,Mpps on
 build 138, \res{sat-fast-classifier}--\res{sat-classifier-64} on 149, and \res{d28-prog-xpm-classifier-64-sat}--\res{d28-prog-xpm-classifier-1024-sat} on 163, where it trails the
 redirect program by only \res{d28-K2-64}--\res{d28-K2-1024}\% (3.4\% at 1518\,B). We had registered this recovery before the mixed-chain trials. The slowdown is thus tied to build 149
-and to programs that read the packet, but each build is one or a few boots and we have not found the cause.
+and to programs that read the packet, but each build is one or a few boots and the cause is open.
 
 \parhead{Kernel-bypass reference}
 On 25 December, on build 149, we ran stock ONVM over its direct mlx5 PMD on the same CPU

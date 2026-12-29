@@ -31,7 +31,7 @@ first 64 payload bytes of a 1518-byte frame, transfer confirms \res{d28-scan-xpm
 \res{d28-scan-xpm-copy-1518-d64-pdr} with copying and \res{d28-scan-adapter-fused-1518-d64-pdr}--\res{d28-scan-adapter-dedicated-1518-d64-pdr} for the adapters. Under
 overload, the lead over copying is \res{d28-R1-64}\% at this depth, \res{d28-R1-256}\% at 256 bytes, \res{d28-R1-512}\% at 512, and
 \res{d28-R1-1024}--\res{d28-R1-1472}\% from 1024 on (Figure~\ref{fig:nf-cost}, right), as the scanner becomes the slowest stage. Copying does not keep its
-rate until then. It delivers 21--22\% less at 256 and 512 bytes, for reasons we have not isolated.
+rate until then. It delivers 21--22\% less at 256 and 512 bytes, for unknown reasons.
 
 A full scan reads every payload byte, as the copy does, and the gain at the loss limit disappears. Transfer confirms \res{d28-route-xpm-redirect-1518-pdr}\,Mpps and copying
 \res{d28-route-xpm-copy-1518-pdr}, which refutes our registered expectation of at least 10\%. When saturated, transfer still delivers 12\% more. At 64\,B both confirm \res{d28-route-xpm-redirect-64-pdr}\,Mpps, 15\% more than

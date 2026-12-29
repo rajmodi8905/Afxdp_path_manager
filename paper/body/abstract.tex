@@ -13,8 +13,8 @@ When transmissions back up, the mlx5 driver copies small frames, which costs our
 a whole buffer pool has drained. A model of the driver's packing, fixed in advance, predicts its rate within \res{cb-error-max}\% at six new sizes. Second, avoiding a copy pays only while the copy is the slowest stage, up to about 460\,ns of NF work at 1518 bytes.
 Transfer doubles the rate of copying when NFs only forward and adds two thirds when a scanner reads the start of
 each payload, but nothing at the loss limit when it reads all of it. Third, the second runtime costs CPU time more than speed. With a redirect-only XDP program and the best core layout that we found for each system,
-\sys sustains \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more at 1518 bytes than adapters that run the native functions inside OpenNetVM. But it needs up to twice their CPU cycles and every core of the budget,
-and in a less suitable layout the adapters pass it.
+an overloaded \sys delivers \res{d28-tuned-lead-all-sat-min}--\res{d28-tuned-lead-all-sat-max}\% more than adapters that run the native functions inside OpenNetVM. Within 0.1\% loss it sustains from \res{d28-tuned-behind-max}\% less to \res{d28-tuned-lead-large-pdr-max}\% more at 512 to 1518 bytes.
+It needs up to twice their CPU cycles and every core of the budget.
 Without a mixed chain, it leads OpenNetVM over AF\_XDP by 6--15\% and a single FLASH forwarder by 7--25\% on our latest kernel. With a program that inspects packets, these orders change
 with the kernel build, and on an earlier one OpenNetVM on the NIC's own DPDK driver was about twice as fast as \sys.
 When an OpenNetVM NF is killed, \sys recovers every buffer and resumes delivery after a median of \res{mc-xpm-kill-gap}\,ms. An adapter on the stock OpenNetVM manager never resumes, and

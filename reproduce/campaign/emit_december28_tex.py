@@ -223,6 +223,17 @@ def tuned(rows):
         for name, found in groups.items():
             if found:
                 values |= {f'd28-tuned-lead-{name}-{kind}-min': f'{min(found):.0f}'.replace('-', '$-$'), f'd28-tuned-lead-{name}-{kind}-max': f'{max(found):.0f}'.replace('-', '$-$')}
+    # How far the confirmed rate is behind the better adapter, at the sizes where it is.
+    behind = {size: -min(found) for (kind, size), found in leads.items() if kind == 'pdr' and min(found) < 0}
+    values |= {f'd28-tuned-behind-{size}': f'{gap:.0f}' for size, gap in behind.items()} | ({'d28-tuned-behind-max': f'{max(behind.values()):.0f}'} if behind else {})
+    # A search steps back 10% after a group with one failing trial. This reports the group before the step.
+    first = {}
+    for row in rows:
+        if row['experiment'] == 'xpm-layout-sizes' and row['system'] == 'xpm-best' and row['phase'] == 'confirmation' and row['group'] == '1' and row['state'] == 'valid':
+            first.setdefault(int(row['frame_bytes']), []).append((float(row['target_pps']) / 1e6, float(row['loss_pct'])))
+    for size, trials in first.items():
+        values |= {f'd28-tuned-xpm-{size}-first-rate': f'{trials[0][0]:.2f}', f'd28-tuned-xpm-{size}-first-passes': str(sum(loss <= 0.1 for _, loss in trials)),
+                   f'd28-tuned-xpm-{size}-first-worst': f'{max(loss for _, loss in trials):.2f}'}
     return values
 
 

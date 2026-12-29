@@ -17,7 +17,7 @@ An overloaded \sys chain nearly stops Linux TCP that shares its interrupt core (
 \parhead{Native interface and faults}
 Compatible ONVM NFs use the single-segment, single-reference contract
 and the rebuilt library. Standalone AF\_XDP applications and NFs
-requiring ONVM lookup tables fall outside that interface. Shared UMEM
-lets an NF write other frames if it violates the trusted-code assumption.
+requiring ONVM lookup tables fall outside that interface. With a shared UMEM, a
+faulty NF can write other frames.
 A native NF runs in the manager's process, so its crash stops both chains.
 Each packet can cross between the two interfaces once.
