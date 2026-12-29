@@ -19,7 +19,7 @@ from score_nf_cost import load, score
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
          # The second session of 29 December, in another random order.
          'same-program-onvm-1nf-s2': 'onvm1b', 'same-program-onvm-4nf-s2': 'onvm4b', 'same-program-native-1nf-s2': 'native1b',
-         'local-irq': 'irq', 'xpm-layout': 'lay', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
+         'local-irq': 'irq', 'xpm-layout': 'lay', 'xpm-layout-rest': 'lay', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
          'real-chain-aes-64': 'aes', 'capacity-by-cost': 'capw', 'capacity-by-size': 'caps'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
 AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 'xpm-classifier'), 'native1': ('flash', 'xpm-classifier'),
@@ -32,6 +32,8 @@ AGAINST |= {name + 'b': AGAINST[name] for name in ('onvm1', 'onvm4', 'native1')}
 AGAINST['lay'] = 'dedicated-local', 'fused-local'
 AGAINST['irq'] = tuple(f'{system}-{place}' for system in ('xpm', 'dedicated', 'fused') for place in ('remote', 'local'))
 SATURATED_LOSS, LOSS_LIMIT = 5, .1
+# /run filled up during this search on 29 December. xpm-layout-rest repeats it from the start, and only that search counts.
+CUT_OFF = 'xpm-layout', 64
 
 
 def macros(rows):
@@ -44,7 +46,7 @@ def macros(rows):
         key = name, row['system'], int(row['frame_bytes']), setting
         systems.add(key)
         rate = float(row['delivered_mpps'])
-        if row['confirmed_group'] == '1':
+        if row['confirmed_group'] == '1' and (row['experiment'], int(row['frame_bytes'])) != CUT_OFF:
             groups.setdefault((*key, 'pdr'), []).append(rate)
         if float(row['loss_pct']) > SATURATED_LOSS:
             groups.setdefault((*key, 'sat'), []).append(rate)
