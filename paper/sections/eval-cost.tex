@@ -36,7 +36,7 @@ rate until then. It delivers 21--22\% less at 256 and 512 bytes, for unknown rea
 A full scan reads every payload byte, as the copy does, and the gain at the loss limit disappears. Transfer confirms \res{d28-route-xpm-redirect-1518-pdr}\,Mpps and copying
 \res{d28-route-xpm-copy-1518-pdr}, which refutes our registered expectation of at least 10\%. When saturated, transfer still delivers 12\% more. At 64\,B both confirm \res{d28-route-xpm-redirect-64-pdr}\,Mpps, 15\% more than
 either adapter (\res{d28-route-adapter-fused-64-pdr}). With ONVM's software AES encryptor in place of the router, which needs over 40\,$\mu$s per 1518-byte packet, neither the
-handoff nor the design matters (Appendix~\ref{sec:workload-details}). \sys and both adapters carried 20.9\,kpps. At 64\,B, where encryption costs less, \sys confirms \res{d28-aes-xpm-redirect-64-pdr}\,Mpps and both adapters \res{d28-aes-adapter-fused-64-pdr}.
+handoff nor the design matters (Appendix~\ref{sec:workload-details}). \sys and both adapters deliver the same 15.7\,kpps in every usable trial at 20.9\,kpps offered, and all lose over 4\% at 23.3. At 64\,B, where encryption costs less, \sys confirms \res{d28-aes-xpm-redirect-64-pdr}\,Mpps and both adapters \res{d28-aes-adapter-fused-64-pdr}.
 
 The runs above use the shared core layout. In the best layouts of Section~\ref{sec:adapter} and at 6.0\,Mpps offered, transfer delivers \res{d28-bl-w0-over-adapters}\% more than the better adapter when NFs only forward,
 \res{d28-bl-w200-over-adapters}\% more with 200\,ns of added work, \res{d28-bl-d64-over-adapters}\% and \res{d28-bl-d1472-over-adapters}\% more with a 64-byte and a full scan, and \res{d28-bl-real64-over-adapters}\% more with the real NFs at 64\,B.

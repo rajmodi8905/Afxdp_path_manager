@@ -2,7 +2,7 @@
 \label{sec:conclusion}
 
 \sys lets in-process AF\_XDP functions and compatible ONVM NFs share packet
-buffers on a stock kernel, and gets every buffer back even when an ONVM NF fails. The kernel's receive path sets the rate, not the shared buffers, and the XDP program and core layout are the main levers. At 128 to 256\,B, copying in the NIC driver lowers it. Ownership
+buffers on a stock kernel, and gets every buffer back even when an ONVM NF fails. The kernel's receive path sets the rate, not the shared buffers. At 128 to 256\,B, copying in the NIC driver lowers it. Ownership
 transfer doubles the rate of copying when NFs only forward large frames, and stops helping once an NF costs as much as the copy.
-\sys and adapters inside ONVM sustain similar rates, and which one leads depends on the frame size and core layout. A fused adapter needs
-about half the cycles, and kernel bypass is faster still. \sys fits hosts that need both kinds of NF, with supervised recovery.
+\sys and adapters inside ONVM sustain similar rates, and the leader depends on frame size and core layout. A fused adapter needs
+about half the cycles, and kernel bypass is faster still. \sys fits hosts that need both kinds of NF.

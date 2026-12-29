@@ -94,7 +94,7 @@ well below $X$.
 \includegraphics[width=\linewidth]{figures/xpm-copy-path.pdf}
 \caption{Equation~\ref{eq:copy-state} (lines) against measured rates. Left: saturated rate by frame size, medians of all trials of 25--26 December
 that lose more than 5\%. Filled markers calibrate the model. Right: rate of redirect-only \sys while the driver copies, with both values of $\tau$ fixed in advance. Filled markers
-are the sizes known before, open ones the new sizes, and crosses the fused adapter.}
+are the sizes known before, open ones the sizes tested later, and crosses the fused adapter.}
 \Description{Left: the delivered rate is flat at 4.1 million packets per second for the
 redirect program and 3.1 for the classifier at 64 bytes and from 384 to 1518
 bytes. Both programs fall to 3.0, 2.1 and 1.6 at 128, 192 and 256 bytes. With
@@ -114,14 +114,14 @@ after these trials, and only
 the slower classifier nothing at 128\,B and \res{sat-loss-classifier-256}\% at 256\,B. The dip starts above 64\,B because copying every 64-byte frame would still
 sustain at least \res{sat-capacity-64}\,Mpps, more than the rest of the path.
 
-\parhead{Testing the model at new sizes}
+\parhead{Testing the model at more sizes}
 We reached Equation~\ref{eq:copy-state} in three steps and registered each before its trials. A fixed time per 64-byte line of copied data fits multiples of 64\,B, but at 100, 160, and 224\,B the
 chain delivers \res{cs-100-over-line}, \res{cs-160-over-line}, and \res{cs-224-over-line}\% more. The transmit counters show why. The driver packs frames into a descriptor until fewer than 16 of its 60 segments of 16\,B are left, for example
 \res{cs-frames-160} frames at 160\,B and \res{cs-frames-256} at 256\,B. One time per descriptor then held at 128 and 208\,B, while at 176, 232, and 240\,B the chain delivers
 \res{cd-fast-min}--\res{cd-fast-max}\% more. Those three sizes fill 12 blocks and the others 13 to 15, which suggested two times, \res{cd-short-us} and \res{cd-long-us}\,\textmu s.
 
-We fixed both and registered the rates at seven more sizes (Figure~\ref{fig:copy-path}, right). The model predicts them within \res{cb-error-max}\% at the six sizes where the driver copied most frames, 120, 168, 200, 216, 236, and 248\,B,
-and within \res{cb-adapter-error-max}\% for the fused adapter at three. At 136\,B, where it expects a faster copying state than at 120, the driver copied only \res{cb-136-share-min}--\res{cb-136-share-max}\% of frames, so that part stays open.
+We fixed both and registered the rates at seven more sizes (Figure~\ref{fig:copy-path}, right). The rate while copying is within \res{cb-error-max}\% of the model at the six sizes where the driver copied most frames, 120, 168, 200, 216, 236, and 248\,B,
+and within \res{cb-adapter-error-max}\% for the fused adapter at three. This confirms the rounding to 16\,B but not the two times, because each of the six fills as many segments as a size measured before, whose rate predicts it within 1.4\%. The only new count is that of 136\,B, where the driver copied just \res{cb-136-share-min}--\res{cb-136-share-max}\% of frames, so the model is untested there.
 The slow rate thus depends on the driver's packing and not on \sys. Why there are two times is open (Appendix~\ref{sec:copy-cost}).
 
 The loss-limited rate of redirect-only \sys follows the slow state. With the default flag it lies at

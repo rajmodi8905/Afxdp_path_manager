@@ -35,35 +35,35 @@ Frame (B) & (ns) & Ded. & Fused & Transfer & Copy & fail from & Ded. & Fused & \
 \parhead{Throughput}
 With the shared interrupt core of the other experiments, at 64, 512, 1024, and 1518\,B, \sys confirms \res{d28-caps-transfer-1518-pdr}\,Mpps and both adapters
 \res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). Equal rates at four sizes are one search step and not four measurements, but \sys passes
-rates at which every adapter trial fails, and therefore leads by at least \res{d28-caps-least}\%. When saturated it leads by \res{d28-prog-lead-sat-min}--\res{d28-prog-lead-sat-max}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
+rates at which every adapter trial of 28 December fails, and therefore leads by at least \res{d28-caps-least}\% in that session. When saturated it leads by \res{d28-prog-lead-sat-min}--\res{d28-prog-lead-sat-max}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
 \res{d28-capw-lead-min}--\res{d28-capw-lead-max}\% (\res{d28-capw-first-min}--\res{d28-capw-first-max}\% without the 10\% steps of three adapter searches), and at least \res{d28-capw-least}\%. At 128 and 256\,B the driver limits every design (\S\ref{sec:copy-path}).
 
 \begin{table}[t]
 \centering\small
 \caption{Lead of redirect-only \sys over the faster adapter layout in every
-session, as \% of confirmed PDR, and the range of the confirmed rates (Mpps). The last session is on build 163, the others on 149. The 17--18 December systems ran separately, the others interleaved.
-A host crash ended session 27B before 1518\,B.}
+session, as \% of confirmed PDR, and the range of the confirmed rates (Mpps). The last two sessions are on build 163, the others on 149. The 17--18 December systems ran separately, the others interleaved.
+A host crash ended session 27B before 1518\,B, and session 29 covers two sizes.}
 \label{tab:sessions}
-\begin{tabular}{@{}rrrrrrrcc@{}}
+\begin{tabular}{@{}rrrrrrrrcc@{}}
 \toprule
- & \multicolumn{6}{c}{Lead (\%), session in December} & \multicolumn{2}{c}{PDR over sessions} \\
-\cmidrule(lr){2-7}\cmidrule(l){8-9}
-Frame (B) & 17--18 & 19 & 25 & 27A & 27B & 28 & \sys & Adapter \\
+ & \multicolumn{7}{c}{Lead (\%), session in December} & \multicolumn{2}{c}{PDR over sessions} \\
+\cmidrule(lr){2-8}\cmidrule(l){9-10}
+Frame (B) & 17--18 & 19 & 25 & 27A & 27B & 28 & 29 & \sys & Adapter \\
 \midrule
-64 & \res{sess-a-lead-64} & \res{sess-b-lead-64} & \res{sess-c-lead-64} & \res{sess-d-lead-64} & \res{sess-e-lead-64} & \res{sess-f-lead-64} & \res{sess-range-xpm-64} & \res{sess-range-adapter-64} \\
-128 & \res{sess-a-lead-128} & \res{sess-b-lead-128} & \res{sess-c-lead-128} & \res{sess-d-lead-128} & \res{sess-e-lead-128} & \res{sess-f-lead-128} & \res{sess-range-xpm-128} & \res{sess-range-adapter-128} \\
-1024 & \res{sess-a-lead-1024} & \res{sess-b-lead-1024} & \res{sess-c-lead-1024} & \res{sess-d-lead-1024} & \res{sess-e-lead-1024} & \res{sess-f-lead-1024} & \res{sess-range-xpm-1024} & \res{sess-range-adapter-1024} \\
-1518 & \res{sess-a-lead-1518} & \res{sess-b-lead-1518} & \res{sess-c-lead-1518} & \res{sess-d-lead-1518} & \textemdash{} & \res{sess-f-lead-1518} & \res{sess-range-xpm-1518} & \res{sess-range-adapter-1518} \\
+64 & \res{sess-a-lead-64} & \res{sess-b-lead-64} & \res{sess-c-lead-64} & \res{sess-d-lead-64} & \res{sess-e-lead-64} & \res{sess-f-lead-64} & \res{sess-g-lead-64} & \res{sess-range-xpm-64} & \res{sess-range-adapter-64} \\
+128 & \res{sess-a-lead-128} & \res{sess-b-lead-128} & \res{sess-c-lead-128} & \res{sess-d-lead-128} & \res{sess-e-lead-128} & \res{sess-f-lead-128} & \textemdash{} & \res{sess-range-xpm-128} & \res{sess-range-adapter-128} \\
+1024 & \res{sess-a-lead-1024} & \res{sess-b-lead-1024} & \res{sess-c-lead-1024} & \res{sess-d-lead-1024} & \res{sess-e-lead-1024} & \res{sess-f-lead-1024} & \textemdash{} & \res{sess-range-xpm-1024} & \res{sess-range-adapter-1024} \\
+1518 & \res{sess-a-lead-1518} & \res{sess-b-lead-1518} & \res{sess-c-lead-1518} & \res{sess-d-lead-1518} & \textemdash{} & \res{sess-f-lead-1518} & \res{sess-g-lead-1518} & \res{sess-range-xpm-1518} & \res{sess-range-adapter-1518} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Table~\ref{tab:sessions} covers every session with this placement. \sys leads in all \res{sess-of-1518} at 1518\,B, by a median of \res{sess-median-1518}\%, of which finer search explains a part (Appendix~\ref{sec:search-effects}).
-At the other sizes it leads in \res{sess-wins-64} of \res{sess-of-64}, at 1024\,B by a median of only \res{sess-median-1024}\%. A fixed-rate replay on 20 December gave mixed results (Appendix~\ref{sec:all-sessions}).
+At 64\,B it leads in \res{sess-wins-64} of \res{sess-of-64}, and at 128 and 1024\,B in \res{sess-wins-128} of \res{sess-of-128}, at 1024\,B by a median of only \res{sess-median-1024}\%. On 29 December it trailed at 64\,B, where two of five trials at 3.96\,Mpps lost 0.15 and 0.19\% and the search stepped back 10\%. A fixed-rate replay on 20 December gave mixed results (Appendix~\ref{sec:all-sessions}).
 With its classifier, \sys was \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter on build 149, and is not slower on build 163 (\S\ref{sec:matched}).
 
 \parhead{Core layout}
-All these runs put the interrupts of both ports on CPU~23, the one CPU of the budget on another NUMA node than the NIC. The adapters leave CPU~29 idle, while \sys polls on all other CPUs.
+All these runs put the interrupts of both ports on CPU~23, the one CPU of the budget on another NUMA node than the NIC.
 We therefore picked the best of several layouts by a registered rule, the geometric mean of the saturated rates at 64 and 1518\,B, and measured it in new trials.
 For \sys we moved each of its eight workers to CPU~23 in turn and gave the interrupts its place. Each adapter got five layouts with the interrupts on the NIC's node.
 All three systems do best with the interrupts on CPU~29, which shares an L3 cache with the thread that receives from port~1. The adapters' other layouts are \res{d28-alay-worse-min}--\res{d28-alay-worse-max}\% slower.
@@ -71,21 +71,21 @@ In the best layouts, \sys saturates \res{d28-tuned-lead-all-sat-min}--\res{d28-t
 At 1518\,B it confirms \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more in two sessions, and at 512 and 1024\,B \res{d28-tuned-behind-512}\% and \res{d28-tuned-behind-1024}\% less. There one of five trials at
 \res{d28-tuned-xpm-512-first-rate} and \res{d28-tuned-xpm-1024-first-rate}\,Mpps lost \res{d28-tuned-xpm-512-first-worst} and \res{d28-tuned-xpm-1024-first-worst}\%, and the search stepped back 10\%.
 At 64\,B it confirms \res{d28-tuned-lead-64-pdr-max}\% more, because the adapters lose slightly more than 0.1\% well below their saturated rate.
-In our first \sys layout, with a native NF on CPU~23, both adapters led at 1518\,B by 3--5\%.
+In our first \sys layout, with a native NF on CPU~23, both adapters led at 1518\,B by 3--5\%. The order of \sys and the adapters thus depends on the core layout. We did not give the adapters a second interrupt core, although they have idle cores.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the
-cycles of the fused adapter per delivered packet. At each system's own confirmed rate, the ratio is 1.4--1.7$\times$. The extra cycles buy no latency. The p99 RTT of
+cycles of the fused adapter per delivered packet. At each system's own confirmed rate, the ratio is 1.25--1.95$\times$ in the sessions from 28 December on. \sys polls on all nine cores, the dedicated adapter on seven, and the fused one on five. The extra cycles buy no latency. The p99 RTT of
 the two is within 2\% at every size.
 
 \parhead{What the second runtime adds}
 The designs differ in what a failure costs. On 29 December we ended the chain's first ONVM process by SIGTERM or SIGKILL at 1.0\,Mpps, in 25 interleaved trials.
-\sys restarts the NF itself. It resumed delivery in all \res{mc-xpm-of} trials after a median of \res{mc-xpm-gap}\,ms (\res{mc-xpm-gap-min}--\res{mc-xpm-gap-max}), with a balanced audit.
+\sys restarts the NF itself. It resumed delivery in all \res{mc-xpm-of} trials after a median of \res{mc-xpm-gap}\,ms (\res{mc-xpm-gap-min}--\res{mc-xpm-gap-max}), or \res{mc-xpm-kill-gap}\,ms after SIGKILL alone, with a balanced audit.
 For the dedicated adapter we started a replacement after 100\,ms. The stock ONVM manager cleans up when an NF sends a stop message, and has no
 check for a killed process. After SIGTERM delivery resumed in all \res{mc-stock-term-of} trials, after \res{mc-stock-term-gap-s}\,s. After SIGKILL it never did, and about
 \res{mc-stock-kill-held} buffers stayed in the dead NF's ring. We then added a 142-line watchdog that waits for the exit and sends the stop message.
-With it the adapter resumed in all \res{mc-supervised-of} SIGKILL trials, again after \res{mc-supervised-gap-s}\,s, mostly from one-second polls in ONVM.
-Recovery is thus not unique to \sys, but it is built in and \res{mc-gap-ratio} times faster. In the
+With it the adapter resumed in all \res{mc-supervised-of} SIGKILL trials, again after \res{mc-supervised-gap-s}\,s.
+Recovery is thus not unique to \sys, but it is built in. The shorter gap is mostly a polling interval. ONVM polls and sleeps in steps of a second, and we shortened both to at most 10\,ms. With the original sleep in the library, \sys itself needed 2.07\,s (\S\ref{sec:failure}). In the
 other direction, a native function that crashes stops one ONVM process in the
 adapters but stops the manager in \sys, because native NFs run in its process.
 The fused adapter is the better choice when CPU time matters most and native

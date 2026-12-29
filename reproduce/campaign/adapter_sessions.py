@@ -92,7 +92,7 @@ def main():
     parser.add_argument('--append', nargs=2, metavar=('SESSION', 'DIR'), help='Raw session to add to --points')
     parser.add_argument('--points', type=Path, required=True)
     parser.add_argument('--latest', type=Path, help='confirmation-trials.csv')
-    parser.add_argument('--december28', type=Path, help='december28-trials.csv, whose size sweep is the last session')
+    parser.add_argument('--december28', type=Path, help='december28-trials.csv, with the sessions of 28 and 29 December')
     parser.add_argument('--replay', type=Path, help='redirect-replay-points.csv')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
@@ -112,11 +112,15 @@ def main():
     if args.december28:
         sessions['f'] = [dict(r, variant='xpm-redirect' if r['system'] == 'transfer' else r['system']) for r in load(args.december28)
                          if r['experiment'] == 'capacity-by-size' and r['state'] == 'valid']
+        # The arms of the interrupt test that keep the shared placement, at 64 and 1518 B.
+        remote = {'xpm-remote': 'xpm-redirect', 'dedicated-remote': 'adapter-dedicated', 'fused-remote': 'adapter-fused'}
+        sessions['g'] = [dict(r, variant=remote[r['system']]) for r in load(args.december28)
+                         if r['experiment'] == 'local-irq' and r['system'] in remote and r['state'] == 'valid']
     values, leads, rates = {}, {size: [] for size in SIZES}, {size: [] for size in SIZES}
     for key, rows in sessions.items():
         for size in SIZES:
             if not any(int(r['frame_bytes']) == size for r in rows):
-                continue   # the host stopped before this size
+                continue   # not measured, or the host stopped before this size
             xpm = confirmed(rows, 'xpm-redirect', size)
             for name in ADAPTERS:
                 values[f'sess-{key}-{name}-{size}'] = f'{confirmed(rows, name, size):.2f}'

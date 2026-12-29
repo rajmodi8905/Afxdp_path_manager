@@ -23,7 +23,7 @@ Packing rule within 3\% at 128, 144, 176, 208, 232, 240\,B & Within \res{cd-pack
 One time per descriptor, rates within 5\% (10\% at 128\,B) & Within \res{cd-slow-max}\% at 128 and 208\,B, \res{cd-fast-min}--\res{cd-fast-max}\% more at 176, 232, 240\,B & Failed \\
 Rate falls 20--35\% from 224 to 232\,B, changes 5\% from 176 to 224\,B & Falls \res{cd-step} and \res{cd-rise}\% & Failed \\
 Fused adapter: the same fall from 224 to 232\,B, packing within 3\% & Falls \res{cd-adapter-step}\%, packing within 0.4\% & Failed \\
-Two times per descriptor, rates within 5\% at 120, 136, 168, 200, 216, 236, 248\,B & Within \res{cb-error-max}\% at six sizes, 136\,B open & Held \\
+Two times per descriptor, rates within 5\% at 120, 136, 168, 200, 216, 236, 248\,B & Within \res{cb-error-max}\% at six sizes, which share their packing with earlier ones, 136\,B open & Held \\
 Rate at 136\,B is 2--10\% above that at 120\,B & No usable trial at 136\,B & Open \\
 Fused adapter within 6\% at 200, 236, 248\,B & Within \res{cb-adapter-error-max}\% & Held \\
 \addlinespace
@@ -40,7 +40,18 @@ Router chain, 1518\,B: transfer confirms 10\% more than copying & 1.8\% less & F
 Scan of 64\,B: transfer delivers 25\% more than copying & \res{d28-R1-64}\% more & Held \\
 Copying keeps its rate until the scanner is slower, within 7\% & 21--22\% less at 256 and 512\,B, 18.5\% at 1472\,B & Failed \\
 Full scan: transfer delivers 10\% less than with 64\,B & 52\% less & Held \\
-\addlinespace
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\ContinuedFloat
+\centering\footnotesize
+\caption{Every expectation registered from 28 to 30 December, continued.}
+\begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
+\toprule
+Expectation & Measured & Outcome \\
+\midrule
 \multicolumn{3}{@{}l}{\emph{Loss-limited rates (\S\ref{sec:adapter}, \S\ref{sec:crossing})}} \\
 Transfer confirms 90\% of its overloaded rate at $W=200$, 400, 600\,ns & 95, 97, 98\% & Held \\
 Each adapter confirms 5\% more than it delivers in overload at these $W$ & 8--44\% more at 200 and 400\,ns, about 2\% at 600 & Failed \\
@@ -62,7 +73,7 @@ Pool within 512 buffers of its earlier use after the adapter resumes, at least 8
 \multicolumn{3}{@{}l}{\emph{Shared interrupt core on the NIC's NUMA node (\S\ref{sec:adapter})}} \\
 Each adapter saturates at least 3\% higher at 64 and 1518\,B & 11--16\% higher & Held \\
 \sys saturates at least 3\% higher at both sizes & \res{d28-irq-xpm-local-64-over-xpm-remote-sat} and \res{d28-irq-xpm-local-1518-over-xpm-remote-sat}\% & Held \\
-In the best layout of each, \sys saturates no lower than the better adapter & \res{d28-irq-xpm-local-64-over-fused-local-sat} and \res{d28-irq-xpm-local-1518-over-fused-local-sat}\% & Failed \\
+In the better of these two layouts, \sys saturates no lower than the better adapter & \res{d28-irq-xpm-local-64-over-fused-local-sat} and \res{d28-irq-xpm-local-1518-over-fused-local-sat}\% & Failed \\
 \addlinespace
 \multicolumn{3}{@{}l}{\emph{Search for the best core layout (\S\ref{sec:adapter})}} \\
 The best of eight \sys layouts saturates 2\% above the one tried before & \res{d28-lay-choice-over-native-2}\% & Held \\
@@ -89,4 +100,4 @@ in every trial. At another phase the gap of the adapter can differ by up to a se
 We drop a trial when the generator could not offer its rate, a process did not stop in time after the traffic had ended, or the ONVM manager crashed in the driver, for every system alike. Such trials
 were repeated once where the runner allowed it. Of \res{d28-trials-all} trials outside the copy-path experiments, this removes \res{d28-excluded-all}: \res{d28-excluded-xpm} of \sys, \res{d28-excluded-dedicated} of the dedicated adapter,
 and \res{d28-excluded-fused} of the fused one. No trial was dropped for its result.
-The adapters lose more trials because ONVM processes sometimes exit slowly. Only one confirmed rate depends on this, that of the fused adapter in the 1518-byte encryption chain, and we do not use it.
+The adapters lose more trials because ONVM processes sometimes exit slowly. Only one confirmed rate depends on this, that of the fused adapter in the 1518-byte encryption chain. We do not use it, and compare the usable trials at the rate above it.

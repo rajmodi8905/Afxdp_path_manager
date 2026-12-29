@@ -49,7 +49,7 @@ while cache misses decrease.
 Two ONVM NFs scan and encrypt IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The encryptor is
 ONVM's example NF, which uses software AES without hardware instructions. The receiver verifies the ciphertext and accounts for the quarter of flows selected
 for filtering. The confirmed rates of transfer and copying are within 1\% at 64\,B and equal at 1518\,B, where both modes
-fail at the next tested rate of 22.66\,kpps (Table~\ref{tab:real-workload}). At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%.
+fail at the next tested rate of 22.66\,kpps (Table~\ref{tab:real-workload}). These runs of 20 December use the classifier on build 149, and \S\ref{sec:crossing} gives those with the redirect program on build 163. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%.
 
 \begin{table}[t]
 \centering\small
@@ -355,7 +355,7 @@ through a peer port into a native chain delivered \res{ll-kni-64}\,Mpps at 64\,B
 \section{Adapter sessions}
 \label{sec:all-sessions}
 Table~\ref{tab:all-sessions} gives every confirmed rate behind Table~\ref{tab:sessions}, plus the
-classifier. The first and the last session did not run the classifier. Session 27B began on the night of 27 December, stopped, and resumed after session 27A. An attempt on 26 December ended after six minutes, before any confirmation. On 19 December its 128-byte rate here
+classifier. The first and the last two sessions did not run the classifier. Session 27B began on the night of 27 December, stopped, and resumed after session 27A. An attempt on 26 December ended after six minutes, before any confirmation. On 19 December its 128-byte rate here
 is 18\% below the rate that Table~\ref{tab:copy} gives for the same chain on the same day. We have not explained this difference.
 
 At 64\,B on 19 December, a single 5\,s trial at
@@ -410,6 +410,9 @@ Session & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys c
  & 128 & \res{sess-f-adapter-dedicated-128} & \res{sess-f-adapter-fused-128} & \res{sess-f-xpm-128} & \textemdash{} \\
  & 1024 & \res{sess-f-adapter-dedicated-1024} & \res{sess-f-adapter-fused-1024} & \res{sess-f-xpm-1024} & \textemdash{} \\
  & 1518 & \res{sess-f-adapter-dedicated-1518} & \res{sess-f-adapter-fused-1518} & \res{sess-f-xpm-1518} & \textemdash{} \\
+\midrule
+29 Dec & 64 & \res{sess-g-adapter-dedicated-64} & \res{sess-g-adapter-fused-64} & \res{sess-g-xpm-64} & \textemdash{} \\
+ & 1518 & \res{sess-g-adapter-dedicated-1518} & \res{sess-g-adapter-fused-1518} & \res{sess-g-xpm-1518} & \textemdash{} \\
 \bottomrule
 \end{tabular}
 \end{table}

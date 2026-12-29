@@ -4,8 +4,8 @@ trials, ten with SIGTERM and ten with SIGKILL. The workloads comprise five ONVM-
 0.50\,Mpps, all at 64\,B. All 15 mixed trials cross from ONVM to native. In every trial the manager restarts the
 NF, receiver traffic resumes, and the shutdown frame audit balances.
 The median gap is \res{check-gap-single}\,ms for ONVM-only chains and \res{check-gap-mixed}\,ms for mixed ones.
-Recovery preserves buffers and not traffic, since \res{check-gap-arrivals-min}{,}000--\res{check-gap-arrivals-max}{,}000 packets arrive during a gap. Our build of the ONVM library polls every millisecond where
-the stock one sleeps a second (Table~\ref{tab:recovery}).
+Recovery preserves buffers and not traffic, since \res{check-gap-arrivals-min}{,}000--\res{check-gap-arrivals-max}{,}000 packets arrive during a gap. Most of this short gap comes from polling. Our build of the ONVM library polls every millisecond where
+the stock one sleeps a second (Table~\ref{tab:recovery}). With that sleep, the same 20 trials on 20 December had a median gap of 2.07\,s.
 
 The deferred-drop library, which lets the manager find frames that a killed NF was dropping, costs at most \res{c1-control-abs-cycle} of roughly 16{,}200 cycles per
 packet in eight matched controls
