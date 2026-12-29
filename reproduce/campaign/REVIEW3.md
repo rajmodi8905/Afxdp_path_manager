@@ -294,5 +294,5 @@ Section 6.2 whatever it is.
   1024 B, and 512 B in the layout chosen before. The cut-off 64 B search is
   exported but not used as a confirmed rate.
 - `adapter-layout` (`run_adapter_layout.py`): the same search over five layouts for
-  each adapter, because XPM had been given eight and the adapters one. **Not
-  queued. Agree on it first,** because it uses new interrupt placements.
+  each adapter, because XPM had been given eight and the adapters one. Queued on
+  29 December after it was agreed, to start when `xpm-layout-rest` ends.
