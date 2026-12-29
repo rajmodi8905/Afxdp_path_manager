@@ -142,8 +142,8 @@ find no buffer in the hardware receive queue~\cite{mlx5counters}. The crossing,
 native-ring, and socket drop counters stay at zero, so these packets are lost before user space.
 At high load, \sys still has thousands of
 frames waiting in the Fill ring and over 22{,}000 free frames at 64 and 1024\,B. This is consistent with the kernel being late in moving buffers to the NIC, not with \sys running out of them
-as in the copying state. Changing only the XDP program supports this: on the later kernel the redirect program raises the saturated 1024-byte rate by
-\res{sat-program-gain}\%. In later trials the
+as in the copying state. Changing only the XDP program supports this: on build 149 the redirect program raises the saturated 1024-byte rate by
+\res{sat-program-gain}\%, though on build 163 by only 2\%. In later trials the
 counter matches the missing packets in the median but not in every run
 (minimum ratio \res{e3-ingress-low-ratio}).
 

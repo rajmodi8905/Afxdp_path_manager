@@ -33,7 +33,7 @@ frames on one port while \sys crosses two, and the sessions are separate. Nor is
 AF\_XDP. The four-NF ONVM chain of Table~\ref{tab:single-kind-earlier} delivers
 \res{sat-onvm-xdp-min}\,Mpps when saturated, and \sys's mixed chain \res{sat-onvm-gap}\% less. That chain uses one port and an
 interrupt core next to the NIC. The dedicated adapter runs four forwarding NFs over the same PMD in the mixed-chain layout and
-saturates \res{sat-layout-adapter}\% below it, so the layout alone could account for this gap. At 128\,B, \texttt{xdpsock} is erratic:
+saturates \res{sat-layout-adapter}\% below it, and on build 163 it reaches the same 4.6\,Mpps once its interrupts move there (\S\ref{sec:adapter}), so the placement can account for this gap. At 128\,B, \texttt{xdpsock} is erratic:
 \res{r3-xdpsock-128-high-passing} of five trials pass at
 \res{r3-xdpsock-128-high-rate}\,Mpps and none at
 \res{r3-xdpsock-128-middle-rate}\,Mpps. No tested mlx5 load exceeds the loss

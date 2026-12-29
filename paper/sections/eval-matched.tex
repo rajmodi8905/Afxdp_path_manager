@@ -3,9 +3,9 @@
 The runs above use Linux build 163, in one boot. On 26--27 December, on build 149, the classifier was \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\% slower than ONVM
 and \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than FLASH (Appendix~\ref{sec:single-kind-earlier}), and on build 138 it was ahead of both.
 The baselines moved by 10\% or less between builds 149 and 163, while the saturated one-NF classifier rate rose from \res{d28-build149-xpm-min}--\res{d28-build149-xpm-max} to \res{d28-build163-xpm-min}--\res{d28-build163-xpm-max}\,Mpps with the same \sys binary and XDP object.
-The mixed chain repeats the pattern. Its saturated classifier rate was \res{sat-classifier-old-min}--\res{sat-classifier-old-max}\,Mpps on
+The mixed chain repeats the pattern. At 64 and 1024\,B, its saturated classifier rate was \res{sat-classifier-old-min}--\res{sat-classifier-old-max}\,Mpps on
 build 138, \res{sat-fast-classifier}--\res{sat-classifier-64} on 149, and \res{d28-prog-xpm-classifier-64-sat}--\res{d28-prog-xpm-classifier-1024-sat} on 163, where it trails the
-redirect program by only \res{d28-K2-64}--\res{d28-K2-1024}\%. We had registered this recovery before the mixed-chain trials. The slowdown is thus tied to build 149
+redirect program by only \res{d28-K2-64}--\res{d28-K2-1024}\% (3.4\% at 1518\,B). We had registered this recovery before the mixed-chain trials. The slowdown is thus tied to build 149
 and to programs that read the packet, but each build is one or a few boots and we have not found the cause.
 
 \parhead{Kernel-bypass reference}
