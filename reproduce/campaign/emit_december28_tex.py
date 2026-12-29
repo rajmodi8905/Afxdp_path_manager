@@ -12,14 +12,14 @@ A system without a confirmed rate gets a dash, never an unconfirmed number.
 import argparse
 import csv
 from pathlib import Path
-from statistics import median
+from statistics import geometric_mean, median
 
 from score_nf_cost import load, score
 
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
          # The second session of 29 December, in another random order.
          'same-program-onvm-1nf-s2': 'onvm1b', 'same-program-onvm-4nf-s2': 'onvm4b', 'same-program-native-1nf-s2': 'native1b',
-         'local-irq': 'irq', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
+         'local-irq': 'irq', 'xpm-layout': 'lay', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
          'real-chain-aes-64': 'aes', 'capacity-by-cost': 'capw', 'capacity-by-size': 'caps'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
 AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 'xpm-classifier'), 'native1': ('flash', 'xpm-classifier'),
@@ -29,6 +29,7 @@ AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 
            'capw': ('copy', 'adapter-dedicated', 'adapter-fused'), 'caps': ('copy', 'adapter-dedicated', 'adapter-fused')}
 AGAINST |= {name + 'b': AGAINST[name] for name in ('onvm1', 'onvm4', 'native1')}
 # Every system once with the shared interrupt core remote from the NIC and once on its node.
+AGAINST['lay'] = 'dedicated-local', 'fused-local'
 AGAINST['irq'] = tuple(f'{system}-{place}' for system in ('xpm', 'dedicated', 'fused') for place in ('remote', 'local'))
 SATURATED_LOSS, LOSS_LIMIT = 5, .1
 
@@ -155,6 +156,21 @@ def limits(rows, demand_ns=33):
             'd28-prog-lead-sat-min': f'{min(leads):.0f}', 'd28-prog-lead-sat-max': f'{max(leads):.0f}'}
 
 
+def layout_choice(rows):
+    """Part 1 of run_xpm_layout.py: which worker moves to the remote CPU, by the registered rule."""
+    rates = {}
+    for row in rows:
+        if row['experiment'] == 'xpm-layout' and row['system'].startswith('moved-') and row['phase'] == 'saturated':
+            rates.setdefault(row['system'][6:], {}).setdefault(int(row['frame_bytes']), []).append(float(row['delivered_mpps']))
+    means = {moved: geometric_mean(map(median, sizes.values())) for moved, sizes in rates.items() if set(sizes) == {64, 1518}}
+    if not means:
+        return {}
+    best = max(means, key=means.get)
+    return {'d28-lay-choice': best, 'd28-lay-choice-mean': f'{means[best]:.3f}', 'd28-lay-worst-mean': f'{min(means.values()):.3f}',
+            'd28-lay-choice-over-native-2': f"{100 * (means[best] / means['native-2'] - 1):+.1f}".replace('-', '$-$')} | {
+        f'd28-lay-mean-{moved}': f'{mean:.3f}' for moved, mean in means.items()}
+
+
 def exclusions(rows):
     """Trials dropped because the generator or the shutdown failed, by system."""
     names = {'transfer': 'xpm', 'copy': 'xpm', 'xpm-redirect': 'xpm', 'xpm-classifier': 'xpm', 'xpm-copy': 'xpm',
@@ -185,7 +201,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     with args.trials.open() as stream:
-        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
+        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))

@@ -125,7 +125,8 @@ capacity limit of each path.}
 \section{Loss at the receive queue}
 \label{sec:ingress-figure}
 Figure~\ref{fig:ingress-loss} shows the 12--13 December runs behind \S\ref{sec:ingress}. At 128\,B the loss is not
-monotonic in the offered rate.
+monotonic in the offered rate. There, at 3.50\,Mpps, the buffer pool also runs empty briefly, in
+\res{ingress-knee-pool-pct}\% of the out-of-buffer events.
 
 \begin{figure}[t]
 \centering
