@@ -267,3 +267,17 @@ NF stays unmodified. Steps on amma:
 It should need three to four hours for the two sizes, estimated from the trial count. The encryptor limits this chain,
 so similar rates for all systems are the likely outcome. Report the result in
 Section 6.2 whatever it is.
+
+## Follow-up tests of 29 December
+
+`chain_new_experiments.sh` runs these stages. Predictions are registered in
+`reproduce/inputs/` before the first trial, and every outcome is reported.
+
+- `matched-crash` (`run_matched_crash.py`): the first ONVM NF ends by SIGTERM or
+  SIGKILL on XPM, on the dedicated adapter with the stock manager, and on that
+  adapter with `bench/baselines/onvm_supervisor`. The supervisor changes no
+  OpenNetVM code. It waits for the NF's exit and sends the stop message that a
+  killed NF cannot send.
+- `local-irq` (`run_local_irq.py`): both ports' shared interrupt core on the
+  NIC's NUMA node, for XPM and both adapters. Prepared only. Interrupt layouts
+  were in use before two host freezes, so agree on it before queueing it.
