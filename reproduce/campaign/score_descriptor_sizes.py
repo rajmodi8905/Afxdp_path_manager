@@ -37,7 +37,7 @@ def copying(row, fast_mpps, seconds=10):
     """Rate and packing while the driver copies. A trial may spend its first part sending in place at the fast rate."""
     xmit, copied, descriptors = (int(row[key]) / 1e6 for key in ('xmit', 'inlnw', 'mpwqe'))
     in_place = xmit - copied
-    time = seconds - in_place / fast_mpps
+    time = float(row.get('seconds') or seconds) - in_place / fast_mpps
     rate, frames = copied / time, copied / (descriptors - in_place / IN_PLACE_FRAMES)
     return {'share': copied / xmit, 'rate_mpps': rate, 'frames': frames, 'descriptors_mps': rate / frames}
 
@@ -49,7 +49,7 @@ def sizes(path, system='xpm-redirect'):
 
 
 def fast_rate(rows):
-    return median(int(row['xmit']) for row in rows if row['frame_bytes'] == 1024) / 1e7
+    return median(int(row['xmit']) / float(row.get('seconds') or 10) for row in rows if row['frame_bytes'] == 1024) / 1e6
 
 
 def medians(rows, least_share=.5):
