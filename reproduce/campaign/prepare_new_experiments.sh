@@ -34,18 +34,29 @@ supervisor() {
     # The liveness check for the stock manager. It uses the copy that adapter() makes.
     ONVM_AFXDP_BUILD_ROOT="$harness/bench/.build/onvm_af_xdp" bash "$harness/bench/baselines/onvm_supervisor/build.sh"
 }
+fastpoll() {
+    # The adapter's manager and forwarding NF with XPM's polling intervals, for the crash test.
+    ONVM_AFXDP_BUILD_ROOT="$harness/bench/.build/onvm_af_xdp" bash "$harness/bench/baselines/onvm_af_xdp/setup_fastpoll.sh"
+}
 failed=()
-for part in generator router adapter supervisor; do
-    # A subshell of its own keeps errexit active, which a condition would switch off.
-    set +e
-    (set -e; "$part")
-    rc=$?
-    set -e
-    if ((rc)); then failed+=("$part"); echo "BUILD FAILED: $part (exit $rc)" >&2; fi
+# Parts of one group do not depend on each other and run at the same time, each with its own log.
+for group in 'generator router adapter' 'supervisor fastpoll'; do
+    pids=() names=()
+    for part in $group; do
+        [[ " ${PARTS:-generator router adapter supervisor fastpoll} " == *" $part "* ]] || continue
+        (set -e; "$part") >"$work/prepare-$part.log" 2>&1 &
+        pids+=($!) names+=("$part")
+    done
+    for i in "${!pids[@]}"; do
+        rc=0
+        wait "${pids[i]}" || rc=$?
+        if ((rc)); then failed+=("${names[i]}"); echo "BUILD FAILED: ${names[i]} (exit $rc), see prepare-${names[i]}.log" >&2; fi
+    done
 done
 for file in "$harness/bench/generator/capacitygen/build/bench_capacitygen" "$harness/examples/upstream/nf_router/build/nf_router" \
     "$harness/bench/baselines/onvm_native_adapter/build/"{onvm_native_adapter_nf,payload_scan-stock,aes_encrypt-stock,nf_router-stock} \
-    "$harness/bench/baselines/onvm_supervisor/build/nf_supervisor"; do
+    "$harness/bench/baselines/onvm_supervisor/build/nf_supervisor" \
+    "$harness/bench/.build/onvm_af_xdp/pmd/fixed-fastpoll/"{upstream/onvm/onvm_mgr/build/onvm_mgr,nf/amma_onvm_l2fwd}; do
     if [[ -f $file ]]; then sha256sum "$file"; fi
 done | tee "$work/new-binaries.sha256"
 ((${#failed[@]} == 0))

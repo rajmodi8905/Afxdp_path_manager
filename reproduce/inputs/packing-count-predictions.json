@@ -1,0 +1,14 @@
+{
+  "registered": "2026-12-30, before the first trial of run_packing_counts.py",
+  "known_before": "The model of descriptor-block-predictions.json with its two fixed times held at 120, 168, 200, 216, 236 and 248 bytes, but each of these fills as many 16-byte segments as a size measured before. Trials at 100, 136 and 144 bytes copied at most 32% of their frames at 4.3 Mpps offered and were not usable.",
+  "model": "X(S) of descriptor-block-predictions.json: 4.33, 3.47, 3.35 and 3.35 Mpps at 88, 112, 136 and 144 bytes. One factor per core layout, the median of measured over predicted rate at 128, 224 and 240 bytes (128 and 240 in the shared layout), allows for other cores and load.",
+  "setup": "Redirect-only O2A forwarding chain, 6.0 Mpps offered, 30 s, three trials per size, in XPM's best core layout and in the shared one.",
+  "estimator": "as in descriptor-size-predictions.json. Trials that copy less than half of their frames are left out, and a size needs two usable trials.",
+  "predictions": [
+    {
+      "id": "N1",
+      "claim": "At every usable size of 88, 112, 136 and 144 bytes, in either layout, the median rate while copying is within 6% of the scaled model."
+    }
+  ],
+  "decides": "If N1 fails, the two times do not carry over to other packing counts, and the paper keeps the model only as a description of the sizes that it was fitted on. Sizes without two usable trials stay open and are reported as such."
+}

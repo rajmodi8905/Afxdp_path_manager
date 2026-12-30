@@ -13,7 +13,8 @@ with the highest geometric mean of its median delivered rates at 64 and 1518 B.
 Part 2 compares that layout with both adapters in new loss-limited searches.
 Part 1 is only for the choice and is never quoted as a lead over the adapters.
 
---choice continues part 2 with the layout that an earlier part 1 chose.
+--choice continues part 2 with the layout that an earlier part 1 chose. A later
+--session repeats it in another random order.
 """
 import argparse
 import json
@@ -72,6 +73,7 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--sizes', type=int, nargs='+', default=[1518, 64, 1024, 512])
     parser.add_argument('--choice', type=Path, help='choice.json of a finished part 1, to run only part 2')
+    parser.add_argument('--session', type=int, default=1)
     parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
     os.sched_setaffinity(0, {0})
@@ -85,7 +87,7 @@ def main():
     adapters = {name: systems[name] for name in ('dedicated-local', 'fused-local')}
     with hardware_lock():
         run = Repeating(args.output, args.inputs, args.profile, {
-            'experiment': 'xpm-layout', 'kernel': platform.release(), 'sizes': args.sizes, 'pdr_loss_pct': .1, 'one_queue': True,
+            'experiment': 'xpm-layout', 'session': args.session, 'kernel': platform.release(), 'sizes': args.sizes, 'pdr_loss_pct': .1, 'one_queue': True,
             'overload_pps': OVERLOAD, 'adapter_build': evidence, 'systems': layouts | adapters,
             'choice_sha256': ndr.digest(args.choice) if args.choice else None,
             'predictions_sha256': ndr.digest(args.predictions)})
@@ -104,7 +106,8 @@ def main():
                     raise RuntimeError(f'{label} did not start in its layout: {missing}')
         if args.qualify_only:
             return
-        rng = random.Random('xpm-layout-' + '-'.join(map(str, args.sizes)) if chosen else 'xpm-layout')
+        seed = 'xpm-layout-' + '-'.join(map(str, args.sizes)) if chosen else 'xpm-layout'
+        rng = random.Random(seed + (f'-session-{args.session}' if args.session > 1 else ''))
         rows = []
         for repeat in range(1, 1 if chosen else 4):
             trials = [(moved, size) for moved in layouts for size in SELECTION_SIZES]
