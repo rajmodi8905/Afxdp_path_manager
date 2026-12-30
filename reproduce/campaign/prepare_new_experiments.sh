@@ -36,6 +36,9 @@ supervisor() {
 }
 fastpoll() {
     # The adapter's manager and forwarding NF with XPM's polling intervals, for the crash test.
+    # Its starting point is checked against the stock forwarding NF, which the queue also uses.
+    local nf=bench/baselines/open_netvm/build
+    [[ -d $harness/$nf ]] || cp -a "$source_root/$nf" "$harness/$nf"
     ONVM_AFXDP_BUILD_ROOT="$harness/bench/.build/onvm_af_xdp" bash "$harness/bench/baselines/onvm_af_xdp/setup_fastpoll.sh"
 }
 failed=()
