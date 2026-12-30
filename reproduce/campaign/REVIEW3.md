@@ -314,3 +314,21 @@ Section 6.2 whatever it is.
 The ONVM and adapter baselines leave the DUT ports promiscuous, because their
 AF_XDP driver sets the flag and nothing cleared it. It was set from 28 December,
 13:22 IST, on port 1 and 16:19 on port 0, and cleared on 30 December at 04:47.
+
+## Last session, 30 December (`~/xpm-r20` on amma)
+
+Three stages, on kernel 6.8.0-163, with predictions registered in `reproduce/inputs/` before the first trial:
+
+| Stage | Question | Predictions |
+|---|---|---|
+| `crash-polling` | How much of XPM's shorter receive gap comes from polling intervals? The adapter gets a manager and forwarding NF with XPM's intervals (`bench/baselines/onvm_af_xdp/setup_fastpoll.sh`). | `crash-polling-predictions.json` |
+| `packing-counts` | Does the driver model hold at packing counts that it was not fitted on (88, 112, 136 and 144 B)? Scored by `score_packing_counts.py`. | `packing-count-predictions.json` |
+| `layout-session-2` | Do the best-layout results repeat in a second session? | `layout-session-2-predictions.json` |
+
+A faster copy was checked in memory only (`reproduce/micro/copy_methods.c`, result in
+`reproduce/inputs/december30-copy-methods.txt`). At 512 B and above, no alternative is more than 3% faster than
+`memcpy`, and prefetching and non-temporal stores are slower. There is no hardware run for it.
+
+`~/xpm-r20/autostart.sh` waits for the 12-hour sudo rule and starts the unit `xpm-r20-chain`, which qualifies
+all three stages and runs those that pass. Progress is in `~/xpm-r20/chain.tsv` and `status.tsv`, results in
+`~/xpm-r20/harness/bench/results/review3/`. To resume after a power cut, pass the missing names in `STAGES`.
