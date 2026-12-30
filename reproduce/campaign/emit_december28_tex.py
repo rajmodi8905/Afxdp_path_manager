@@ -19,7 +19,7 @@ from score_nf_cost import load, score
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
          # The second session of 29 December, in another random order.
          'same-program-onvm-1nf-s2': 'onvm1b', 'same-program-onvm-4nf-s2': 'onvm4b', 'same-program-native-1nf-s2': 'native1b',
-         'local-irq': 'irq', 'xpm-layout': 'lay', 'xpm-layout-rest': 'lay', 'xpm-layout-sizes': 'lay', 'adapter-layout': 'alay', 'best-layouts': 'best', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
+         'local-irq': 'irq', 'xpm-layout': 'lay', 'xpm-layout-rest': 'lay', 'xpm-layout-sizes': 'lay', 'adapter-layout': 'alay', 'layout-session-2': 'lay2', 'best-layouts': 'best', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
          'real-chain-aes-64': 'aes', 'capacity-by-cost': 'capw', 'capacity-by-size': 'caps'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
 AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 'xpm-classifier'), 'native1': ('flash', 'xpm-classifier'),
@@ -30,6 +30,7 @@ AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 
 AGAINST |= {name + 'b': AGAINST[name] for name in ('onvm1', 'onvm4', 'native1')}
 # Every system once with the shared interrupt core remote from the NIC and once on its node.
 AGAINST['lay'] = 'dedicated-local', 'fused-local'
+AGAINST['lay2'] = AGAINST['lay']
 AGAINST['alay'] = 'dedicated-best', 'fused-best'
 AGAINST['best'] = 'copy', 'adapter-dedicated', 'adapter-fused'
 AGAINST['irq'] = tuple(f'{system}-{place}' for system in ('xpm', 'dedicated', 'fused') for place in ('remote', 'local'))
@@ -194,10 +195,31 @@ def adapter_choice(rows):
     return values | {'d28-alay-worse-min': f'{min(worse):.0f}', 'd28-alay-worse-max': f'{max(worse):.0f}'}
 
 
+def second_session(rates):
+    """The registered outcomes R1-R4 of layout-session-2, from its rates only."""
+    lead = {}
+    for kind in ('sat', 'pdr'):
+        for size in (64, 512, 1024, 1518):
+            found = [rates.get(('layout-session-2', size, system, kind)) for system in range(3)]
+            if all(found):
+                ours, *theirs = map(median, found)
+                lead[kind, size] = 100 * (ours / max(theirs) - 1)
+    if not lead:
+        return {}
+
+    def holds(kind, sizes, test):
+        found = [lead.get((kind, size)) for size in sizes]
+        return 'Open' if None in found else 'Held' if all(map(test, found)) else 'Failed'
+    return {f'd28-lay2-lead-{size}-{kind}': f'{gap:+.1f}'.replace('-', '$-$') for (kind, size), gap in lead.items()} | {
+        'd28-lay2-R1': holds('sat', (64, 512, 1024, 1518), lambda gap: 3 <= gap <= 13), 'd28-lay2-R2': holds('pdr', (1518,), lambda gap: gap >= 0),
+        'd28-lay2-R3': holds('pdr', (512, 1024), lambda gap: abs(gap) <= 12), 'd28-lay2-R4': holds('pdr', (64,), lambda gap: gap >= 5)}
+
+
 def tuned(rows):
     """XPM against the better adapter with every system in the best layout found for it, over all sessions."""
     names = {'xpm-layout': ('xpm-best', 'dedicated-local', 'fused-local'), 'xpm-layout-rest': ('xpm-best', 'dedicated-local', 'fused-local'),
-             'xpm-layout-sizes': ('xpm-best', 'dedicated-local', 'fused-local'), 'adapter-layout': ('xpm-best', 'dedicated-best', 'fused-best')}
+             'xpm-layout-sizes': ('xpm-best', 'dedicated-local', 'fused-local'),
+             'layout-session-2': ('xpm-best', 'dedicated-local', 'fused-local'), 'adapter-layout': ('xpm-best', 'dedicated-best', 'fused-best')}
     rates = {}
     for row in rows:
         if row['experiment'] in names and row['system'] in names[row['experiment']]:
@@ -224,6 +246,11 @@ def tuned(rows):
         for name, found in groups.items():
             if found:
                 values |= {f'd28-tuned-lead-{name}-{kind}-min': f'{min(found):.0f}'.replace('-', '$-$'), f'd28-tuned-lead-{name}-{kind}-max': f'{max(found):.0f}'.replace('-', '$-$')}
+    # The rule registered with layout-session-2: a size whose sign changes between sessions counts as equal.
+    for (kind, size), found in leads.items():
+        order = 'ahead' if min(found) > 0 else 'behind' if max(found) < 0 else 'equal'
+        values |= {f'd28-tuned-order-{size}-{kind}': order, f'd28-tuned-sessions-{size}-{kind}': str(len(found))}
+    values |= second_session(rates)
     # How far the confirmed rate is behind the better adapter, at the sizes where it is.
     behind = {size: -min(found) for (kind, size), found in leads.items() if kind == 'pdr' and min(found) < 0}
     values |= {f'd28-tuned-behind-{size}': f'{gap:.0f}' for size, gap in behind.items()} | ({'d28-tuned-behind-max': f'{max(behind.values()):.0f}'} if behind else {})

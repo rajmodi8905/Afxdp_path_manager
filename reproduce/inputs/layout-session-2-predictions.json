@@ -1,0 +1,24 @@
+{
+  "registered": "2026-12-30, before the first trial of run_xpm_layout.py --session 2",
+  "known_before": "Session 1 on 29 and 30 December, in the same layouts. XPM saturated 7 to 9% above the better adapter at 64, 512, 1024 and 1518 B. Its confirmed rate was 37% higher at 64 B, 5% lower at 512 B, 3% lower at 1024 B, and 5 to 8% higher at 1518 B in two runs.",
+  "experiment": "The same three systems, layouts, search rules and sizes in one session, in another random order.",
+  "predictions": [
+    {
+      "id": "R1",
+      "claim": "XPM saturates above the better adapter at all four sizes, by 3 to 13%."
+    },
+    {
+      "id": "R2",
+      "claim": "At 1518 B, XPM confirms at least as much as the better adapter."
+    },
+    {
+      "id": "R3",
+      "claim": "At 512 and 1024 B, the confirmed rates of XPM and the better adapter differ by at most 12%, in either direction."
+    },
+    {
+      "id": "R4",
+      "claim": "At 64 B, XPM confirms at least 5% more than the better adapter."
+    }
+  ],
+  "decides": "The paper reports both sessions for every size, whatever the outcome. If the sign of a confirmed difference changes between the sessions, the paper calls the systems equal at that size."
+}

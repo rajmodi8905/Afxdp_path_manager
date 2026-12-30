@@ -1,0 +1,20 @@
+{
+  "registered": "2026-12-30, before the first trial of run_matched_crash.py --polling",
+  "known_before": "matched-crash of 29 December: XPM resumed after a median of 85 ms, the adapter with a watchdog after 2.2 s. Stock OpenNetVM reads its control messages once a second and its library sleeps for a second in two loops. On 20 December, before XPM's library was shortened to 1 ms, XPM itself needed 2.07 s.",
+  "experiment": "As matched-crash, at 1.0 Mpps and 64 B, with XPM and the dedicated adapter. The adapter's manager reads its messages every 10 ms and its forwarding NF polls every 1 ms, as in XPM. A supervisor reports a killed NF, and the replacement starts 10 ms after the signal. Five interleaved trials per system and signal.",
+  "predictions": [
+    {
+      "id": "Q1",
+      "claim": "The adapter resumes delivery in 10 of 10 trials."
+    },
+    {
+      "id": "Q2",
+      "claim": "The adapter's median receive gap is between 50 and 300 ms."
+    },
+    {
+      "id": "Q3",
+      "claim": "The two median gaps differ by less than a factor of two."
+    }
+  ],
+  "decides": "If Q2 and Q3 hold, the shorter gap in the paper is a matter of polling intervals and not of XPM's design. The paper then says so and claims only that detection, reclamation and restart are built in. If the adapter stays slower, the paper reports the measured difference at equal intervals."
+}

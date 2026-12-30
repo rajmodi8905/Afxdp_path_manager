@@ -42,7 +42,7 @@ trap finish EXIT
 
 repos=("$harness" "$source_root" "$sdk")
 adapter_build="$harness/bench/.build/onvm_af_xdp"   # copy with the adapter of this branch
-for base in {"$source_root/bench/.build/onvm_af_xdp","$adapter_build"}{,/pmd/fixed}; do
+for base in {"$source_root/bench/.build/onvm_af_xdp","$adapter_build"}{,/pmd/fixed,/pmd/fixed-fastpoll}; do
     repos+=("$base/upstream" "$base/upstream/dpdk")
 done
 export GIT_CONFIG_COUNT="${#repos[@]}"
@@ -294,6 +294,25 @@ slow_nf_layout() {
     in_harness "$campaign/run_slow_nf_layout.py" --output "$results/slow-nf-layout" --inputs "$binaries" --profile "$paired" \
         --baseline "$adapter_build" --implementation "$source_root" --choice "$harness/reproduce/inputs/xpm-layout-choice.json"
 }
+# The best layouts of all three systems again, in a second session.
+layout_session_2() {
+    in_harness "$campaign/run_xpm_layout.py" --session 2 --output "$results/layout-session-2" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --sizes 1518 1024 512 64 \
+        --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/layout-session-2-predictions.json" "${extra[@]}"
+}
+# The matched crash with equal polling intervals in both systems.
+crash_polling() {
+    in_harness "$campaign/run_matched_crash.py" --polling --output "$results/crash-polling" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" \
+        --predictions "$harness/reproduce/inputs/crash-polling-predictions.json" "${extra[@]}"
+}
+# Packing counts that no earlier usable trial covered.
+packing_counts() {
+    in_harness "$campaign/run_packing_counts.py" --output "$results/packing-counts" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/packing-count-predictions.json" "${extra[@]}"
+}
 by_cost=(1518:200 1518:400 1518:600)
 by_size=(1518 1024 512 64 256 128)
 adapter_crash() {
@@ -329,6 +348,9 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-xpm-layout-sizes xpm_layout_sizes
     run_stage qualify-adapter-layout adapter_layout
     run_stage qualify-best-layouts best_layouts
+    run_stage qualify-crash-polling crash_polling
+    run_stage qualify-packing-counts packing_counts
+    run_stage qualify-layout-session-2 layout_session_2
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -371,6 +393,9 @@ else
     run_stage best-layouts best_layouts
     run_stage copy-layout copy_layout
     run_stage slow-nf-layout slow_nf_layout
+    run_stage crash-polling crash_polling
+    run_stage packing-counts packing_counts
+    run_stage layout-session-2 layout_session_2
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi

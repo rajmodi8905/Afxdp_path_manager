@@ -15,6 +15,10 @@ A replacement on the stock manager gets an unused instance ID. The manager keeps
 the rings of an ID, and exits when it has to create them a second time. An NF
 that receives SIGTERM reports its own stop, so the supervisor adds nothing there.
 
+--polling runs another set of cases: XPM against adapter-polling, the adapter with a
+manager and forwarding NF that read their control messages as often as XPM
+(setup_fastpoll.sh), a supervisor for SIGKILL, and a replacement after 10 ms.
+
 Trials with a missing process always end as failed. What counts as evidence is
 the receive series, the supervisor's log, XPM's recovery audit, and a verified
 cleanup. Report the result whatever it is.
@@ -50,6 +54,8 @@ SUPERVISOR = HARNESS / 'bench/baselines/onvm_supervisor/build/nf_supervisor'
 SUPERVISOR_CPU = 29                      # idle in the adapter's placement
 CASES = [('xpm', 'SIGTERM'), ('xpm', 'SIGKILL'), ('adapter-stock', 'SIGTERM'), ('adapter-stock', 'SIGKILL'),
          ('adapter-supervised', 'SIGKILL')]
+POLLING_CASES = [(system, name) for system in ('xpm', 'adapter-polling') for name in ('SIGTERM', 'SIGKILL')]
+POLLING_REPLACE_AFTER_S = .01             # XPM's manager looks for exits every 10 ms
 
 
 def with_instance(command, instance):
@@ -111,7 +117,7 @@ def inject(directory, system, name, binary, finished, record):
             command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')[:-1]
             environment = dict(entry.split(b'=', 1) for entry in Path(f'/proc/{pid}/environ').read_bytes().split(b'\0') if b'=' in entry)
             folder, cpus = os.readlink(f'/proc/{pid}/cwd'), sorted(os.sched_getaffinity(pid))
-            mode = b'act' if system == 'adapter-supervised' else b'observe'
+            mode = b'act' if system.startswith(('adapter-supervised', 'adapter-polling')) and name == 'SIGKILL' else b'observe'
             with (directory / 'raw/supervisor.log').open('wb') as log:
                 supervisor = subprocess.Popen(supervisor_command(command, mode, pid), env=environment, cwd=folder, stdout=log,
                                               stderr=subprocess.STDOUT, preexec_fn=lambda: os.sched_setaffinity(0, {SUPERVISOR_CPU}))
@@ -129,7 +135,7 @@ def inject(directory, system, name, binary, finished, record):
         os.close(handle)
         ndr.save(directory / 'kill.json', {'pid': pid, 'manager': manager, 'kill_realtime_ns': now, 'signal': name, 'system': system})
         if system != 'xpm':
-            time.sleep(REPLACE_AFTER_S)
+            time.sleep(POLLING_REPLACE_AFTER_S if system == 'adapter-polling' else REPLACE_AFTER_S)
             command = with_instance(command, NEW_INSTANCE)
             with (directory / 'raw/replacement.log').open('wb') as log:
                 replacement = subprocess.Popen(command, env=environment, cwd=folder, stdout=log, stderr=subprocess.STDOUT,
@@ -188,6 +194,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ('output', 'inputs', 'profile', 'baseline', 'implementation', 'predictions'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--polling', action='store_true', help='XPM against the adapter with equal polling intervals')
     parser.add_argument('--repetitions', type=int, default=5)
     parser.add_argument('--qualify-only', action='store_true')
     args = parser.parse_args()
@@ -205,18 +212,21 @@ def main():
     systems = {'xpm': (VARIANT, series | REDIRECT | {'BENCH_IMPLEMENTATION_ROOT': str(args.implementation),
                                                      'BENCH_REQUIRE_ZERO_COPY_AUDIT': '1', 'BENCH_CROSSING_COPY': '0'}),
                'adapter-stock': adapter, 'adapter-supervised': adapter}
+    if args.polling:
+        systems = {'xpm': systems['xpm'], 'adapter-polling': (adapter[0], adapter[1] | {'BENCH_ONVM_AFXDP_PMD': 'fixed-fastpoll'})}
+    cases = POLLING_CASES if args.polling else CASES
     binary = (args.implementation / 'examples/simple_forward/build/simple_forward').resolve()
-    rng = random.Random(20261229)
+    rng = random.Random(20261230 if args.polling else 20261229)
     trials = []
     for repeat in range(1, args.repetitions + 1):
-        rng.shuffle(CASES)
-        trials += [(case, repeat) for case in CASES]
+        rng.shuffle(cases)
+        trials += [(case, repeat) for case in cases]
     if args.qualify_only:
-        trials = [(('xpm', 'SIGKILL'), 1), (('adapter-supervised', 'SIGKILL'), 1)]
+        trials = [(('xpm', 'SIGKILL'), 1), (('adapter-polling' if args.polling else 'adapter-supervised', 'SIGKILL'), 1)]
     with hardware_lock():
         run = Repeating(args.output, args.inputs, args.profile, {
-            'experiment': 'matched-crash', 'kernel': platform.release(), 'rate_pps': RATE_PPS, 'frame_bytes': 64, 'seconds': SECONDS,
-            'kill_after_seconds': KILL_AFTER_S, 'replace_after_seconds': REPLACE_AFTER_S, 'cases': sorted(CASES), 'systems': systems,
+            'experiment': 'matched-crash-polling' if args.polling else 'matched-crash', 'kernel': platform.release(), 'rate_pps': RATE_PPS, 'frame_bytes': 64, 'seconds': SECONDS,
+            'kill_after_seconds': KILL_AFTER_S, 'replace_after_seconds': POLLING_REPLACE_AFTER_S if args.polling else REPLACE_AFTER_S, 'cases': sorted(cases), 'systems': systems,
             'supervisor_cpu': SUPERVISOR_CPU, 'replacement_instance': NEW_INSTANCE, 'adapter_build': evidence,
             'placement': placement, 'predictions_sha256': ndr.digest(args.predictions)})
         run.freeze(args.predictions, SUPERVISOR, binary, Path(evidence['nf']), Path(__file__).resolve())
