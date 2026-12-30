@@ -4,6 +4,12 @@ With the classifier on build 149, transfer carries more 1518-byte packets in bot
 The gain is 39\% on 19 December. On 25 December it lies between \res{check-copy-1518-least} and 53\%, depending on how
 the search for the copying limit ends (Appendix~\ref{sec:search-effects}). At 512\,B transfer leads by 18\% and 5\%, and at 128\,B by 5\% and 11\%. At 64\,B copying is equal or ahead.
 
+% Numbers from reproduce/inputs/december30-copy-methods.txt.
+\parhead{Copying method}
+The crossing copies with \texttt{memcpy}. We timed it against four alternatives on one core of the test host, without a NIC, on 32{,}768 uncached frames in random order. At 1518\,B it takes a median of 271\,ns, an
+AVX2 loop 280, the loop with two source lines prefetched 279, \texttt{memcpy} with the next source frame prefetched 320, and non-temporal stores 434. At 512 and 1024\,B the best alternative takes 107 and 191\,ns against 110 and 195, and at
+64\,B 25 against 32. A chain adds the NIC and other cores, so this test compares methods and does not give the cost of a copy in the chain.
+
 \begin{table}[t]
 \centering\small
 \caption{Same-build copying and ownership transfer with the classifier XDP

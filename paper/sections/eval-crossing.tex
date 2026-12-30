@@ -6,7 +6,7 @@ interrupt placement, and traffic.
 
 \parhead{Forwarding}
 Table~\ref{tab:adapter} includes both handoffs. Transfer carries twice as many 1518-byte packets as copying, 65\% more at 1024\,B, and 17\% more at 512\,B, in line with
-the registered bounds. At 128\,B the two tie, and at 256\,B the driver limits both. At 64\,B we do not rank them, because the search for copying jumped from a passing 3.91 to a failing 4.88\,Mpps. The manager's crossing thread copies with \texttt{memcpy}, without prefetching. The gain depends on the rest of the path. With the slower classifier of build 149, transfer gains
+the registered bounds. At 128\,B the two tie, and at 256\,B the driver limits both. At 64\,B we do not rank them, because the search for copying jumped from a passing 3.91 to a failing 4.88\,Mpps. The crossing thread copies with \texttt{memcpy}. In a memory-only test, no alternative gains more than 3\% from 512\,B on. The gain depends on the rest of the path. With the slower classifier of build 149, transfer gains
 39--53\% at 1518\,B in two sessions, and copying is equal or ahead at 64\,B (Appendix~\ref{sec:copy-details}).
 
 \begin{table}[t]
