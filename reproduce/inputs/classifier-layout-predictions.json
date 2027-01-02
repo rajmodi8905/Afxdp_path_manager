@@ -1,0 +1,12 @@
+{
+  "registered": "2027-01-02, before the first trial of run_classifier_layout.py",
+  "known_before": "On 28 December, in the shared layout and in overload on the same kernel, the classifier delivered 2 to 3% less than the redirect program and 2 to 6% more than both adapters. In the best layouts and with the redirect program, XPM saturated 7 to 9% above the better adapter, and confirmed 5 to 8% more at 1518 B and 37% more at 64 B. On build 149 the classifier was slower than the fused adapter.",
+  "experiment": "Four systems in one session at 1518 and 64 B: XPM in its best layout with each program, and both adapters in theirs, whose driver attaches a redirect-only program. Three 10 s trials at 6.0 Mpps, then the usual search and five 30 s confirmations.",
+  "predictions": [
+    {"id": "L1", "claim": "In overload, the classifier delivers at most 6% less than the redirect program at both sizes."},
+    {"id": "L2", "claim": "In overload, XPM with the classifier delivers no less than the better adapter at both sizes."},
+    {"id": "L3", "claim": "At 1518 B, XPM with the classifier confirms no less than the better adapter."},
+    {"id": "L4", "claim": "At 64 B, XPM with the classifier confirms at least 5% more than the better adapter."}
+  ],
+  "decides": "The paper reports these rates whatever the outcome. If L2 or L3 fails, the paper says that the lead of XPM needs the redirect-only program."
+}

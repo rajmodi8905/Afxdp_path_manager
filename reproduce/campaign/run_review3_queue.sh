@@ -61,7 +61,7 @@ preflight() {
     [[ $(date +%s) -lt $COMPACT_DEADLINE ]] || { echo 'Deadline reached'; return 1; }
     [[ $(uname -r) == "$kernel" ]] || { echo "Kernel is not $kernel"; return 1; }
     awk '/^MemAvailable:/ {exit !($2 >= 32*1024*1024)}' /proc/meminfo || { echo 'Low memory'; return 1; }
-    [[ $(df -Pk "$work" | awk 'NR==2 {print $4}') -ge $((50*1024*1024)) ]] || { echo 'Low disk'; return 1; }
+    [[ $(df -Pk "$work" | awk 'NR==2 {print $4}') -ge $((${MIN_FREE_GB:-50}*1024*1024)) ]] || { echo 'Low disk'; return 1; }
     [[ $(ip -o route show default | awk '{print $5}' | sort -u) == enp68s0f0np0 ]] || { echo 'Route changed'; return 1; }
     if pgrep -x 'onvm_mgr|onvm_mgr_combin|bench_capacityg|iperf3|testpmd|dpdk-testpmd|xdpsock|l2fwd' >/dev/null; then
         echo 'Conflicting benchmark process'; return 1
@@ -308,6 +308,12 @@ layout_session_2_rest() {
         --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
         --predictions "$harness/reproduce/inputs/layout-session-2-predictions.json" "${extra[@]}"
 }
+# The inspecting XDP program in XPM's best layout, with the redirect program and both adapters.
+classifier_layout() {
+    in_harness "$campaign/run_classifier_layout.py" --output "$results/classifier-layout" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/classifier-layout-predictions.json" "${extra[@]}"
+}
 # The matched crash with equal polling intervals in both systems.
 crash_polling() {
     in_harness "$campaign/run_matched_crash.py" --polling --output "$results/crash-polling" --inputs "$binaries" --profile "$paired" \
@@ -359,6 +365,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-packing-counts packing_counts
     run_stage qualify-layout-session-2 layout_session_2
     run_stage qualify-layout-session-2-rest layout_session_2_rest
+    run_stage qualify-classifier-layout classifier_layout
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -405,6 +412,7 @@ else
     run_stage packing-counts packing_counts
     run_stage layout-session-2 layout_session_2
     run_stage layout-session-2-rest layout_session_2_rest
+    run_stage classifier-layout classifier_layout
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi

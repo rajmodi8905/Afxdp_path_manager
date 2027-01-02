@@ -341,3 +341,8 @@ NetworkManager adds 20000 while the Internet is unreachable. The audit now ignor
 `layout-session-2-rest` (2 January) measures the two sizes that were left, 64 and 512 B. Rule, fixed before its
 first trial: at 512 B the complete new search counts, and the interrupted one is exported but not used as a
 confirmed rate. The registered outcomes of `layout-session-2-predictions.json` apply unchanged.
+
+`classifier-layout` (2 January, `run_classifier_layout.py`): every searched layout used the redirect-only program,
+which passes nothing to the kernel. This stage measures the inspecting program in XPM's best layout at 1518 and
+64 B, in one session with the redirect program and both adapters. Predictions: `classifier-layout-predictions.json`.
+A stage writes about 3 GB. `MIN_FREE_GB=45` lowers the free-disk check for it, because `/home` was near the default.
