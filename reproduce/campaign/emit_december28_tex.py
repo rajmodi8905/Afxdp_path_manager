@@ -270,10 +270,11 @@ def tuned(rows):
     # A search steps back 10% after a group with one failing trial. This reports the group before the step.
     first = {}
     for row in rows:
-        if row['experiment'] == 'xpm-layout-sizes' and row['system'] == 'xpm-best' and row['phase'] == 'confirmation' and row['group'] == '1' and row['state'] == 'valid':
-            first.setdefault(int(row['frame_bytes']), []).append((float(row['target_pps']) / 1e6, float(row['loss_pct'])))
+        if row['experiment'] in ('xpm-layout-sizes', 'layout-session-2') and row['system'] == 'xpm-best' and row['phase'] == 'confirmation' and row['group'] == '1' and row['state'] == 'valid':
+            size = row['frame_bytes'] + ('-session2' if row['experiment'] == 'layout-session-2' else '')
+            first.setdefault(size, []).append((float(row['target_pps']) / 1e6, float(row['loss_pct'])))
     for size, trials in first.items():
-        values |= {f'd28-tuned-xpm-{size}-first-rate': f'{trials[0][0]:.2f}', f'd28-tuned-xpm-{size}-first-passes': str(sum(loss <= 0.1 for _, loss in trials)),
+        values |= {f'd28-tuned-xpm-{size}-first-rate': f'{trials[0][0]:.2f}', f'd28-tuned-xpm-{size}-first-passes': str(sum(loss <= 0.1 for _, loss in trials)), f'd28-tuned-xpm-{size}-first-fails': str(sum(loss > 0.1 for _, loss in trials)),
                    f'd28-tuned-xpm-{size}-first-worst': f'{max(loss for _, loss in trials):.2f}'}
     return values
 

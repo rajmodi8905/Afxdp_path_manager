@@ -12,8 +12,8 @@ When transmissions back up, the driver of our network card copies small frames. 
 \res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256 bytes, and at 192 and 256 bytes the slow state outlasts the overload until
 a whole buffer pool has drained. Second, avoiding a copy pays only while the copy is the slowest stage.
 With 1518-byte frames and at most 0.1\% loss, transfer doubles the rate of a copying crossing when NFs only forward and adds two thirds when a scanner reads the start of
-each payload, but adds nothing when it reads all of it. Third, a second runtime costs CPU time more than speed. With forwarding NFs and the best core layout that we found for each system,
-\sys sustains about the same rate at 512 and 1024 bytes as adapters that run the native functions inside OpenNetVM, and \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more at 1518 bytes.
+each payload, but adds nothing when it reads all of it. Third, a second runtime costs CPU time more than speed. We compare \sys with adapters that run the native functions inside OpenNetVM, with forwarding NFs and the best core layout that we found for each system.
+\sys sustains \res{d28-tuned-behind-512}\% less at 512 bytes, about the same at 1024, and \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more at 1518.
 It needs up to twice their CPU cycles and every core of the budget.
 Without a mixed chain, it leads OpenNetVM over AF\_XDP by 6--15\% and a forwarder of the AF\_XDP framework FLASH by 7--25\% on our latest kernel. These orders can change with the kernel build, the core layout, and the program that steers packets to user space,
 and OpenNetVM on the card's own DPDK driver was about twice as fast as \sys.
