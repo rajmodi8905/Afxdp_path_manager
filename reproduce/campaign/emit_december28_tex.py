@@ -40,6 +40,15 @@ STOPPED = .1  # Mpps. An overloaded chain below this has nearly stopped.
 CUT_OFF = {('xpm-layout', 64), ('xpm-layout-rest', 64)}
 
 
+def joined(rows):
+    """Session 2 in two parts. A false alarm of the route audit ended it at 512 B, and the rule fixed before
+    the second part is that the complete new search at 512 B counts. The CSV keeps the trials of the first one."""
+    first, rest = 'layout-session-2', 'layout-session-2-rest'
+    again = {row['frame_bytes'] for row in rows if row['experiment'] == rest and not row['phase'].startswith('qualification')}
+    return [dict(row, experiment=first) if row['experiment'] == rest else row for row in rows
+            if not (row['experiment'] == first and row['frame_bytes'] in again and not row['phase'].startswith('qualification'))]
+
+
 def macros(rows):
     groups, systems, common = {}, set(), {}
     for row in rows:
@@ -229,16 +238,18 @@ def tuned(rows):
             if float(row['loss_pct']) > SATURATED_LOSS:
                 rates.setdefault((*key, 'sat'), []).append(float(row['delivered_mpps']))
     # A size without a complete search gets a dash.
-    values, leads = {f'd28-tuned-{name}-{size}-pdr': r'\textemdash{}' for name in ('xpm', 'dedicated', 'fused') for size in (64, 512, 1024, 1518)}, {}
+    values, leads = {f'd28-tuned-{name}-{size}-pdr{session}': r'\textemdash{}' for name in ('xpm', 'dedicated', 'fused') for size in (64, 512, 1024, 1518)
+                     for session in ('', '2')}, {}
     for kind in ('pdr', 'sat'):
         for experiment, size in {key[:2] for key in rates if key[-1] == kind}:
             found = [rates.get((experiment, size, system, kind)) for system in range(3)]
             if all(found):
                 ours, *theirs = map(median, found)
                 leads.setdefault((kind, size), []).append(100 * (ours / max(theirs) - 1))
-                # The table shows the session in which both adapters were searched, where there is one.
-                if kind == 'pdr' and (experiment == 'adapter-layout' or not any(key[0] == 'adapter-layout' and key[1] == size for key in rates)):
-                    values |= {f'd28-tuned-{name}-{size}-pdr': f'{rate:.3f}' for name, rate in zip(('xpm', 'dedicated', 'fused'), (ours, *theirs))}
+                # The table shows both sessions. Session 1 is the run in which both adapters were searched, where there is one.
+                second = experiment == 'layout-session-2'
+                if kind == 'pdr' and (second or experiment == 'adapter-layout' or ('adapter-layout', size, 0, 'pdr') not in rates):
+                    values |= {f'd28-tuned-{name}-{size}-pdr{"2" if second else ""}': f'{rate:.2f}' for name, rate in zip(('xpm', 'dedicated', 'fused'), (ours, *theirs))}
     for kind in ('pdr', 'sat'):
         groups = {str(size): found for (one, size), found in leads.items() if one == kind}
         groups['large'] = [lead for size, found in groups.items() if size != '64' for lead in found]
@@ -352,8 +363,9 @@ def main():
     parser.add_argument('--earlier', type=Path, help='review3-reference-trials.csv, the same chains on build 149')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
+    rows = joined(load(args.trials))
     with args.trials.open() as stream:
-        values = macros(load(args.trials)) | bounds(load(args.trials)) | limits(load(args.trials)) | layout_choice(load(args.trials)) | adapter_choice(load(args.trials)) | tuned(load(args.trials)) | best_layouts(load(args.trials)) | copy_layout(load(args.trials)) | exclusions(list(csv.DictReader(stream)))
+        values = macros(rows) | bounds(rows) | limits(rows) | layout_choice(rows) | adapter_choice(rows) | tuned(rows) | best_layouts(rows) | copy_layout(rows) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))

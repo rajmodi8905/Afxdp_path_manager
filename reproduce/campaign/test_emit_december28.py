@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 import unittest
 
-from emit_december28_tex import macros
+from emit_december28_tex import joined, macros, tuned
 
 
 def row(system, rate, loss, confirmed='', phase='confirmation', experiment='same-program-onvm-1nf', added=''):
@@ -27,6 +27,20 @@ class Macros(unittest.TestCase):
     def test_incomplete_confirmation_is_an_error(self):
         with self.assertRaises(ValueError):
             macros([row('flash', 4, 0, '1')] * 4)
+
+    def test_the_second_part_of_session_2_replaces_the_interrupted_size(self):
+        def part(experiment, size, ours, theirs):
+            return [dict(row(system, rate, 0, '1', experiment=experiment), frame_bytes=size, group='1', target_pps='4000000')
+                    for system, rate in (('xpm-best', ours), ('dedicated-local', theirs), ('fused-local', theirs)) for _ in range(5)]
+        rows = part('xpm-layout-sizes', '512', 4.0, 4.2) + part('layout-session-2', '512', 9.0, 1.0) + part('layout-session-2', '1024', 4.4, 4.0)
+        rows += part('layout-session-2-rest', '512', 4.4, 4.0)
+        values = tuned(joined(rows))
+        self.assertEqual(values['d28-tuned-xpm-512-pdr'], '4.00')
+        self.assertEqual(values['d28-tuned-xpm-512-pdr2'], '4.40')
+        self.assertEqual(values['d28-tuned-xpm-1024-pdr2'], '4.40')
+        self.assertEqual(values['d28-tuned-order-512-pdr'], 'equal')
+        self.assertEqual(values['d28-tuned-order-1024-pdr'], 'ahead')
+        self.assertEqual(len(joined(rows)), 45)
 
 
 if __name__ == '__main__':

@@ -22,7 +22,8 @@ STAGES = ('same-program-onvm-1nf', 'same-program-onvm-4nf', 'same-program-native
           'nf-cost', 'scan-depth', 'capacity-by-cost', 'capacity-by-size', 'real-chain-nf_router', 'real-chain-aes_encrypt',
           'real-chain-aes-64',
           'same-program-onvm-1nf-s2', 'same-program-onvm-4nf-s2', 'same-program-native-1nf-s2', 'local-irq', 'xpm-layout',
-          'xpm-layout-rest', 'xpm-layout-sizes', 'adapter-layout', 'best-layouts', 'copy-layout', 'slow-nf-layout', 'layout-session-2')
+          'xpm-layout-rest', 'xpm-layout-sizes', 'adapter-layout', 'best-layouts', 'copy-layout', 'slow-nf-layout', 'layout-session-2',
+          'layout-session-2-rest')
 FIELDS = ('experiment', 'kernel', 'system', 'phase', 'frame_bytes', 'added_ns', 'scan_bytes', 'group', 'target_pps', 'seconds', 'trial',
           'state', 'offered_mpps', 'delivered_mpps', 'loss_pct', 'passed', 'confirmed_group', 'p50_us', 'p99_us',
           'cycles_per_packet', 'cache_misses_per_packet', 'generator_kernel_share', 'run', 'summary_sha256')

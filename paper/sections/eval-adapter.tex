@@ -85,9 +85,9 @@ For the dedicated adapter we started a replacement after 100\,ms. The stock ONVM
 check for a killed process. After SIGTERM delivery resumed in all \res{mc-stock-term-of} trials, after \res{mc-stock-term-gap-s}\,s. After SIGKILL it never did, and about
 \res{mc-stock-kill-held} buffers stayed in the dead NF's ring. We then added a 142-line watchdog that waits for the exit and sends the stop message.
 With it the adapter resumed in all \res{mc-supervised-of} SIGKILL trials, again after \res{mc-supervised-gap-s}\,s.
-Recovery is thus not unique to \sys, but it is built in. The shorter gap is mostly a polling interval. ONVM polls and sleeps in steps of a second, and we shortened both to at most 10\,ms. With the original sleep in the library, \sys itself needed 2.07\,s (\S\ref{sec:failure}). In the
+Recovery is thus not unique to \sys, but it is built in. The shorter gap comes from polling intervals and not from the design. ONVM polls and sleeps in steps of a second, and \sys in steps of at most 10\,ms. In 20 more interleaved trials we gave the adapter, with its watchdog, the intervals of \sys and a replacement after 10\,ms. It resumed
+in all \res{mq-polling-of} trials after \res{mq-polling-gap}\,ms (\res{mq-polling-gap-min}--\res{mq-polling-gap-max}), against \res{mq-xpm-gap}\,ms (\res{mq-xpm-gap-min}--\res{mq-xpm-gap-max}) for \sys. In the
 other direction, a native function that crashes stops one ONVM process in the
 adapters but stops the manager in \sys, because native NFs run in its process.
 The fused adapter is the better choice when CPU time matters most and native
-functions can be rewritten over mbufs. \sys fits when they must keep their interface
-or when a failed NF must return quickly.
+functions can be rewritten over mbufs. \sys fits when they must keep their interface.

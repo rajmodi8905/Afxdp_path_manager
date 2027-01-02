@@ -1,4 +1,4 @@
-\section{Registered outcomes of 28 to 30 December}
+\section{Registered outcomes of the last sessions}
 \label{sec:registered}
 
 We wrote down the expected outcomes of each new experiment before its first trial and committed them to the artifact. Table~\ref{tab:registered} lists all of them,
@@ -7,7 +7,7 @@ instance ID or changed only the ID. Delivery never resumed in them.
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Every expectation registered from 28 to 30 December, with its result. $X$ is the slow rate, $N$ the pool size, and $W$ the added NF work.}
+\caption{Every expectation registered from 28 December on, with its result. $X$ is the slow rate, $N$ the pool size, and $W$ the added NF work.}
 \label{tab:registered}
 \begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
 \toprule
@@ -26,6 +26,7 @@ Fused adapter: the same fall from 224 to 232\,B, packing within 3\% & Falls \res
 Two times per descriptor, rates within 5\% at 120, 136, 168, 200, 216, 236, 248\,B & Within \res{cb-error-max}\% at six sizes, which share their packing with earlier ones, 136\,B open & Held \\
 Rate at 136\,B is 2--10\% above that at 120\,B & No usable trial at 136\,B & Open \\
 Fused adapter within 6\% at 200, 236, 248\,B & Within \res{cb-adapter-error-max}\% & Held \\
+Same times within \res{pack-bound}\% at 88, 112, 136, 144\,B, which have new packing counts & At least half of the frames copied in 1 of 18 trials & \res{pack-N1} \\
 \addlinespace
 \multicolumn{3}{@{}l}{\emph{Cost of the classifier (\S\ref{sec:adapter})}} \\
 At least 3.6\,Mpps at 64 and 1024\,B & 4.14 and 4.14\,Mpps & Held \\
@@ -47,7 +48,7 @@ Full scan: transfer delivers 10\% less than with 64\,B & 52\% less & Held \\
 \begin{table}[ht]
 \ContinuedFloat
 \centering\footnotesize
-\caption{Every expectation registered from 28 to 30 December, continued.}
+\caption{Every expectation registered from 28 December on, continued.}
 \begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
 \toprule
 Expectation & Measured & Outcome \\
@@ -69,6 +70,9 @@ Stock adapter, SIGTERM: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-stoc
 Stock adapter, SIGKILL: resumes in 0 of 5 & \res{mc-stock-kill-resumed} of \res{mc-stock-kill-of} & \res{mc-M3} \\
 Adapter with watchdog, SIGKILL: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-supervised-resumed} of \res{mc-supervised-of}, \res{mc-supervised-gap-s}\,s & \res{mc-M4} \\
 Pool within 512 buffers of its earlier use after the adapter resumes, at least 8000 more in use otherwise & Within 10, and at least \res{mc-stock-kill-held-min} more & \res{mc-M5} \\
+With \sys's polling intervals, the adapter resumes in 10 of 10 trials & \res{mq-polling-resumed} of \res{mq-polling-of} & \res{mq-Q1} \\
+Its median gap is 50--300\,ms & \res{mq-polling-gap}\,ms & \res{mq-Q2} \\
+It is less than twice that of \sys & \res{mq-gap-ratio} times & \res{mq-Q3} \\
 \addlinespace
 \multicolumn{3}{@{}l}{\emph{Shared interrupt core on the NIC's NUMA node (\S\ref{sec:adapter})}} \\
 Each adapter saturates at least 3\% higher at 64 and 1518\,B & 11--16\% higher & Held \\
