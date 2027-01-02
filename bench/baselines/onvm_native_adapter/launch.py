@@ -98,7 +98,8 @@ def main():
         parser.error(str(error))
     if pmd_evidence is not None:
         manager = selected
-    binaries = {'amma_onvm_l2fwd': L2FWD, 'onvm_native_adapter_nf': Path(adapter_evidence['nf']),
+    forwarding = Path((pmd_evidence or {}).get('forwarding_nf', L2FWD))
+    binaries = {'amma_onvm_l2fwd': forwarding, 'onvm_native_adapter_nf': Path(adapter_evidence['nf']),
                 **{name: Path(entry['path']) for name, entry in adapter_evidence['upstream_nfs'].items()}}
     os.sched_setaffinity(0, {0})
     resource.setrlimit(resource.RLIMIT_MEMLOCK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
