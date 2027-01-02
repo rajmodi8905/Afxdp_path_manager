@@ -9,7 +9,7 @@ zero-copy transmission at 64 and 1518\,B.
 \begin{table}[t]
 \centering\small
 \caption{PDR of the O2A chain on build 163 (Mpps, 28 December to 2 January, redirect program). Work is added to one native NF. The designs alternate within each
-row, separately for the two parts, and each entry is the median of five passing 30-second trials. The best layouts show two of three sessions. From the rate in ``fail from'' on, every trial of both adapters lost more than 0.1\%.}
+row, separately for the two parts, and each entry is the median of five passing 30-second trials. The best layouts show two sessions, and Table~\ref{tab:best-sessions} has all. From the rate in ``fail from'' on, every trial of both adapters lost more than 0.1\%.}
 \label{tab:adapter}
 \begin{tabular}{@{}rrrrrrrrrr@{}}
 \toprule
@@ -34,8 +34,8 @@ Frame (B) & (ns) & Ded. & Fused & Transfer & Copy & fail from & Ded. & Fused & \
 
 \parhead{Throughput}
 With the shared interrupt core of the other experiments, at 64, 512, 1024, and 1518\,B, \sys confirms \res{d28-caps-transfer-1518-pdr}\,Mpps and both adapters
-\res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). Equal rates at four sizes are one search step and not four measurements, but \sys passes
-rates at which every adapter trial of 28 December fails, and therefore leads by at least \res{d28-caps-least}\% in that session. When saturated it leads by \res{d28-prog-lead-sat-min}--\res{d28-prog-lead-sat-max}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
+\res{d28-caps-adapter-fused-1518-pdr} (Table~\ref{tab:adapter}). Equal rates at four sizes reflect the search grid, but \sys passes
+rates at which every adapter trial of 28 December fails, and so leads by at least \res{d28-caps-least}\% in that session. When saturated it leads by \res{d28-prog-lead-sat-min}--\res{d28-prog-lead-sat-max}\%. When a native NF needs 200 to 600\,ns more per packet, the lead is
 \res{d28-capw-lead-min}--\res{d28-capw-lead-max}\% (\res{d28-capw-first-min}--\res{d28-capw-first-max}\% without the 10\% steps of three adapter searches), and at least \res{d28-capw-least}\%. At 128 and 256\,B the driver limits every design (\S\ref{sec:copy-path}).
 
 \begin{table}[t]
@@ -67,15 +67,15 @@ We therefore picked the best of eight layouts for \sys and of five for each adap
 All three systems do best with the interrupts on CPU~29, which shares an L3 cache with the thread that receives from port~1. The adapters' other layouts are \res{d28-alay-worse-min}--\res{d28-alay-worse-max}\% slower.
 In the best layouts, \sys saturates \res{d28-tuned-lead-all-sat-min}--\res{d28-tuned-lead-all-sat-max}\% above the better adapter at all four sizes in every session.
 Within the loss limit it confirms \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more at 1518\,B. At 512\,B it confirms \res{d28-tuned-behind-512}\% less in both sessions. There, \res{d28-tuned-xpm-512-first-fails} and \res{d28-tuned-xpm-512-session2-first-fails} of five trials at
-\res{d28-tuned-xpm-512-first-rate}\,Mpps lost up to \res{d28-tuned-xpm-512-first-worst} and \res{d28-tuned-xpm-512-session2-first-worst}\%, and the search stepped back 10\%. At 1024\,B it is \res{d28-tuned-behind-1024}\% behind in the first session, after the same step, and \res{d28-tuned-lead-1024-pdr-max}\% ahead in the second. By a rule that we registered before the second session, we call the systems equal there.
-At 64\,B it confirms \res{d28-tuned-lead-64-pdr-min}--\res{d28-tuned-lead-64-pdr-max}\% more, because the adapters lose slightly more than 0.1\% well below their saturated rate.
+\res{d28-tuned-xpm-512-first-rate}\,Mpps lost up to \res{d28-tuned-xpm-512-first-worst} and \res{d28-tuned-xpm-512-session2-first-worst}\%, and the search stepped back 10\%. Yet \sys passed all six 5-second surveys at 4.51\,Mpps and the adapters failed all twelve, so this order is not certain. At 1024\,B it is \res{d28-tuned-behind-1024}\% behind in the first session, after the same step, and \res{d28-tuned-lead-1024-pdr-max}\% ahead in the second. By a rule that we registered before the second session, we call the systems equal there.
+At 64\,B it confirms \res{d28-tuned-lead-64-pdr-min}--\res{d28-tuned-lead-64-pdr-max}\% more, because the adapters lose slightly more than 0.1\% well below their saturated rate. Our rule ranks layouts by saturated rate, and at 64\,B the adapters confirm more in the shared layout, \res{d28-caps-adapter-fused-64-pdr}\,Mpps. Against that rate, the lead of \sys is \res{d28-tuned-lead-64-shared-min} to \res{d28-tuned-lead-64-shared-max}\%.
 These leads need the redirect-only program, which the adapters use too. With its classifier, \sys was \res{check-classifier-behind-min}--\res{check-classifier-behind-max}\% slower than the fused adapter on build 149. On build 163 and in its best layout, it still saturates 2--4\% above the better adapter at 1518 and 64\,B, but confirms 10\% less at 1518\,B, where \res{d28-clay-1518-first-fails} of five trials at the adapter's rate lost up to \res{d28-clay-1518-first-worst}\%. At 64\,B it confirmed no rate in three groups of trials, down to \res{d28-clay-64-last-rate}\,Mpps.
-In our first \sys layout with these interrupts, which put a native NF on CPU~23, both adapters led at 1518\,B by 3--5\%. The lead in the shared layout is thus a result of placement. We did not give the adapters a second interrupt core, although they have idle cores.
+In our first \sys layout with these interrupts, which put a native NF on CPU~23, both adapters led at 1518\,B by 3--5\%. The lead in the shared layout is thus a result of placement. The adapters have idle cores, but got no second interrupt core.
 
 \parhead{CPU cost}
 At the same 1518-byte load, \sys spends \res{compact-cycles-ratio}$\times$ the
-cycles of the fused adapter per delivered packet. At each system's own confirmed rate, the ratio is 1.25--1.95$\times$ with forwarding NFs in the sessions from 28 December on, and 1.1--1.5$\times$ with real NFs. \sys polls on all nine cores, the dedicated adapter on seven, and the fused one on five. The extra cycles buy no latency. The p99 RTT of
-the two is within 2\% at every size.
+cycles of the fused adapter per delivered packet. At each system's own confirmed rate, the ratio is 1.25--1.95$\times$ with forwarding NFs in the sessions from 28 December on, and 1.1--1.5$\times$ with real NFs. \sys polls on all nine cores, the dedicated adapter on seven, and the fused one on five. The cycles include polling and buy no latency. With forwarding NFs at a common 1.2--1.5\,Mpps, the p99 RTT of
+the two is within 2\%. With the real NFs of \S\ref{sec:crossing} at 1.0\,Mpps, that of \sys is 6--7\% higher.
 
 \parhead{What the second runtime adds}
 The designs differ in what a failure costs. On 29 December we ended the chain's first ONVM process by SIGTERM or SIGKILL at 1.0\,Mpps, in 25 interleaved trials.

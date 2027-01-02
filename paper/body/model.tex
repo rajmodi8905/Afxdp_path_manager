@@ -43,8 +43,8 @@ Adding a dedicated NF leaves the bound unchanged while the NF's demand
 stays below the current bottleneck. Likewise, a copy adds work that can
 grow with frame length. Its effect on capacity depends on where the
 crossing thread sits in the ordering of core demands. These predictions
-depend on the other demands remaining fixed. Changes in batch size or
-IRQ placement can affect several demands at once.
+assume that the other demands stay fixed. Batch size or
+IRQ placement can change several.
 
 We test the NF prediction by adding $W$ nanoseconds of work per packet to
 one native NF. Let $C$ be the capacity available from the rest of the path

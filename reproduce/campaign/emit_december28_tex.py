@@ -259,6 +259,14 @@ def tuned(rows):
         for name, found in groups.items():
             if found:
                 values |= {f'd28-tuned-lead-{name}-{kind}-min': f'{min(found):.0f}'.replace('-', '$-$'), f'd28-tuned-lead-{name}-{kind}-max': f'{max(found):.0f}'.replace('-', '$-$')}
+    # At 64 B the adapters confirm more in the shared layout than in the layout that the saturated rates choose.
+    shared = [median(found) for system in ('adapter-dedicated', 'adapter-fused')
+              if (found := [float(row['delivered_mpps']) for row in rows if row['experiment'] == 'capacity-by-size' and row['confirmed_group'] == '1'
+                            and row['frame_bytes'] == '64' and row['system'] == system])]
+    best = [median(rates[key]) for key in rates if key[1:] == (64, 0, 'pdr')]
+    if shared and best:
+        gaps = [100 * (rate / max(shared) - 1) for rate in best]
+        values |= {'d28-tuned-lead-64-shared-min': f'{min(gaps):.0f}'.replace('-', '$-$'), 'd28-tuned-lead-64-shared-max': f'{max(gaps):.0f}'}
     # The rule registered with layout-session-2: a size whose sign changes between sessions counts as equal.
     for (kind, size), found in leads.items():
         order = 'ahead' if min(found) > 0 else 'behind' if max(found) < 0 else 'equal'

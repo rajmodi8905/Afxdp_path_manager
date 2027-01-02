@@ -54,7 +54,7 @@ number of frames in the receiving port's pool. The p99 RTT is
 \res{sat-pool-fast-share}\% of the pool. The driver finds its send queue full
 \res{sat-full-min}--\res{sat-full-max} times per 100 frames sent at 192 and
 256\,B, and never in overload with copying disabled. We infer that nearly the whole pool waits behind the send queue
-and that arrivals are dropped for lack of buffers. Little's law needs the mean, which is lower.
+and that arrivals are dropped for lack of buffers.
 
 This resembles a metastable failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state
 that its own load sustains, but overload does not always lead there. At 256\,B and 3.0\,Mpps, \texttt{xdpsock} delivers the full load in two trials and
@@ -66,7 +66,7 @@ argument excludes 128\,B.
 \centering
 \includegraphics[width=0.86\linewidth]{figures/xpm-recovery.pdf}
 \caption{Leaving the slow state at 192\,B. After 2\,s at 4.3\,Mpps the offered rate falls to the given share of the
-slow rate $X$. The curves count packets delivered beyond the offered ones, one per trial. Dashed lines: registered
+slow rate $X$. The curves (one per trial) count packets delivered beyond those offered. Dashed: registered
 prediction.}
 \Description{In every trial the count rises steadily and stops at about 32,500 packets, one buffer pool.
 Recovery takes about 0.1 seconds at 0.80 X and close to a second at 0.95 X.}
@@ -85,8 +85,7 @@ trials at 1.05 or 1.10\,$X$ enter the slow state within \res{cs-collapse-max}\,s
 
 The third outcome held, and two failed in part. Serving the backlog takes \res{cs-192-80-drain}, \res{cs-192-90-drain}, and \res{cs-192-95-drain}\,ms at
 0.80, 0.90, and 0.95\,$X$, not $N/(X-\lambda)$, which gives \res{cs-192-80-drain-model}, \res{cs-192-90-drain-model}, and \res{cs-192-95-drain-model}.
-The slow state also delivers less in these trials than the $X$ we measured before them, by more than the registered 3\% (\res{cs-192-105-tail-min}--\res{cs-192-110-tail-max} against \res{cs-192}\,Mpps at 192\,B, and
-\res{cs-256-110-tail-min}--\res{cs-256-110-tail-max} against \res{cs-256} at 256\,B). An operator should therefore expect recovery only
+The slow state also delivers less in these trials than the $X$ we measured before them, by more than the registered 3\%. An operator should therefore expect recovery only
 well below $X$.
 
 \begin{figure}[t]
@@ -121,7 +120,7 @@ chain delivers \res{cs-100-over-line}, \res{cs-160-over-line}, and \res{cs-224-o
 \res{cd-fast-min}--\res{cd-fast-max}\% more. Those three sizes fill 12 blocks and the others 13 to 15, which suggested two times, \res{cd-short-us} and \res{cd-long-us}\,\textmu s.
 
 We fixed both and registered the rates at seven more sizes (Figure~\ref{fig:copy-path}, right). The rate while copying is within \res{cb-error-max}\% of the model at the six sizes where the driver copied most frames, 120, 168, 200, 216, 236, and 248\,B,
-and within \res{cb-adapter-error-max}\% for the fused adapter at three. This confirms the rounding to 16\,B but not the two times, because each of the six fills as many segments as a size measured before, whose rate predicts it within 1.4\%. The only new count is that of 136\,B, where the driver copied just \res{cb-136-share-min}--\res{cb-136-share-max}\% of frames. On 30 December we tried four sizes with new counts, 88, 112, 136, and 144\,B, but it copied at least half of the frames in only one of 18 trials. The model is therefore untested at new counts.
+and within \res{cb-adapter-error-max}\% for the fused adapter at three. This confirms the rounding to 16\,B but not the two times, because each of the six fills as many segments as a size measured before, whose rate predicts it within 1.4\%. At sizes with a new count, 136\,B here and 88, 112, 136, and 144\,B on 30 December, the driver copied too few frames, so the model is untested there (Appendix~\ref{sec:registered}). In the best layout of \sys at 6.0\,Mpps offered, the driver copied 22--79\% of frames at 224 and 240\,B, and the chain delivered 2.3--3.8\,Mpps, so there overload does not always hold the slow state.
 The slow rate thus depends on the driver's packing and not on \sys. Why there are two times is open (Appendix~\ref{sec:copy-cost}).
 
 The loss-limited rate of redirect-only \sys follows the slow state. With the default flag it lies at
@@ -150,4 +149,4 @@ counter matches the missing packets in the median but not in every run
 \parhead{Interrupt placement}
 One core serves the receive interrupt of port~1 and the transmit interrupt of port~0. Giving the transmit interrupt a core of its own
 raises the confirmed 64-byte rate by at least \res{check-split-64-gain-min}\%, to \res{e3-split-64-pdr}\,Mpps with the classifier, while moving the receive interrupt onto its polling core makes loss
-worse (Appendices~\ref{sec:irq-predictions} and~\ref{sec:irq-placement}). All other mixed-chain results use one shared core, for the adapters too, except those in best layouts (Section~\ref{sec:adapter}).
+worse (Appendices~\ref{sec:irq-predictions} and~\ref{sec:irq-placement}). All other mixed-chain results use one interrupt core, for the adapters too.

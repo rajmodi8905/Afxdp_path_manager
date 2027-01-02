@@ -55,7 +55,7 @@ while cache misses decrease.
 Two ONVM NFs scan and encrypt IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The encryptor is
 ONVM's example NF, which uses software AES without hardware instructions. The receiver verifies the ciphertext and accounts for the quarter of flows selected
 for filtering. The confirmed rates of transfer and copying are within 1\% at 64\,B and equal at 1518\,B, where both modes
-fail at the next tested rate of 22.66\,kpps (Table~\ref{tab:real-workload}). These runs of 20 December use the classifier on build 149, and \S\ref{sec:crossing} gives those with the redirect program on build 163. At common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%.
+fail at the next tested rate of 22.66\,kpps (Table~\ref{tab:real-workload}). These runs of 20 December use the classifier on build 149, and \S\ref{sec:crossing} gives those with the redirect program on build 163. There, with the encryptor in place of the router, \sys and both adapters deliver the same 15.7\,kpps at 1518\,B in every usable trial at 20.9\,kpps offered, and all lose over 4\% at 23.3. At 64\,B, where encryption costs less, \sys confirms \res{d28-aes-xpm-redirect-64-pdr}\,Mpps and both adapters \res{d28-aes-adapter-fused-64-pdr}. In the runs of 20 December at common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%.
 
 \begin{table}[t]
 \centering\small
@@ -363,6 +363,35 @@ through a peer port into a native chain delivered \res{ll-kni-64}\,Mpps at 64\,B
 Table~\ref{tab:all-sessions} gives every confirmed rate behind Table~\ref{tab:sessions}, plus the
 classifier. The first and the last two sessions did not run the classifier. Session 27B began on the night of 27 December, stopped, and resumed after session 27A. An attempt on 26 December ended after six minutes, before any confirmation. On 19 December its 128-byte rate here
 is 18\% below the rate that Table~\ref{tab:copy} gives for the same chain on the same day. We have not explained this difference.
+
+In the best core layouts, Table~\ref{tab:best-sessions} gives every confirmed rate. At 64\,B both adapters confirm less in these layouts than the \res{d28-caps-adapter-fused-64-pdr}\,Mpps that they
+confirm with the shared interrupt core, because the rule ranks layouts by saturated rate.
+
+\begin{table}[t]
+\centering\small
+\caption{Confirmed PDR in the best core layouts, every session (build 163, Mpps). In the 64-byte row marked none, no rate passed in three groups of trials.}
+\label{tab:best-sessions}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Session & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
+\midrule
+29 Dec, \sys search & 1518 & \res{d28-lay-dedicated-local-1518-pdr} & \res{d28-lay-fused-local-1518-pdr} & \res{d28-lay-xpm-best-1518-pdr} & \textemdash{} \\
+30 Dec & 512 & \res{d28-lay-dedicated-local-512-pdr} & \res{d28-lay-fused-local-512-pdr} & \res{d28-lay-xpm-best-512-pdr} & \textemdash{} \\
+ & 1024 & \res{d28-lay-dedicated-local-1024-pdr} & \res{d28-lay-fused-local-1024-pdr} & \res{d28-lay-xpm-best-1024-pdr} & \textemdash{} \\
+\addlinespace
+29 Dec, adapter search & 64 & \res{d28-alay-dedicated-best-64-pdr} & \res{d28-alay-fused-best-64-pdr} & \res{d28-alay-xpm-best-64-pdr} & \textemdash{} \\
+ & 1518 & \res{d28-alay-dedicated-best-1518-pdr} & \res{d28-alay-fused-best-1518-pdr} & \res{d28-alay-xpm-best-1518-pdr} & \textemdash{} \\
+\addlinespace
+30 Dec, second session & 1024 & \res{d28-lay2-dedicated-local-1024-pdr} & \res{d28-lay2-fused-local-1024-pdr} & \res{d28-lay2-xpm-best-1024-pdr} & \textemdash{} \\
+ & 1518 & \res{d28-lay2-dedicated-local-1518-pdr} & \res{d28-lay2-fused-local-1518-pdr} & \res{d28-lay2-xpm-best-1518-pdr} & \textemdash{} \\
+2 Jan, second session & 64 & \res{d28-lay2-dedicated-local-64-pdr} & \res{d28-lay2-fused-local-64-pdr} & \res{d28-lay2-xpm-best-64-pdr} & \textemdash{} \\
+ & 512 & \res{d28-lay2-dedicated-local-512-pdr} & \res{d28-lay2-fused-local-512-pdr} & \res{d28-lay2-xpm-best-512-pdr} & \textemdash{} \\
+\addlinespace
+2 Jan, both programs & 64 & \res{d28-clay-dedicated-local-64-pdr} & \res{d28-clay-fused-local-64-pdr} & \res{d28-clay-xpm-redirect-64-pdr} & none \\
+ & 1518 & \res{d28-clay-dedicated-local-1518-pdr} & \res{d28-clay-fused-local-1518-pdr} & \res{d28-clay-xpm-redirect-1518-pdr} & \res{d28-clay-xpm-classifier-1518-pdr} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 At 64\,B on 19 December, a single 5\,s trial at
 \res{sess-b-cap-rate}\,Mpps lost \res{sess-b-cap-loss}\% and stopped the

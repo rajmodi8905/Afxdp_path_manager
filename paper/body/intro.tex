@@ -37,14 +37,14 @@ We then ask what limits a mixed chain and what the second runtime costs.
 \item \emph{A zero-copy driver can still copy, and the usual tests miss it.} When transmissions back up, the mlx5 driver copies frames of up to 256\,B into its send
 queue. This costs \sys up to \res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256\,B, and nothing at 64 or 1518\,B. The workaround is known~\cite{xdpissue61}. We show that the
 state outlasts the overload that caused it, because a backlog as large as one port's buffer pool must drain first. The rate in this state depends on how many frames the driver packs into a descriptor (\S\ref{sec:copy-path}).
-\item \emph{Otherwise the kernel path sets the rate, not the shared buffers.} Two ONVM and two
+\item \emph{Otherwise the kernel path, not the shared buffers, appears to set the rate.} Two ONVM and two
 native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
 at 64\,B and from 384 to 1518\,B, \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
 without NFs, measured separately. Loss occurs mostly at the NIC receive queue, before any NF sees the packet (\S\ref{sec:validation}).
 \item \emph{Avoiding a copy pays only while the copy is the slowest stage.}
 At 1518\,B, transfer sustains \res{d28-caps-transfer-1518-pdr}\,Mpps against \res{d28-caps-copy-1518-pdr} for copying when NFs only forward. A bottleneck model with one measured rate per mode
-predicts how the gain shrinks as an NF becomes slower, and places its end near \res{d28-limit-crossover-ns}\,ns of work per packet at the loss limit. Chains with a real scanner agree. They gain two thirds when it reads 64 bytes of
-each payload and nothing at the loss limit when it reads all of it (\S\ref{sec:crossing}).
+predicts how the gain shrinks as an NF becomes slower, and places its end near \res{d28-limit-crossover-ns}\,ns of work per packet at the loss limit. Chains with a real scanner agree. They gain two thirds when it reads 64 payload bytes
+and under 10\% when it reads all of it (\S\ref{sec:crossing}).
 \item \emph{The price is CPU time more than speed.} \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of an adapter that fuses the native functions into one ONVM process.
 With the faster of its two XDP programs and the best core layout found for each system, it saturates \res{d28-tuned-lead-all-sat-min}--\res{d28-tuned-lead-all-sat-max}\% above both adapters on our latest kernel, with every core of the budget in use. Within the loss limit, its rate at 512 to 1518\,B is from \res{d28-tuned-behind-max}\% below to \res{d28-tuned-lead-large-pdr-max}\% above the better adapter's. With the program that inspects packets, it is 10\% below at 1518\,B (\S\ref{sec:adapter}). Without a mixed chain, it leads ONVM over AF\_XDP by
 \res{d28-onvm-lead-xpm-redirect-pdr-min}--\res{d28-onvm-lead-xpm-redirect-pdr-max}\% and a single FLASH forwarder~\cite{flash} by \res{d28-flash-lead-xpm-redirect-pdr-min}--\res{d28-flash-lead-xpm-redirect-pdr-max}\% on our latest kernel, and trailed both on the previous build with the inspecting program. There, ONVM on the NIC's DPDK driver was \res{compact-stock-ratio-1024}--\res{compact-stock-ratio-64}$\times$ as fast as \sys with this program (\S\ref{sec:flash}).

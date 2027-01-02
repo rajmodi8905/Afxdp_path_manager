@@ -115,7 +115,7 @@ dropped and counted, never silently copied. This defines the NF contract: NFs
 may edit packets in place and adjust headroom, but may not chain segments,
 replace buffers, keep clones beyond a hand-off, or free a packet other than by
 dropping it through the library (\S\ref{sec:failure-design}). This contract admits \texttt{simple\_\allowbreak forward},
-\texttt{bridge}, the upstream payload scanner, and the upstream encryptor.
+\texttt{bridge}, and the upstream payload scanner, router, and encryptor.
 The manager currently provides the packet API and service-chain routing.
 ONVM applications that need its shared lookup tables require a separate
 extension.
@@ -171,7 +171,7 @@ before publication, the owner sweep finds the private frame. After
 publication, the ring drain handles it. The manager returns frames in both
 cases. If shutdown interrupts the NF's wait on a full transmit ring, the
 private frames retain their owner tags for the sweep. We test these two
-publication states and the shutdown path separately from the live
+publication states and the shutdown path apart from the live
 manager recovery campaign (\S\ref{sec:failure}).
 
 At shutdown the manager drains queues and completions and audits that
@@ -179,7 +179,7 @@ free + posted-to-kernel + in-flight equals 65{,}536 without double counting.
 This audit establishes conservation at shutdown, not for each packet.
 Validation builds check every transition in Figure~\ref{fig:states} by atomic
 compare-and-swap on per-frame state. They count illegal transitions, wrong
-returns, and invalid kernel descriptors.
+returns, and invalid descriptors.
 
 \subsection{Trust model}
 

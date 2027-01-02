@@ -31,4 +31,4 @@ flows~\cite{dpdkmlx5}, so sharing the NIC with the host does not by itself
 require AF\_XDP. We target hosts that rely on XDP programs or whose new functions are written over AF\_XDP.
 Existing AF\_XDP applications must be ported to \sys's in-process interface. We want compatible ONVM NFs and in-process native NFs in one
 chain, without payload copies in user space, on a stock kernel. The NIC
-driver may still copy small frames (\S\ref{sec:eval}).
+driver may still copy some (\S\ref{sec:eval}).
