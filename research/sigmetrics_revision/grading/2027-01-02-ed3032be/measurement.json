@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "ed3032be",
+  "reviewer": "measurement and modelling",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 3.0, "C2": 3.0, "C3": 3.5, "C4": 3.0, "C5": 3.5, "C6": 3.0, "C7": 3.5},
+  "evidence": {
+    "C1": "Sections 1, 2, 6.2, 6.4: need is argued, not shown. In the motivating scan-route-monitor chain XPM leads the adapters by 12% with a 64-byte scan and 1% with a full scan, and the paper concedes that a mixed chain over the mlx5 PMD could outperform all.",
+    "C2": "Sections 3, 6.3.1, 8: permanent pinned mbufs plus cross-runtime ownership and recovery is a capability no compared system has, built from known parts (CNDP, AF_XDP PMD). The mlx5 rate drop and workaround were known.",
+    "C3": "Section 3.2, Figure 3, Section 6.6, Table 9: precise states and invariants, all supervised kills recover with balanced audits. Tested only at 0.5 to 1.0 Mpps and 64 B, audit only at shutdown, native crash stops all, copying stall undiagnosed (Appendix H).",
+    "C4": "Section 6.1, Table 2, december28-trials.csv: saturated leads of 7 to 9% and the doubling over copying are robust, but 512 B (-5%) and classifier (-10%) differences are 10% back-off steps, adapters have 2 to 4 idle cores and one interrupt core, one host and NIC. Mostly disclosed.",
+    "C5": "Table 5 and Figure 6: driver copy path confirmed by intervention and seen in the fused adapter and xdpsock. Equation 2 uses one measured rate per mode and misses the adapters by up to 36% in overload, the interrupt model loses to a constant (Table 10), Equation 3 is untested at new packing counts.",
+    "C6": "Abstract, Table 1, Appendices H, L, Q, S: an expert can follow it, but three kernel builds, two programs, two layouts and two rate definitions lose a non-expert, and key caveats are in appendices.",
+    "C7": "Section 5, Table 13, Appendix E: all recomputed numbers match and failed registrations are listed. The artifact is only planned with no host named, and the 224 and 240 B best-layout trials and the full-scan back-off are not reported."
+  },
+  "caps": [],
+  "desk_failures": ["D5"]
+}

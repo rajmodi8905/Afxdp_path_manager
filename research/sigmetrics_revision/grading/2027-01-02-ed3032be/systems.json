@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "ed3032be",
+  "reviewer": "systems and networking",
+  "wrote_any_part_of_paper": false,
+  "confidence": 4,
+  "scores": {"C1": 3, "C2": 3, "C3": 3.5, "C4": 3, "C5": 3.5, "C6": 3, "C7": 4},
+  "evidence": {
+    "C1": "Abstract and §1: need is argued ('may want'), and AF_XDP code must be ported in both designs. §6.2 and Table 17: with real NFs at the loss limit XPM leads the better adapter by 1-15% in the shared layout, and by 1-10% in overload in the best layouts.",
+    "C2": "§8: shared UMEM, fixed headers and home-pool return exist in CNDP, and the zero-copy PMD exists in DPDK. New: cross-runtime owner tags and audit (§3.2, §3.4) and the persistence of the known mlx5 copy path (§6.3.1).",
+    "C3": "§3.2-3.4 give states, invariants and guard. §6.1 and §6.6: 40 XPM kill trials with balanced audits and a 5,000-attempt fixture, but only at 0.5-1.0 Mpps. Appendix H: unexplained stall of the copying mode.",
+    "C4": "Tables 2, 3 and 6: interleaved, repeated sessions with a layout search. §6.1: adapters got no second interrupt core although they have idle cores. §6.4: no mixed chain over the mlx5 PMD, and an unexplained 45% change between kernel builds. One host and one NIC family. Mostly disclosed.",
+    "C5": "Table 5: the flag and the one-byte change confirm the driver cause, which also affects xdpsock and the adapter. Equation 2 fits transfer within 3.5%, copying misses by up to 7.7% (§6.2). Appendix B: the IRQ model does not beat a constant. §6.3.1: Equation 3 is untested at new packing counts.",
+    "C6": "Table 1 and §6.1: results are spread over three kernel builds, two XDP programs, two layouts and 20 appendices. The 'Core layout' paragraph is very dense.",
+    "C7": "All recomputed headline rates match data/. Table 13 lists failed predictions and Appendix E counts exclusions. §5: the artifact is only planned. §6.1 says p99 is within 2%, but december28-trials.csv shows +5.6% and +6.8% with real NFs."
+  },
+  "caps": [],
+  "desk_failures": ["D5: the PDF says what the planned artifact contains but not where it will be hosted"]
+}

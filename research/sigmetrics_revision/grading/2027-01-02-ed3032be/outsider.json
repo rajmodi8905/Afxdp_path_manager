@@ -1,0 +1,19 @@
+{
+  "rubric_version": "1.0",
+  "paper_commit": "ed3032be",
+  "reviewer": "non-specialist SIGMETRICS reader",
+  "wrote_any_part_of_paper": false,
+  "confidence": 2,
+  "scores": {"C1": 3, "C2": 3, "C3": 3.5, "C4": 3, "C5": 3.5, "C6": 3, "C7": 3},
+  "evidence": {
+    "C1": "Section 1 argues the need and says existing AF_XDP programs must be ported either way; the motivating chain (Section 6.2, Real NFs) gains 12 to 19% over adapters with a 64 B scan and about 1% in overload with a full scan",
+    "C2": "Section 8 credits CNDP with shared UMEM, fixed headers and home pools; new are permanent mbufs for ONVM secondaries, cross-runtime recovery, and persistence of the known driver copy path (Section 6.3.1)",
+    "C3": "Sections 3.2 to 3.4 and Fig. 3 are precise; kill trials in Sections 6.1 and 6.6 all recover but at no more than 1.0 Mpps; no validation-build results reported",
+    "C4": "Tables 2, 3, 6, 13 and 20 show interleaved, repeated, disclosed comparisons; Section 6.1 denies the adapters a second interrupt core, and the copying baseline is untuned and stalls (Appendix H); one host and NIC",
+    "C5": "Table 5 intervention and Fig. 7 explain the driver slow state, also seen in xdpsock and the fused adapter; Eq. 2 held-out within 1.8% (Appendix M); Eq. 3 untested at new counts; Appendix B model ties with a constant",
+    "C6": "Clear abstract background and introduction (p.1-2); non-expert loses the thread in Section 6.1 (p.10-12), Section 6.3.1 (p.15-17) and Table 13 (p.27-29)",
+    "C7": "Failed expectations and contrary sessions reported (Table 13, Appendices E, Q, S); artifact only planned (Section 5) and not available to me"
+  },
+  "caps": [],
+  "desk_failures": []
+}
