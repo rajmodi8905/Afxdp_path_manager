@@ -303,6 +303,15 @@ def classifier_layout(rows):
     def holds(name, kind, sizes, test):
         gaps = [lead.get((name, size, kind)) for size in sizes]
         return 'Open' if None in gaps else 'Held' if all(map(test, gaps)) else 'Failed'
+    # The first and the last group of each classifier search, to say why it confirms what it does.
+    groups = {}
+    for row in rows:
+        if row['experiment'] == 'classifier-layout' and row['system'] == 'xpm-classifier' and row['phase'] == 'confirmation' and row['state'] == 'valid':
+            groups.setdefault(row['frame_bytes'], {}).setdefault(int(row['group']), []).append((float(row['target_pps']) / 1e6, float(row['loss_pct'])))
+    for size, found in groups.items():
+        for name, trials in (('first', found[min(found)]), ('last', found[max(found)])):
+            values |= {f'd28-clay-{size}-{name}-rate': f'{trials[0][0]:.2f}', f'd28-clay-{size}-{name}-fails': str(sum(loss > 0.1 for _, loss in trials)),
+                       f'd28-clay-{size}-{name}-worst': f'{max(loss for _, loss in trials):.2f}'}
     return values | {'d28-clay-L1': holds('redirect', 'load', (64, 1518), lambda gap: gap >= -6), 'd28-clay-L2': holds('adapters', 'load', (64, 1518), lambda gap: gap >= 0),
                      'd28-clay-L3': holds('adapters', 'pdr', (1518,), lambda gap: gap >= 0), 'd28-clay-L4': holds('adapters', 'pdr', (64,), lambda gap: gap >= 5)}
 

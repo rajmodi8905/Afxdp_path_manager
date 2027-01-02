@@ -345,4 +345,8 @@ confirmed rate. The registered outcomes of `layout-session-2-predictions.json` a
 `classifier-layout` (2 January, `run_classifier_layout.py`): every searched layout used the redirect-only program,
 which passes nothing to the kernel. This stage measures the inspecting program in XPM's best layout at 1518 and
 64 B, in one session with the redirect program and both adapters. Predictions: `classifier-layout-predictions.json`.
+Result: L1 and L2 held (4 and 4% below the redirect program, 2 and 4% above the better adapter in overload, at 1518 and
+64 B). L3 failed: at 1518 B the inspecting program confirms 3.98 against 4.42 Mpps, after two of five trials at 4.42 lost
+0.13 and 0.32%. L4 stays open: no rate passed at 64 B in three groups, down to 3.58 Mpps. By the registered rule, the paper
+says that the lead of XPM needs the redirect-only program.
 A stage writes about 3 GB. `MIN_FREE_GB=45` lowers the free-disk check for it, because `/home` was near the default.
