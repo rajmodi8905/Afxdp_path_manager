@@ -9,8 +9,9 @@ interface, on a stock kernel. It transfers ownership instead of payload.
 % Rounded by hand: twice (4.04 against 2.02 Mpps), two thirds (3.03 against 1.81), and the single-kind and bypass ranges (Section 6.4).
 We ask what limits such a chain on one host with one queue per port. First, a zero-copy driver can still copy.
 When transmissions back up, the driver of our network card copies small frames. This can cost \sys up to
-\res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256 bytes, and at 192 and 256 bytes the slow state outlasts the overload until
-a whole buffer pool has drained. Second, avoiding a copy pays only while the copy is the slowest stage.
+\res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256 bytes.
+% At 192 and 256 bytes the slow state outlasts the overload until a whole buffer pool has drained.
+Second, avoiding a copy pays only while the copy is the slowest stage.
 With 1518-byte frames and at most 0.1\% loss, transfer doubles the rate of a copying crossing when NFs only forward and adds two thirds when a scanner reads the start of
 each payload, but less than 10\% when it reads all of it. Third, a second runtime costs CPU time more than speed. We compare \sys with adapters that run the native functions inside OpenNetVM, with forwarding NFs, one interrupt core, the best layout that we found for each system, and an XDP program that only redirects.
 The rate of \sys within the loss limit is \res{d28-tuned-behind-512}\% lower at 512 bytes, about the same at 1024, and \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% higher at 1518, or 10\% lower there if only its program also inspects packets. These gaps are one or two steps of our rate search.
