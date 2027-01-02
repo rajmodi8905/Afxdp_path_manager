@@ -112,6 +112,11 @@ def emit(inputs, out):
             values[f'compact-{variant}-{size}'] = f'{value:.3f}'
         common = select('adapter', variant, 1518, 'common')
         values[f'compact-{variant}-1518-cycles'] = f'{med(common, "cycles_per_packet") / 1000:.1f}'
+    cycles = {v: med(select('adapter', v, 1518, 'common'), 'cycles_per_packet') for v in ('xpm-redirect', 'adapter-fused')}
+    values['compact-cycles-ratio'] = f'{cycles["xpm-redirect"] / cycles["adapter-fused"]:.1f}'
+    for size in (64, 1024):
+        values[f'compact-stock-ratio-{size}'] = '{:.1f}'.format(
+            med(select('one-nf', 'stock-onvm', size), 'delivered_mpps') / med(select('one-nf', 'onvm', size), 'delivered_mpps'))
     values['compact-adapter-max-ci-width'] = f'{max(interval_widths):.4f}'
     values['compact-common-1518'] = f'{med(select("adapter", "xpm-redirect", 1518, "common"), "offered_mpps"):.3f}'
     for variant in ('onvm', 'stock-onvm'):

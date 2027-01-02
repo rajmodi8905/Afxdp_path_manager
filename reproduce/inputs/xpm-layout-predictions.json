@@ -1,0 +1,11 @@
+{
+  "registered": "2026-12-29, before the first trial of run_xpm_layout.py",
+  "known_before": "run_local_irq.py had finished 1518 B and the saturated trials at 64 B. With interrupts on the NIC's node the adapters gained 12 to 16% and XPM 4%, and both adapters passed XPM at 1518 B. XPM had moved its second native NF to the remote CPU. This follow-up was added because of that result.",
+  "rule": "Part 1 picks the XPM layout with the highest geometric mean of its median saturated rates at 64 and 1518 B. Part 2 measures it again against both adapters, whose interrupts are on their idle CPU 29.",
+  "predictions": [
+    {"id": "P1", "claim": "The chosen layout saturates at least 2% above the layout that moves the second native NF, in the geometric mean of part 1."},
+    {"id": "P2", "claim": "At 1518 B the chosen layout confirms no more than the better adapter."},
+    {"id": "P3", "claim": "At 64 B the chosen layout confirms at least 5% more than the better adapter."}
+  ],
+  "decides": "The paper compares the systems in these layouts, whatever the outcome. If an adapter leads at a size, the paper says that the lead of XPM in the shared remote layout came from the placement."
+}

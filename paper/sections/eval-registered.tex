@@ -1,0 +1,131 @@
+\section{Registered outcomes of the last sessions}
+\label{sec:registered}
+
+We wrote down the expected outcomes of each new experiment before its first trial and committed them to the artifact. Table~\ref{tab:registered} lists all of them,
+including the ones that failed. Each expectation has the bound that we registered. We did not register 18 earlier SIGKILL trials of both adapters, whose replacement reused the
+instance ID or changed only the ID. Delivery never resumed in them.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Every expectation registered from 28 December on, with its result. $X$ is the slow rate, $N$ the pool size, and $W$ the added NF work.}
+\label{tab:registered}
+\begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
+\toprule
+Expectation & Measured & Outcome \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Driver copy path (\S\ref{sec:copy-path})}} \\
+One time per 64-byte line, rates at 100, 160, 224\,B within 10\% & $+$\res{cs-100-over-line}, $+$\res{cs-160-over-line}, $+$\res{cs-224-over-line}\% & Failed \\
+320\,B within 5\% of the rate at 1024\,B & \res{cs-320} against \res{cs-1024}\,Mpps & Held \\
+Below $X$, backlog $N$ within 10\%, served in $N/(X-\lambda)$ within 20\% & Backlog within 2\% in \res{cs-served-trials} of 12 trials, median time 1.5--3.5 times the expected, single trials 1.3--4.4 & Failed \\
+Above $X$, no recovery in 8\,s, rate within 3\% of $X$ & No recovery in \res{cs-stay-trials} of \res{cs-stay-trials} trials, rate 1--8\% below $X$ & Failed \\
+Without copying, at most 0.1\% loss 100\,ms after overload & At most \res{cs-off-loss}\% & Held \\
+Packing rule within 3\% at 128, 144, 176, 208, 232, 240\,B & Within \res{cd-packing-max}\% at five sizes, but no usable trial at 144\,B & Failed \\
+One time per descriptor, rates within 5\% (10\% at 128\,B) & Within \res{cd-slow-max}\% at 128 and 208\,B, \res{cd-fast-min}--\res{cd-fast-max}\% more at 176, 232, 240\,B & Failed \\
+Rate falls 20--35\% from 224 to 232\,B, changes 5\% from 176 to 224\,B & Falls \res{cd-step} and \res{cd-rise}\% & Failed \\
+Fused adapter: the same fall from 224 to 232\,B, packing within 3\% & Falls \res{cd-adapter-step}\%, packing within 0.4\% & Failed \\
+Two times per descriptor, rates within 5\% at 120, 136, 168, 200, 216, 236, 248\,B & Within \res{cb-error-max}\% at six sizes, which share their packing with earlier ones, 136\,B open & Held \\
+Rate at 136\,B is 2--10\% above that at 120\,B & No usable trial at 136\,B & Open \\
+Fused adapter within 6\% at 200, 236, 248\,B & Within \res{cb-adapter-error-max}\% & Held \\
+Same times within \res{pack-bound}\% at 88, 112, 136, 144\,B, which have new packing counts & At least half of the frames copied in 1 of 18 trials & \res{pack-N1} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Cost of the classifier (\S\ref{sec:adapter})}} \\
+At least 3.6\,Mpps at 64 and 1024\,B & 4.14 and 4.14\,Mpps & Held \\
+At most 10\% below the redirect program & 1.7 and 2.2\% below & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Added NF work (\S\ref{sec:crossing})}} \\
+Both handoffs within 7\% of the model at each $W$ & Transfer within \res{d28-N1-transfer-300}\%, copying misses by 7.7\% at 600\,ns & Failed \\
+Within 5\% of each other from 800\,ns on & \res{d28-N2-800}\% at 800\,ns, \res{d28-N2-1200}\% at 1200\,ns & Failed \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Real NFs (\S\ref{sec:crossing})}} \\
+Router chain, 1518\,B: transfer confirms 10\% more than copying & 1.8\% less & Failed \\
+Scan of 64\,B: transfer delivers 25\% more than copying & \res{d28-R1-64}\% more & Held \\
+Copying keeps its rate until the scanner is slower, within 7\% & 21--22\% less at 256 and 512\,B, 18.5\% at 1472\,B & Failed \\
+Full scan: transfer delivers 10\% less than with 64\,B & 52\% less & Held \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\ContinuedFloat
+\centering\footnotesize
+\caption{Every expectation registered from 28 December on, continued.}
+\begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
+\toprule
+Expectation & Measured & Outcome \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Loss-limited rates (\S\ref{sec:adapter}, \S\ref{sec:crossing})}} \\
+Transfer confirms 90\% of its overloaded rate at $W=200$, 400, 600\,ns & 95, 97, 98\% & Held \\
+Each adapter confirms 5\% more than it delivers in overload at these $W$ & 8--44\% more at 200 and 400\,ns, about 2\% at 600 & Failed \\
+Transfer confirms no less than either adapter at these $W$ & \res{d28-capw-lead-min}--\res{d28-capw-lead-max}\% more & Held \\
+Transfer against copying: 40\% more at 1024\,B, 10\% at 512, within 10\% at 64 & \res{d28-Z1-1024}, \res{d28-Z1-512}, and \res{d28-Z1-64}\% more & Held \\
+Transfer confirms no less than either adapter at 64, 512, 1024, 1518\,B & 8--9\% more & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Killed adapter process without a watchdog, new ID and spare core}} \\
+The manager accepts the replacement & 9 of 9 trials & Held \\
+Delivery stays at zero & 9 of 9 trials & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Matched crash of the first ONVM NF (\S\ref{sec:adapter})}} \\
+\sys resumes in 10 of 10 trials, median gap 80--200\,ms, audits balanced & \res{mc-xpm-resumed} of \res{mc-xpm-of}, \res{mc-xpm-gap}\,ms, all balanced & \res{mc-M1} \\
+Stock adapter, SIGTERM: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-stock-term-resumed} of \res{mc-stock-term-of}, \res{mc-stock-term-gap-s}\,s & \res{mc-M2} \\
+Stock adapter, SIGKILL: resumes in 0 of 5 & \res{mc-stock-kill-resumed} of \res{mc-stock-kill-of} & \res{mc-M3} \\
+Adapter with watchdog, SIGKILL: resumes in 5 of 5, median gap 1.5--4.5\,s & \res{mc-supervised-resumed} of \res{mc-supervised-of}, \res{mc-supervised-gap-s}\,s & \res{mc-M4} \\
+Pool within 512 buffers of its earlier use after the adapter resumes, at least 8000 more in use otherwise & Within 10, and at least \res{mc-stock-kill-held-min} more & \res{mc-M5} \\
+With \sys's polling intervals, the adapter resumes in 10 of 10 trials & \res{mq-polling-resumed} of \res{mq-polling-of} & \res{mq-Q1} \\
+Its median gap is 50--300\,ms & \res{mq-polling-gap}\,ms & \res{mq-Q2} \\
+It is less than twice that of \sys & \res{mq-gap-ratio} times & \res{mq-Q3} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Shared interrupt core on the NIC's NUMA node (\S\ref{sec:adapter})}} \\
+Each adapter saturates at least 3\% higher at 64 and 1518\,B & 11--16\% higher & Held \\
+\sys saturates at least 3\% higher at both sizes & \res{d28-irq-xpm-local-64-over-xpm-remote-sat} and \res{d28-irq-xpm-local-1518-over-xpm-remote-sat}\% & Held \\
+In the better of these two layouts, \sys saturates no lower than the better adapter & \res{d28-irq-xpm-local-64-over-fused-local-sat} and \res{d28-irq-xpm-local-1518-over-fused-local-sat}\% & Failed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\ContinuedFloat
+\centering\footnotesize
+\caption{Every expectation registered from 28 December on, continued.}
+\begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
+\toprule
+Expectation & Measured & Outcome \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Search for the best core layout (\S\ref{sec:adapter})}} \\
+The best of eight \sys layouts saturates 2\% above the one tried before & \res{d28-lay-choice-over-native-2}\% & Held \\
+At 1518\,B it confirms no more than the better adapter & 5\% more & Failed \\
+At 64\,B it confirms 5\% more than the better adapter & 37\% more & Held \\
+Best of five adapter layouts: interrupts next to the receive or transmit thread & Receive thread, for both & Held \\
+Less than 5\% above the layout with interrupts next to the receive thread & The same layout & Held \\
+At 1518\,B, \sys confirms no less than the better adapter & 8\% more & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Second session of the best layouts (\S\ref{sec:adapter})}} \\
+\sys saturates 3--13\% above the better adapter at 64, 512, 1024, 1518\,B & \res{d28-lay2-lead-64-sat}, \res{d28-lay2-lead-512-sat}, \res{d28-lay2-lead-1024-sat}, \res{d28-lay2-lead-1518-sat}\% & \res{d28-lay2-R1} \\
+At 1518\,B it confirms no less than the better adapter & \res{d28-lay2-lead-1518-pdr}\% & \res{d28-lay2-R2} \\
+At 512 and 1024\,B the two confirm rates within 12\% & \res{d28-lay2-lead-512-pdr} and \res{d28-lay2-lead-1024-pdr}\% & \res{d28-lay2-R3} \\
+At 64\,B it confirms at least 5\% more & \res{d28-lay2-lead-64-pdr}\% & \res{d28-lay2-R4} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Classifier in the best layout of \sys (\S\ref{sec:adapter})}} \\
+In overload it delivers at most 6\% less than the redirect program at 64 and 1518\,B & \res{d28-clay-over-redirect-64-load} and \res{d28-clay-over-redirect-1518-load}\% & \res{d28-clay-L1} \\
+In overload it delivers no less than the better adapter at both sizes & \res{d28-clay-over-adapters-64-load} and \res{d28-clay-over-adapters-1518-load}\% & \res{d28-clay-L2} \\
+At 1518\,B it confirms no less than the better adapter & \res{d28-clay-over-adapters-1518-pdr}\% & \res{d28-clay-L3} \\
+At 64\,B it confirms at least 5\% more & No rate confirmed & \res{d28-clay-L4} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Added work and real NFs in the best layouts, 6.0\,Mpps offered (Appendix~\ref{sec:best-layouts})}} \\
+Transfer delivers no less than the better adapter in all five cells & \res{d28-bl-adapters-min}--\res{d28-bl-adapters-max}\% more & \res{d28-bl-V1} \\
+Transfer delivers 60\% more than copying with forwarding NFs, 40\% with a 64-byte scan & Copying nearly stops in both & \res{d28-bl-V2} \\
+With a full scan, transfer leads the better adapter by at most 15\% & \res{d28-bl-d1472-over-adapters}\% & \res{d28-bl-V3} \\
+With a 64-byte scan, transfer confirms no less than the better adapter & \res{d28-bl-d64-pdr-over-adapters}\% more & \res{d28-bl-V4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{Timing of the matched crash}
+All signals came 9\,s after the traffic started, so they hit nearly the same phase of the stock manager's one-second poll, and it cleaned up 0.7--0.8\,s after the signal
+in every trial. At another phase the gap of the adapter can differ by up to a second. The watchdog saw each exit within 5\,ms.
+
+\parhead{Excluded trials}
+We drop a trial when the generator could not offer its rate, a process did not stop in time after the traffic had ended, or the ONVM manager crashed in the driver, for every system alike. Such trials
+were repeated once where the runner allowed it. Of \res{d28-trials-all} trials outside the copy-path experiments, this removes \res{d28-excluded-all}: \res{d28-excluded-xpm} of \sys, \res{d28-excluded-dedicated} of the dedicated adapter,
+and \res{d28-excluded-fused} of the fused one. No trial was dropped for its result.
+On 30 December a false alarm of our own check of the management route ended the second session of the best layouts within its 512-byte search. We decided before repeating that size that only the complete new search counts. The artifact holds both.
+The adapters lose more trials because ONVM processes sometimes exit slowly. Only one confirmed rate depends on this, that of the fused adapter in the 1518-byte encryption chain. We do not use it, and compare the usable trials at the rate above it.

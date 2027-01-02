@@ -2,7 +2,8 @@
  *
  * XPM side of the P4 adapter. Compiled with XPM's own headers and linked
  * with XPM's unmodified native NF registry (onvm_afxdp_nf_registry.c) and
- * native NF sources (nfs/afxdp_simple_forward.c). See xpm_native_adapter.h.
+ * native NF sources (nfs/afxdp_simple_forward.c, nfs/afxdp_flow_monitor.c).
+ * See xpm_native_adapter.h.
  *
  * Per packet this file does exactly the native work of one XPM native NF
  * thread (onvm_afxdp.c, afxdp_native_nf_thread):
@@ -21,12 +22,16 @@
  */
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <x86intrin.h>
 
 #include "onvm_afxdp_nf_registry.h"
 #include "onvm_afxdp_pkt_helper.h"
 #include "nfs/afxdp_simple_forward.h"
+#include "nfs/afxdp_flow_monitor.h"
 #include "bench_packet.h"
 
 #include "xpm_native_adapter.h"
@@ -41,6 +46,7 @@ struct xpm_native_stage {
         struct afxdp_nf_function_table ftable;
         afxdp_nf_handler_fn handler;
         bool simple_forward;                 /* XPM's fast path applies     */
+        uint64_t spin_cycles;                /* added work, 0 by default    */
         uintptr_t umem_base;
         uint64_t umem_len;
         char type[64];
@@ -48,8 +54,46 @@ struct xpm_native_stage {
 };
 
 int
-xpm_native_register_builtin(void) {
-        return afxdp_simple_forward_register();
+xpm_native_register_builtin(uintptr_t umem_base) {
+        if (afxdp_simple_forward_register() != 0)
+                return -1;
+        /* flow_monitor reads frames at this base plus the holder's offset. */
+        return afxdp_flow_monitor_register((void *)umem_base);
+}
+
+/* XPM's added-work setting (onvm_afxdp.c, afxdp_configure_nf_spin): busy-wait
+ * AFXDP_NF_SPIN_NS per packet in the native NF at AFXDP_NF_SPIN_INDEX. Returns
+ * the TSC cycles for this position, or -1 on a malformed setting. */
+static int64_t
+stage_spin_cycles(uint16_t position) {
+        const char *ns_text = getenv("AFXDP_NF_SPIN_NS");
+        const char *index_text = getenv("AFXDP_NF_SPIN_INDEX");
+        struct timespec start, end, pause = {0, 50 * 1000 * 1000};
+        char *ns_end, *index_end;
+        unsigned long ns, index;
+        uint64_t tsc;
+        double elapsed;
+
+        if (!ns_text || !*ns_text)
+                return 0;
+        if (!index_text || *ns_text < '0' || *ns_text > '9' || *index_text < '0' || *index_text > '9')
+                return -1;
+        ns = strtoul(ns_text, &ns_end, 10);
+        index = strtoul(index_text, &index_end, 10);
+        if (*ns_end || *index_end || ns > 1000000)
+                return -1;
+        if (index != position || ns == 0)
+                return 0;
+        clock_gettime(CLOCK_MONOTONIC_RAW, &start);
+        tsc = __rdtsc();
+        nanosleep(&pause, NULL);
+        tsc = __rdtsc() - tsc;
+        clock_gettime(CLOCK_MONOTONIC_RAW, &end);
+        elapsed = (double)(end.tv_sec - start.tv_sec) * 1e9 + (double)(end.tv_nsec - start.tv_nsec);
+        printf("{\"nf_spin\":true,\"active\":true,\"spin_ns\":%lu,\"spin_index\":%lu,\"spin_cycles\":%lu}\n",
+               ns, index, (unsigned long)((double)tsc * (double)ns / elapsed + 0.5));
+        fflush(stdout);
+        return (int64_t)((double)tsc * (double)ns / elapsed + 0.5);
 }
 
 struct xpm_native_stage *
@@ -57,11 +101,15 @@ xpm_native_stage_open(const char *type_name, uint16_t position,
                       uintptr_t umem_base, uint64_t umem_len) {
         struct afxdp_nf_type *type;
         struct xpm_native_stage *stage;
+        int64_t spin_cycles;
 
         if (!type_name || umem_len == 0 || umem_base + umem_len < umem_base)
                 return NULL;
         type = afxdp_nf_lookup_type(type_name);
         if (!type || !type->ftable.pkt_handler)
+                return NULL;
+        spin_cycles = stage_spin_cycles(position);
+        if (spin_cycles < 0)
                 return NULL;
         stage = calloc(1, sizeof(*stage));
         if (!stage)
@@ -69,6 +117,7 @@ xpm_native_stage_open(const char *type_name, uint16_t position,
         stage->ftable = type->ftable;
         stage->handler = type->ftable.pkt_handler;
         stage->simple_forward = stage->handler == afxdp_simple_forward_handler;
+        stage->spin_cycles = (uint64_t)spin_cycles;
         stage->umem_base = umem_base;
         stage->umem_len = umem_len;
         strncpy(stage->type, type_name, sizeof(stage->type) - 1);
@@ -149,6 +198,13 @@ xpm_native_stage_process(struct xpm_native_stage *stage, uint8_t *data,
         }
         if (holder.meta.action > AFXDP_NF_ACTION_OUT)
                 holder.meta.action = AFXDP_NF_ACTION_DROP;
+        /* XPM waits once per dequeued batch for the whole batch; the ONVM
+         * library calls this handler per packet, so the wait is per packet. */
+        if (stage->spin_cycles) {
+                uint64_t start = __rdtsc();
+                while (__rdtsc() - start < stage->spin_cycles)
+                        ;
+        }
         stage->stats.verdict[holder.meta.action]++;
         return (enum xpm_native_verdict)holder.meta.action;
 }

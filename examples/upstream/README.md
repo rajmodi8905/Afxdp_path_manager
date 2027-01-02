@@ -1,6 +1,6 @@
 # Unmodified upstream openNetVM NFs (experiment E5)
 
-Two NFs from upstream openNetVM, vendored without source changes, so that a
+Three NFs from upstream openNetVM, vendored without source changes, so that a
 combined XPM chain can run ONVM NFs that do real per-packet work instead of
 the stock forwarders (`examples/simple_forward`, `examples/bridge`).
 
@@ -18,6 +18,7 @@ the stock forwarders (`examples/simple_forward`, `examples/bridge`).
 | `aes_encrypt/aesencrypt.c` | `examples/aes_encrypt/aesencrypt.c` | `c9c513de0cc25df6ecc1b5fc9212f8cac9ed9fa8b24a776b1eb19d2cb55a309b` | `6b8241cfefc2310ce633c48d10eaa9547e87f891` |
 | `aes_encrypt/aes.c` | `examples/aes_encrypt/aes.c` | `b7ed7d84ee04655f0d6f729b0b6921d916b0056830511c280ae1bfedbaa29704` | `4b9c99ac1369893bdd88f878120c7d33075fc55a` |
 | `aes_encrypt/aes.h` | `examples/aes_encrypt/aes.h` | `331b30c84dfd006c5a38f649a078d8f1bcb193ccac9ae52826608e6109fc6065` | `4d4df3ab6296ad4e5fb85d8e4cf771e51c8205ca` |
+| `nf_router/nf_router.c` | `examples/nf_router/nf_router.c` | `fbbae3d082b31e55ad0c88e24543f5b916d5921ad890cce3808690151d788850` | `d5ffde61a7805a8852cfd709092eb00128dcbba5` |
 
 Everything else in this directory is new build glue:
 
@@ -31,6 +32,11 @@ Everything else in this directory is new build glue:
 |---|---|---|---|
 | 1 | `payload_scan` | `-i -s E5-BLOCK` | `strstr` over the UDP payload; a hit drops the packet (IPS-style signature drop) |
 | 2 | `aes_encrypt` | `-d 3` | AES-256-CTR over the whole UDP payload, in place |
+
+`BENCH_E5_SECOND_NF=nf_router` replaces the encryption with upstream's router
+(`-f nf_router/route.conf`), which looks up the destination address in a list
+and names the next service. That chain has no expensive NF, and the payload
+stays cleartext. Both chains end in two native flow monitors.
 
 The scan runs first, on cleartext; then the payload is encrypted. Both NFs
 need only the NF start, ready and stop control messages, which XPM's

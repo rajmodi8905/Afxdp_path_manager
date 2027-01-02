@@ -1,9 +1,28 @@
-\parhead{Native reference}
-At 64\,B, single-NF \sys delivers \res{chains-native-1-64}\,Mpps
-and single-NF FLASH delivers \res{ll-flash-64}\,Mpps. Both use
-zero-copy AF\_XDP, one queue, and an eight-core DUT budget. FLASH uses
-its vanilla forwarder in busy-wait mode. At their respective PDRs,
-the two systems use \res{chains-native-1-64-cores} and
-\res{ll-flash-64-cores} active core-equivalents. The measurements
-match NF count and CPU budget, and come from separately acquired
-campaigns.
+\begin{table}[t]
+\centering\small
+\caption{Chains with one kind of NF in two sessions on build 163 (PDR, Mpps, medians of five passing 30-second trials). The systems of a row ran interleaved.
+Base is the named baseline, Cl.\ and Re.\ are \sys with the classifier and the redirect program, and \% is the lead of Re.\ over Base, which also only redirects.}
+\label{tab:single-kind}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{4}{c}{28 December} & \multicolumn{4}{c}{29 December} \\
+\cmidrule(lr){3-6}\cmidrule(l){7-10}
+Chain, baseline & Frame (B) & Base & Cl. & Re. & \% & Base & Cl. & Re. & \% \\
+\midrule
+1 native NF, FLASH & 64 & \res{d28-native1-flash-64-pdr} & \res{d28-native1-xpm-classifier-64-pdr} & \res{d28-native1-xpm-redirect-64-pdr} & \res{d28-native1-xpm-redirect-64-over-flash-pdr} & \res{d28-native1b-flash-64-pdr} & \res{d28-native1b-xpm-classifier-64-pdr} & \res{d28-native1b-xpm-redirect-64-pdr} & \res{d28-native1b-xpm-redirect-64-over-flash-pdr} \\
+ & 1024 & \res{d28-native1-flash-1024-pdr} & \res{d28-native1-xpm-classifier-1024-pdr} & \res{d28-native1-xpm-redirect-1024-pdr} & \res{d28-native1-xpm-redirect-1024-over-flash-pdr} & \res{d28-native1b-flash-1024-pdr} & \res{d28-native1b-xpm-classifier-1024-pdr} & \res{d28-native1b-xpm-redirect-1024-pdr} & \res{d28-native1b-xpm-redirect-1024-over-flash-pdr} \\
+1 ONVM NF, ONVM & 64 & \res{d28-onvm1-onvm-af-xdp-64-pdr} & \res{d28-onvm1-xpm-classifier-64-pdr} & \res{d28-onvm1-xpm-redirect-64-pdr} & \res{d28-onvm1-xpm-redirect-64-over-onvm-af-xdp-pdr} & \res{d28-onvm1b-onvm-af-xdp-64-pdr} & \res{d28-onvm1b-xpm-classifier-64-pdr} & \res{d28-onvm1b-xpm-redirect-64-pdr} & \res{d28-onvm1b-xpm-redirect-64-over-onvm-af-xdp-pdr} \\
+ & 1024 & \res{d28-onvm1-onvm-af-xdp-1024-pdr} & \res{d28-onvm1-xpm-classifier-1024-pdr} & \res{d28-onvm1-xpm-redirect-1024-pdr} & \res{d28-onvm1-xpm-redirect-1024-over-onvm-af-xdp-pdr} & \res{d28-onvm1b-onvm-af-xdp-1024-pdr} & \res{d28-onvm1b-xpm-classifier-1024-pdr} & \res{d28-onvm1b-xpm-redirect-1024-pdr} & \res{d28-onvm1b-xpm-redirect-1024-over-onvm-af-xdp-pdr} \\
+4 ONVM NFs, ONVM & 64 & \res{d28-onvm4-onvm-af-xdp-64-pdr} & \res{d28-onvm4-xpm-classifier-64-pdr} & \res{d28-onvm4-xpm-redirect-64-pdr} & \res{d28-onvm4-xpm-redirect-64-over-onvm-af-xdp-pdr} & \res{d28-onvm4b-onvm-af-xdp-64-pdr} & \res{d28-onvm4b-xpm-classifier-64-pdr} & \res{d28-onvm4b-xpm-redirect-64-pdr} & \res{d28-onvm4b-xpm-redirect-64-over-onvm-af-xdp-pdr} \\
+ & 1024 & \res{d28-onvm4-onvm-af-xdp-1024-pdr} & \res{d28-onvm4-xpm-classifier-1024-pdr} & \res{d28-onvm4-xpm-redirect-1024-pdr} & \res{d28-onvm4-xpm-redirect-1024-over-onvm-af-xdp-pdr} & \res{d28-onvm4b-onvm-af-xdp-1024-pdr} & \res{d28-onvm4b-xpm-classifier-1024-pdr} & \res{d28-onvm4b-xpm-redirect-1024-pdr} & \res{d28-onvm4b-xpm-redirect-1024-over-onvm-af-xdp-pdr} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Does \sys cost speed when a chain needs only one runtime? Table~\ref{tab:single-kind} compares it with the platform
+built for each kind of NF: the single forwarder of vanilla FLASH in busy-wait mode, and ONVM over the repaired PMD.
+All use zero-copy AF\_XDP, one queue, and an eight-core DUT budget, without a search for core layouts. With the same kind of XDP program as its peers,
+\sys confirms \res{d28-flash-lead-xpm-redirect-pdr-min}--\res{d28-flash-lead-xpm-redirect-pdr-max}\% more than FLASH and
+\res{d28-onvm-lead-xpm-redirect-pdr-min}--\res{d28-onvm-lead-xpm-redirect-pdr-max}\% more than ONVM. The search tests rates about 6\% apart,
+so a 6\% lead is one step. Saturated rates agree in direction, with \sys \res{d28-onvm-lead-xpm-redirect-sat-min}--\res{d28-onvm-lead-xpm-redirect-sat-max}\% ahead of ONVM in the
+\res{d28-onvm-lead-xpm-redirect-sat-cells} cells that have them. With its classifier, \sys lies between 4\% behind and \res{d28-onvm-lead-xpm-classifier-pdr-max}\% ahead of ONVM.

@@ -1,0 +1,32 @@
+{
+  "registered": "2026-12-28, before any trial of these two experiments, and after the saturated sweep nf-cost and the program-cost trials of the same day",
+  "setup": "Two ONVM forwarding NFs, then two native NFs, redirect-only program, kernel 6.8.0-163. Five 30 s trials per rate at no more than 0.1% loss, four systems interleaved per cell.",
+  "why_added": "In nf-cost the adapters lose about 150 ns per packet more than XPM once the last NF is the bottleneck. At that point about 16000 packets stand in its queue. We suspect that this standing queue pushes packet headers out of the cache, so the extra cost may exist only in overload and nf-cost would then overstate the lead of XPM. Rates without loss decide this.",
+  "already_known": "nf-cost confirmed 3.986 Mpps with transfer and 2.004 Mpps with copying at 1518 bytes without added work. That cell is measured again here together with the adapters.",
+  "capacity-by-cost": [
+    {
+      "id": "L1",
+      "expect": "at 200, 400 and 600 ns of added work, transfer confirms at least 90% of its saturated rate in nf-cost"
+    },
+    {
+      "id": "L2",
+      "expect": "at 200, 400 and 600 ns, each adapter confirms at least 5% more than its own saturated rate in nf-cost. If not, the extra cost does not need a standing queue."
+    },
+    {
+      "id": "L3",
+      "expect": "transfer confirms at least as much as either adapter at every tested cost"
+    }
+  ],
+  "capacity-by-size": [
+    {
+      "id": "Z1",
+      "expect": "transfer confirms at least 40% more than copying at 1024 bytes and at least 10% more at 512 bytes, and the two are within 10% at 64 bytes"
+    },
+    {
+      "id": "Z2",
+      "expect": "transfer confirms at least as much as either adapter at 64, 512, 1024 and 1518 bytes"
+    }
+  ],
+  "no_prediction": "At 128 and 256 bytes the driver's copying limits every system, and its onset varies between trials. An adapter whose failed process restarts under a new instance ID is reported without a prediction.",
+  "refuted_if": "a confirmed rate misses its bound. A system without a confirmed rate in a cell leaves the comparison open."
+}

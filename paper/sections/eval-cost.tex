@@ -1,0 +1,44 @@
+\parhead{When a saved copy raises capacity}
+By Equation~\ref{eq:bottleneck}, transfer raises capacity only while no NF is slower
+than the crossing copy. On 28 December we tested this limit at 1518\,B with the redirect program, and registered
+the expected outcomes first. We add a known amount of busy work to the second native NF and offer 4.3\,Mpps.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/xpm-nf-cost.pdf}
+\caption{Overloaded 1518-byte chains as one NF becomes slower (medians of three 10-second trials). Left: busy work in a native NF
+at 4.3\,Mpps offered. Lines show $\min(X_0, 1/(33\,\mathrm{ns}+W))$, where $X_0$ is the rate without added work. Right: a real scanner at 4.6\,Mpps offered. The line shows
+what we expected of copying.}
+\Description{Left: without added work, transfer delivers 4.3 and copying 1.6 million packets per second.
+Transfer falls once the added work exceeds 200 nanoseconds and meets copying near 600. Right: transfer falls from 3.2 to 1.6 as the scanner reads
+64 to 1472 bytes, while copying stays between 1.2 and 1.5.}
+\label{fig:nf-cost}
+\end{figure}
+
+The model has one parameter per mode, its rate without added work. The NF demand of 33\,ns comes from the earlier 64-byte study (Appendix~\ref{sec:nf-work}).
+At the loss limit it then gives the confirmed rates of both modes at 200, 400, and 600\,ns (Table~\ref{tab:adapter}) within \res{d28-limit-error}\%, a comparison we made after the trials, and
+the gain ends at \res{d28-limit-crossover-ns}\,ns. Under the fixed overload of Figure~\ref{fig:nf-cost} the gap is wider, \res{d28-nf-transfer-1518-load} against
+\res{d28-nf-copy-1518-load}\,Mpps, because the copying chain delivers less the more it is offered. Transfer stays within
+\res{d28-N1-transfer-300}\% of the model at all eight costs. Copying stays within 5\% at seven and misses by 7.7\% at 600\,ns, just past
+our registered limit of 7\%. The adapters do not follow this model. They deliver up to 36\% less, for reasons we have not found (Appendix~\ref{sec:search-effects}). The curves should then meet at \res{d28-N2-crossover-ns}\,ns, but transfer still leads by \res{d28-N2-800}\% at 800\,ns and \res{d28-N2-1200}\% at 1200, where we had expected at most 5\%.
+
+\parhead{Real NFs}
+The unmodified ONVM payload scanner and IPv4 router now precede two native flow monitors. The traffic determines how
+far the scanner reads, and it filters a quarter of the flows, so rates count the packets that should pass. When it reads the
+first 64 payload bytes of a 1518-byte frame, transfer confirms \res{d28-scan-xpm-redirect-1518-d64-pdr}\,Mpps against
+\res{d28-scan-xpm-copy-1518-d64-pdr} with copying and \res{d28-scan-adapter-fused-1518-d64-pdr}--\res{d28-scan-adapter-dedicated-1518-d64-pdr} for the adapters. Under
+overload, the lead over copying is \res{d28-R1-64}\% at this depth, \res{d28-R1-256}\% at 256 bytes, \res{d28-R1-512}\% at 512, and
+\res{d28-R1-1024}--\res{d28-R1-1472}\% from 1024 on (Figure~\ref{fig:nf-cost}, right), as the scanner becomes the slowest stage. Copying does not keep its
+rate until then. It delivers 21--22\% less at 256 and 512 bytes, for unknown reasons.
+
+A full scan reads every payload byte, as the copy does, and the gain at the loss limit disappears. Transfer confirms \res{d28-route-xpm-redirect-1518-pdr}\,Mpps and copying
+\res{d28-route-xpm-copy-1518-pdr}, which refutes our registered expectation of at least 10\% more. Four of five transfer trials at 2.21\,Mpps offered had lost about 4\%, and the search stepped back 10\%, so the gain lies between $-7$ and 9\%. The p99 RTT is 0.14\,ms with transfer and 3.8\,ms with copying. When saturated, transfer still delivers 12\% more. At 64\,B both confirm \res{d28-route-xpm-redirect-64-pdr}\,Mpps, 15\% more than
+either adapter (\res{d28-route-adapter-fused-64-pdr}). With ONVM's software AES encryptor in place of the router, at over 40\,$\mu$s per 1518-byte packet, neither
+handoff nor design matters (Appendix~\ref{sec:workload-details}).
+
+The runs above use the shared core layout. In the best layouts (\S\ref{sec:adapter}) and at 6.0\,Mpps offered, transfer delivers \res{d28-bl-w0-over-adapters}\% more than the better adapter when NFs only forward,
+\res{d28-bl-w200-over-adapters}\% more with 200\,ns of added work (9\% at the loss limit in the shared layout), \res{d28-bl-d64-over-adapters}\% and \res{d28-bl-d1472-over-adapters}\% more with a 64-byte and a full scan, and \res{d28-bl-real64-over-adapters}\% more with the real NFs at 64\,B.
+Copying nearly stops there, but not at 4.3\,Mpps (Appendix~\ref{sec:best-layouts}).
+
+This gives a rule for choosing a handoff. At 1518\,B, transfer raises capacity when every NF needs less than roughly 460\,ns per packet, as routers, filters, flow monitors, and
+scanners of packet headers do. For NFs that process whole payloads, transfer mainly saves memory traffic.

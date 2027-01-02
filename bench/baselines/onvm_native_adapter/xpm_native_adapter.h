@@ -45,9 +45,10 @@ struct xpm_native_stage_stats {
         uint64_t verdict[4];         /* by enum xpm_native_verdict           */
 };
 
-/* Register XPM's built-in native NF types (today: "simple_forward") through
- * XPM's own registry. Idempotent. Returns 0 or -1. */
-int xpm_native_register_builtin(void);
+/* Register XPM's built-in native NF types ("simple_forward", "flow_monitor")
+ * through XPM's own registry. flow_monitor reads each frame at umem_base plus
+ * its UMEM offset. Idempotent. Returns 0 or -1. */
+int xpm_native_register_builtin(uintptr_t umem_base);
 
 /* Open one in-process native stage of a registered XPM native NF type.
  * position: 0-based position of this stage in the native part of the chain.

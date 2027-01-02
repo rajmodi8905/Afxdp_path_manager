@@ -1,0 +1,44 @@
+Poll the control messages of stock OpenNetVM as often as XPM does. Test build only.
+
+The stock manager reads its messages once per statistics period (one second), and
+the NF library sleeps for a second while it waits for an ID and for the manager's
+handshake. XPM uses 10 ms and 1 ms. run_matched_crash.py --polling compares the
+two systems with equal intervals. The packet path is unchanged.
+
+--- a/onvm/onvm_mgr/main.c
++++ b/onvm/onvm_mgr/main.c
+@@ -101,8 +101,12 @@
+ 
+         onvm_stats_init(verbosity_level);
+         /* Loop forever: sleep always returns 0 or <= param */
+-        while (main_keep_running && sleep(sleeptime) <= sleeptime) {
+-                onvm_nf_check_status();
++        while (main_keep_running) {
++                /* Read NF messages every 10 ms, as XPM's manager does. The rest keeps its period. */
++                for (i = 0; i < sleeptime * 100 && main_keep_running; i++) {
++                        usleep(10000);
++                        onvm_nf_check_status();
++                }
+                 if (stats_destination != ONVM_STATS_NONE)
+                         onvm_stats_display_all(sleeptime, verbosity_level);
+ 
+--- a/onvm/onvm_nflib/onvm_nflib.c
++++ b/onvm/onvm_nflib/onvm_nflib.c
+@@ -449,7 +449,7 @@
+         /* Wait for a NF id to be assigned by the manager */
+         RTE_LOG(INFO, APP, "Waiting for manager to assign an ID...\n");
+         for (; nf_init_cfg->status == (uint16_t)NF_WAITING_FOR_ID;) {
+-                sleep(1);
++                usleep(1000);
+                 if (!rte_atomic16_read(&nf_local_ctx->keep_running)) {
+                         /* Wait because we sent a message to the onvm_mgr */
+                         for (i = 0; i < NF_TERM_INIT_ITER_TIMES && nf_init_cfg->status != NF_STARTING; i++) {
+@@ -675,7 +675,7 @@
+ 
+         /* Don't start running before the onvm_mgr handshake is finished */
+         while (nf->status != NF_RUNNING) {
+-                sleep(1);
++                usleep(1000);
+         }
+ 
+         return 0;

@@ -1,28 +1,22 @@
-\parhead{ONVM reference}
-Both systems use zero-copy AF\_XDP, eight DUT CPUs, one queue, and
-equivalent ONVM forwarding chains of one to four NFs. At 64\,B with one
-NF, \sys delivers \res{fu-xpm-onvm-1-64}\,Mpps and OpenNetVM over the
-repaired PMD delivers \res{fu-fixed-onvm-af-xdp-1-64}\,Mpps. Across
-one to four NFs, \sys delivers
-\res{fu-onvm-vs-fixed-min-64}--\res{fu-onvm-vs-fixed-max-64}$\times$
-the baseline at 64\,B and
-\res{fu-onvm-vs-fixed-min-1024}--\res{fu-onvm-vs-fixed-max-1024}$\times$
-at 1024\,B. At the respective PDRs, \sys uses
-\res{fu-onvm-vs-fixed-cyc-absmin-64}--\res{fu-onvm-vs-fixed-cyc-absmax-64}\%
-fewer cycles and
-\res{fu-onvm-vs-fixed-llc-absmin-64}--\res{fu-onvm-vs-fixed-llc-absmax-64}\%
-fewer cache misses per delivered 64-byte packet. Both systems poll the
-same number of cores. The cycle ratio partly reflects the difference in delivery
-rate, while the cache-miss gap is larger. This comparison measures the
-two datapaths as deployed. Permanent pinned mbufs are one plausible
-contributor to the cache result.
 
-A separate single-NF comparison uses stock ONVM with its direct mlx5
-PMD and the revised \sys ONVM path on the same NIC-local CPU budget.
-At 64 and 1024\,B respectively, \sys delivers
-\res{compact-onvm-1-64} and \res{compact-onvm-1-1024}\,Mpps, while
-stock ONVM delivers \res{compact-stock-onvm-1-64} and
-\res{compact-stock-onvm-1-1024}\,Mpps. This direct NIC I/O reference
-has greater confirmed capacity on the testbed than either AF\_XDP
-path in the earlier PMD-matched experiment. The reference characterizes
-the cost of the kernel receive-queue path and the different I/O mechanisms.
+\parhead{These orders depend on the kernel}
+The runs above use Linux build 163, in one boot. On 26--27 December, on build 149, the classifier was \res{r3-onvm-behind-min}--\res{r3-onvm-behind-max}\% slower than ONVM
+and \res{r3-native-behind-min}--\res{r3-native-behind-max}\% slower than FLASH (Appendix~\ref{sec:single-kind-earlier}), and on build 138 it was ahead of both.
+The baselines moved by 10\% or less between builds 149 and 163, while the saturated one-NF classifier rate rose from \res{d28-build149-xpm-min}--\res{d28-build149-xpm-max} to \res{d28-build163-xpm-min}--\res{d28-build163-xpm-max}\,Mpps with the same \sys binary and XDP object.
+The mixed chain repeats the pattern. At 64 and 1024\,B, its saturated classifier rate was \res{sat-classifier-old-min}--\res{sat-classifier-old-max}\,Mpps on
+build 138, \res{sat-fast-classifier}--\res{sat-classifier-64} on 149, and \res{d28-prog-xpm-classifier-64-sat}--\res{d28-prog-xpm-classifier-1024-sat} on 163, where it trails the
+redirect program by only \res{d28-K2-64}--\res{d28-K2-1024}\% (3.4\% at 1518\,B). We had registered this recovery before the mixed-chain trials. The slowdown is thus tied to build 149
+and to programs that read the packet, but each build is one or a few boots and the cause is open.
+
+\parhead{Kernel-bypass reference}
+On 25 December, on build 149, we ran stock ONVM over its direct mlx5 PMD on the same CPU
+budget. One NF delivers \res{compact-stock-onvm-1-64} and
+\res{compact-stock-onvm-1-1024}\,Mpps at 64 and 1024\,B,
+\res{compact-stock-ratio-64}$\times$ and
+\res{compact-stock-ratio-1024}$\times$ the \sys classifier rates of that session. At a common load, the p99 RTT of \sys is \res{check-bypass-p99-xpm-64} against \res{check-bypass-p99-stock-64}\,$\mu$s at 64\,B and
+\res{check-bypass-p99-xpm-1024} against \res{check-bypass-p99-stock-1024} at 1024\,B, and it spends
+\res{check-bypass-cycles-min}--\res{check-bypass-cycles-max}\% more cycles per packet. We did not repeat this on build 163.
+Even the fastest \sys rate of Table~\ref{tab:single-kind} stays below both bypass rates.
+The mlx5 PMD also leaves the Linux driver bound to the NIC~\cite{dpdkmlx5}, so
+the gap is the cost of the kernel's XDP path and of \sys, not of keeping that driver. We did not build a
+mixed chain over the mlx5 PMD. It could outperform every mixed chain measured here, without XDP programs.

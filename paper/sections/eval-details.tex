@@ -1,0 +1,545 @@
+\section{Further copying measurements}
+\label{sec:copy-details}
+With the classifier on build 149, transfer carries more 1518-byte packets in both sessions (Table~\ref{tab:copy}).
+The gain is 39\% on 19 December. On 25 December it lies between \res{check-copy-1518-least} and 53\%, depending on how
+the search for the copying limit ends (Appendix~\ref{sec:search-effects}). At 512\,B transfer leads by 18\% and 5\%, and at 128\,B by 5\% and 11\%. At 64\,B copying is equal or ahead.
+
+% Numbers from reproduce/inputs/december30-copy-methods.txt.
+\parhead{Copying method}
+The crossing copies with \texttt{memcpy}. We timed it against four alternatives on one core of the test host, without a NIC, on 32{,}768 uncached frames in random order. At 1518\,B it takes a median of 271\,ns, an
+AVX2 loop 280, the loop with two source lines prefetched 279, \texttt{memcpy} with the next source frame prefetched 320, and non-temporal stores 434. At 512 and 1024\,B the best alternative takes 107 and 191\,ns against 110 and 195, and at
+64\,B 25 against 32. A chain adds the NIC and other cores, so this test compares methods and does not give the cost of a copy in the chain.
+
+\begin{table}[t]
+\centering\small
+\caption{Same-build copying and ownership transfer with the classifier XDP
+program at the confirmed PDR in two sessions (median delivered Mpps over
+five 30-second runs per mode).}
+\label{tab:copy}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{19 Dec} & \multicolumn{2}{c}{25 Dec} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Frame (B) & Copy & Transfer & Copy & Transfer \\
+\midrule
+64   & \res{e5-copy-64-pdr} & \res{e5-transfer-64-pdr} & \res{compact-copy-64} & \res{compact-transfer-64} \\
+128  & \res{e5-copy-128-pdr} & \res{e5-transfer-128-pdr} & \res{compact-copy-128} & \res{compact-transfer-128} \\
+256  & \res{e5-copy-256-pdr} & \res{e5-transfer-256-pdr} & \res{compact-copy-256} & \res{compact-transfer-256} \\
+512  & \res{e5-copy-512-pdr} & \res{e5-transfer-512-pdr} & \res{compact-copy-512} & \res{compact-transfer-512} \\
+1518 & \res{e5-copy-1518-pdr} & \res{e5-transfer-1518-pdr} & \res{compact-copy-1518} & \res{compact-transfer-1518} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For redirect-only \sys at 1518\,B, the p99 RTT falls from \res{check-p99-1518-light}\,$\mu$s at 1.31\,Mpps to \res{check-p99-1518-heavy} at 4.00.
+
+In a separate profiling build at common load, the median sampled
+source-frame residence falls in a 10.9--21.8\,$\mu$s histogram bucket
+with copying and a 43.7--87.4\,$\mu$s bucket with transfer at both
+64 and 128\,B. Both modes occupy the same median bucket at 1518\,B.
+The early return can shorten residence, and its effect depends on the
+handoff workload. The sampled home pools retained more than
+21{,}000 free frames in these profiles. These measurements do not identify the cause of the small-frame capacity variation.
+
+At the added 256- and 512-byte common-load points
+(\res{e5-256-common-rate} and \res{e5-512-common-rate}\,Mpps), the
+paired cache-miss changes per delivered packet are
+\res{e5-256-miss-change}\% and \res{e5-512-miss-change}\%. The corresponding
+p99 changes are \res{e5-256-p99-change} and
+\res{e5-512-p99-change}\,$\mu$s. At 512\,B, the p99 increases
+while cache misses decrease.
+
+\section{The scan, encrypt, and monitor chain}
+\label{sec:workload-details}
+
+Two ONVM NFs scan and encrypt IPv4/UDP payloads before O2A transfers the frames to native flow monitors. The encryptor is
+ONVM's example NF, which uses software AES without hardware instructions. The receiver verifies the ciphertext and accounts for the quarter of flows selected
+for filtering. The confirmed rates of transfer and copying are within 1\% at 64\,B and equal at 1518\,B, where both modes
+fail at the next tested rate of 22.66\,kpps (Table~\ref{tab:real-workload}). These runs of 20 December use the classifier on build 149, and \S\ref{sec:crossing} gives those with the redirect program on build 163. There, with the encryptor in place of the router, \sys and both adapters deliver the same 15.7\,kpps at 1518\,B in every usable trial at 20.9\,kpps offered, and all lose over 4\% at 23.3. At 64\,B, where encryption costs less, \sys confirms \res{d28-aes-xpm-redirect-64-pdr}\,Mpps and both adapters \res{d28-aes-adapter-fused-64-pdr}. In the runs of 20 December at common loads, transfer changes 64-byte cache misses by a median of \res{e6-64-misses-delta}\% and cycles by less than 0.3\%.
+
+\begin{table}[t]
+\centering\small
+\caption{Matched scan, AES-CTR, and monitor workload. Each mode uses five
+30-second confirmations at no more than 0.1\% unintended loss. Offered
+rates include packets selected for filtering. Payload rate counts the
+verified encrypted payload received at the generator.}
+\label{tab:real-workload}
+\begin{tabular}{@{}rlrrr@{}}
+\toprule
+Frame (B) & Handoff & Offered (kpps) & Delivered (kpps) & Payload (MB/s) \\
+\midrule
+64 & Copy & \res{e6-copy-64-offered} & \res{e6-copy-64-pdr} & \res{e6-copy-64-payload} \\
+64 & Transfer & \res{e6-transfer-64-offered} & \res{e6-transfer-64-pdr} & \res{e6-transfer-64-payload} \\
+1518 & Copy & \res{e6-copy-1518-offered} & \res{e6-copy-1518-pdr} & \res{e6-copy-1518-payload} \\
+1518 & Transfer & \res{e6-transfer-1518-offered} & \res{e6-transfer-1518-pdr} & \res{e6-transfer-1518-payload} \\
+\bottomrule
+\end{tabular}
+\end{table}
+In all \res{e6-64-overload-count} overloaded 64-byte surveys and all
+\res{e6-1518-overload-count} overloaded 1518-byte surveys, the scanner's
+transmit drops match the encryptor's receive drops, and the encryptor
+reports zero transmit drops. At 1518\,B, the maximum sampled encryptor
+input depth ranges from \res{e6-1518-max-ring-min} to
+\res{e6-1518-max-ring-max} entries in a ring that can hold 16{,}383.
+Delivered throughput in those 1518-byte surveys ranges from
+\res{e6-1518-overload-delivery-min} to
+\res{e6-1518-overload-delivery-max}\,kpps. An earlier transfer session
+confirmed \res{workload-delivered-1518}\,kpps delivered and showed the
+same queue filling under overload. The stage evidence localizes loss
+ahead of the encryptor in both handoff modes. The
+measurements cover service at the encryptor, including packet handling
+and polling as well as the AES computation.
+Table~\ref{tab:real-workload-cost} compares both modes at common loads, where
+unintended loss rounds to at most \res{e6-64-max-loss}\%. Across the five pairs,
+the 64-byte p99 change ranges from \res{e6-64-p99-min}\% to
+\res{e6-64-p99-max}\%, and the 1518-byte cache-miss change from
+\res{e6-1518-misses-min}\% to \res{e6-1518-misses-max}\%.
+
+\begin{table}[t]
+\centering\small
+\caption{Matched scan, encryption, and monitoring at common offered
+loads. Percentage changes are medians of five paired transfer-to-copy
+comparisons. Cycles and misses are per delivered packet.}
+\label{tab:real-workload-cost}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Frame (B) & Offered (kpps) & p99 RTT (\%) & DUT cycles (\%) & Cache misses (\%) \\
+\midrule
+64 & \res{e6-64-common-offered} & \res{e6-64-p99-delta} & \res{e6-64-cycles-delta} & \res{e6-64-misses-delta} \\
+1518 & \res{e6-1518-common-offered} & \res{e6-1518-p99-delta} & \res{e6-1518-cycles-delta} & \res{e6-1518-misses-delta} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Added work and real NFs in the best layouts}
+\label{sec:best-layouts}
+We repeated five cells of Section~\ref{sec:crossing} with every system in the core layout chosen for it in Section~\ref{sec:adapter}, after registering four outcomes
+(Appendix~\ref{sec:registered}). Copying is the same build in the layout chosen for transfer. We searched no layout for copying itself.
+Table~\ref{tab:best-layouts} shows the overloaded rates.
+
+\begin{table}[t]
+\centering\small
+\caption{Overloaded chains in the best layouts, 6.0\,Mpps offered, median Mpps of three 10-second trials. The scanner filters a quarter of the flows, so at most 4.5\,Mpps can pass in the last three rows.}
+\label{tab:best-layouts}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Chain & Transfer & Copying & Dedicated & Fused \\
+\midrule
+1518\,B, forwarding & \res{d28-bl-w0-transfer-load} & $<0.01$ & \res{d28-bl-w0-adapter-dedicated-load} & \res{d28-bl-w0-adapter-fused-load} \\
+1518\,B, forwarding, 200\,ns added & \res{d28-bl-w200-transfer-load} & $<0.01$ & \res{d28-bl-w200-adapter-dedicated-load} & \res{d28-bl-w200-adapter-fused-load} \\
+1518\,B, real NFs, 64\,B scanned & \res{d28-bl-d64-transfer-load} & $<0.01$ & \res{d28-bl-d64-adapter-dedicated-load} & \res{d28-bl-d64-adapter-fused-load} \\
+1518\,B, real NFs, 1472\,B scanned & \res{d28-bl-d1472-transfer-load} & \res{d28-bl-d1472-copy-load} & \res{d28-bl-d1472-adapter-dedicated-load} & \res{d28-bl-d1472-adapter-fused-load} \\
+64\,B, real NFs & \res{d28-bl-real64-transfer-load} & $<0.01$ & \res{d28-bl-real64-adapter-dedicated-load} & \res{d28-bl-real64-adapter-fused-load} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With a 64-byte scan, transfer confirms \res{d28-bl-d64-transfer-pdr}\,Mpps, the dedicated adapter \res{d28-bl-d64-adapter-dedicated-pdr}, and the fused one \res{d28-bl-d64-adapter-fused-pdr}.
+The gap of \res{d28-bl-d64-pdr-over-adapters}\% is partly the search. The dedicated adapter passed \res{d28-bl-d64-dedicated-first-passes} of five trials at \res{d28-bl-d64-dedicated-first-rate}\,Mpps, one lost 0.13\%, and the search stepped back 10\%.
+
+\parhead{Copying nearly stops}
+In four of the five cells, all \res{d28-bl-copy-stopped-trials} copying trials deliver at most \res{d28-bl-copy-stopped-max}\,Mpps. These rates do not measure what a copy costs. In 14 further trials with 1518-byte
+forwarding NFs, planned after we saw this, we varied the layout and the load. In the best layout, copying delivers \res{d28-cl-best-2000}, \res{d28-cl-best-2400}, \res{d28-cl-best-3000}, and
+\res{d28-cl-best-4300}\,Mpps when offered 2.0, 2.4, 3.0, and 4.3\,Mpps, but at most 0.004 at 6.0. In the shared layout it still delivers \res{d28-cl-shared-6000}\,Mpps at 6.0. So the
+stop needs both this layout and more load than 4.3\,Mpps.
+
+The counters of all 14 stopped trials agree on where packets are lost. \sys receives over 65 million packets, but the worker that exports packets from the last ONVM NF to the crossing handles fewer than half a million.
+That NF therefore finds its transmit ring full and drops nearly every packet that reaches it. Meanwhile the receive pool is empty, and refills fail over seven billion times per trial. Why the worker stalls is open. It is the one
+thread that this layout puts on another NUMA node, and it returns buffers to the same free list as the NF that drops packets.
+
+Transfer never stopped. As a slow native NF also fills the crossing, we overloaded transfer in this layout with 400 and 800\,ns of added work, in eight trials at 4.3 and 6.0\,Mpps. It delivers \res{d28-sl-400} and
+\res{d28-sl-800}\,Mpps, within 4\% of the model of Section~\ref{sec:crossing}.
+
+\section{Loss curves of the adapter comparison}
+\label{sec:loss-curves}
+Figure~\ref{fig:adapter-loss} shows the offered loads behind the 25 December
+rates in Table~\ref{tab:adapter-dec25}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/xpm-adapter-loss-curves.pdf}
+\caption{Loss versus actual offered rate in the 25 December comparison.
+Points include every valid 5-second survey and 30-second confirmation
+trial. The dashed line marks the 0.1\% loss criterion.}
+\Description{Four panels contain packet-loss observations for the four
+forwarding paths at each frame size. The observations increase near the
+capacity limit of each path.}
+\label{fig:adapter-loss}
+\end{figure}
+
+\section{Loss at the receive queue}
+\label{sec:ingress-figure}
+Figure~\ref{fig:ingress-loss} shows the 12--13 December runs behind \S\ref{sec:ingress}. At 128\,B the loss is not
+monotonic in the offered rate. There, at 3.50\,Mpps, the buffer pool also runs empty briefly, in
+\res{ingress-knee-pool-pct}\% of the out-of-buffer events.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/xpm-ingress-loss.pdf}
+\caption{Earlier O2A loss by offered rate (left) and ingress
+\texttt{rx\_out\_of\_buffer} versus missing sequence numbers above the
+0.1\% loss threshold (right). Open and filled points on the left mark
+surveys and confirmations. The diagonal on the right marks equality.
+Hardware snapshots also include boundary traffic.}
+\Description{At 64, 128 and 1024 bytes, ingress out-of-buffer events
+track missing packet sequences in runs above the loss threshold.}
+\label{fig:ingress-loss}
+\end{figure}
+
+\section{Interrupt placement and generator batching}
+\label{sec:irq-placement}
+
+\begin{table}[t]
+\centering\small
+\caption{Effect of IRQ placement and generator batching at 128\,B.
+Median loss over three 30\,s repeats. The first three rows are from 16 December (kernel build 138) and the last two from 19 December
+(build 149). Controls differ between sessions, so compare within a row. The batching result did not repeat (see text).}
+\label{tab:ingress}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.22\linewidth}rr@{}}
+\toprule
+Intervention & Mpps & Change & Control (\%) & Changed (\%) \\
+\midrule
+IRQ placement & 3.20 & CPU~23 to RX poller & \res{ingress-irq-separate-moderate-loss} & \res{ingress-irq-rx-moderate-loss} \\
+IRQ placement & 3.50 & CPU~23 to RX poller & \res{ingress-irq-separate-loss} & \res{ingress-irq-rx-loss} \\
+Generator batching & 3.50 & Wait for 16 packets & \res{ingress-regular-loss} & \res{ingress-burst16-loss} \\
+Split egress IRQ & 3.20 & CPU~23 to CPU~22 & \res{e3-shared-3200000-loss} & \res{e3-split-3200000-loss} \\
+Split egress IRQ & 3.50 & CPU~23 to CPU~22 & \res{e3-shared-3500000-loss} & \res{e3-split-3500000-loss} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\parhead{Interrupt placement}
+One core serves the receive interrupt of port~1 and the transmit interrupt of
+port~0. Moving the receive interrupt onto its polling core makes loss worse at
+3.50\,Mpps (Table~\ref{tab:ingress}). Giving the transmit interrupt a core of its own
+raises the confirmed classifier rate from \res{e3-shared-64-pdr} to
+\res{e3-split-64-pdr}\,Mpps at 64\,B, from \res{e3-shared-128-pdr} to
+\res{e3-split-128-pdr} at 128\,B, and from \res{e3-shared-1024-pdr} to
+\res{e3-split-1024-pdr} at 1024\,B. The shared 64-byte rate is low in this
+session, and the split layout exceeds four other measurements (\res{check-classifier-64-min}--\res{check-classifier-64-max}\,Mpps) by
+\res{check-split-64-gain-min}--\res{check-split-64-gain-max}\%. The 128-byte gain is smaller than the
+variation between sessions.
+
+\parhead{Generator batching}
+On 16 December, sending packets in groups of 16 removed most of the loss at 3.50\,Mpps, so gaps between arrivals can matter near the limit.
+The result did not repeat. On 19 December, groups of 1 to 32 packets all gave median losses of
+\res{e3-pacing-loss-min}--\res{e3-pacing-loss-max}\% at the same load, which was then far above the limit.
+
+\section{Cost of a copied frame}
+\label{sec:copy-cost}
+
+A copied frame of $S$ bytes takes $\lceil S/16\rceil$ segments of a multi-packet descriptor. The driver reserves 2 of the 60 segments for a header, closes the descriptor when fewer than
+16 are left, and sends at most 64 frames per poll. This gives $n(S)=$ 5.8, 4.9, 4, 4, and 2.9 frames per descriptor at 128, 160, 192, 224, and 256\,B, and the counters agree within 3\% at each size on 25, 28, and 29 December.
+
+The check in \S\ref{sec:copy-path} leaves out \res{sat-handoff-trials} saturated trials of the copying handoff, which exceed Equation~\ref{eq:copy-state} by up to \res{sat-handoff-excess}\% below 1518\,B.
+
+The time per descriptor has two values. It is \res{cd-short-us}\,\textmu s (\res{cd-short-min}--\res{cd-short-max}, \res{cd-short-trials} trials) at 176, 232, and 240\,B, where a full descriptor has 46 or 47 segments and occupies 12 blocks of 64\,B, and
+\res{cd-long-us}\,\textmu s (\res{cd-long-min}--\res{cd-long-max}, \res{cd-long-trials} trials) at 128, 160, 192, 208, 224, and 256\,B, where it occupies 13 to 15. The fused adapter takes \res{cd-adapter-232-min}--\res{cd-adapter-232-max}\,\textmu s at 232\,B and
+\res{cd-adapter-224-min}--\res{cd-adapter-224-max} at 224. The trials of 25 December, on build 149, give 1.88 to 1.96\,\textmu s for the longer descriptors. We noticed the split by blocks after these trials. The registered test at new sizes gives \res{cb-short-min}--\res{cb-short-max}\,\textmu s at 168 and 236\,B (\res{cb-short-trials} trials) and \res{cb-long-min}--\res{cb-long-max} at 120, 200, 216, and 248\,B (\res{cb-long-trials} trials). We leave out trials that copy less than half of their frames, which removes 100, 136, and 144\,B. These are the sizes with the fastest copying states, \res{cb-136-model}--\res{cb-100-model}\,Mpps by Equation~\ref{eq:copy-state}, where copying does not persist at 4.3\,Mpps offered. Nor does it at 88, 136, and 144\,B at 6.0\,Mpps. At 120\,B, the driver copied 60--72\% of frames, so the rate while copying excludes the time spent sending in place.
+
+We have not isolated what takes this time. It does not behave like extra work on the interrupt core.
+A second interrupt core raises the PDR by at least \res{check-split-64-gain-min}\% at 64\,B but by only \res{check-split-128-gain}\% at 128\,B, to \res{e3-split-128-pdr}\,Mpps, just below the copying limit of \res{sat-model-128} (\S\ref{sec:ingress}). If copying were such work, its demand would add to that
+of the XDP program by Equation~\ref{eq:bottleneck}, and the classifier chain would deliver \res{sat-shared-core-192} and \res{sat-shared-core-256}\,Mpps at 192 and 256\,B
+instead of \res{sat-classifier-192} and \res{sat-redirect-256}. Nor is it the copy alone, which would have to take over 120\,ns per block. The copies in \sys's own crossing need at most
+\res{sat-crossing-line-ns}\,ns per 64\,B at 1518\,B, and a transmit-only test on another mlx5 NIC at most 32\,ns~\cite{xdpissue61}.
+Two explanations remain. The driver may wait for payload that the NIC has just written to memory, and overloaded 192-byte trials do take
+\res{sat-extra-misses-min}--\res{sat-extra-misses-max} more cache misses per packet than confirmed ones. Or the NIC may be the limit, if it needs a fixed time for a descriptor
+that carries data. The full send queue favors this, and so does a time that depends on the descriptor's size in steps and is the same in the adapter.
+
+There are exceptions. At 128\,B, two of four saturated classifier trials on build 149 delivered
+\res{sat-old-128-second} and \res{sat-old-128}\,Mpps, above the copying limit, and the split-interrupt runs at 3.50\,Mpps delivered 3.27. The
+dedicated adapter saturates below it at \res{sat-session-adapter-dedicated-128}\,Mpps, perhaps for another reason.
+
+\section{Added NF work at 64 and 1024 bytes}
+\label{sec:nf-work}
+
+\parhead{Service demand depends on load}
+For 64-byte forwarding with two native NFs, TX demand falls from
+\res{dem-tx-10}\,ns per packet at 10\% of PDR to \res{dem-tx-50}\,ns
+at 50\% and \res{dem-tx-90}\,ns at 90\%. Larger batches amortize ring
+checks and wakeups. Using low-load demands in Equation~\ref{eq:bottleneck}
+gives \res{dem-xstar-native}\,Mpps, below the measured
+\res{dem-pdr-native}\,Mpps on that profiling build. Across the profiled chains it
+underestimates confirmed rates by factors of \res{dem-ratio-min} to \res{dem-ratio-max}, because
+a demand measured at one load is not a constant at another.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/xpm-model-predictions.pdf}
+\caption{Delivered PDR as work is added to the second native NF at 64\,B.
+Markers show medians of the confirmed runs and bars show their ranges.
+H1 scales the measured baseline by the relative change predicted from
+low-load demands. H2 and H3 calibrate the rest of the path at $W=0$ and
+use low-load and high-load NF demand, respectively.}
+\Description{Measured throughput stays near the baseline through 200 ns and
+then falls. The high-load prediction tracks the change most closely.}
+\label{fig:model-predictions}
+\end{figure}
+
+\parhead{Induced saturation}
+Figure~\ref{fig:model-predictions} tests the predicted knee by adding 100--400\,ns
+per packet to one NF. PDR stays near its baseline through 200\,ns,
+then falls to \res{t1-rx-300} and \res{t1-rx-400}\,Mpps at 300
+and 400\,ns. H1 predicts no change because the low-load estimate keeps the TX thread as the bottleneck. H2 still uses a low-load NF demand of
+\res{t1-dnf-low}\,ns and predicts a bottleneck that starts too early. The maximum errors, relative to the predicted rate, are \res{t1-h1-errmax}\% for H1 and \res{t1-h2-errmax}\% for H2. H3 uses the calibrated baseline and a
+90\%-load NF demand of \res{t1-dnf-sat}\,ns. It places the knee at
+\res{t1-h3-knee}\,ns, between the last unchanged point and the first
+decrease, and predicts the measured rates within \res{t1-h3-errmax}\%.
+
+Past the knee most of the demand is the imposed work, so the experiment mainly tests
+where the knee lies. In a held-out 1024-byte test, we calibrate only the unperturbed
+PDR and keep the 64-byte NF demands fixed. At 250 and 400\,ns, H3 predicts
+\res{m1-250-h3} and \res{m1-400-h3}\,Mpps, against measured rates of
+\res{m1-250-rate} and \res{m1-400-rate}\,Mpps. The absolute errors are
+\res{m1-250-h3-error}\% and \res{m1-400-h3-error}\%. A constant baseline
+prediction also fits the 250\,ns point, but overestimates the rate
+at 400\,ns. This validation covers imposed NF saturation only.
+
+\section{Chain length}
+\label{sec:chain-length}
+With eight NIC-local CPUs, going from one to four native NFs drops the 64-byte
+PDR from \res{matched-native-1-64} to \res{matched-native-4-64}\,Mpps
+(Figure~\ref{fig:chains}). This campaign ran on build 138. Most of the change occurs from one to two stages, because a one-NF native chain executes inside the RX thread and a longer one adds
+rings and a TX thread. From two to four NFs the PDR changes little, as Equation~\ref{eq:bottleneck} implies when each added NF has its own core.
+
+From one to four native NFs at 64\,B,
+active core-equivalents rise from \res{matched-native-1-64-cores} to
+\res{matched-native-4-64-cores}, and at half of each PDR the median p99 RTT rises
+from \res{matched-native-1-64-lat50-p99} to
+\res{matched-native-4-64-lat50-p99}\,$\mu$s.
+Chains whose NF workers run on another NUMA node (dashed) deliver less. Among them, the
+mixed chain's 1024-byte PDR differs from the native chain's by
+\res{chains-mixed-vs-native-min-1024}\% to
+\res{chains-mixed-vs-native-max-1024}\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\linewidth]{generated/fig-chains-pdr.pdf}
+\caption{PDR as a function of chain length. Solid curves show native and
+ONVM chains on the NIC's NUMA node. Dashed curves show native and mixed O2A
+chains with NF workers on another NUMA node. Bars span the five confirmations.}
+\Description{For 64- and 1024-byte frames, two to four NFs have similar
+throughput under NIC-local placement. Remote-worker runs give lower rates.}
+\label{fig:chains}
+\end{figure}
+
+\section{Earlier sessions with one kind of NF}
+\label{sec:single-kind-earlier}
+
+\begin{table}[t]
+\centering\small
+\caption{Chains with one kind of NF on Linux build 149, 26--27 December (PDR, Mpps). Each row is one session with interleaved confirmations. The programs are not matched: \sys runs its classifier and both baselines run a redirect program. The \% columns give the \sys rate relative to the baseline.}
+\label{tab:single-kind-earlier}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{64\,B} & \multicolumn{3}{c}{1024\,B} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Chain & Baseline & \sys & Baseline & \% & \sys & Baseline & \% \\
+\midrule
+1 native NF & FLASH & \res{r3-flash-native-xpm-native-64} & \res{r3-flash-native-flash-64} & \res{r3-flash-native-64-change} & \res{r3-flash-native-xpm-native-1024} & \res{r3-flash-native-flash-1024} & \res{r3-flash-native-1024-change} \\
+1 ONVM NF & ONVM, repaired PMD & \res{r3-onvm-pmd-1nf-onvm-64} & \res{r3-onvm-pmd-1nf-onvm-af-xdp-64} & \res{r3-onvm-pmd-1nf-64-change} & \res{r3-onvm-pmd-1nf-onvm-1024} & \res{r3-onvm-pmd-1nf-onvm-af-xdp-1024} & \res{r3-onvm-pmd-1nf-1024-change} \\
+4 ONVM NFs & ONVM, repaired PMD & \res{r3-onvm-pmd-4nf-onvm-64} & \res{r3-onvm-pmd-4nf-onvm-af-xdp-64} & \res{r3-onvm-pmd-4nf-64-change} & \res{r3-onvm-pmd-4nf-onvm-1024} & \res{r3-onvm-pmd-4nf-onvm-af-xdp-1024} & \res{r3-onvm-pmd-4nf-1024-change} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:single-kind-earlier} repeats the comparison of Table~\ref{tab:single-kind} on build 149, where \sys ran only its classifier.
+Saturated rates, which need no search, put \sys \res{check-saturated-onvm-min}--\res{check-saturated-onvm-max}\% behind ONVM in all four comparisons.
+
+On build 138 both orders were different. On 12--13 December, in separate runs, one \sys NF
+confirmed \res{matched-native-1-64} and \res{matched-native-1-1024}\,Mpps at 64 and 1024\,B against \res{ll-flash-64} and \res{ll-flash-1024} for FLASH.
+On 14--15 December, \sys delivered 3--6\% more than ONVM over the repaired PMD. The classifier rates in Table~\ref{tab:single-kind-earlier} are 20--26\% lower than those, while both baselines
+changed by 10\% or less. Our code changes do not explain the drop (Appendix~\ref{sec:revision-check}), and the same binary recovers on build 163.
+
+\section{Historical deployment reference}
+\label{sec:kni}
+
+The DPDK~20.05 Kernel NIC Interface~\cite{dpdkkni} lets a DPDK application pass
+packets to Linux. On 12--13 December, a KNI route that also recirculates them
+through a peer port into a native chain delivered \res{ll-kni-64}\,Mpps at 64\,B.
+
+\section{Adapter sessions}
+\label{sec:all-sessions}
+Table~\ref{tab:all-sessions} gives every confirmed rate behind Table~\ref{tab:sessions}, plus the
+classifier. The first and the last two sessions did not run the classifier. Session 27B began on the night of 27 December, stopped, and resumed after session 27A. An attempt on 26 December ended after six minutes, before any confirmation. On 19 December its 128-byte rate here
+is 18\% below the rate that Table~\ref{tab:copy} gives for the same chain on the same day. We have not explained this difference.
+
+In the best core layouts, Table~\ref{tab:best-sessions} gives every confirmed rate. At 64\,B both adapters confirm less in these layouts than the \res{d28-caps-adapter-fused-64-pdr}\,Mpps that they
+confirm with the shared interrupt core, because the rule ranks layouts by saturated rate.
+
+\begin{table}[t]
+\centering\small
+\caption{Confirmed PDR in the best core layouts, every session (build 163, Mpps). In the 64-byte row marked none, no rate passed in three groups of trials.}
+\label{tab:best-sessions}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Session & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
+\midrule
+29 Dec, \sys search & 1518 & \res{d28-lay-dedicated-local-1518-pdr} & \res{d28-lay-fused-local-1518-pdr} & \res{d28-lay-xpm-best-1518-pdr} & \textemdash{} \\
+30 Dec & 512 & \res{d28-lay-dedicated-local-512-pdr} & \res{d28-lay-fused-local-512-pdr} & \res{d28-lay-xpm-best-512-pdr} & \textemdash{} \\
+ & 1024 & \res{d28-lay-dedicated-local-1024-pdr} & \res{d28-lay-fused-local-1024-pdr} & \res{d28-lay-xpm-best-1024-pdr} & \textemdash{} \\
+\addlinespace
+29 Dec, adapter search & 64 & \res{d28-alay-dedicated-best-64-pdr} & \res{d28-alay-fused-best-64-pdr} & \res{d28-alay-xpm-best-64-pdr} & \textemdash{} \\
+ & 1518 & \res{d28-alay-dedicated-best-1518-pdr} & \res{d28-alay-fused-best-1518-pdr} & \res{d28-alay-xpm-best-1518-pdr} & \textemdash{} \\
+\addlinespace
+30 Dec, second session & 1024 & \res{d28-lay2-dedicated-local-1024-pdr} & \res{d28-lay2-fused-local-1024-pdr} & \res{d28-lay2-xpm-best-1024-pdr} & \textemdash{} \\
+ & 1518 & \res{d28-lay2-dedicated-local-1518-pdr} & \res{d28-lay2-fused-local-1518-pdr} & \res{d28-lay2-xpm-best-1518-pdr} & \textemdash{} \\
+2 Jan, second session & 64 & \res{d28-lay2-dedicated-local-64-pdr} & \res{d28-lay2-fused-local-64-pdr} & \res{d28-lay2-xpm-best-64-pdr} & \textemdash{} \\
+ & 512 & \res{d28-lay2-dedicated-local-512-pdr} & \res{d28-lay2-fused-local-512-pdr} & \res{d28-lay2-xpm-best-512-pdr} & \textemdash{} \\
+\addlinespace
+2 Jan, both programs & 64 & \res{d28-clay-dedicated-local-64-pdr} & \res{d28-clay-fused-local-64-pdr} & \res{d28-clay-xpm-redirect-64-pdr} & none \\
+ & 1518 & \res{d28-clay-dedicated-local-1518-pdr} & \res{d28-clay-fused-local-1518-pdr} & \res{d28-clay-xpm-redirect-1518-pdr} & \res{d28-clay-xpm-classifier-1518-pdr} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At 64\,B on 19 December, a single 5\,s trial at
+\res{sess-b-cap-rate}\,Mpps lost \res{sess-b-cap-loss}\% and stopped the
+search. The same chain passed ten trials at
+\res{rev-redirect-64-offered}\,Mpps on 24 December (Appendix~\ref{sec:revision-check}).
+
+A replay on 20 December alternated \sys and the fused adapter at the 18
+December \sys rates. \sys meets the loss limit in
+\res{sess-replay-xpm-redirect-64}, \res{sess-replay-xpm-redirect-128},
+\res{sess-replay-xpm-redirect-1024}, and \res{sess-replay-xpm-redirect-1518} of
+five trials at 64, 128, 1024, and 1518\,B, and the adapter in
+\res{sess-replay-adapter-fused-64}, \res{sess-replay-adapter-fused-128},
+\res{sess-replay-adapter-fused-1024}, and
+\res{sess-replay-adapter-fused-1518}. The replay favors the adapter at
+1518\,B, where another recheck at a higher rate favors \sys
+(Appendix~\ref{sec:revision-check}).
+
+\begin{table}[t]
+\centering\small
+\caption{Confirmed PDR of the four forwarding paths in each adapter session (Mpps).}
+\label{tab:all-sessions}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Session & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
+\midrule
+17--18 Dec & 64 & \res{sess-a-adapter-dedicated-64} & \res{sess-a-adapter-fused-64} & \res{sess-a-xpm-64} & \textemdash{} \\
+ & 128 & \res{sess-a-adapter-dedicated-128} & \res{sess-a-adapter-fused-128} & \res{sess-a-xpm-128} & \textemdash{} \\
+ & 1024 & \res{sess-a-adapter-dedicated-1024} & \res{sess-a-adapter-fused-1024} & \res{sess-a-xpm-1024} & \textemdash{} \\
+ & 1518 & \res{sess-a-adapter-dedicated-1518} & \res{sess-a-adapter-fused-1518} & \res{sess-a-xpm-1518} & \textemdash{} \\
+\addlinespace
+19 Dec & 64 & \res{sess-b-adapter-dedicated-64} & \res{sess-b-adapter-fused-64} & \res{sess-b-xpm-64} & \res{e2-xpm-classifier-64} \\
+ & 128 & \res{sess-b-adapter-dedicated-128} & \res{sess-b-adapter-fused-128} & \res{sess-b-xpm-128} & \res{e2-xpm-classifier-128} \\
+ & 1024 & \res{sess-b-adapter-dedicated-1024} & \res{sess-b-adapter-fused-1024} & \res{sess-b-xpm-1024} & \res{e2-xpm-classifier-1024} \\
+ & 1518 & \res{sess-b-adapter-dedicated-1518} & \res{sess-b-adapter-fused-1518} & \res{sess-b-xpm-1518} & \res{e2-xpm-classifier-1518} \\
+\addlinespace
+25 Dec & 64 & \res{sess-c-adapter-dedicated-64} & \res{sess-c-adapter-fused-64} & \res{sess-c-xpm-64} & \res{compact-xpm-classifier-64} \\
+ & 128 & \res{sess-c-adapter-dedicated-128} & \res{sess-c-adapter-fused-128} & \res{sess-c-xpm-128} & \res{compact-xpm-classifier-128} \\
+ & 1024 & \res{sess-c-adapter-dedicated-1024} & \res{sess-c-adapter-fused-1024} & \res{sess-c-xpm-1024} & \res{compact-xpm-classifier-1024} \\
+ & 1518 & \res{sess-c-adapter-dedicated-1518} & \res{sess-c-adapter-fused-1518} & \res{sess-c-xpm-1518} & \res{compact-xpm-classifier-1518} \\
+\addlinespace
+27 Dec A & 64 & \res{sess-d-adapter-dedicated-64} & \res{sess-d-adapter-fused-64} & \res{sess-d-xpm-64} & \res{sess-d-classifier-64} \\
+ & 128 & \res{sess-d-adapter-dedicated-128} & \res{sess-d-adapter-fused-128} & \res{sess-d-xpm-128} & \res{sess-d-classifier-128} \\
+ & 1024 & \res{sess-d-adapter-dedicated-1024} & \res{sess-d-adapter-fused-1024} & \res{sess-d-xpm-1024} & \res{sess-d-classifier-1024} \\
+ & 1518 & \res{sess-d-adapter-dedicated-1518} & \res{sess-d-adapter-fused-1518} & \res{sess-d-xpm-1518} & \res{sess-d-classifier-1518} \\
+\addlinespace
+27 Dec B & 64 & \res{sess-e-adapter-dedicated-64} & \res{sess-e-adapter-fused-64} & \res{sess-e-xpm-64} & \res{sess-e-classifier-64} \\
+ & 128 & \res{sess-e-adapter-dedicated-128} & \res{sess-e-adapter-fused-128} & \res{sess-e-xpm-128} & \res{sess-e-classifier-128} \\
+ & 1024 & \res{sess-e-adapter-dedicated-1024} & \res{sess-e-adapter-fused-1024} & \res{sess-e-xpm-1024} & \res{sess-e-classifier-1024} \\
+\addlinespace
+28 Dec & 64 & \res{sess-f-adapter-dedicated-64} & \res{sess-f-adapter-fused-64} & \res{sess-f-xpm-64} & \textemdash{} \\
+ & 128 & \res{sess-f-adapter-dedicated-128} & \res{sess-f-adapter-fused-128} & \res{sess-f-xpm-128} & \textemdash{} \\
+ & 1024 & \res{sess-f-adapter-dedicated-1024} & \res{sess-f-adapter-fused-1024} & \res{sess-f-xpm-1024} & \textemdash{} \\
+ & 1518 & \res{sess-f-adapter-dedicated-1518} & \res{sess-f-adapter-fused-1518} & \res{sess-f-xpm-1518} & \textemdash{} \\
+\midrule
+29 Dec & 64 & \res{sess-g-adapter-dedicated-64} & \res{sess-g-adapter-fused-64} & \res{sess-g-xpm-64} & \textemdash{} \\
+ & 1518 & \res{sess-g-adapter-dedicated-1518} & \res{sess-g-adapter-fused-1518} & \res{sess-g-xpm-1518} & \textemdash{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Adapter comparison on 25 December, build 149 (Mpps). PDR is the median of five
+passing 30-second confirmations. At a rate marked $\dagger$, a first group
+passed four of five trials and a second group all five. Saturated rates are medians of two to seven trials (dash: none). The last row gives thousand DUT cycles per delivered packet at
+\res{compact-common-1518}\,Mpps offered.}
+\label{tab:adapter-dec25}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & Frame (B) & Dedicated adapter & Fused adapter & \sys redirect & \sys classifier \\
+\midrule
+PDR & 64   & \res{compact-adapter-dedicated-64}\repeated{adapter-dedicated-64} & \res{compact-adapter-fused-64}\repeated{adapter-fused-64} & \res{compact-xpm-redirect-64}\repeated{xpm-redirect-64} & \res{compact-xpm-classifier-64}\repeated{xpm-classifier-64} \\
+ & 128  & \res{compact-adapter-dedicated-128}\repeated{adapter-dedicated-128} & \res{compact-adapter-fused-128}\repeated{adapter-fused-128} & \res{compact-xpm-redirect-128}\repeated{xpm-redirect-128} & \res{compact-xpm-classifier-128}\repeated{xpm-classifier-128} \\
+ & 1024 & \res{compact-adapter-dedicated-1024}\repeated{adapter-dedicated-1024} & \res{compact-adapter-fused-1024}\repeated{adapter-fused-1024} & \res{compact-xpm-redirect-1024}\repeated{xpm-redirect-1024} & \res{compact-xpm-classifier-1024}\repeated{xpm-classifier-1024} \\
+ & 1518 & \res{compact-adapter-dedicated-1518}\repeated{adapter-dedicated-1518} & \res{compact-adapter-fused-1518}\repeated{adapter-fused-1518} & \res{compact-xpm-redirect-1518}\repeated{xpm-redirect-1518} & \res{compact-xpm-classifier-1518}\repeated{xpm-classifier-1518} \\
+\addlinespace
+Saturated & 64 & \res{sat-session-adapter-dedicated-64} & \res{sat-session-adapter-fused-64} & \res{sat-session-xpm-redirect-64} & \res{sat-session-xpm-classifier-64} \\
+ & 128 & \res{sat-session-adapter-dedicated-128} & \res{sat-session-adapter-fused-128} & \res{sat-session-xpm-redirect-128} & \res{sat-session-xpm-classifier-128} \\
+ & 1024 & \res{sat-session-adapter-dedicated-1024} & \res{sat-session-adapter-fused-1024} & \res{sat-session-xpm-redirect-1024} & \res{sat-session-xpm-classifier-1024} \\
+ & 1518 & \res{sat-session-adapter-dedicated-1518} & \res{sat-session-adapter-fused-1518} & \res{sat-session-xpm-redirect-1518} & \res{sat-session-xpm-classifier-1518} \\
+\midrule
+Cycles & 1518 & \res{compact-adapter-dedicated-1518-cycles} & \res{compact-adapter-fused-1518-cycles} & \res{compact-xpm-redirect-1518-cycles} & \res{compact-xpm-classifier-1518-cycles} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:adapter-dec25} adds the overloaded rates of 25 December. At 64, 1024, and 1518\,B, \sys delivers
+\res{sat-lead-fused-min}--\res{sat-lead-fused-max}\% more than the fused adapter and \res{sat-lead-dedicated-min}--\res{sat-lead-dedicated-max}\% more
+than the dedicated one. These cells hold two 5-second trials each, at 4.2--4.3\,Mpps offered for the adapters and 4.5--4.6\,Mpps for \sys. Overloaded rates can still rise slightly with the offered rate, which may explain part of this lead. The
+dedicated adapter's low 1518-byte PDR reflects losses of 0.35--0.67\% at 3.00\,Mpps, not its capacity.
+
+\section{Rate-search rules}
+\label{sec:search-rules}
+Campaigns before 25 December judge each survey rate
+from one trial, bisect to 1\%, and back off 5\% after a failing
+confirmation. From 25 December, each survey verdict needs two agreeing
+trials. The 64-, 128-, and 1024-byte adapter comparisons bisect to 1\%
+and back off 5\%. If three or four trials of a group pass, they repeat
+the group once at the same rate and accept the rate only if all five new
+trials pass. The 1518-byte adapter comparison and the one-NF, copying,
+model, and reference runs use a bounded search with 5\% resolution, up to
+five new survey rates, and up to three confirmation rates that decrease
+by 10\%, or 20\% after censored trials. It repeats no group and keeps any
+earlier surveys of the same system, so systems within a comparison can end with
+different resolution (\S\ref{sec:adapter}). The artifact lists
+every confirmation trial of the 25 December campaign, including failed
+groups.
+
+\section{Search effects in individual comparisons}
+\label{sec:search-effects}
+\emph{Adapters with added NF work, 28 December.} The adapters lose more under overload than the model explains. From 200 to 800\,ns, the loaded NF takes \res{d28-extra-adapter-min}--\res{d28-extra-adapter-max}\,ns per packet beyond the added work in both layouts,
+against \res{d28-extra-transfer-min}--\res{d28-extra-transfer-max}\,ns in \sys from 300\,ns on. We have not isolated this cost.
+With 200\,ns of added work they deliver 28--31\% less in overload than they confirm, and \sys no less.
+
+\emph{Adapters at 1518\,B, 25 December.} The surveys bracket the limit of \sys to
+\res{check-xpm-1518-bracket}\% and that of the fused adapter to
+\res{check-fused-1518-bracket}\%. Had the adapter passed just below its lowest
+failing rate, the lead of \sys would be \res{check-lead-1518-least}\%.
+
+\emph{Copying at 1518\,B, 25 December.} One of five copying trials at
+\res{check-copy-1518-first}\,Mpps failed and the search stepped down by 10\%, which gives the 53\% of Table~\ref{tab:copy}.
+Against \res{check-copy-1518-first}\,Mpps the gain is \res{check-copy-1518-gain-first}\%, and had copying passed just below its lowest failing survey rate it would be
+\res{check-copy-1518-least}\%. Transfer was never overloaded in this campaign. In the adapter campaign of the same day, the same chain
+saturates \res{check-copy-1518-saturated-gain}\% above the saturated rate of copying.
+
+\emph{Copying at 128\,B, 25 December.} Transfer passes all five trials at
+\res{check-copy-128-first}\,Mpps and copying fails all five. The 10\% step then
+exaggerates the difference. When saturated, the two are within 1\%.
+
+\emph{Classifier at 1518\,B, 25 December.} Table~\ref{tab:adapter-dec25} gives a lower rate than Table~\ref{tab:copy} because
+one of five trials at \res{check-classifier-1518-first}\,Mpps lost 0.12\% and that search stepped down by 10\%.
+
+\emph{One native NF at 64\,B, 29 December.} One of five trials of \sys with the redirect program at 5.09\,Mpps lost 0.114\%, and the search
+stepped down by 10\%. This gives the 7\% lead over FLASH in Table~\ref{tab:single-kind}. The classifier passed at 4.82\,Mpps in the same session.
+In overload the classifier is less stable. At 1024\,B and 5.47\,Mpps one of its two trials lost 26\% and the other 2\%.
+
+\emph{One ONVM NF at 64\,B, 26 December.} The rate of ONVM over the repaired PMD follows a 10\%
+back-off from \res{check-pmd-64-first}\,Mpps, where
+\res{check-pmd-64-failed} of five trials lost up to \res{check-pmd-64-loss}\%.
+Against that rate \sys is \res{check-pmd-64-gap}\% slower. The 1024-byte \sys rate in the kernel-bypass comparison of \S\ref{sec:flash} follows a 10\% back-off after one failed trial at
+\res{r3-onvm-pmd-1nf-onvm-1024}\,Mpps.
+
+\section{AF\_XDP PMD of DPDK 24.11}
+\label{sec:modern-pmd}
+We also ran the forwarder of Table~\ref{tab:hardware-reference} over the AF\_XDP PMD in
+DPDK~24.11~\cite{dpdk2411afxdp}, in verified zero-copy mode with busy polling, \texttt{napi\_defer\_hard\_irqs} at 2, and \texttt{gro\_flush\_timeout} at 200\,$\mu$s. It confirms
+\res{r3-modern-loop-budget32-64}\,Mpps at 64\,B, \res{r3-modern-loop-budget32-128} at 128\,B, and
+\res{r3-modern-loop-budget32-1518} at 1518\,B. At 1024\,B no candidate rate passes all five trials. It uses \texttt{busy\_budget=32}, which runs the kernel receive
+work on the polling core. Without it, no candidate rate passes all five trials at
+any size. We have not isolated the cause and do not generalize these rates beyond this
+PMD, driver, and kernel.

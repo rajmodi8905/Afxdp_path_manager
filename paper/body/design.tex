@@ -64,8 +64,8 @@ independently while keeping the allocator for each frame fixed.
 \caption{Frame-ownership states. Grey denotes the kernel and NIC. The diagram
 folds \textsc{Allocated} and \textsc{Rx} into transitions. A failed O2A
 enqueue rolls back (dashed). The lower paths show ONVM deferred drops.
-The manager drains published drops or reclaims tagged private frames
-after an NF exits. Both paths return frames to \textsc{Free}.}
+Published drops, and tagged private frames after an NF exits,
+return to \textsc{Free}.}
 \Description{A free frame is posted to Fill. Port 0 receive moves it to
 Native and port 1 receive moves it to DPDK. The A2O ring links Native to
 DPDK, and the O2A ring links DPDK to Native. Both owners can submit the
@@ -83,12 +83,12 @@ may transfer it (Figure~\ref{fig:states}).
 \textsc{Free}$\to$\textsc{Allocated}$\to$\textsc{Fill}. Port~0 receive moves
 the frame through \textsc{Rx} to \textsc{Native} in a holder. On port~1
 the manager populates the frame's permanent mbuf and enqueues it to the
-first ONVM NF (\textsc{Fill}$\to$\textsc{DPDK}), without allocation or copy.
+first ONVM NF (\textsc{Fill}$\to$\textsc{DPDK}) without a copy.
 \item \textbf{Transmit and complete.} \textsc{Native} or \textsc{DPDK}
 becomes \textsc{Tx}; its current data address and length form the TX
 descriptor. The kernel owns the frame until the NIC finishes reading it.
 \textsc{Tx}$\to$\textsc{Completion}$\to$\textsc{Free} returns the frame to
-its home pool, even after transmission on the peer socket.
+its home pool, also from the peer socket.
 \item \textbf{Cross.} A2O transfers
 \textsc{Native}$\to$\textsc{IpcA2O}$\to$\textsc{DPDK}. The IPC descriptor
 carries the data address, length and route. The receiver takes the frame's
@@ -115,7 +115,7 @@ dropped and counted, never silently copied. This defines the NF contract: NFs
 may edit packets in place and adjust headroom, but may not chain segments,
 replace buffers, keep clones beyond a hand-off, or free a packet other than by
 dropping it through the library (\S\ref{sec:failure-design}). This contract admits \texttt{simple\_\allowbreak forward},
-\texttt{bridge}, the upstream payload scanner, and the upstream encryptor.
+\texttt{bridge}, and the upstream payload scanner, router, and encryptor.
 The manager currently provides the packet API and service-chain routing.
 ONVM applications that need its shared lookup tables require a separate
 extension.
@@ -171,14 +171,15 @@ before publication, the owner sweep finds the private frame. After
 publication, the ring drain handles it. The manager returns frames in both
 cases. If shutdown interrupts the NF's wait on a full transmit ring, the
 private frames retain their owner tags for the sweep. We test these two
-publication states and the shutdown path separately from the live
+publication states and the shutdown path apart from the live
 manager recovery campaign (\S\ref{sec:failure}).
 
 At shutdown the manager drains queues and completions and audits that
 free + posted-to-kernel + in-flight equals 65{,}536 without double counting.
+This audit establishes conservation at shutdown, not for each packet.
 Validation builds check every transition in Figure~\ref{fig:states} by atomic
-compare-and-swap on per-frame state. They count illegal transitions, duplicate
-or wrong-slice returns, and invalid kernel descriptors.
+compare-and-swap on per-frame state. They count illegal transitions, wrong
+returns, and invalid descriptors.
 
 \subsection{Trust model}
 

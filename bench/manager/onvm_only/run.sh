@@ -115,7 +115,7 @@ env AFXDP_HUGE_DIR="$state_dir/hugetlbfs" \
     stdbuf -oL -eL "$manager" -l "${BENCH_DUT_LCORES:-27-31}" -n 4 --master-lcore "${BENCH_EAL_MASTER_CORE:-27}" \
     --huge-dir="$state_dir/hugetlbfs" --file-prefix="$file_prefix" -- \
     -d "$DUT_AF_XDP" -D "$DUT_DPDK" -Q 0 -N -z \
-    -f "$bpf_obj" \
+    -f "$bpf_obj" -P "${BENCH_XDP_PROG:-xdp_sock_prog}" \
     --bench-onvm-only -L "$onvm_nfs" -R 10 -v -t "$((duration + 8 + BENCH_RUNTIME_EXTRA))" \
     >"$output/raw/manager.log" 2>&1 &
 app_pid=$!

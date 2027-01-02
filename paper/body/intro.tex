@@ -1,59 +1,68 @@
 \section{Introduction}
 \label{sec:intro}
 
-At a shared edge host, an operator may want an existing OpenNetVM (ONVM)
-scanner and encryptor to feed a native AF\_XDP flow monitor. The NIC must
-remain bound to its Linux driver so the host can still serve selected
-traffic. ONVM network functions (NFs) expect DPDK mbufs
-and communicate through shared-memory rings~\cite{netvm,onvm}. AF\_XDP
+Existing packet-processing code targets different runtimes. OpenNetVM (ONVM) hosts systems such as a 5G
+core~\cite{l25gc}, while newer frameworks chain functions over AF\_XDP~\cite{cndp,flash}. An operator may want an existing ONVM payload scanner and router to feed a flow monitor written for AF\_XDP.
+MiddleNet makes a similar case for combining DPDK and kernel-based functions on one node~\cite{middlenet}. ONVM network functions (NFs) expect mbufs, the
+packet descriptors of DPDK, and communicate through shared-memory rings~\cite{netvm,onvm}. AF\_XDP
 exposes descriptors for a registered packet region, UMEM, and lets an XDP
-program select traffic on a Linux-bound NIC~\cite{afxdpdoc,xdp}. Joining these
+program choose which packets of a queue go to user space and which to the
+kernel~\cite{afxdpdoc,xdp}. Joining these
 execution environments requires an agreement about who may use each frame,
-which pool gets it back, and what happens when an NF exits. The agreement
-must cover both ports when the receive and transmit sockets differ.
+which pool gets it back, and what happens when an NF exits. An existing AF\_XDP program must be ported either way, to
+mbufs inside an ONVM process or to a callback over a frame's address and length. 
 
-An ONVM adapter can run native functions over the PMD's existing mbufs. An
-alternative is to make the mixed-chain manager responsible for both ports'
-AF\_XDP sockets and buffer lifecycles. \sys takes that approach. It selects
-the XDP policy and manages refill, transmit descriptors, and completions
-directly on a stock Linux kernel without allocating SR-IOV virtual functions.
-Native stages keep their own packet interface and compatible ONVM stages
-keep the secondary-process interface. Direct NIC-facing control makes it
-possible to choose a redirect-only program for forwarding or retain a
-classifier where the kernel serves selected traffic.
+There are two ways to join them. An \emph{adapter} runs the native functions
+inside ONVM, over the mbufs of DPDK's AF\_XDP poll-mode driver (PMD). It is
+simple and fast, but every function becomes part of an ONVM process, and the
+stock ONVM manager frees an NF's packets only after that NF announces that it is
+stopping. The alternative keeps both runtimes and makes one manager responsible
+for the AF\_XDP sockets of both ports and for every buffer. XDP Path Manager
+(\sys) takes this approach on a stock Linux kernel, without SR-IOV virtual
+functions. Native stages keep a packet interface of their own, and
+ONVM stages keep the DPDK secondary-process interface.
 
 \sys registers one UMEM with both sockets. Shared regions, per-frame
 descriptors and return to a home pool after transmission also appear in
 AF\_XDP frameworks such as CNDP~\cite{cndp}. \sys differs in what the
 frame can be used by: each frame has a permanent pinned DPDK mbuf, so
 unmodified-source ONVM secondary processes can process it, while the native
-path uses a holder for its address and length. A successful crossing changes the frame's owner and
-representation without moving payload. The manager returns frames to their
-original pools, including after transmission on the opposite port. It
-publishes and retires NF rings using a grace period, and uses owner tags to
+path uses a holder for its address and length. A crossing changes the frame's owner and representation without moving payload, and owner tags let the manager
 find frames held privately by a failed NF (\S\ref{sec:design}).
 Compatible ONVM NFs rebuild against its library under a single-segment,
 single-reference contract.
 
-We measure four-stage mixed chains against same-build copying and two
-zero-copy ONVM adapter layouts. The comparison measures the cost of retaining
-the two execution environments with manager-owned I/O. The relative rates
-depend on frame size, and fusing both native callbacks can save polling
-cycles. We also locate the main ingress loss in a paired IRQ intervention,
-measure the effect of imposing additional NF work, and test whether the
-manager can reclaim frames and restart an ONVM NF after a fail-stop event.
+We then ask what limits a mixed chain and what the second runtime costs.
+\begin{itemize}
+\item \emph{A zero-copy driver can still copy, and the usual tests miss it.} When transmissions back up, the mlx5 driver copies frames of up to 256\,B into its send
+queue. This costs \sys up to \res{sat-loss-of-capacity}\% of its saturated rate at 128 to 256\,B, and nothing at 64 or 1518\,B. The workaround is known~\cite{xdpissue61}. We show that the
+state outlasts the overload that caused it, because a backlog as large as one port's buffer pool must drain first. The rate in this state depends on how many frames the driver packs into a descriptor (\S\ref{sec:copy-path}).
+\item \emph{Otherwise the kernel path, not the shared buffers, appears to set the rate.} Two ONVM and two
+native forwarding NFs saturate at \res{sat-wide-min}--\res{sat-wide-max}\,Mpps
+at 64\,B and from 384 to 1518\,B, \res{sat-bare-gap-min}--\res{sat-bare-gap-max}\% below an AF\_XDP forwarder
+without NFs, measured separately. Loss occurs mostly at the NIC receive queue, before any NF sees the packet (\S\ref{sec:validation}).
+\item \emph{Avoiding a copy pays only while the copy is the slowest stage.}
+At 1518\,B, transfer sustains \res{d28-caps-transfer-1518-pdr}\,Mpps against \res{d28-caps-copy-1518-pdr} for copying when NFs only forward. A bottleneck model with one measured rate per mode
+predicts how the gain shrinks as an NF becomes slower, and places its end near \res{d28-limit-crossover-ns}\,ns of work per packet at the loss limit. Chains with a real scanner agree. They gain two thirds when it reads 64 payload bytes
+and under 10\% when it reads all of it (\S\ref{sec:crossing}).
+\item \emph{The price is CPU time more than speed.} \sys needs \res{compact-cycles-ratio}$\times$ the cycles per packet of an adapter that fuses the native functions into one ONVM process.
+With the faster of its two XDP programs and the best core layout found for each system, it saturates \res{d28-tuned-lead-all-sat-min}--\res{d28-tuned-lead-all-sat-max}\% above both adapters on our latest kernel, with every core of the budget in use. Within the loss limit, its rate at 512 to 1518\,B is from \res{d28-tuned-behind-max}\% below to \res{d28-tuned-lead-large-pdr-max}\% above the better adapter's. With the program that inspects packets, it is 10\% below at 1518\,B (\S\ref{sec:adapter}). Without a mixed chain, it leads ONVM over AF\_XDP by
+\res{d28-onvm-lead-xpm-redirect-pdr-min}--\res{d28-onvm-lead-xpm-redirect-pdr-max}\% and a single FLASH forwarder~\cite{flash} by \res{d28-flash-lead-xpm-redirect-pdr-min}--\res{d28-flash-lead-xpm-redirect-pdr-max}\% on our latest kernel, and trailed both on the previous build with the inspecting program. There, ONVM on the NIC's DPDK driver was \res{compact-stock-ratio-1024}--\res{compact-stock-ratio-64}$\times$ as fast as \sys with this program (\S\ref{sec:flash}).
+\end{itemize}
 
-We make three contributions.
+\sys is therefore not the fastest way to forward packets. It is useful when existing ONVM NFs
+and native functions must share a chain, and a failed ONVM NF must not cost the chain its
+buffers. We make three contributions.
 \begin{itemize}
 \item A manager that lets compatible ONVM NFs, rebuilt from unmodified
-source as DPDK secondary processes, and native AF\_XDP functions process the
-same frames on kernel-bound NICs, crossing between the two runtimes in either
-direction without copying payload (\S\ref{sec:design}).
+source as DPDK secondary processes, and in-process native functions process the
+same AF\_XDP frames and cross between the runtimes in either direction
+without a payload copy in user space (\S\ref{sec:design}).
 \item An ownership protocol that spans both runtimes: cross-port completion
 and home-pool return, a frame audit covering native holders and ONVM mbufs,
 grace-period ring retirement, and best-effort recovery for supervised ONVM
 NFs (\S\ref{sec:ownership}, \S\ref{sec:failure}).
-\item A measurement study comparing \sys with zero-copy ONVM adapters and
-same-build copying, and showing how frame size, polling demand, and IRQ
-placement limit mixed-chain capacity (\S\ref{sec:model}, \S\ref{sec:eval}).
+\item A measurement study that explains the capacity of a mixed chain,
+including when a known copy path in a widely used NIC driver persists under load and what it costs, and that reports where simpler designs win
+(\S\ref{sec:model}, \S\ref{sec:eval}).
 \end{itemize}

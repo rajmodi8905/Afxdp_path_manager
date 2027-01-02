@@ -1,0 +1,71 @@
+\section{Registered IRQ-model predictions}
+\label{sec:irq-predictions}
+The two queue interrupts of the mixed chain share a core. We measure the
+fraction of core time in interrupt accounting. Let $D_{\mathrm{in}}$ and
+$D_{\mathrm{out}}$ be these fractions for the ingress and egress interrupts,
+divided by the delivered packet rate. With a common utilization threshold $u_*$,
+the predicted interrupt-limited PDRs are
+\begin{equation}
+\widehat X_{\mathrm{shared}}=\frac{u_*}{D_{\mathrm{in}}+D_{\mathrm{out}}},\quad
+\widehat X_{\mathrm{split}}=\frac{u_*}{\max(D_{\mathrm{in}},D_{\mathrm{out}})}.
+\label{eq:irq-prediction}
+\end{equation}
+The archived 64-byte split-layout survey gives demands of 215 and 150\,ns, from
+the highest short trials within the loss limit, and the 128- and 1024-byte
+shared-layout confirmations give $u_*=0.880$. The model then yields 2.41\,Mpps for the
+shared layout and 4.09\,Mpps for the split layout, against confirmed rates of
+2.32 and 4.26\,Mpps. This agreement is weak evidence. The demands divide interrupt
+ticks by all CPU ticks in a snapshot, whose total differs from the trial
+length. Divided by the trial length, the shared core is
+\res{irq-window-busy-min}--\res{irq-window-busy-max}\% busy in every
+calibration trial. A demand is then close to the inverse of an archived rate, and the
+results become \res{irq-window-shared} and \res{irq-window-split}\,Mpps. The second
+only returns its own calibration rate. We computed these corrected values after
+seeing the outcomes.
+
+Table~\ref{tab:irq-predictions} scores every registered prediction against
+the 25 December measurements. We registered the first eight for two later
+sessions that were not acquired. The 25 December adapter session had started
+one minute earlier, so these eight rows compare the model with concurrent
+data and are not a held-out test. We registered the last five before
+measuring their settings. The constant predictor uses the mean archived PDR
+of each XDP program over the four adapter frame sizes. Its mean absolute
+error is \res{irq-original-constant-error}\% on the first set and
+\res{irq-compact-constant-error}\% on the second, against
+\res{irq-original-mean-error}\% and \res{irq-compact-mean-error}\% for the
+model. The archive also holds a rate for each of the first eight settings.
+Repeating that rate gives a mean absolute error of
+\res{irq-original-archived-error}\%, lower than the model and the constant on that
+set. This ranking depends on the session. Both baselines take their redirect rates from 17--18 December, and with those of 19 December their errors are
+\res{irq-late-archived-error}\% and \res{irq-late-constant-error}\%, above the model's. With demands divided by the trial length, the model's error is
+\res{irq-window-original-error}\% on the first set and
+\res{irq-window-compact-error}\% on the second, where it ties with the constant.
+The two largest errors on the second set, at 192\,B, come from the driver copy path that
+Equation~\ref{eq:copy-state} covers. The table keeps the registered values.
+
+\begin{table}[t]
+\centering\small
+\caption{Registered predictions and confirmed PDRs (Mpps). Errors are
+relative to the measured rate.}
+\label{tab:irq-predictions}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Set & XDP program & Frame (B) & Predicted & Measured & Error (\%) \\
+\midrule
+First eight & Redirect & 64 & \res{irq-original-xpm-redirect-64-predicted} & \res{irq-original-xpm-redirect-64-measured} & \res{irq-original-xpm-redirect-64-error} \\
+ & Redirect & 128 & \res{irq-original-xpm-redirect-128-predicted} & \res{irq-original-xpm-redirect-128-measured} & \res{irq-original-xpm-redirect-128-error} \\
+ & Redirect & 1024 & \res{irq-original-xpm-redirect-1024-predicted} & \res{irq-original-xpm-redirect-1024-measured} & \res{irq-original-xpm-redirect-1024-error} \\
+ & Redirect & 1518 & \res{irq-original-xpm-redirect-1518-predicted} & \res{irq-original-xpm-redirect-1518-measured} & \res{irq-original-xpm-redirect-1518-error} \\
+ & Classifier & 64 & \res{irq-original-xpm-classifier-64-predicted} & \res{irq-original-xpm-classifier-64-measured} & \res{irq-original-xpm-classifier-64-error} \\
+ & Classifier & 128 & \res{irq-original-xpm-classifier-128-predicted} & \res{irq-original-xpm-classifier-128-measured} & \res{irq-original-xpm-classifier-128-error} \\
+ & Classifier & 1024 & \res{irq-original-xpm-classifier-1024-predicted} & \res{irq-original-xpm-classifier-1024-measured} & \res{irq-original-xpm-classifier-1024-error} \\
+ & Classifier & 1518 & \res{irq-original-xpm-classifier-1518-predicted} & \res{irq-original-xpm-classifier-1518-measured} & \res{irq-original-xpm-classifier-1518-error} \\
+\addlinespace
+Last five & Redirect & 192 & \res{irq-compact-xpm-redirect-192-predicted} & \res{irq-compact-xpm-redirect-192-measured} & \res{irq-compact-xpm-redirect-192-error} \\
+ & Redirect & 384 & \res{irq-compact-xpm-redirect-384-predicted} & \res{irq-compact-xpm-redirect-384-measured} & \res{irq-compact-xpm-redirect-384-error} \\
+ & Redirect & 768 & \res{irq-compact-xpm-redirect-768-predicted} & \res{irq-compact-xpm-redirect-768-measured} & \res{irq-compact-xpm-redirect-768-error} \\
+ & Classifier & 192 & \res{irq-compact-xpm-classifier-192-predicted} & \res{irq-compact-xpm-classifier-192-measured} & \res{irq-compact-xpm-classifier-192-error} \\
+ & Classifier & 384 & \res{irq-compact-xpm-classifier-384-predicted} & \res{irq-compact-xpm-classifier-384-measured} & \res{irq-compact-xpm-classifier-384-error} \\
+\bottomrule
+\end{tabular}
+\end{table}

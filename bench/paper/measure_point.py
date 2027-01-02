@@ -15,6 +15,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import select
 import signal
 import stat
@@ -37,6 +38,7 @@ VARIANTS = {
     "xdpsock_l2fwd": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 18, 18, 0),
     "modern_afxdp_io": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 19, 19, 0),
     "modern_afxdp_macswap": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 21, 21, 0),
+    "modern_afxdp_loop": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 22, 22, 0),
     "combined_manager_native_only": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 3, 3, 1),
     "flash_vanilla": ("GEN_AF_XDP", "GEN_AF_XDP", "DUT_AF_XDP", 5, 5, 1),
     "combined_manager_onvm_only": ("GEN_DPDK", "GEN_DPDK", "DUT_DPDK", 7, 7, 2),
@@ -51,7 +53,12 @@ VARIANTS = {
     "zero_copy_ipc_a2o": ("GEN_AF_XDP", "GEN_DPDK", "DUT_AF_XDP", 15, 15, 4),
     # P5 E5 at throughput: O2A ports, IPv4/UDP generator mode (no hop field).
     "e5_throughput_o2a": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 16, 16, 0),
+    # The same scan, encrypt and monitor chain on the native-function adapter.
+    "e5_adapter_dedicated": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 23, 23, 0),
+    "e5_adapter_fused": ("GEN_DPDK", "GEN_AF_XDP", "DUT_DPDK", 24, 24, 0),
 }
+E5_ADAPTERS = ("e5_adapter_dedicated", "e5_adapter_fused")
+E5_VARIANTS = ("e5_throughput_o2a", *E5_ADAPTERS)
 CROSSING_VARIANTS = ("zero_copy_ipc_o2a", "zero_copy_ipc_a2o", "e5_throughput_o2a")
 GENERATOR_ERRORS = (
     "duplicates", "out_of_order_packets", "malformed_packets", "wrong_path_id",
@@ -215,7 +222,7 @@ def generator_mode_arguments(environment, variant, raw, frame_size):
 
     BENCH_GEN_PROMISCUOUS=rx|none limits DPDK promiscuous mode (E4: the
     generator's transmit-only port must leave Linux TCP to the kernel).
-    e5_throughput_o2a selects the IPv4/UDP mode with payload files written by
+    The E5_VARIANTS select the IPv4/UDP mode with payload files written by
     bench/p5/e5_traffic.py into raw/e5-traffic/.
     """
     extra = []
@@ -224,13 +231,22 @@ def generator_mode_arguments(environment, variant, raw, frame_size):
         if mode not in ("all", "rx", "none"):
             raise RuntimeError("BENCH_GEN_PROMISCUOUS must be all, rx or none")
         extra += ["--promiscuous", mode]
-    if variant == "e5_throughput_o2a":
+    lead_rate, lead_ms = (environment.get(name, "") for name in ("BENCH_GEN_LEAD_RATE_PPS", "BENCH_GEN_LEAD_MS"))
+    if lead_rate or lead_ms:
+        # Test of the driver's copying state: warm up and start at another rate.
+        # The requested rate stays the mean over the measurement.
+        if not lead_rate.isdigit() or not lead_ms.isdigit() or not int(lead_rate) or not int(lead_ms):
+            raise RuntimeError("BENCH_GEN_LEAD_RATE_PPS and BENCH_GEN_LEAD_MS go together and must be positive")
+        extra += ["--lead-rate-pps", lead_rate, "--lead-ms", lead_ms]
+    if variant in E5_VARIANTS:
         sys.path.insert(0, str(ROOT / "bench/p5"))
         import e5_traffic
         extra += e5_traffic.prepare_generator_files(
             Path(raw) / "e5-traffic", frame_size,
             environment.get("BENCH_E5_SIGNATURE", "E5-BLOCK"),
-            environment.get("BENCH_E5_BLOCKED_FLOWS", e5_traffic.DEFAULT_BLOCKED_FLOWS))
+            environment.get("BENCH_E5_BLOCKED_FLOWS", e5_traffic.DEFAULT_BLOCKED_FLOWS),
+            second=environment.get("BENCH_E5_SECOND_NF", "aes_encrypt"),
+            scan_bytes=int(environment["BENCH_E5_SCAN_BYTES"]) if environment.get("BENCH_E5_SCAN_BYTES") else None)
     return extra
 
 
@@ -321,6 +337,11 @@ def constrain_threads(pids, budget):
             records.append({"pid":pid,"tid":tid,"original":sorted(original),
                             "measured":sorted(selected)})
     return records
+
+
+def management_route(path):
+    """The default route without its metric: NetworkManager adds 20000 to it while the Internet is unreachable."""
+    return re.sub(r" metric \d+", "", path.read_text())
 
 
 def main():
@@ -553,6 +574,9 @@ def main():
             for pid in args.stop_pid:
                 state = proc_stat(pid)
                 if state is None or state["state"] == "Z":
+                    # Crash trials keep measuring. The trial still ends as failed.
+                    if os.environ.get("BENCH_EXPECTED_NF_EXIT") == "1":
+                        continue
                     raise RuntimeError(f"DUT PID {pid} exited during measurement")
             time.sleep(0.002)
         perf_control("disable")
@@ -687,12 +711,19 @@ def main():
             errors += audit_errors
             save(raw / 'copy-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
         e5_figures = None
-        if variant == 'e5_throughput_o2a':
+        if variant in E5_VARIANTS:
             # P5: intentional policy filtering vs unintended loss.
             sys.path.insert(0, str(ROOT / 'bench/p5'))
             import accounting
-            drops, drop_errors = accounting.payload_scan_drops(raw)
-            e5 = accounting.e5_accounting(result, drops, [r for r in records if 'native_monitor' in r],
+            monitors = records
+            if variant in E5_ADAPTERS:
+                sys.path.insert(0, str(ROOT / 'bench/review'))
+                from adapter_audit import json_lines
+                monitors = [r for path in sorted(raw.glob('nf[0-9].log')) for r in json_lines(path)[0]]
+                drops, drop_errors = accounting.payload_scan_drops(raw, 'nf1.log')
+            else:
+                drops, drop_errors = accounting.payload_scan_drops(raw)
+            e5 = accounting.e5_accounting(result, drops, [r for r in monitors if 'native_monitor' in r],
                                           native_nfs)
             errors += drop_errors + e5['errors']
             e5_figures = e5['figures']
@@ -706,7 +737,7 @@ def main():
                 records, raw, onvm_nfs, received_all, variant == 'upstream_onvm_af_xdp')
             errors += audit_errors
             save(raw / 'matched-baseline-audit.json', dict(**audit_evidence, errors=audit_errors, passed=not audit_errors))
-        if variant in ('onvm_native_adapter', 'onvm_native_adapter_fused'):
+        if variant in ('onvm_native_adapter', 'onvm_native_adapter_fused', *E5_ADAPTERS):
             sys.path.insert(0, str(ROOT / 'bench/review'))
             from adapter_audit import audit_records as adapter_audit_records
             audit_errors, audit_evidence = adapter_audit_records(
@@ -730,7 +761,7 @@ def main():
             if any(stats[field] for field in ("wrong_magic","wrong_path_id","wrong_hop_count","hop_failures")):
                 errors.append("KNI NF validation failed")
         command(["ip","route","show","default"],stdout=(raw/"paper-route-after.txt").open("w"))
-        if (raw/"paper-route-before.txt").read_text() != (raw/"paper-route-after.txt").read_text():
+        if management_route(raw/"paper-route-before.txt") != management_route(raw/"paper-route-after.txt"):
             errors.append("management route changed")
         duration = result["duration_seconds"]
         metadata["actual_continuous_warmup_seconds"]=result["warmup_duration_seconds"]

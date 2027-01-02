@@ -98,6 +98,14 @@
   year         = {1999}
 }
 
+@misc{rfc9971,
+  author       = {Maciek Konstantynowicz and Vratko Polak},
+  title        = {Multiple Loss Ratio Search},
+  howpublished = {RFC 9971},
+  year         = {2026},
+  doi          = {10.17487/RFC9971}
+}
+
 @article{denning1978operational,
   author  = {Peter J. Denning and Jeffrey P. Buzen},
   title   = {The Operational Analysis of Queueing Network Models},
@@ -173,9 +181,9 @@
 
 @misc{dpdkmlx5,
   author = {{The DPDK Project}},
-  title = {{NVIDIA MLX5} Ethernet Driver},
-  year = {2026},
-  note = {DPDK 25.11 documentation. \url{https://doc.dpdk.org/guides-25.11/nics/mlx5.html}}
+  title = {{MLX5} Poll Mode Driver},
+  year = {2020},
+  howpublished = {DPDK 20.05 documentation, \url{https://doc.dpdk.org/guides-20.05/nics/mlx5.html}}
 }
 
 @misc{mlx5counters,
@@ -288,4 +296,59 @@
   title = {{AF\_XDP} Socket L2 Forwarding Sample, Linux v5.15},
   year = {2021},
   url = {https://github.com/torvalds/linux/blob/v5.15/samples/bpf/xdpsock_user.c}
+}
+
+@misc{dpdk2011afxdp,
+  author = {{The DPDK Project}},
+  title = {{AF\_XDP} Poll Mode Driver},
+  year = {2020},
+  howpublished = {DPDK 20.11 documentation, \url{https://doc.dpdk.org/guides-20.11/nics/af_xdp.html}}
+}
+
+@misc{mlx5inline,
+  author = {Shay Agroskin},
+  title = {{net/mlx5e: XDP, Inline} small packets into the {TX MPWQE} in {XDP} xmit flow},
+  year = {2019},
+  howpublished = {Linux kernel commit \texttt{c2273219baa5}}
+}
+
+@inproceedings{metastable,
+  author = {Nathan Bronson and Abutalib Aghayev and Aleksey Charapko and Timothy Zhu},
+  title = {Metastable Failures in Distributed Systems},
+  booktitle = {Proc. Workshop on Hot Topics in Operating Systems (HotOS)},
+  pages = {221--227},
+  year = {2021},
+  doi = {10.1145/3458336.3465286}
+}
+
+@misc{xdpissue61,
+  author = {{jalalmostafa}},
+  title = {{AF\_XDP-example/txonly}: Strange Performance on mlx5 for Different Packet Sizes},
+  howpublished = {GitHub issue 61, \url{https://github.com/xdp-project/bpf-examples/issues/61}},
+  year = {2022},
+  month = oct
+}
+
+@inproceedings{mostafa2023,
+  author = {Jalal Mostafa and Suren Chilingaryan and Andreas Kopmann},
+  title = {Are Kernel Drivers Ready for Accelerated Packet Processing Using {AF\_XDP}?},
+  booktitle = {Proc. IEEE Conference on Network Function Virtualization and Software Defined Networks (NFV-SDN)},
+  pages = {117--122},
+  year = {2023},
+  doi = {10.1109/NFV-SDN59219.2023.10329590}
+}
+
+@inproceedings{xio,
+  author = {Qi, Shixiong and Tsai, Han-Sing and Liu, Yu-Sheng and Ramakrishnan, K. K. and Chen, Jyh-Cheng},
+  title = {{X-IO}: A High-performance Unified {I/O} Interface using Lock-free Shared Memory Processing},
+  booktitle = {IEEE International Conference on Network Softwarization (NetSoft)},
+  pages = {107--115},
+  year = {2023},
+}
+
+@misc{palladium,
+  author = {Qi, Shixiong and Zhang, Songyu and Ramakrishnan, K. K. and Tootaghaj, Diman Z. and Soni, Hardik and Sharma, Puneet},
+  title = {Palladium: A {DPU}-enabled Multi-Tenant Serverless Cloud over Zero-copy Multi-node {RDMA} Fabrics},
+  howpublished = {arXiv:2505.11339},
+  year = {2025},
 }

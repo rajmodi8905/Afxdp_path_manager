@@ -10,11 +10,11 @@ rings. In a one-NF native chain, the port-0 RX worker calls the NF
 inline. The control loop starts and supervises ONVM processes and
 publishes live services to the datapath.
 
-Compatible ONVM NFs rebuild against the modified library. The
-library preserves packet-handler signatures and uses a spare byte in
+Compatible ONVM NFs rebuild against the modified library. It
+preserves packet-handler signatures and uses a spare byte in
 mbuf metadata for the owner tag. It marks each dequeued burst before
 calling the NF and batches deferred drops back to the manager. The
 manager uses the tag and published burst state during fail-stop recovery.
-The XDP classifier can pass selected traffic to Linux. For a dedicated
-forwarding port the redirect-only program selects an XSK from the queue
+The \emph{classifier} XDP program inspects each packet and can pass selected traffic to Linux. For a dedicated
+forwarding port, the faster \emph{redirect-only} program selects an XSK from the queue
 index without reading the packet header.

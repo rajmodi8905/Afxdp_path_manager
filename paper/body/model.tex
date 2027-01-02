@@ -5,7 +5,7 @@ A single-queue forwarding path visits a sequence of kernel, manager, and
 NF stages. The kernel handles XDP redirect, receive-buffer refill,
 transmit submissions, and completion processing for the queue. RX, NF,
 and TX workers handle the user-space stages. In a mixed chain the stages
-span both ports and their queue interrupts can occupy the same core.
+span both ports, whose queue interrupts can share a core.
 The resource of interest is the CPU core.
 
 \begin{figure}[t]
@@ -27,8 +27,8 @@ X \le X^* = \frac{1}{\max_c D_c}.
 \end{equation}
 At lossy operating points, service demand must be weighted by the
 visit rate of each stage. The bound describes saturation capacity.
-At a fixed loss threshold the available buffering and burst distribution
-also affect the measured PDR.
+We measure the partial drop rate (PDR), the highest rate at no more than 0.1\%
+loss. The available buffering and burst distribution also affect it.
 
 For kernel work we estimate demand from interrupt and kernel-thread CPU
 time per packet. A polling thread also spins between packets, so the
@@ -43,8 +43,8 @@ Adding a dedicated NF leaves the bound unchanged while the NF's demand
 stays below the current bottleneck. Likewise, a copy adds work that can
 grow with frame length. Its effect on capacity depends on where the
 crossing thread sits in the ordering of core demands. These predictions
-depend on the other demands remaining fixed. Changes in batch size or
-IRQ placement can affect several demands at once.
+assume that the other demands stay fixed. Batch size or
+IRQ placement can change several.
 
 We test the NF prediction by adding $W$ nanoseconds of work per packet to
 one native NF. Let $C$ be the capacity available from the rest of the path
@@ -57,18 +57,25 @@ work. In the experiment, one core serves that NF. The predicted rate is
 The knee expression assumes $D_{\mathit{NF}}<C^{-1}$ at baseline. The two
 calibrated hypotheses use the observed baseline PDR for $C$ as an effective
 limit that includes the rest of the path's loss behavior. This tests the
-response after adding work to the NF. That NF experiment absorbs queue service into $C$. We model queue
-placement separately using the fraction of core time recorded in hardware
-and software interrupt accounting. For ingress and egress interrupt
-stages, let $D_{\mathrm{in}}$ and $D_{\mathrm{out}}$ denote these
-fractions divided by the delivered packet rate. With a common utilization
-threshold $u_*$, the predicted IRQ-limited PDRs are
+response after adding work to the NF.
+
+The second extension covers a stage whose demand depends on the driver's state.
+As \S\ref{sec:copy-path} shows, the mlx5 driver can transmit a frame of up to 256\,B in
+place or copy it into a descriptor of its send queue that holds several frames. Let $R_p$ be the saturated rate with XDP program $p$ when frames are sent in place. The driver's code fixes $n(S)$, the mean number of copied frames of $S$ bytes per descriptor (Appendix~\ref{sec:copy-cost}). If the queue completes one descriptor in a time $\tau(S)$, then once copying persists
 \begin{equation}
-\widehat X_{\mathrm{shared}}=\frac{u_*}{D_{\mathrm{in}}+D_{\mathrm{out}}},\quad
-\widehat X_{\mathrm{split}}=\frac{u_*}{\max(D_{\mathrm{in}},D_{\mathrm{out}})}.
-\label{eq:irq-prediction}
+\widehat X_p(S)=\begin{cases}
+\min\!\left(R_p,\;\dfrac{n(S)}{\tau(S)}\right) & S\le 256,\\[1ex]
+R_p & S>256.
+\end{cases}
+\label{eq:copy-state}
 \end{equation}
-These demands depend on batching and the XDP program. The utilization
-threshold is empirical and the predictions assume that IRQ service is
-the limiting resource. We register predictions before examining the
-corresponding new measurements.
+The data need two values of $\tau$, a shorter one when a full descriptor occupies 12 blocks of 64\,B and a longer one when it occupies 13 to 15. The model gives a drop only where the copying state is slower than the rest of the path, and
+the same rate for both programs there. Two simpler versions failed tests that we had registered, and this one then passed (\S\ref{sec:copy-path}).
+
+While copying continues, the backlog also persists. At an offered rate $\lambda>\widehat X_p(S)$ it
+grows until it holds all $N$ frames of the receiving port's pool, and later arrivals find no buffer.
+By Little's law, a delivered packet then spends about $N/\widehat X_p(S)$ in the
+system, whatever $\lambda$ is. A chain that avoids copying at the same $\lambda$ can deliver up to $R_p$, so
+two operating points are possible between $\widehat X_p(S)$ and $R_p$.
+Appendix~\ref{sec:irq-predictions} applies the operational bound to the two queue
+interrupts that share a core, where it predicts no better than a constant.

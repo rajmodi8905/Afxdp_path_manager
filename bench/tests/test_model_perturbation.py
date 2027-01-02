@@ -45,6 +45,8 @@ class RunPointPerturbation(unittest.TestCase):
                 run_point.model_perturbation({**bad, 'BENCH_NATIVE_NFS': '2'}, NATIVE)
         with self.assertRaises(ValueError):
             run_point.model_perturbation(env, 'combined_manager_onvm_only')
+        for variant in ('onvm_native_adapter', 'onvm_native_adapter_fused'):
+            self.assertEqual(200, run_point.model_perturbation(env, variant)['nf_spin_ns'])
 
     def test_irq_override_needs_capacity_mode(self):
         env = {'BENCH_DUT_AF_XDP_IRQ_CPU': '30'}

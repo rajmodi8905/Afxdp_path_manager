@@ -4,7 +4,7 @@ On 24 December, we alternated the earlier and revised XPM builds five
 times per operating point, with 30\,s measurements on Linux
 \texttt{6.8.0-149}. The corresponding generator binary, offered rate,
 frame size, queue count and CPU placement are fixed within each pair.
-The revised build is \texttt{99941851}; its changes include millisecond
+The revised build of 24 December includes millisecond
 NF startup polling, chain-index correction, and supervised instance
 reclamation.
 
@@ -35,6 +35,39 @@ The median delivered rates of the two builds are close at every workload
 the two redirect operating points and at the 64-byte classifier point.
 The revised 1518-byte classifier series contains a loss-limit exceedance.
 Both ONVM-only builds exceed the loss limit at the archived offered rate
-of \res{rev-onvm-64-offered}\,Mpps. These fixed-rate tests validate the
+of \res{rev-onvm-64-offered}\,Mpps, which was confirmed on 15 December on
+Linux \texttt{6.8.0-138}. These fixed-rate tests validate the
 observed forwarding behavior of the revised build at the stated loads.
 They do not establish a new capacity bound for either architecture.
+
+\parhead{Other fixed-rate adapter checks}
+The 20 December replay in \S\ref{sec:adapter} keeps other interrupts off the
+measurement CPUs. It also ran three trials per system without that isolation.
+At 64\,B, \sys meets the loss limit in one trial and the fused adapter in three.
+At 128\,B, \sys meets it in one and the adapter in none. With isolation at
+128\,B and 3.50\,Mpps, neither system meets it in any of three trials. An
+earlier recheck ran five trials per system at the 18--19 December \sys rates.
+Both systems pass all five at 64\,B and 3.62\,Mpps. At 1518\,B and 3.96\,Mpps,
+\sys passes all five and the adapter none. The replay offered 3.68\,Mpps at
+that size.
+
+\parhead{NEXT action}
+An ONVM-only check of the NEXT action at 100\,kpps delivered all 2{,}499{,}955
+packets in order with clean ownership audits.
+
+\begin{table}[ht]
+\centering\small
+\caption{Recovery timing for the revised build on 24 December.
+Medians and ranges over 20 hardware fail-stop trials.}
+\label{tab:recovery}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Interval & Median (ms) & Range (ms) \\
+\midrule
+Receive gap & \res{rev-c1-gap-med} & \res{rev-c1-gap-min}--\res{rev-c1-gap-max} \\
+Signal to replacement's first packet & \res{rev-c1-kill-to-first-packet-med} & \res{rev-c1-kill-to-first-packet-min}--\res{rev-c1-kill-to-first-packet-max} \\
+Frame reclamation & \res{rev-c1-reclaim-med} & \res{rev-c1-reclaim-min}--\res{rev-c1-reclaim-max} \\
+Replacement spawn to ready & \res{rev-c1-restart-to-ready-med} & \res{rev-c1-restart-to-ready-min}--\res{rev-c1-restart-to-ready-max} \\
+\bottomrule
+\end{tabular}
+\end{table}

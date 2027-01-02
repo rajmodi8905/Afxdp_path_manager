@@ -67,13 +67,27 @@ case "$variant" in
         binary=${BENCH_XDPSOCK_BINARY:?}
         cmd=(taskset -c 25 "$binary" --interface="$DUT_AF_XDP" --l2fwd --zero-copy --queue=0 --interval=1)
         ;;
-    modern_afxdp_io|modern_afxdp_macswap)
-        forward_mode=io
-        [[ $variant == modern_afxdp_macswap ]] && forward_mode=macswap
+    modern_afxdp_io|modern_afxdp_macswap|modern_afxdp_loop)
+        forward_mode=macswap
+        [[ $variant == modern_afxdp_io ]] && forward_mode=io
+        # Without busy polling the PMD waits up to 1 s in poll() on a port with
+        # no traffic. The loop variant has one port, which returns its frames.
+        modern_ports=("$DUT_DPDK" "$DUT_AF_XDP")
+        port_options=(--port-topology=paired)
+        if [[ $variant == modern_afxdp_loop ]]; then
+            modern_ports=("$DUT_AF_XDP")
+            port_options=(--port-topology=loop)
+        fi
         binary=${BENCH_MODERN_TESTPMD_BINARY:?}
+        # 0 disables preferred busy polling in the PMD (interrupt-driven NAPI).
+        busy_budget=${BENCH_MODERN_BUSY_BUDGET:-32}
+        [[ $busy_budget =~ ^[0-9]+$ ]] || exit 64
         export LIBXDP_OBJECT_PATH=${LIBXDP_OBJECT_PATH:-/usr/local/lib/bpf}
-        for iface in "$DUT_DPDK" "$DUT_AF_XDP"; do
+        vdevs=()
+        for iface in "${modern_ports[@]}"; do
+            vdevs+=(--vdev "net_af_xdp$((${#vdevs[@]} / 2)),iface=$iface,start_queue=0,queue_count=1,shared_umem=1,busy_budget=$busy_budget")
             "$common/xdp.sh" mark-owned "$state" "$iface"
+            ((busy_budget > 0)) || continue
             for parameter in napi_defer_hard_irqs gro_flush_timeout; do
                 path="/sys/class/net/$iface/$parameter"
                 value=$(cat "$path")
@@ -81,7 +95,7 @@ case "$variant" in
                 if [[ $parameter == napi_defer_hard_irqs ]]; then printf '2\n' >"$path"; else printf '200000\n' >"$path"; fi
             done
         done
-        cmd=("$binary" -l 24,25 -n 4 --no-pci --main-lcore 24 --socket-mem=0,0,0,1024 --file-prefix "$prefix" --huge-dir "$state/hugetlbfs" --vdev "net_af_xdp0,iface=$DUT_DPDK,start_queue=0,queue_count=1,shared_umem=1,busy_budget=32" --vdev "net_af_xdp1,iface=$DUT_AF_XDP,start_queue=0,queue_count=1,shared_umem=1,busy_budget=32" -- --port-topology=paired --forward-mode="$forward_mode" --rxq=1 --txq=1 --nb-cores=1 --total-num-mbufs=32768 --auto-start --stats-period=2)
+        cmd=("$binary" -l 24,25 -n 4 --no-pci --main-lcore 24 --socket-mem=0,0,0,1024 --file-prefix "$prefix" --huge-dir "$state/hugetlbfs" "${vdevs[@]}" -- "${port_options[@]}" --forward-mode="$forward_mode" --rxq=1 --txq=1 --nb-cores=1 --total-num-mbufs=32768 --auto-start --stats-period=2)
         ;;
     *) exit 64;;
 esac
@@ -103,7 +117,7 @@ p = Path(sys.argv[1]); data = json.loads(p.read_text()); data["reference_command
 p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
 PYMETA
 "$common/counters.sh" --output "$output/raw/nic-before.json" --interfaces "$DUT_DPDK" "$DUT_AF_XDP" "$GEN_DPDK" "$GEN_AF_XDP"
-if [[ $variant == modern_afxdp_io || $variant == modern_afxdp_macswap ]]; then
+if [[ $variant == modern_afxdp_* ]]; then
     LD_PRELOAD="${BENCH_XDP_SOCKET_AUDIT_LIB:?}${LD_PRELOAD:+:$LD_PRELOAD}" stdbuf -oL -eL "${cmd[@]}" <&8 >"$output/raw/app.log" 2>&1 &
 elif [[ $variant == xdpsock_l2fwd ]]; then
     stdbuf -oL -eL "${cmd[@]}" >"$output/raw/app.log" 2>&1 &
@@ -128,9 +142,9 @@ case "$variant" in
         ss -a -f xdp -m -e >"$output/raw/xdp-sockets.txt"
         python3 "$repo/bench/baselines/hardware_reference/audit.py" xdpsock "$output/raw/xdp-sockets.txt" "$DUT_AF_XDP" >"$output/raw/reference-socket-audit.json"
         ;;
-    modern_afxdp_io|modern_afxdp_macswap)
+    modern_afxdp_*)
         ss -a -f xdp -m -e >"$output/raw/xdp-sockets.txt" 2>&1 || true
-        python3 "$repo/bench/baselines/hardware_reference/audit.py" modern "$output/raw/app.log" "$DUT_DPDK" "$DUT_AF_XDP" >"$output/raw/reference-socket-audit.json"
+        python3 "$repo/bench/baselines/hardware_reference/audit.py" modern "$output/raw/app.log" "${modern_ports[@]}" >"$output/raw/reference-socket-audit.json"
         ;;
 esac
 bench_measure_paper_point --stop-pid "$pid"

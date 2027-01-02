@@ -169,6 +169,20 @@ class E5TrafficTest(unittest.TestCase):
             self.assertEqual(bytes(a ^ b for a, b in zip(p["expected"], keystream)), p["plain"])
             self.assertEqual(p["plain"][-1], 0)
 
+    def test_scan_depth_moves_the_first_nul(self):
+        length = e5_check.payload_length(1518)
+        whole = e5_traffic.payloads(1518, "E5-BLOCK", "nf_router")
+        for depth in (64, 256, length - 1, length):
+            p = e5_traffic.payloads(1518, "E5-BLOCK", "nf_router", depth)
+            self.assertEqual({len(v) for v in p.values()}, {length})
+            self.assertEqual((p["plain"].index(0), p["blocked"].index(0)), (depth - 1, depth - 1))
+            self.assertEqual(p["expected"], p["plain"])
+            self.assertTrue(e5_check.payload_scan_drops(p["blocked"], b"E5-BLOCK"))
+        self.assertEqual(p, whole)
+        for bad in (8, length + 1):
+            with self.assertRaises(ValueError):
+                e5_traffic.payloads(1518, "E5-BLOCK", "nf_router", bad)
+
     def test_blocked_flows(self):
         self.assertEqual(len(e5_traffic.parse_blocked(e5_traffic.DEFAULT_BLOCKED_FLOWS)), 14)
         for bad in ("", "1,1", "56", "-1", "a"):

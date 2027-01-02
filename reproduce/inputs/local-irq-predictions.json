@@ -1,0 +1,10 @@
+{
+  "registered": "2026-12-29, before the first trial of run_local_irq.py",
+  "experiment": "The mixed chain of two ONVM and two native forwarders, with the shared interrupt core on CPU 23 (NUMA node 2, remote from the NIC) and on the NIC's node: CPU 29 for the adapters, where it is idle, and CPU 27 for XPM, whose second native NF moves to CPU 23. Redirect-only program, 1518 and 64 B, three 10 s trials at 6 Mpps and a loss-limited search with five 30 s confirmations per system.",
+  "predictions": [
+    {"id": "I1", "claim": "With local interrupts each adapter saturates at least 3% higher than with remote ones, at both sizes."},
+    {"id": "I2", "claim": "With local interrupts XPM saturates at least 3% higher at both sizes."},
+    {"id": "I3", "claim": "Between the best layouts of each system, XPM saturates at least as high as the better adapter at both sizes."}
+  ],
+  "decides": "If I1 holds and I3 fails, the lead of XPM over the adapters is a result of their placement, and the paper must say so. If I1 fails, the shared remote interrupt core did not favour XPM."
+}
