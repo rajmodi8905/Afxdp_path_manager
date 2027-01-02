@@ -301,6 +301,13 @@ layout_session_2() {
         --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
         --predictions "$harness/reproduce/inputs/layout-session-2-predictions.json" "${extra[@]}"
 }
+# The sizes that were left when a changed route metric ended session 2. 512 B had no confirmed rate for XPM yet.
+layout_session_2_rest() {
+    in_harness "$campaign/run_xpm_layout.py" --session 2 --output "$results/layout-session-2-rest" --inputs "$binaries" --profile "$paired" \
+        --baseline "$adapter_build" --implementation "$source_root" --sizes 64 512 \
+        --choice "$harness/reproduce/inputs/xpm-layout-choice.json" \
+        --predictions "$harness/reproduce/inputs/layout-session-2-predictions.json" "${extra[@]}"
+}
 # The matched crash with equal polling intervals in both systems.
 crash_polling() {
     in_harness "$campaign/run_matched_crash.py" --polling --output "$results/crash-polling" --inputs "$binaries" --profile "$paired" \
@@ -351,6 +358,7 @@ if [[ $mode == qualify ]]; then
     run_stage qualify-crash-polling crash_polling
     run_stage qualify-packing-counts packing_counts
     run_stage qualify-layout-session-2 layout_session_2
+    run_stage qualify-layout-session-2-rest layout_session_2_rest
     run_stage qualify-capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage qualify-capacity-by-size capacity capacity-by-size "${by_size[@]}"
 else
@@ -396,6 +404,7 @@ else
     run_stage crash-polling crash_polling
     run_stage packing-counts packing_counts
     run_stage layout-session-2 layout_session_2
+    run_stage layout-session-2-rest layout_session_2_rest
     run_stage capacity-by-cost capacity capacity-by-cost "${by_cost[@]}"
     run_stage capacity-by-size capacity capacity-by-size "${by_size[@]}"
 fi

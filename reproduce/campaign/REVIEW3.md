@@ -332,3 +332,12 @@ A faster copy was checked in memory only (`reproduce/micro/copy_methods.c`, resu
 `~/xpm-r20/autostart.sh` waits for the 12-hour sudo rule and starts the unit `xpm-r20-chain`, which qualifies
 all three stages and runs those that pass. Progress is in `~/xpm-r20/chain.tsv` and `status.tsv`, results in
 `~/xpm-r20/harness/bench/results/review3/`. To resume after a power cut, pass the missing names in `STAGES`.
+
+Outcome on 30 December: `packing-counts` complete at 13:45 IST, `crash-polling` complete at 15:58 IST.
+`layout-session-2` finished 1518 and 1024 B and ended at 15:37 IST in the confirmations at 512 B. The audit
+compared the whole default route, and its metric went from 104 to 20100 with the same gateway and port:
+NetworkManager adds 20000 while the Internet is unreachable. The audit now ignores the metric.
+
+`layout-session-2-rest` (2 January) measures the two sizes that were left, 64 and 512 B. Rule, fixed before its
+first trial: at 512 B the complete new search counts, and the interrupted one is exported but not used as a
+confirmed rate. The registered outcomes of `layout-session-2-predictions.json` apply unchanged.

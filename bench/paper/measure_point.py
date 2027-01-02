@@ -15,6 +15,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import select
 import signal
 import stat
@@ -336,6 +337,11 @@ def constrain_threads(pids, budget):
             records.append({"pid":pid,"tid":tid,"original":sorted(original),
                             "measured":sorted(selected)})
     return records
+
+
+def management_route(path):
+    """The default route without its metric: NetworkManager adds 20000 to it while the Internet is unreachable."""
+    return re.sub(r" metric \d+", "", path.read_text())
 
 
 def main():
@@ -755,7 +761,7 @@ def main():
             if any(stats[field] for field in ("wrong_magic","wrong_path_id","wrong_hop_count","hop_failures")):
                 errors.append("KNI NF validation failed")
         command(["ip","route","show","default"],stdout=(raw/"paper-route-after.txt").open("w"))
-        if (raw/"paper-route-before.txt").read_text() != (raw/"paper-route-after.txt").read_text():
+        if management_route(raw/"paper-route-before.txt") != management_route(raw/"paper-route-after.txt"):
             errors.append("management route changed")
         duration = result["duration_seconds"]
         metadata["actual_continuous_warmup_seconds"]=result["warmup_duration_seconds"]
