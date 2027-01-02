@@ -6,7 +6,7 @@
 (ConnectX-6 Dx, two 100\,GbE ports each, firmware 24.41.1000) serve as the
 device under test (DUT) and traffic generator. Each generator port connects
 directly to one DUT port. The IOMMU uses translated DMA. Campaigns
-through 16 December use Linux \texttt{6.8.0-138}, those of 17--27 December \texttt{6.8.0-149}, and those of 28--29 December
+through 16 December use Linux \texttt{6.8.0-138}, those of 17--27 December \texttt{6.8.0-149}, and later ones
 \texttt{6.8.0-163}. We name the last number as the build, and rates of different builds are not comparable. Campaign records identify the manager, NF, generator,
 and XDP builds.
 
@@ -16,8 +16,7 @@ on NUMA node~2. CPUs 24--31 run the manager datapath and four NF stages,
 with process placement specific to each system. The generator uses CPUs
 1--22 and CPU~0 serves housekeeping. Split-interrupt layouts reserve CPU~22 for the second IRQ, and both layouts of that
 comparison use the same generator placement.
-Measurements disable Ethernet PAUSE, pin queue interrupts, and audit
-restoration at the end of each point.
+Measurements disable Ethernet PAUSE and pin queue interrupts.
 
 \parhead{Metrics} The DPDK generator normally uses 56 flows and 7--11 queues.
 Sequence numbers track loss, duplicates, and reordering. We record end-to-end
@@ -27,7 +26,7 @@ cover their collection intervals, which can include boundary traffic.
 Active core-equivalents sum C0 residency across the DUT budget, including
 polling. Useful work estimates the time in profiled packet-moving
 iterations. Per-packet CPU costs use DUT cycles or perf
-\texttt{cache-misses} divided by delivered packets unless indicated otherwise.
+\texttt{cache-misses} divided by delivered packets.
 
 \parhead{Two rates} The \emph{loss-limited rate} (PDR) is an offered rate that passes five 30\,s trials at no more than 0.1\% loss.
 An RFC~2544-style search~\cite{rfc2544} brackets it with 5\,s surveys and then confirms candidates downward from 98\%

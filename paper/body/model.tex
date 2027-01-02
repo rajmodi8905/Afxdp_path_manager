@@ -5,7 +5,7 @@ A single-queue forwarding path visits a sequence of kernel, manager, and
 NF stages. The kernel handles XDP redirect, receive-buffer refill,
 transmit submissions, and completion processing for the queue. RX, NF,
 and TX workers handle the user-space stages. In a mixed chain the stages
-span both ports and their queue interrupts can occupy the same core.
+span both ports, whose queue interrupts can share a core.
 The resource of interest is the CPU core.
 
 \begin{figure}[t]

@@ -19,5 +19,4 @@ budget. One NF delivers \res{compact-stock-onvm-1-64} and
 Even the fastest \sys rate of Table~\ref{tab:single-kind} stays below both bypass rates.
 The mlx5 PMD also leaves the Linux driver bound to the NIC~\cite{dpdkmlx5}, so
 the gap is the cost of the kernel's XDP path and of \sys, not of keeping that driver. We did not build a
-mixed chain over the mlx5 PMD. It could outperform every mixed chain we
-measured, at the price of the XDP programs.
+mixed chain over the mlx5 PMD. It could outperform every mixed chain measured here, without XDP programs.

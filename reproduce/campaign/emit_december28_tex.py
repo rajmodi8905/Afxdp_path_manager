@@ -19,7 +19,7 @@ from score_nf_cost import load, score
 SHORT = {'same-program-onvm-1nf': 'onvm1', 'same-program-onvm-4nf': 'onvm4', 'same-program-native-1nf': 'native1',
          # The second session of 29 December, in another random order.
          'same-program-onvm-1nf-s2': 'onvm1b', 'same-program-onvm-4nf-s2': 'onvm4b', 'same-program-native-1nf-s2': 'native1b',
-         'local-irq': 'irq', 'xpm-layout': 'lay', 'xpm-layout-rest': 'lay', 'xpm-layout-sizes': 'lay', 'adapter-layout': 'alay', 'layout-session-2': 'lay2', 'best-layouts': 'best', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
+         'local-irq': 'irq', 'xpm-layout': 'lay', 'xpm-layout-rest': 'lay', 'xpm-layout-sizes': 'lay', 'adapter-layout': 'alay', 'layout-session-2': 'lay2', 'classifier-layout': 'clay', 'best-layouts': 'best', 'program-cost': 'prog', 'nf-cost': 'nf', 'scan-depth': 'scan', 'real-chain-nf_router': 'route', 'real-chain-aes_encrypt': 'aes',
          'real-chain-aes-64': 'aes', 'capacity-by-cost': 'capw', 'capacity-by-size': 'caps'}
 # Every ordered comparison the text may use, so that no lead is worked out by hand.
 AGAINST = {'onvm1': ('onvm-af-xdp', 'xpm-classifier'), 'onvm4': ('onvm-af-xdp', 'xpm-classifier'), 'native1': ('flash', 'xpm-classifier'),
@@ -31,6 +31,7 @@ AGAINST |= {name + 'b': AGAINST[name] for name in ('onvm1', 'onvm4', 'native1')}
 # Every system once with the shared interrupt core remote from the NIC and once on its node.
 AGAINST['lay'] = 'dedicated-local', 'fused-local'
 AGAINST['lay2'] = AGAINST['lay']
+AGAINST['clay'] = *AGAINST['lay'], 'xpm-redirect'
 AGAINST['alay'] = 'dedicated-best', 'fused-best'
 AGAINST['best'] = 'copy', 'adapter-dedicated', 'adapter-fused'
 AGAINST['irq'] = tuple(f'{system}-{place}' for system in ('xpm', 'dedicated', 'fused') for place in ('remote', 'local'))
@@ -228,7 +229,8 @@ def tuned(rows):
     """XPM against the better adapter with every system in the best layout found for it, over all sessions."""
     names = {'xpm-layout': ('xpm-best', 'dedicated-local', 'fused-local'), 'xpm-layout-rest': ('xpm-best', 'dedicated-local', 'fused-local'),
              'xpm-layout-sizes': ('xpm-best', 'dedicated-local', 'fused-local'),
-             'layout-session-2': ('xpm-best', 'dedicated-local', 'fused-local'), 'adapter-layout': ('xpm-best', 'dedicated-best', 'fused-best')}
+             'layout-session-2': ('xpm-best', 'dedicated-local', 'fused-local'), 'classifier-layout': ('xpm-redirect', 'dedicated-local', 'fused-local'),
+             'adapter-layout': ('xpm-best', 'dedicated-best', 'fused-best')}
     rates = {}
     for row in rows:
         if row['experiment'] in names and row['system'] in names[row['experiment']]:
@@ -248,7 +250,7 @@ def tuned(rows):
                 leads.setdefault((kind, size), []).append(100 * (ours / max(theirs) - 1))
                 # The table shows both sessions. Session 1 is the run in which both adapters were searched, where there is one.
                 second = experiment == 'layout-session-2'
-                if kind == 'pdr' and (second or experiment == 'adapter-layout' or ('adapter-layout', size, 0, 'pdr') not in rates):
+                if kind == 'pdr' and experiment != 'classifier-layout' and (second or experiment == 'adapter-layout' or ('adapter-layout', size, 0, 'pdr') not in rates):
                     values |= {f'd28-tuned-{name}-{size}-pdr{"2" if second else ""}': f'{rate:.2f}' for name, rate in zip(('xpm', 'dedicated', 'fused'), (ours, *theirs))}
     for kind in ('pdr', 'sat'):
         groups = {str(size): found for (one, size), found in leads.items() if one == kind}
@@ -274,6 +276,34 @@ def tuned(rows):
         values |= {f'd28-tuned-xpm-{size}-first-rate': f'{trials[0][0]:.2f}', f'd28-tuned-xpm-{size}-first-passes': str(sum(loss <= 0.1 for _, loss in trials)),
                    f'd28-tuned-xpm-{size}-first-worst': f'{max(loss for _, loss in trials):.2f}'}
     return values
+
+
+def classifier_layout(rows):
+    """The registered outcomes L1-L4: XPM with the inspecting program in its best layout, both adapters in theirs."""
+    found = {}
+    for row in rows:
+        if row['experiment'] == 'classifier-layout' and not row['phase'].startswith('qualification'):
+            key = row['system'], int(row['frame_bytes'])
+            if row['confirmed_group'] == '1':
+                found.setdefault((*key, 'pdr'), []).append(float(row['delivered_mpps']))
+            if row['phase'] == 'saturated':
+                found.setdefault((*key, 'load'), []).append(float(row['delivered_mpps']))
+    middle, values, lead = {key: median(rates) for key, rates in found.items()}, {}, {}
+    for kind in ('load', 'pdr'):
+        for size in (64, 1518):
+            ours, redirect, *adapters = (middle.get((system, size, kind)) for system in ('xpm-classifier', 'xpm-redirect', 'dedicated-local', 'fused-local'))
+            for name, other in (('adapters', max(adapters) if None not in adapters else None), ('redirect', redirect)):
+                if ours and other:
+                    lead[name, size, kind] = 100 * (ours / other - 1)
+                    values[f'd28-clay-over-{name}-{size}-{kind}'] = f'{lead[name, size, kind]:+.1f}'.replace('-', '$-$')
+    if not lead:
+        return {}
+
+    def holds(name, kind, sizes, test):
+        gaps = [lead.get((name, size, kind)) for size in sizes]
+        return 'Open' if None in gaps else 'Held' if all(map(test, gaps)) else 'Failed'
+    return values | {'d28-clay-L1': holds('redirect', 'load', (64, 1518), lambda gap: gap >= -6), 'd28-clay-L2': holds('adapters', 'load', (64, 1518), lambda gap: gap >= 0),
+                     'd28-clay-L3': holds('adapters', 'pdr', (1518,), lambda gap: gap >= 0), 'd28-clay-L4': holds('adapters', 'pdr', (64,), lambda gap: gap >= 5)}
 
 
 def best_layouts(rows):
@@ -365,7 +395,7 @@ def main():
     args = parser.parse_args()
     rows = joined(load(args.trials))
     with args.trials.open() as stream:
-        values = macros(rows) | bounds(rows) | limits(rows) | layout_choice(rows) | adapter_choice(rows) | tuned(rows) | best_layouts(rows) | copy_layout(rows) | exclusions(list(csv.DictReader(stream)))
+        values = macros(rows) | bounds(rows) | limits(rows) | layout_choice(rows) | adapter_choice(rows) | tuned(rows) | classifier_layout(rows) | best_layouts(rows) | copy_layout(rows) | exclusions(list(csv.DictReader(stream)))
     if args.earlier:
         with args.trials.open() as now, args.earlier.open() as before:
             values |= one_nf_classifier(list(csv.DictReader(now)), list(csv.DictReader(before)))

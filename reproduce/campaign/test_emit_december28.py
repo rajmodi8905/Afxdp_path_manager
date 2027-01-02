@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 import unittest
 
-from emit_december28_tex import joined, macros, tuned
+from emit_december28_tex import classifier_layout, joined, macros, tuned
 
 
 def row(system, rate, loss, confirmed='', phase='confirmation', experiment='same-program-onvm-1nf', added=''):
@@ -41,6 +41,16 @@ class Macros(unittest.TestCase):
         self.assertEqual(values['d28-tuned-order-512-pdr'], 'equal')
         self.assertEqual(values['d28-tuned-order-1024-pdr'], 'ahead')
         self.assertEqual(len(joined(rows)), 45)
+
+    def test_the_classifier_outcomes_need_both_sizes(self):
+        def cell(size, rates):
+            return [dict(row(system, rate, 9, phase='saturated', experiment='classifier-layout'), frame_bytes=size)
+                    for system, rate in zip(('xpm-classifier', 'xpm-redirect', 'dedicated-local', 'fused-local'), rates) for _ in range(3)]
+        rows = cell('1518', (4.7, 4.8, 4.5, 4.4))
+        self.assertEqual(classifier_layout(rows)['d28-clay-L2'], 'Open')
+        values = classifier_layout(rows + cell('64', (4.4, 4.8, 4.5, 4.4)))
+        self.assertEqual((values['d28-clay-L1'], values['d28-clay-L2'], values['d28-clay-L3']), ('Failed', 'Failed', 'Open'))
+        self.assertEqual(values['d28-clay-over-adapters-1518-load'], '+4.4')
 
 
 if __name__ == '__main__':

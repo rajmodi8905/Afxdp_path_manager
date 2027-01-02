@@ -2,7 +2,7 @@
 \label{sec:intro}
 
 Existing packet-processing code targets different runtimes. OpenNetVM (ONVM) hosts systems such as a 5G
-core~\cite{l25gc}, while newer frameworks chain functions over AF\_XDP~\cite{cndp,flash}. An operator may want an existing ONVM scanner and encryptor to feed a flow monitor written for AF\_XDP.
+core~\cite{l25gc}, while newer frameworks chain functions over AF\_XDP~\cite{cndp,flash}. An operator may want an existing ONVM payload scanner and router to feed a flow monitor written for AF\_XDP.
 MiddleNet makes a similar case for combining DPDK and kernel-based functions on one node~\cite{middlenet}. ONVM network functions (NFs) expect mbufs, the
 packet descriptors of DPDK, and communicate through shared-memory rings~\cite{netvm,onvm}. AF\_XDP
 exposes descriptors for a registered packet region, UMEM, and lets an XDP
@@ -19,7 +19,7 @@ stock ONVM manager frees an NF's packets only after that NF announces that it is
 stopping. The alternative keeps both runtimes and makes one manager responsible
 for the AF\_XDP sockets of both ports and for every buffer. XDP Path Manager
 (\sys) takes this approach on a stock Linux kernel, without SR-IOV virtual
-functions. Native stages keep a packet interface of their own, and compatible
+functions. Native stages keep a packet interface of their own, and
 ONVM stages keep the DPDK secondary-process interface.
 
 \sys registers one UMEM with both sockets. Shared regions, per-frame
@@ -57,8 +57,8 @@ buffers. We make three contributions.
 \begin{itemize}
 \item A manager that lets compatible ONVM NFs, rebuilt from unmodified
 source as DPDK secondary processes, and in-process native functions process the
-same AF\_XDP frames, crossing between the two runtimes in either direction
-without copying payload in user space (\S\ref{sec:design}).
+same AF\_XDP frames and cross between the runtimes in either direction
+without a payload copy in user space (\S\ref{sec:design}).
 \item An ownership protocol that spans both runtimes: cross-port completion
 and home-pool return, a frame audit covering native holders and ONVM mbufs,
 grace-period ring retirement, and best-effort recovery for supervised ONVM

@@ -49,10 +49,10 @@ cmp "$scratch/hardware-reference.tex" "$here/../paper/generated/hardware-referen
     --recovery "$here/inputs/revision-recovery.csv" --out "$scratch/comparison-checks.tex"
 "$python" -B "$here/campaign/emit_copy_state_tex.py" --trials "$here/inputs/december28-copy-states.csv" \
     --series "$here/inputs/december28-copy-series.csv" --descriptors "$here/inputs/december29-descriptor-sizes.csv" \
-    --tested "$here/inputs/december29-descriptor-blocks.csv" --out "$scratch/copy-states.tex"
+    --tested "$here/inputs/december29-descriptor-blocks.csv" --packing "$here/inputs/december30-packing-counts.csv" --out "$scratch/copy-states.tex"
 "$python" -B "$here/campaign/emit_december28_tex.py" --trials "$here/inputs/december28-trials.csv" \
     --earlier "$here/inputs/review3-reference-trials.csv" --out "$scratch/december28.tex"
-"$python" -B "$here/campaign/emit_matched_crash_tex.py" --trials "$here/inputs/december29-matched-crash.json" --out "$scratch/matched-crash.tex"
+"$python" -B "$here/campaign/emit_matched_crash_tex.py" --trials "$here/inputs/december29-matched-crash.json" --polling "$here/inputs/december30-crash-polling.json" --out "$scratch/matched-crash.tex"
 for table in confirmation-trials adapter-sessions irq-model-scores egress-inline copy-path-model review3 comparison-checks copy-states december28 matched-crash; do
     cmp "$scratch/$table.tex" "$here/../paper/generated/$table.tex"
 done

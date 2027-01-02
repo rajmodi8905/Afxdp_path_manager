@@ -54,20 +54,20 @@ number of frames in the receiving port's pool. The p99 RTT is
 \res{sat-pool-fast-share}\% of the pool. The driver finds its send queue full
 \res{sat-full-min}--\res{sat-full-max} times per 100 frames sent at 192 and
 256\,B, and never in overload with copying disabled. We infer that nearly the whole pool waits behind the send queue
-and that arrivals are dropped for lack of buffers. The p99 overestimates, since Little's law needs the mean.
+and that arrivals are dropped for lack of buffers. Little's law needs the mean, which is lower.
 
 This resembles a metastable failure~\cite{metastable}, in which a temporary trigger leaves a system in a slow state
 that its own load sustains, but overload does not always lead there. At 256\,B and 3.0\,Mpps, \texttt{xdpsock} delivers the full load in two trials and
 1.73\,Mpps in the third. At 128\,B, copying lowers the saturated rate of \sys from \res{sat-disabled-128} to \res{sat-redirect-128}\,Mpps, but the
 send queue is full at most \res{sat-full-128-max} times per 100 frames, and trials near the limit copy only 3--22\% of frames. The pool
-argument does not cover 128\,B.
+argument excludes 128\,B.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.86\linewidth]{figures/xpm-recovery.pdf}
 \caption{Leaving the slow state at 192\,B. After 2\,s at 4.3\,Mpps the offered rate falls to the given share of the
-slow rate $X$. The curves count packets delivered beyond the offered ones, one per trial. Dashed lines are the
-registered prediction.}
+slow rate $X$. The curves count packets delivered beyond the offered ones, one per trial. Dashed lines: registered
+prediction.}
 \Description{In every trial the count rises steadily and stops at about 32,500 packets, one buffer pool.
 Recovery takes about 0.1 seconds at 0.80 X and close to a second at 0.95 X.}
 \label{fig:recovery}

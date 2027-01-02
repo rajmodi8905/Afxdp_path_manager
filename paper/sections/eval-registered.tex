@@ -78,14 +78,37 @@ It is less than twice that of \sys & \res{mq-gap-ratio} times & \res{mq-Q3} \\
 Each adapter saturates at least 3\% higher at 64 and 1518\,B & 11--16\% higher & Held \\
 \sys saturates at least 3\% higher at both sizes & \res{d28-irq-xpm-local-64-over-xpm-remote-sat} and \res{d28-irq-xpm-local-1518-over-xpm-remote-sat}\% & Held \\
 In the better of these two layouts, \sys saturates no lower than the better adapter & \res{d28-irq-xpm-local-64-over-fused-local-sat} and \res{d28-irq-xpm-local-1518-over-fused-local-sat}\% & Failed \\
-\addlinespace
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\ContinuedFloat
+\centering\footnotesize
+\caption{Every expectation registered from 28 December on, continued.}
+\begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
+\toprule
+Expectation & Measured & Outcome \\
+\midrule
 \multicolumn{3}{@{}l}{\emph{Search for the best core layout (\S\ref{sec:adapter})}} \\
 The best of eight \sys layouts saturates 2\% above the one tried before & \res{d28-lay-choice-over-native-2}\% & Held \\
-At 1518\,B it confirms no more than the better adapter & \res{d28-tuned-lead-1518-pdr-min}--\res{d28-tuned-lead-1518-pdr-max}\% more & Failed \\
-At 64\,B it confirms 5\% more than the better adapter & \res{d28-tuned-lead-64-pdr-max}\% more & Held \\
+At 1518\,B it confirms no more than the better adapter & 5\% more & Failed \\
+At 64\,B it confirms 5\% more than the better adapter & 37\% more & Held \\
 Best of five adapter layouts: interrupts next to the receive or transmit thread & Receive thread, for both & Held \\
 Less than 5\% above the layout with interrupts next to the receive thread & The same layout & Held \\
-At 1518\,B, \sys confirms no less than the better adapter & \res{d28-tuned-lead-1518-pdr-max}\% more & Held \\
+At 1518\,B, \sys confirms no less than the better adapter & 8\% more & Held \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Second session of the best layouts (\S\ref{sec:adapter})}} \\
+\sys saturates 3--13\% above the better adapter at 64, 512, 1024, 1518\,B & \res{d28-lay2-lead-64-sat}, \res{d28-lay2-lead-512-sat}, \res{d28-lay2-lead-1024-sat}, \res{d28-lay2-lead-1518-sat}\% & \res{d28-lay2-R1} \\
+At 1518\,B it confirms no less than the better adapter & \res{d28-lay2-lead-1518-pdr}\% & \res{d28-lay2-R2} \\
+At 512 and 1024\,B the two confirm rates within 12\% & \res{d28-lay2-lead-512-pdr} and \res{d28-lay2-lead-1024-pdr}\% & \res{d28-lay2-R3} \\
+At 64\,B it confirms at least 5\% more & \res{d28-lay2-lead-64-pdr}\% & \res{d28-lay2-R4} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Classifier in the best layout of \sys (\S\ref{sec:adapter})}} \\
+In overload it delivers at most 6\% less than the redirect program at 64 and 1518\,B & \res{d28-clay-over-redirect-64-load} and \res{d28-clay-over-redirect-1518-load}\% & \res{d28-clay-L1} \\
+In overload it delivers no less than the better adapter at both sizes & \res{d28-clay-over-adapters-64-load} and \res{d28-clay-over-adapters-1518-load}\% & \res{d28-clay-L2} \\
+At 1518\,B it confirms no less than the better adapter & \res{d28-clay-over-adapters-1518-pdr}\% & \res{d28-clay-L3} \\
+At 64\,B it confirms at least 5\% more & \res{d28-clay-over-adapters-64-pdr}\% & \res{d28-clay-L4} \\
 \addlinespace
 \multicolumn{3}{@{}l}{\emph{Added work and real NFs in the best layouts, 6.0\,Mpps offered (Appendix~\ref{sec:best-layouts})}} \\
 Transfer delivers no less than the better adapter in all five cells & \res{d28-bl-adapters-min}--\res{d28-bl-adapters-max}\% more & \res{d28-bl-V1} \\
@@ -104,4 +127,5 @@ in every trial. At another phase the gap of the adapter can differ by up to a se
 We drop a trial when the generator could not offer its rate, a process did not stop in time after the traffic had ended, or the ONVM manager crashed in the driver, for every system alike. Such trials
 were repeated once where the runner allowed it. Of \res{d28-trials-all} trials outside the copy-path experiments, this removes \res{d28-excluded-all}: \res{d28-excluded-xpm} of \sys, \res{d28-excluded-dedicated} of the dedicated adapter,
 and \res{d28-excluded-fused} of the fused one. No trial was dropped for its result.
+On 30 December a false alarm of our own check of the management route ended the second session of the best layouts within its 512-byte search. We decided before repeating that size that only the complete new search counts. The artifact holds both.
 The adapters lose more trials because ONVM processes sometimes exit slowly. Only one confirmed rate depends on this, that of the fused adapter in the 1518-byte encryption chain. We do not use it, and compare the usable trials at the rate above it.
